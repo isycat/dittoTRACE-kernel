@@ -1,0 +1,55 @@
+package dittotrace.work
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class ParallelTest {
+    @Test
+    fun givesResultsInOrder() {
+        assertEquals(List(1000) { it * it }, mapInParallel(1000) { it * it })
+        assertEquals(emptyList(), mapInParallel(0) { it })
+    }
+
+    @Test
+    fun givesEachThreadItsOwnState() {
+        val lists = mapInParallel(500, { ArrayList<Int>() }) { own, i ->
+            own.add(i)
+            own
+        }
+        val numbers = lists.distinctBy { list -> list.first() }.flatten().sorted()
+        assertEquals(List(500) { it }, numbers)
+    }
+
+    @Test
+    fun worksWithinWork() {
+        val sums = mapInParallel(20) { i -> mapInParallel(50) { it * i }.sum() }
+        assertEquals(List(20) { it * 1225 }, sums)
+    }
+
+    @Test
+    fun waitsForWhatWorkNeeds() {
+        val count = 300
+        val needs = List(count) { i -> listOf(i * 2 + 1, i * 2 + 2).filter { it < count }.toIntArray() }
+        val sums = mapInParallel<Unit, Int>(count, needs, {}) { _, i, done -> i + needs[i].sumOf(done) }
+        assertEquals((0 until count).sum(), sums[0])
+        val chain = mapInParallel<Unit, Int>(count, List(count) { if (it == 0) intArrayOf() else intArrayOf(it - 1) }, { }) { _, i, done ->
+            if (i == 0) 1 else (done(i - 1) + 1)
+        }
+        assertEquals(count, chain.last())
+        assertFailsWith<IllegalStateException> {
+            mapInParallel<Unit, Int>(count, needs, {}) { _, i, _ ->
+                check(i != count / 2)
+                i
+            }
+        }
+    }
+
+    @Test
+    fun passesFailuresOn() {
+        assertFailsWith<IllegalStateException> { mapInParallel(100) { check(it != 37) } }
+        val sign = StopSign { true }
+        assertFailsWith<Stopped> { mapInParallel(100) { sign.check() } }
+        StopSign.NEVER.check()
+    }
+}

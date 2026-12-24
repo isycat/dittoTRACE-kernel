@@ -66,3 +66,7 @@ Crossings of the lines of an outline	KiCad stops its search too soon on some out
 Arrows and other endings of copper lines	KiCad leaves them out of the area that zones keep clear of. The kernel counts them	PickingTest.endingsOfLinesArePicked
 Two net classes ask for the same clearance	The class that comes first by priority names it. In KiCad the sort leaves it open	JudgeTest.theWiderClearanceOfTwoClassesHolds
 An item is asked about twice with `insideArea`, for silkscreen and for another constraint	Each answer is right for its question. KiCad keeps the first answer for both	-
+The edge of a board has arcs whose middle, as given, is not halfway	KiCad's arc comes out up to 24 µm off its centre, and zones with it. The kernel's arc goes through the three points	-
+Spokes to round pads and vias	A circle ends in a side of no length in KiCad, which makes one of the four spokes 4 to 9 µm longer. The kernel makes them alike	-
+Zones that keep off slivers a nanometre wide	Corners a nanometre apart are joined in another order, so fills can differ by about as much	-
+A net class that no net uses asks for a wide clearance	KiCad looks further around each zone for it and prunes its fill once more. The kernel looks at the classes in use	-

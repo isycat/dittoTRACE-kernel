@@ -68,6 +68,12 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
     /** The places tracks go to: the middles of the shapes. */
     val centers: List<Point> by lazy(LazyThreadSafetyMode.PUBLICATION) { pad.stack.shapes.keys.map(::center).distinct().sorted() }
 
+    /** The pad in the middle of the plane without its turn, with the copper of [layer] about that point. */
+    fun upright(layer: Layer): PlacedPad {
+        val stack = pad.stack.withShapes { if (it == pad.stack.shape(layer)) it.copy(offset = Point.ZERO) else it }
+        return PlacedPad(pad.copy(at = Point.ZERO, stack = stack), transform.copy(offset = Point.ZERO, rotation = -pad.angle))
+    }
+
     /** The hole, or null for a pad without one. */
     val hole: ThickSegment? = pad.stack.drill?.let { drill ->
         val halfX = drill.size.x / 2

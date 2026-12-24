@@ -10,7 +10,7 @@ import dittotrace.model.LayerSet
 import dittotrace.model.matchesWildcards
 
 /** Remembers what was asked of [facts], for one thread. */
-class RuleMemo(val facts: BoardFacts) {
+class RuleMemo(val facts: BoardFacts, internal val isFilled: (ZoneItem) -> Boolean = { it.item.isFilled }) {
     private data class Asked(val item: ItemKey, val selector: String, val layer: Int, val kind: Int)
 
     private val answers = HashMap<Selector, HashMap<Asked, Boolean>>()

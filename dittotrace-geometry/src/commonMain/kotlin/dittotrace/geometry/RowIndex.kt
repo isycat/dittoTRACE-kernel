@@ -4,7 +4,7 @@ import dittotrace.maths.rescale
 import kotlin.math.sqrt
 
 /**
- * A polygon set cut into rows, for asking about many points: only the sides in the row of a point are looked at. The set
+ * A polygon set cut into rows, for asking about many points or shapes: only the sides in their rows are looked at. The set
  * must not change while this is in use.
  */
 class RowIndex(set: PolygonSet) {
@@ -39,7 +39,6 @@ class RowIndex(set: PolygonSet) {
         if (line.size < 3) return
         for (i in line.indices) {
             val side = Segment(line[i], line[if (i == line.lastIndex) 0 else i + 1])
-            if (side.a.y == side.b.y) continue
             ends.add(side.a)
             ends.add(side.b)
             outlines.add(outline)
@@ -86,11 +85,47 @@ class RowIndex(set: PolygonSet) {
         return odd != 0L || (more != null && more.any { it != 0L })
     }
 
+    /** Whether [p] is on the area or on a side of it. */
+    fun covers(p: Point): Boolean = contains(p) || anySide(Box(p.x, p.y, p.x, p.y)) { it.squaredDistanceTo(p) == 0L }
+
+    /** Whether [shape] touches the area. */
+    fun meets(shape: Shape): Boolean = when (shape) {
+        NoShape -> false
+        is CompoundShape -> shape.parts.any(::meets)
+        // A shape that no side touches is all inside or all outside, so one place on each of its pieces tells which.
+        is PolygonSet -> anySide(shape.box) { shape.collides(it) } || shape.polygons.any { it.outline.size > 0 && contains(it.outline[0]) }
+        else -> anySide(shape.box) { shape.collides(it) } || contains(shape.somePlace())
+    }
+
+    private fun Shape.somePlace(): Point = when (this) {
+        is ThickSegment -> segment.a
+        is Arc -> start
+        is Ellipse -> start
+        is Polyline -> this[0]
+        else -> center
+    }
+
+    private inline fun anySide(box: Box, test: (Segment) -> Boolean): Boolean {
+        if (outlines.isEmpty()) return false
+        val first = rowOf(box.top.toLong())
+        for (row in first..rowOf(box.bottom.toLong())) {
+            for (k in rowStarts[row] until rowStarts[row + 1]) {
+                val a = ends[2 * rowSides[k]]
+                val b = ends[2 * rowSides[k] + 1]
+                val isNear = minOf(a.x, b.x) <= box.right && maxOf(a.x, b.x) >= box.left &&
+                    minOf(a.y, b.y) <= box.bottom && maxOf(a.y, b.y) >= box.top
+                if (isNear && test(Segment(a, b))) return true
+            }
+        }
+        return false
+    }
+
     private fun isNearOutline(p: Point, accuracy: Int): Boolean {
         val limit = accuracy.toLong() * accuracy
         for (k in rowStarts[rowOf(p.y.toLong() - accuracy)] until rowStarts[rowOf(p.y.toLong() + accuracy) + 1]) {
             val side = rowSides[k]
-            if (holeSides[side] == 0 && Segment(ends[2 * side], ends[2 * side + 1]).squaredDistanceTo(p) <= limit) return true
+            val line = Segment(ends[2 * side], ends[2 * side + 1])
+            if (holeSides[side] == 0 && line.a.y != line.b.y && line.squaredDistanceTo(p) <= limit) return true
         }
         return false
     }

@@ -436,3 +436,15 @@ BoardDesignSettings/OneMalformedPresetDoesNotDropTheRest	Lists of sizes to pick 
 BoardDesignSettings/AnAbsurdPresetPitchIsClampedOnLoad	Lists of sizes to pick from belong to the frontend
 BoardDesignSettings/MigratedSaveDropsRenamedKeys	The kernel does not write project files
 BoardDesignSettings/LegacyProjectImportKeepsCourtyardRulesAndFillets	Projects from before version 6 are left out
+Zone/SingleLayer	A zone here is plain data with a set of layers and an outline
+Zone/MultipleLayers	A zone here is plain data with a set of layers and an outline
+Zone/RescuedLayers	A zone here is plain data with a set of layers and an outline
+Zone/EmptyZoneGetPosition	A zone here is plain data with a set of layers and an outline
+Zone/ZoneMergeNull	Only the importers of other programs' boards use it
+Zone/ZoneMergeNonNullNoMerge	Only the importers of other programs' boards use it
+Zone/ZoneMergeNonNullMerge	Only the importers of other programs' boards use it
+Zone/ZoneMergeMergeSameGeomDifferentOrder	Only the importers of other programs' boards use it
+Zone/RuleAreaOutlineDrawnAboveCopper	Which outline is painted over which is up to the renderer
+Zone/SaveOrderKeepsCopyWithLongerLayerSet	All sets of layers have one length
+/SameNetBorderIdenticalAcrossFillModes	Zones are always refilled until they settle, so there is one mode
+/FillRefreshNotifiesRatsnest	A fill gives a new board, and nothing is told to listeners

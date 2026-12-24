@@ -9,7 +9,7 @@ import dittotrace.geometry.collides
 import dittotrace.model.LayerSet
 
 /** Which group of tied pads each pad number is in. */
-internal fun Footprint.tieGroups(): Map<String, Int> {
+fun Footprint.tieGroups(): Map<String, Int> {
     val known = pads.mapTo(HashSet()) { it.number }
     val groups = HashMap<String, Int>()
     netTies.forEachIndexed { i, tie -> padNumbers(tie).filter { it in known }.forEach { groups[it] = i } }

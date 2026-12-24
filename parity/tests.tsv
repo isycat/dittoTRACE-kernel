@@ -6448,11 +6448,11 @@ qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedI
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedItems_IncludesFootprintZones	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MapNets_RemapsFootprintShapes	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MapNets_FootprintShapeSurvivesSourceBoardDeletion	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_RejectsNetCodeViaBasePointer	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_RejectsSetNetViaBasePointer	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_DropsNetWhenFillModeBecomesThieving	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_ReducesToSingleLayerWhenFillModeBecomesThieving	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_SetLayerSetClampsToOneLayer	waiting
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_RejectsNetCodeViaBasePointer	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_RejectsSetNetViaBasePointer	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_DropsNetWhenFillModeBecomesThieving	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_ReducesToSingleLayerWhenFillModeBecomesThieving	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_SetLayerSetClampsToOneLayer	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/SolidCopperZone_AcceptsNetCodeViaBasePointer	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MissingNetCodeFallsBackToUnconnected	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/NegativeSilkClearanceRoundTrip	ported	RuleSettingsReaderTest.sizesAreReadInMillimetres
@@ -7748,63 +7748,63 @@ qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/CoincidentLayersFail	waiti
 qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/InvalidLayersFail	waiting
 qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/BackdrillSizeIsValidated	waiting
 qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/BackdrillLayersAreValidated	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/SingleLayer	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/MultipleLayers	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/RescuedLayers	waiting
+qa/tests/pcbnew/test_zone.cpp	Zone/SingleLayer	not ported	A zone here is plain data with a set of layers and an outline
+qa/tests/pcbnew/test_zone.cpp	Zone/MultipleLayers	not ported	A zone here is plain data with a set of layers and an outline
+qa/tests/pcbnew/test_zone.cpp	Zone/RescuedLayers	not ported	A zone here is plain data with a set of layers and an outline
 qa/tests/pcbnew/test_zone.cpp	Zone/CircleZoneCutoutRoundTrip	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/EmptyZoneGetPosition	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeNull	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeNonNullNoMerge	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeNonNullMerge	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeMergeSameGeomDifferentOrder	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_NonOverlapping	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_ItemCountWins	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_SimilarCountsSmallerWins	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_MultiLayerAggregate	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_SameNetEqualPriority	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_EqualAreaNoChange	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_SameNetGroupInheritsEdge	waiting
+qa/tests/pcbnew/test_zone.cpp	Zone/EmptyZoneGetPosition	not ported	A zone here is plain data with a set of layers and an outline
+qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeNull	not ported	Only the importers of other programs' boards use it
+qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeNonNullNoMerge	not ported	Only the importers of other programs' boards use it
+qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeNonNullMerge	not ported	Only the importers of other programs' boards use it
+qa/tests/pcbnew/test_zone.cpp	Zone/ZoneMergeMergeSameGeomDifferentOrder	not ported	Only the importers of other programs' boards use it
+qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_NonOverlapping	ported	ZonePrioritiesTest.zonesThatDoNotMeetKeepTheirPriorities
+qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_ItemCountWins	ported	ZonePrioritiesTest.theZoneWithMoreToJoinGoesFirst
+qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_SimilarCountsSmallerWins	ported	ZonePrioritiesTest.theSmallerZoneGoesFirstWhereBothJoinAboutAsMuch
+qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_MultiLayerAggregate	ported	ZonePrioritiesTest.aViaCountsOnceForAllLayers
+qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_SameNetEqualPriority	ported	ZonePrioritiesTest.zonesOfOneNetThatMeetGetOnePriority
+qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_EqualAreaNoChange	ported	ZonePrioritiesTest.nothingChangesBetweenZonesOfOneSize
+qa/tests/pcbnew/test_zone.cpp	Zone/AutoPriority_SameNetGroupInheritsEdge	ported	ZonePrioritiesTest.zonesOfOneNetThatMeetGetOnePriority
 qa/tests/pcbnew/test_zone.cpp	Zone/RuleAreaCoverageAreaNotZero	waiting
 qa/tests/pcbnew/test_zone.cpp	Zone/FilledZoneCoverageUsesFilledPolygons	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/RuleAreaOutlineDrawnAboveCopper	waiting
+qa/tests/pcbnew/test_zone.cpp	Zone/RuleAreaOutlineDrawnAboveCopper	not ported	Which outline is painted over which is up to the renderer
 qa/tests/pcbnew/test_zone.cpp	Zone/LibraryParityDetectsMovedCutout	waiting
 qa/tests/pcbnew/test_zone.cpp	Zone/LibraryParityDetectsCutoutCountChange	waiting
 qa/tests/pcbnew/test_zone.cpp	Zone/LibraryParityMatchesRuleAreas	waiting
 qa/tests/pcbnew/test_zone.cpp	Zone/LibraryParityPairsRuleAreasAcrossLayerCounts	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/SimilarZoneGetsUniqueName	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/UniqueZoneNamesAcrossABatch	waiting
-qa/tests/pcbnew/test_zone.cpp	Zone/SaveOrderKeepsCopyWithLongerLayerSet	waiting
+qa/tests/pcbnew/test_zone.cpp	Zone/SimilarZoneGetsUniqueName	ported	ZoneNamesTest.aNameThatIsTakenGetsTheNextFreeNumber
+qa/tests/pcbnew/test_zone.cpp	Zone/UniqueZoneNamesAcrossABatch	ported	ZoneNamesTest.aNameThatIsTakenGetsTheNextFreeNumber
+qa/tests/pcbnew/test_zone.cpp	Zone/SaveOrderKeepsCopyWithLongerLayerSet	not ported	All sets of layers have one length
 qa/tests/pcbnew/test_zone_filler.cpp	/BasicZoneFills	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/NotchedZones	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/NotchedZones	ported	ZoneFillerTest.aNotchDoesNotPartAZone
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillTests	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/ZoneFillClearsLineEndings	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneClearanceWithIterativeRefill	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSliverZoneFillTests	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropFill	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionNetTie	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZonePriorityIsolatedIslands	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionViaFlashingUnreachableZone	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionViaZoneNetShort	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneThermalConnectivity	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionShallowArcZoneFill	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionIterativeRefillRespectsKeepouts	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTHPadInnerLayerFlashing	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionThermalReliefAnnularRing45	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionNetTie	ported	ZoneFillerTest.zonesOfOtherNetsNeverTouchPads
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZonePriorityIsolatedIslands	ported	ZoneFillerTest.aZoneTakesTheSpaceOfIslandsThatWereRemoved
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionViaFlashingUnreachableZone	ported	ZoneFillerTest.viasKeepRingsOnlyWhereAZoneReachesThem
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionViaZoneNetShort	ported	ZoneFillerTest.ringsOfViasDoNotTouchZonesOfOtherNets
+qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneThermalConnectivity	ported	ZoneFillerTest.spokesReachTheLinesOfAWideHatch
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionShallowArcZoneFill	ported	ZoneFillerTest.aShallowArcInTheEdgeDoesNotSpoilAFill
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionIterativeRefillRespectsKeepouts	ported	ZoneFillerTest.noFillGetsIntoAreasThatForbidThem
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTHPadInnerLayerFlashing	ported	ZoneFillerTest.padsInAZoneOfTheirNetKeepTheirRings
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionThermalReliefAnnularRing45	ported	ZoneFillerTest.padsInAZoneOfTheirNetKeepTheirRings
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionRoundRectTeardropGeometry	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropSpike	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropCustomPadAnchor	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropArcAnchor	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/OvalPadTeardropGeometry	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/LargeCircleTeardropGeometry	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionCoincidentPadClearance	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionCoincidentPadClearance	ported	ZoneFillerTest.zonesOfOtherNetsNeverTouchPads
 qa/tests/pcbnew/test_zone_filler.cpp	/ZoneViaNetClearance	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/ZoneLayerSpecificRules	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillMinWidthAfterKnockout	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetOverlappingZones	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionDiffNetOverlappingZones	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionThermalReliefsToNowhere	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSpokesRecoveredAfterIslandRemoval	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionOvalPadDiagonalSpokes	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/ZoneLayerSpecificRules	ported	ZoneFillerTest.rulesCanAskForOtherGapsOnEachLayer
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillMinWidthAfterKnockout	ported	ZoneFillerTest.nothingNarrowIsLeftBesideOtherZones
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetOverlappingZones	ported	ZoneFillerTest.nothingNarrowIsLeftBesideOtherZones
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionDiffNetOverlappingZones	ported	ZoneFillerTest.nothingNarrowIsLeftBesideOtherZones
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionThermalReliefsToNowhere	ported	ZoneFillerTest.spokesEndInCopper
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSpokesRecoveredAfterIslandRemoval	ported	ZoneFillerTest.spokesComeBackWhereAnIslandWasRemoved
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionOvalPadDiagonalSpokes	ported	MadeBoardsTest.anOvalPadGetsFourSlantedSpokes
 qa/tests/pcbnew/test_zone_filler.cpp	/OffCenterTeardropSymmetry	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/CrossingTrackTeardropOnViaStaysOnTrack	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/CrossingTrackTeardropOnPadStaysOnTrack	waiting
@@ -7813,37 +7813,37 @@ qa/tests/pcbnew/test_zone_filler.cpp	/TwoSegmentAngledTeardropNoSelfIntersection
 qa/tests/pcbnew/test_zone_filler.cpp	/OffCenterTwoSegmentTeardropNoSpike	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/MultiTrackSharedInsideJunctionNoSelfIntersection	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/CloseViaShortRadialTrackTeardrop	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionKeepoutBoundaryMissingFill	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneViaConnectionRespectsSetting	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneFullViaStaysConnected	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionCascadingIslandRefill	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_HatchSurvivesTrackBisection	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/EqualPrioritySameNetRefillKeepsOverlap	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/IterativeRefillConvergenceLimit	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_NonCopperLayerStampsNotSolid	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_DotsGrid	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_StaggerProducesDifferentLayout	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_SquaresGrid	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_HighDensityPerformance	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_HatchPattern	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionNonCopperZoneKeepoutIslands	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/OverlappingPriorityPadFlashing	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionApiSubsetFillPanelized	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetMergeAroundHigherPriorityZone	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionHatchedZonePriorityRefill	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetZoneFillScheduler	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionHatchBorderAroundOverlap	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/ZoneFillDependencyKnockoutMargin	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionKeepoutBoundaryMissingFill	ported	ZoneFillerTest.aFillGetsAsCloseToAnAreaAsItDidBefore
+qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneViaConnectionRespectsSetting	ported	MadeBoardsTest.aHatchHasARingOnlyAroundViasWithSpokes
+qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneFullViaStaysConnected	ported	MadeBoardsTest.aSmallViaIsJoinedWhereverItIsInAHatch
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionCascadingIslandRefill	ported	ZoneFillerTest.removedIslandsMakeRoomForOthersInTurn
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_HatchSurvivesTrackBisection	ported	ZoneFillerTest.thievingCopperIsOnBothSidesOfATrack
+qa/tests/pcbnew/test_zone_filler.cpp	/EqualPrioritySameNetRefillKeepsOverlap	ported	ZoneFillerTest.zonesOfOneNetAndPriorityBothKeepWhatTheyShare
+qa/tests/pcbnew/test_zone_filler.cpp	/IterativeRefillConvergenceLimit	ported	ZoneFillerTest.aFillThatNeverSettlesIsToldAndEnds
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_NonCopperLayerStampsNotSolid	ported	MadeBoardsTest.thievingWorksInInkToo
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_DotsGrid	ported	MadeBoardsTest.thievingMakesWholeDots
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_StaggerProducesDifferentLayout	ported	MadeBoardsTest.everyOtherRowOfDotsCanBeShifted
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_SquaresGrid	ported	MadeBoardsTest.thievingMakesWholeSquares
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_HighDensityPerformance	ported	MadeBoardsTest.manyDotsAreNoTrouble
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperThievingZone_HatchPattern	ported	MadeBoardsTest.thievingCanBeAHatch
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionNonCopperZoneKeepoutIslands	ported	ZoneFillerTest.inkInPiecesStaysWhole
+qa/tests/pcbnew/test_zone_filler.cpp	/OverlappingPriorityPadFlashing	ported	MadeBoardsTest.aPadKeepsItsRingWhereAnotherNetOnlyHasAnOutline
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionApiSubsetFillPanelized	ported	ZoneFillerTest.someZonesCanBeFilledAlone
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetMergeAroundHigherPriorityZone	ported	ZoneFillerTest.zonesOfOneNetMeetAroundAThirdZone
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionHatchedZonePriorityRefill	ported	ZoneFillerTest.aSolidZoneDoesNotFillTheHolesOfAHatchedOne
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetZoneFillScheduler	ported	ZoneFillerTest.everyRunGivesTheSame
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionHatchBorderAroundOverlap	ported	ZoneFillerTest.aHatchHasABorderAroundOtherZones
+qa/tests/pcbnew/test_zone_filler.cpp	/ZoneFillDependencyKnockoutMargin	ported	MadeBoardsTest.aZoneWaitsForOnesJustInReach
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillNarrowBridge	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionIterativeRefillFullWidthBridge	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/SameNetBorderIdenticalAcrossFillModes	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/ThermalOverrideOnSolidZoneKeepsSpokes	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetTouchingZonesCorner	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/FillKeepsRatsnestOfUntouchedNets	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/FillRefreshNotifiesRatsnest	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/StackedPadsKeepOwnClearance	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionDuplicateUuidZonesFill	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CopperFieldGetsZoneClearance	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/SameNetBorderIdenticalAcrossFillModes	not ported	Zones are always refilled until they settle, so there is one mode
+qa/tests/pcbnew/test_zone_filler.cpp	/ThermalOverrideOnSolidZoneKeepsSpokes	ported	ZoneFillerTest.aPadCanAskForSpokesInAZoneWithout
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetTouchingZonesCorner	ported	ZoneFillerTest.zonesOfOneNetThatTouchLeaveNoNotch
+qa/tests/pcbnew/test_zone_filler.cpp	/FillKeepsRatsnestOfUntouchedNets	ported	ZoneFillerTest.connectionsStayRightAfterSomeZonesWereFilled
+qa/tests/pcbnew/test_zone_filler.cpp	/FillRefreshNotifiesRatsnest	not ported	A fill gives a new board, and nothing is told to listeners
+qa/tests/pcbnew/test_zone_filler.cpp	/StackedPadsKeepOwnClearance	ported	ZoneFillerTest.padsOnTopOfEachOtherEachKeepTheirSpace
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionDuplicateUuidZonesFill	ported	ZoneFillerTest.zonesWithOneIdAreBothFilled
+qa/tests/pcbnew/test_zone_filler.cpp	/CopperFieldGetsZoneClearance	ported	MadeBoardsTest.aZoneKeepsOffTextsInCopper
 qa/tests/spice/test_kibis.cpp	Kibis/Null	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_kibis.cpp	Kibis/Load_v1_1	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_kibis.cpp	Kibis/Load_v5_1	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace

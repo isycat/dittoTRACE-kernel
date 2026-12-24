@@ -21,14 +21,14 @@ private fun meetsIsland(node: Node, island: Node.Island): Boolean {
     val layer = island.layer
     if (layer !in node.layers) return false
     if (node is Node.Through && (node.isPassedByZones(layer) || layer in node.cleared)) return false
-    return node.joints.any(island.area::covers) || node.ringed(layer).collides(island.area)
+    return node.joints.any(island.index::covers) || island.index.meets(node.ringed(layer))
 }
 
 private fun islandsMeet(a: Node.Island, b: Node.Island): Boolean {
     if (a.layer != b.layer) return false
     fun hasCornerIn(one: Node.Island, other: Node.Island): Boolean {
         val outline = one.area.outline(0).points
-        for (i in 0 until outline.size) if (outline[i] in other.box && other.area.covers(outline[i])) return true
+        for (i in 0 until outline.size) if (outline[i] in other.box && other.index.covers(outline[i])) return true
         return false
     }
     return hasCornerIn(a, b) || hasCornerIn(b, a)

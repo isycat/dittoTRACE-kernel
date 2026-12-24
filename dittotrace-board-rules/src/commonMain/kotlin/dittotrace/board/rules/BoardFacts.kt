@@ -37,7 +37,7 @@ class BoardFacts(
 
     val variant: String get() = view.texts.variant
 
-    internal val connectivity: Lazy<Connectivity> = connectivity ?: lazy { Connectivity.of(board) }
+    val connectivity: Lazy<Connectivity> = connectivity ?: lazy { Connectivity.of(board) }
 
     private val classOfNet: Map<Int, NetClassSum> by lazy {
         val ofChains = ArrayList<NetPattern>()
@@ -147,7 +147,10 @@ class BoardFacts(
     }
 
     /** Whether [test] holds for a footprint whose courtyard may touch [box]. */
-    internal fun anyCourtyard(box: Box, test: (FootprintItem) -> Boolean): Boolean = courtyards.tree.any(box) { test(courtyards.items[it]) }
+    internal fun anyCourtyard(box: Box, test: (FootprintItem) -> Boolean): Boolean {
+        val known = courtyards
+        return known.tree.any(box) { test(known.items[it]) }
+    }
 
     private companion object {
         /** Groups that name each other in a circle are not followed further. */

@@ -305,7 +305,7 @@ private fun RuleQuestion.meetsArea(item: PlacedItem, area: ZoneItem, areaLayers:
         isAboutHole -> false
         item is FootprintItem -> meetsCourtyard(item, areaLayers, outline)
         item is ZoneItem && isKeepout ->
-            item.item.isFilled &&
+            memo.isFilled(item) &&
                 item.item.fills[layer]?.polygons?.let { outline.collides(it, 0, null) } == true
         item is ZoneItem -> outline.collides(item.outline, 0, null)
         else -> layer in areaLayers && item.shape(layer)?.let { outline.collides(it, 0, null) } == true
