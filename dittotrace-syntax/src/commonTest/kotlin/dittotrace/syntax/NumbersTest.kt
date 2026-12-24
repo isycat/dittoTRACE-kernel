@@ -60,6 +60,14 @@ class NumbersTest {
     }
 
     @Test
+    fun double2StrNearMaxParsesBack() {
+        for (value in listOf(1.7976931345e308, Double.MAX_VALUE, -Double.MAX_VALUE)) {
+            assertEquals(value, parseDouble(formatNumber(value)))
+        }
+        assertEquals("1.7976931348623157e+308", formatNumber(Double.MAX_VALUE))
+    }
+
+    @Test
     fun plainNumbersKeepTenDigits() {
         val cases = listOf(
             0.0 to "0", 1.0 to "1", -90.0 to "-90", 0.1 to "0.1", 1.0 / 3 to "0.3333333333", 2.0 / 3 to "0.6666666667",

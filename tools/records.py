@@ -4,7 +4,8 @@
     tools/records.py <KiCad checkout at upstream/PIN> <glibc 2.39 sources>
 
 Both follow from upstream/port-map.tsv, from the headers of the files it names, and from the tests of both programs. A test
-is ported where a Kotlin file mapped to its KiCad file has a test of the same name, letters and digits compared only.
+is ported where a Kotlin file mapped to its KiCad file has a test of the same name, letters and digits compared only, or
+where parity/merged.tsv names the Kotlin test that also covers it.
 """
 import fnmatch
 import pathlib
@@ -114,19 +115,21 @@ def kicad_tests(kicad):
 
 
 def write_ledger(kicad):
-    ported = {}
+    ported, written = {}, set()
     for kotlin, sources in port_map().items():
         if "Test/" not in kotlin:
             continue
         names = re.findall(r"@Test\s+fun `?(\w+)", (ROOT / kotlin).read_text())
+        written.update(f"{pathlib.Path(kotlin).stem}.{name}" for name in names)
         for source in sources:
             ported.setdefault(source, {}).update({plain(name): f"{pathlib.Path(kotlin).stem}.{name}" for name in names})
     reasons = rows("parity/not-ported.tsv")
+    merged = {case: kotlin for case, kotlin in rows("parity/merged.tsv")}
     out, count = ["# KiCad file\tTest\tState\tKotlin test, or why there is none"], {}
     used = set()
     for file, suite, case in kicad_tests(kicad):
         test = f"{suite}/{case}"
-        kotlin = ported.get(file, {}).get(plain(case))
+        kotlin = ported.get(file, {}).get(plain(case)) or merged.pop(test, None)
         reason = next((row for row in reasons if fnmatch.fnmatch(file, row[0]) or fnmatch.fnmatch(test, row[0])), None)
         if kotlin:
             state, note = "ported", kotlin
@@ -139,6 +142,10 @@ def write_ledger(kicad):
         out.append(f"{file}\t{test}\t{state}\t{note}".rstrip())
     (ROOT / "parity/tests.tsv").write_text("\n".join(out) + "\n")
     print("  ".join(f"{state} {number}" for state, number in sorted(count.items())))
+    for test, kotlin in merged.items():
+        print("not needed in merged.tsv:", test)
+    for kotlin in sorted({kotlin for _, kotlin in rows("parity/merged.tsv")} - written):
+        print("no such Kotlin test:", kotlin)
     for row in reasons:
         if row[0] not in used:
             print("no such test:", row[0])
