@@ -137,7 +137,9 @@ private fun SyntaxWriter.attributes(attributes: Attributes, hasPositions: Boolea
 private fun SyntaxWriter.ruleArea(item: RuleArea) = list("rule_area") {
     if (item.isLocked) flag("locked", true)
     attributes(item.attributes)
-    val varied = item.instances.map { instance -> instance.copy(variants = instance.variants.filterValues { it.differsFrom(item.attributes) }) }
+    val varied = item.instances.map { instance ->
+        instance.copy(variants = instance.variants.filterValues { it.differsFrom(item.attributes) })
+    }
         .filter { it.variants.isNotEmpty() }
     instances(varied, { it.path }, { it.project }) { variants(it.variants, item.attributes) }
     ShapeWriter(this, isUpsideDown = false, isArea = true).write(item.graphic, false, item.id, item.isLocked, emptyMap())
@@ -181,7 +183,7 @@ private fun SyntaxWriter.label(item: Label) {
         effects(item.content, PLACES)
         id(item.id)
         if (item.isLocked) flag("locked", true)
-        item.fields.forEach { field(it) }
+        item.fields.forEach { field(it.withPlainName()) }
         properties(item.properties)
     }
 }

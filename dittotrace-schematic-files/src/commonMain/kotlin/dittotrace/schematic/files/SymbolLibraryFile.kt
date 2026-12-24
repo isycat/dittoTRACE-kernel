@@ -8,7 +8,10 @@ import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
 
 /** The symbols of a library file, by name. [warnings] say which could not be read. */
-class SymbolLibrary(val symbols: Map<String, LibrarySymbol>, val warnings: List<String> = emptyList())
+class SymbolLibrary(val symbols: Map<String, LibrarySymbol>, val warnings: List<String> = emptyList()) {
+    /** False where some symbol could not be read: to write the library in place of its file would lose that symbol. */
+    val isWhole: Boolean get() = warnings.isEmpty()
+}
 
 /** Reads a `.kicad_sym` file. A symbol that cannot be read is left out, and [SymbolLibrary.warnings] says why. */
 fun readSymbolLibrary(bytes: ByteArray): SymbolLibrary {
@@ -25,14 +28,23 @@ fun readSymbolLibrary(bytes: ByteArray): SymbolLibrary {
             Word.HOST -> reader.skip()
             Word.SYMBOL -> {
                 reader.checkVersion()
-                val symbol = SymbolReader(reader).read()
-                symbols[symbol.name] = symbol
+                val outside = reader.depth - 1
+                try {
+                    val symbol = SymbolReader(reader).read()
+                    symbols[symbol.name] = symbol
+                } catch (error: SyntaxError) {
+                    reader.warnings += "A symbol was left out: ${error.message}"
+                    reader.leave(outside)
+                }
             }
             else -> reader.unexpected()
         }
     }
-    val parentless = symbols.values.find { it.parent != null && it.parent !in symbols }
-    if (parentless != null) reader.fail("the library has no ${parentless.parent}, which ${parentless.name} is made from")
+    while (true) {
+        val parentless = symbols.values.find { it.parent != null && it.parent !in symbols } ?: break
+        reader.warnings += "A symbol was left out: ${parentless.name} is made from ${parentless.parent}, which is not here"
+        symbols -= parentless.name
+    }
     return SymbolLibrary(symbols, reader.warnings)
 }
 

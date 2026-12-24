@@ -177,7 +177,11 @@ internal class SymbolReader(private val reader: KicadReader) {
         val numbers = name.drop(symbolName.length + 1).split('_').filter { it.isNotEmpty() }.map { it.toIntOrNull() }
         val unit = numbers.getOrNull(0)
         val bodyStyle = numbers.getOrNull(1)
-        if (numbers.size != 2 || unit == null || bodyStyle == null) reader.fail("a unit's name ends in its number and that of its body style")
+        if (numbers.size != 2 || unit == null ||
+            bodyStyle == null
+        ) {
+            reader.fail("a unit's name ends in its number and that of its body style")
+        }
         unitCount = maxOf(unitCount, unit)
         reader.lists {
             if (it == Word.UNIT_NAME) {
@@ -245,7 +249,11 @@ internal class SymbolReader(private val reader: KicadReader) {
         val box = TextBoxReader(reader, reader.currentName(), isUpsideDown = true)
         val properties = mutableMapOf<String, String>()
         reader.lists {
-            if (it == Word.CUSTOM_PROPERTY) reader.property(properties) else if (!box.part(it)) reader.unexpected()
+            if (it == Word.CUSTOM_PROPERTY) {
+                reader.property(properties)
+            } else if (!box.part(it)) {
+                reader.unexpected()
+            }
         }
         return LibraryTextBox(box.box(), unit, bodyStyle, isPrivate, properties)
     }

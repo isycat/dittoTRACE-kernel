@@ -26,6 +26,10 @@ class SyntaxReader(private val bytes: ByteArray, private val keywords: Keywords,
     var end: Int = 0
         private set
 
+    /** How many lists the reader is in: one that has just been opened counts, one just closed does not. */
+    var depth: Int = 0
+        private set
+
     private var next = 0
     private var hasEscapes = false
     private var isLineStart = true
@@ -38,8 +42,8 @@ class SyntaxReader(private val bytes: ByteArray, private val keywords: Keywords,
         if (next >= bytes.size) return Token.END.also { token = it }
         val c = bytes[next].toInt()
         token = when {
-            c == '('.code -> mark(Token.OPEN)
-            c == ')'.code -> mark(Token.CLOSE)
+            c == '('.code -> mark(Token.OPEN).also { depth++ }
+            c == ')'.code -> mark(Token.CLOSE).also { depth-- }
             c == '|'.code && hasBars -> mark(Token.BAR)
             c == '"'.code -> readString()
             else -> readWord()

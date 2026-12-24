@@ -52,7 +52,8 @@ private val DISPLAYS = PinNumberDisplay.entries.associateBy { Word.valueOf(it.na
 private val DIRECTIONS = mapOf(0 to PinDirection.RIGHT, 90 to PinDirection.UP, 180 to PinDirection.LEFT, 270 to PinDirection.DOWN)
 
 /** The first word for each value: the one it is written with. */
-private fun <T> namesOf(words: Map<Word, T>): Map<T, String> = words.entries.reversed().associate { (word, value) -> value to word.spelling }
+private fun <T> namesOf(words: Map<Word, T>): Map<T, String> =
+    words.entries.reversed().associate { (word, value) -> value to word.spelling }
 
 private val TYPE_NAMES = namesOf(TYPES)
 private val SHAPE_NAMES = namesOf(SHAPES)

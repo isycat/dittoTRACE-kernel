@@ -114,7 +114,14 @@ private class SchematicFileReader(private val reader: KicadReader) {
             }
             Word.UUID -> this@SchematicFileReader.id = onlyId()
             Word.PAPER -> this@SchematicFileReader.paper = paper(SMALLEST_PAPER, LARGEST_PAPER)
-            Word.PAGE -> if (version < Versions.PAPER_NAMED) this@SchematicFileReader.paper = paper(SMALLEST_PAPER, LARGEST_PAPER) else skip()
+            Word.PAGE ->
+                if (version <
+                    Versions.PAPER_NAMED
+                ) {
+                    this@SchematicFileReader.paper = paper(SMALLEST_PAPER, LARGEST_PAPER)
+                } else {
+                    skip()
+                }
             Word.TITLE_BLOCK -> this@SchematicFileReader.titleBlock = titleBlock()
             Word.LIB_SYMBOLS -> lists {
                 if (it != Word.SYMBOL) unexpected()
@@ -137,7 +144,15 @@ private class SchematicFileReader(private val reader: KicadReader) {
     private fun withKnownMembers(): List<SchematicItem> {
         if (items.none { it is Group }) return items
         val known = items.mapTo(HashSet()) { it.id }
-        return items.map { item -> if (item is Group) item.copy(members = item.members.filterTo(linkedSetOf()) { it in known }) else item }
+        return items.map { item ->
+            if (item is Group) {
+                item.copy(
+                    members = item.members.filterTo(linkedSetOf()) { it in known },
+                )
+            } else {
+                item
+            }
+        }
     }
 
     private fun sheetInstances() = reader.lists { list ->

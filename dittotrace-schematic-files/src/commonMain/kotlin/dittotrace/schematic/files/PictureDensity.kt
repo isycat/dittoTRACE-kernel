@@ -34,7 +34,13 @@ internal class PictureDensity(private val pixels: Double, private val unitsPerIn
                 if (size < 0 || size > file.size - at - PNG_CHUNK_FRAME) return null
                 if (size == 9 && file.decodeToString(at + 4, at + 8) == "pHYs") {
                     val pixels = file.int(at + 8)
-                    return if (file[at + 16].toInt() == 1) PictureDensity(pixels / 100.0, CENTIMETRES) else PictureDensity(pixels.toDouble(), 1.0)
+                    return if (file[at + 16].toInt() ==
+                        1
+                    ) {
+                        PictureDensity(pixels / 100.0, CENTIMETRES)
+                    } else {
+                        PictureDensity(pixels.toDouble(), 1.0)
+                    }
                 }
                 at += size + PNG_CHUNK_FRAME
             }
@@ -62,7 +68,6 @@ internal class PictureDensity(private val pixels: Double, private val unitsPerIn
 
         private fun ByteArray.int(at: Int) = short(at) shl 16 or short(at + 2)
 
-        private fun Int.reversedBytes() =
-            (this ushr 24) or (this ushr 8 and 0xFF00) or (this shl 8 and 0xFF0000) or (this shl 24)
+        private fun Int.reversedBytes() = (this ushr 24) or (this ushr 8 and 0xFF00) or (this shl 8 and 0xFF0000) or (this shl 24)
     }
 }

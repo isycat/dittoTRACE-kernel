@@ -140,8 +140,11 @@ internal class ShapeReader(private val reader: KicadReader, private val word: Wo
     /** The arc as older versions drew it, that knew none of more than half a turn. */
     private fun shortArc(arc: Figure.Arc): Figure.Arc {
         val sweep = arc.sweep
-        fun about(from: Point, to: Point, angle: Angle) =
-            Figure.Arc.about(arcCenter(from.toReal(), to.toReal(), angle).rounded(), from, to)
+        fun about(from: Point, to: Point, angle: Angle) = Figure.Arc.about(
+            arcCenter(from.toReal(), to.toReal(), angle).rounded(),
+            from,
+            to,
+        )
         return when {
             sweep > Angle.HALF -> about(end, start, Angle.FULL - sweep)
             sweep == Angle.HALF -> about(arc.start, arc.end, NEARLY_HALF)

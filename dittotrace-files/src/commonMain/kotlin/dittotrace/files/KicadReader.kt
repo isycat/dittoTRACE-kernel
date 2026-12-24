@@ -72,6 +72,14 @@ class KicadReader(bytes: ByteArray, private val places: Int) {
 
     fun unexpected(): Nothing = fail("${currentText()} has no place here")
 
+    /** How many lists the reader is in. */
+    val depth: Int get() = syntax.depth
+
+    /** Passes over the rest of the lists deeper than [depth], as after an error in one of them. */
+    fun leave(depth: Int) {
+        while (syntax.depth > depth) if (next() == Token.END) fail("the file ends in the middle of a list")
+    }
+
     /** Passes over the list the reader is in. */
     fun skip(): Unit = syntax.skipList()
 

@@ -2,9 +2,11 @@ package dittotrace.schematic.files
 
 import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
+import dittotrace.drawing.HorizontalAlign
 import dittotrace.drawing.LineEnding
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
+import dittotrace.drawing.VerticalAlign
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.lineEnding
@@ -51,8 +53,6 @@ import dittotrace.schematic.Variant
 import dittotrace.schematic.find
 import dittotrace.schematic.fixedFirst
 import dittotrace.syntax.Token
-import dittotrace.drawing.HorizontalAlign
-import dittotrace.drawing.VerticalAlign
 
 internal val LABEL_SHAPES = mapOf(
     Word.INPUT to LabelShape.INPUT,
@@ -180,11 +180,12 @@ internal class ItemReader(private val reader: KicadReader) {
         val graphic = shape.sheetGraphic()
         val points = (graphic.figure as? Figure.Polygon)?.line
         val id = shape.id ?: Uuid.random()
-        if (word != Word.POLYLINE || points == null || points.size > 2) return Drawing(id, graphic, shape.isLocked, shape.properties)
+        val isLine = word == Word.POLYLINE && points != null && points.size <= 2
+        if (!isLine) return Drawing(id, graphic, shape.isLocked, shape.properties)
         if (points.size < 2) reader.fail("a line has two points or more")
-        return Line(
-            id, Line.Kind.NOTE, points[0], points[1], graphic.stroke, graphic.startEnding, graphic.endEnding, shape.isLocked, shape.properties,
-        )
+        val (start, end) = points.points.toList()
+        val line = Line(id, Line.Kind.NOTE, start, end, graphic.stroke, graphic.startEnding, graphic.endEnding)
+        return line.copy(isLocked = shape.isLocked, properties = shape.properties)
     }
 
     private fun ruleArea(): RuleArea {
@@ -317,7 +318,11 @@ internal class ItemReader(private val reader: KicadReader) {
         val box = TextBoxReader(reader, reader.text(), isUpsideDown = false)
         var isExcluded = false
         parts {
-            if (it == Word.EXCLUDE_FROM_SIM) isExcluded = reader.onlyFlag() else if (!box.part(it)) reader.unexpected()
+            if (it == Word.EXCLUDE_FROM_SIM) {
+                isExcluded = reader.onlyFlag()
+            } else if (!box.part(it)) {
+                reader.unexpected()
+            }
         }
         return TextBox(itemId, box.box(), isExcluded, isLocked, properties)
     }
@@ -509,7 +514,9 @@ internal class ItemReader(private val reader: KicadReader) {
                 Word.CONVERT, Word.BODY_STYLE -> symbol.copy(bodyStyle = reader.int().also { reader.close() })
                 Word.PIN_MAP_OVERRIDE -> symbol.copy(pinMap = reader.pinMapChoice())
                 Word.PASSTHROUGH -> symbol.copy(
-                    passthrough = PASSTHROUGHS[reader.onlyText().uppercase()] ?: reader.fail("a symbol passes nets through by default, or not, or always"),
+                    passthrough =
+                    PASSTHROUGHS[reader.onlyText().uppercase()]
+                        ?: reader.fail("a symbol passes nets through by default, or not, or always"),
                 )
                 Word.FIELDS_AUTOPLACED -> symbol.copy(areFieldsAutoplaced = reader.flagOrBare())
                 Word.DEFAULT_INSTANCE -> symbol.also { symbolInstance("", UuidPath(), symbol.attributes, given) }
@@ -577,12 +584,7 @@ internal class ItemReader(private val reader: KicadReader) {
     }
 
     /** Reads an instance. Older ones [give] texts of the symbol's fields as well. */
-    private fun symbolInstance(
-        project: String,
-        path: UuidPath,
-        own: Attributes,
-        give: MutableMap<FieldKind, String>,
-    ): SymbolInstance {
+    private fun symbolInstance(project: String, path: UuidPath, own: Attributes, give: MutableMap<FieldKind, String>): SymbolInstance {
         var instance = SymbolInstance(path, "", project = project)
         val variants = linkedMapOf<String, Variant>()
         reader.lists {

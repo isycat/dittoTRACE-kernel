@@ -85,10 +85,9 @@ internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
     return if (properties.isEmpty()) field else field.copy(properties = properties)
 }
 
-private fun kindOf(owner: FieldOwner, name: String): FieldKind? =
-    owner.kinds.find { it.fixedName.equals(name, ignoreCase = true) }
-        ?: OLD_NAMES[owner]?.get(name.lowercase())
-        ?: FieldKind.REFERENCE_SUFFIX.takeIf { owner == FieldOwner.SHEET && name == it.fixedName }
+private fun kindOf(owner: FieldOwner, name: String): FieldKind? = owner.kinds.find { it.fixedName.equals(name, ignoreCase = true) }
+    ?: OLD_NAMES[owner]?.get(name.lowercase())
+    ?: FieldKind.REFERENCE_SUFFIX.takeIf { owner == FieldOwner.SHEET && name == it.fixedName }
 
 /** [name], or where a field has it already, the first of `name_1`, `name_2` and so on that is free. */
 private fun freeName(name: String, taken: List<Field>): String {
@@ -130,6 +129,9 @@ internal fun SyntaxWriter.libraryField(field: Field): Unit = list("property") {
 }
 
 private const val NET_CLASS_NAME = "Netclass"
+
+/** This field of a label, with the English name where it is the one for a net class. */
+internal fun Field.withPlainName(): Field = if (name in NET_CLASS_NAMES) copy(name = NET_CLASS_NAME) else this
 
 /** What the field for a net class is called in files saved by KiCad in other languages. */
 private val NET_CLASS_NAMES = setOf(
