@@ -89,6 +89,9 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
 
     private fun jointsAt(at: Point): List<Joint>? = joints[at] ?: if (isRoot) null else root.joints[at]
 
+    /** All joints of the root. */
+    internal val allJoints: List<Joint> get() = root.joints.values.flatten()
+
     /** The joints in [box] on [layers] where something of [kinds] is. */
     fun joints(box: Box, layers: LayerRange = LayerRange.ALL, kinds: Int = Kinds.ANY): List<Joint> {
         val found = ArrayList<Joint>()

@@ -61,6 +61,9 @@ sealed class RoutedItem {
     var home: World? = null
         internal set
 
+    /** The number by which rules remember this, or 0. */
+    internal var ruleId: Int = 0
+
     /** The number by which worlds find this. */
     internal var slot: Int = -1
 
@@ -333,10 +336,11 @@ class Solid(
     /** Whether this is on the edge of the board, where castellated holes may be. */
     val isEdge: Boolean = false,
     holeShape: Shape? = null,
+    private val holeLayers: LayerRange = layers,
     private val isUnplated: Boolean = false,
 ) : RoutedItem() {
     override val kind: Int get() = Kinds.SOLID
-    override val hole: Hole? = holeShape?.let { Hole(it, layers, this, isUnplated) }
+    override val hole: Hole? = holeShape?.let { Hole(it, holeLayers, this, isUnplated) }
     override val anchorCount: Int get() = maxOf(1, anchors.size)
     override fun anchor(index: Int): Point = if (anchors.isEmpty()) at else anchors[index]
     override fun shape(layer: Int): Shape? = shape
@@ -345,7 +349,7 @@ class Solid(
         val by = place - at
         return Solid(
             place, shape?.moved(by), layers, net, parent, anchors, offset, rotation, lengthInPackage, delayInPackage, isRoutable,
-            isFreePad, isPart, isEdge, hole?.shape(0)?.moved(by), isUnplated,
+            isFreePad, isPart, isEdge, hole?.shape(0)?.moved(by), holeLayers, isUnplated,
         ).also {
             it.marks = marks
             it.rank = rank
@@ -366,6 +370,7 @@ class Hole(
     override val parent: PlacedItem? get() = owner?.parent
     override val isFreePad: Boolean get() = owner?.isFreePad == true
     override val isVirtual: Boolean get() = false
+    override val isRoutable: Boolean get() = owner?.isRoutable != false
     override val owningWorld: World? get() = owner?.home ?: home
     override fun shape(layer: Int): Shape = shape
 

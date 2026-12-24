@@ -10,15 +10,10 @@ import kotlin.math.abs
 class NextAnchor(val at: Point, val layers: LayerRange, val item: RoutedItem)
 
 /** The thing of the net of [from] that is nearest to it and not joined to it by tracks, and which of its anchors that is. */
-fun World.nearestUnjoined(
-    from: Joint,
-    kinds: Int = Kinds.ANY,
-    /** Takes out of the second those that something else on the board, such as a zone, joins to one of the first. */
-    leavesOutJoined: (List<RoutedItem>, List<RoutedItem>) -> List<RoutedItem> = { _, others -> others },
-): Pair<RoutedItem, Int>? {
+fun World.nearestUnjoined(from: Joint, kinds: Int = Kinds.ANY): Pair<RoutedItem, Int>? {
     val joined = LinkedHashSet<RoutedItem>()
     for (joint in jointsJoinedTo(from)) joined += joint.links
-    val others = leavesOutJoined(joined.toList(), itemsOfNet(from.net).filter { it !in joined })
+    val others = rules.withoutJoined(joined.toList(), itemsOfNet(from.net).filter { it !in joined })
     var best: Pair<RoutedItem, Int>? = null
     var least = Int.MAX_VALUE
     for (item in others) {
@@ -53,10 +48,7 @@ internal fun World.jointsJoinedTo(start: Joint): Collection<Joint> {
 }
 
 /** Where [track], which is not in this world yet, can go on to from its end. */
-fun World.nextAnchor(
-    track: Line,
-    leavesOutJoined: (List<RoutedItem>, List<RoutedItem>) -> List<RoutedItem> = { _, others -> others },
-): NextAnchor? {
+fun World.nextAnchor(track: Line): NextAnchor? {
     if (track.path.isEmpty() || track.net <= 0) return null
     val trial = branch()
     trial.add(track.copy().also { it.clearLinks() })
@@ -64,7 +56,7 @@ fun World.nextAnchor(
     if (joint.links.size >= (if (track.via == null) 2 else 3)) {
         joint.links.find { it.home !== trial }?.let { return NextAnchor(joint.at, joint.layers, it) }
     }
-    val (item, anchor) = trial.nearestUnjoined(joint, leavesOutJoined = leavesOutJoined) ?: return null
+    val (item, anchor) = trial.nearestUnjoined(joint) ?: return null
     return NextAnchor(item.anchor(anchor), item.layers, item)
 }
 

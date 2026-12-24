@@ -76,6 +76,12 @@ interface RoutingRules {
 
     fun limits(constraint: RoutingConstraint, a: RoutedItem?, b: RoutedItem?, layer: Int): RoutingLimits? = null
 
+    /** Whether a zone of the net of [item] is filled over it. */
+    fun touchesZone(item: RoutedItem): Boolean = false
+
+    /** Those of [others] that nothing on the board but tracks, such as a zone, joins to one of [joined]. */
+    fun withoutJoined(joined: List<RoutedItem>, others: List<RoutedItem>): List<RoutedItem> = others
+
     /** The layer of the board that is the copper layer [layer], counted from 0 at the front. */
     fun boardLayer(layer: Int): Layer = if (layer == 0) Layer.FRONT_COPPER else Layer.BACK_COPPER
 

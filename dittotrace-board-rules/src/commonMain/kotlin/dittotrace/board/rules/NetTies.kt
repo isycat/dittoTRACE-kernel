@@ -5,7 +5,10 @@ import dittotrace.board.Footprint
 import dittotrace.board.ItemKey
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
+import dittotrace.board.view.PlacedItem
+import dittotrace.geometry.Point
 import dittotrace.geometry.collides
+import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 
 /** Which group of tied pads each pad number is in. */
@@ -14,6 +17,13 @@ fun Footprint.tieGroups(): Map<String, Int> {
     val groups = HashMap<String, Int>()
     netTies.forEachIndexed { i, tie -> padNumbers(tie).filter { it in known }.forEach { groups[it] = i } }
     return groups
+}
+
+/** Whether this is a part of a net tie, and [place] within [reach] of one of the tied pads there that has [net]. */
+fun PlacedItem.isTiedTo(net: Int, layer: Layer, place: Point, reach: Int): Boolean {
+    val footprint = parent?.takeIf { it.item.isNetTie } ?: return false
+    val groups = footprint.item.tieGroups()
+    return footprint.pads.any { it.item.number in groups && it.net == net && it.shape(layer).collides(place, reach) }
 }
 
 /** The pad numbers in a text such as `1, 2`. A comma that is part of a number has a backslash before it. */

@@ -114,3 +114,31 @@ private fun Polyline.push(circle: Circle, clearance: Int): Point? {
 
 private const val ROUNDING_ROOM = 3
 private const val TRIES = 5
+
+/** Where [via] is out of the way of all of [kinds], or null where none is found. Where nothing else helps it goes [lead]. */
+internal fun World.clearPlace(via: RoutedVia, lead: Point, kinds: Int, mostSteps: Int): Point? {
+    val search = ObstacleSearch(kinds, limit = 1, isLenient = false)
+    val limit = via.diameter(via.layers.start) / 4
+    var moved = via
+    for (step in 0 until mostSteps) {
+        val obstacle = findObstacles(moved, search).firstOrNull() ?: return moved.at
+        val force = pushOut(moved, obstacle.item) ?: return null
+        val isLost = step > mostSteps / 2 && force.length > limit
+        moved = moved.with(at = moved.at + if (isLost) lead.resized(limit) else force)
+    }
+    return null
+}
+
+private fun World.pushOut(via: RoutedVia, item: RoutedItem): Point? {
+    val clearance = rules.clearance(via, item, isLenient = false)
+    val holeClearance = via.hole?.let { rules.clearance(it, item, isLenient = false) } ?: 0
+    var most: Point? = null
+    for (layer in via.shapeLayersWith(item)) {
+        val shape = item.shape(layer) ?: continue
+        val forHole = if (via.hole == null) null else pushOut(Circle(via.at, via.drill / 2), shape, holeClearance)
+        for (force in listOf(pushOut(via.shape(layer).circle, shape, clearance), forHole)) {
+            if (force != null && force.squaredLength > (most?.squaredLength ?: 0)) most = force
+        }
+    }
+    return most
+}
