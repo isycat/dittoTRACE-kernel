@@ -1,0 +1,18 @@
+# Kotlin file	the file it was ported from: KiCad's at upstream/PIN, or glibc 2.39's
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Hypotenuse.kt	glibc:sysdeps/ieee754/dbl-64/e_hypot.c
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Int128.kt	libs/kimath/include/math/wide_int.h
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/InverseTrigonometry.kt	glibc:sysdeps/ieee754/dbl-64/e_asin.c
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/InverseTrigonometry.kt	glibc:sysdeps/ieee754/dbl-64/e_atan2.c
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/InverseTrigonometry.kt	glibc:sysdeps/ieee754/dbl-64/s_atan.c
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/MathsTables.kt	glibc:sysdeps/ieee754/dbl-64/asincos.tbl
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/MathsTables.kt	glibc:sysdeps/ieee754/dbl-64/root.tbl
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/MathsTables.kt	glibc:sysdeps/ieee754/dbl-64/sincostab.c
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/MathsTables.kt	glibc:sysdeps/ieee754/dbl-64/uatan.tbl
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/MathsTables.kt	glibc:sysdeps/ieee754/dbl-64/utan.tbl
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Rounding.kt	libs/kimath/include/math/util.h
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Rounding.kt	libs/kimath/src/math/util.cpp
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Trigonometry.kt	glibc:sysdeps/ieee754/dbl-64/branred.c
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Trigonometry.kt	glibc:sysdeps/ieee754/dbl-64/s_sin.c
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Trigonometry.kt	glibc:sysdeps/ieee754/dbl-64/s_tan.c
+dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/Int128Test.kt	qa/tests/libs/kimath/math/test_wide_int.cpp
+dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt	qa/tests/libs/kimath/math/test_util.cpp

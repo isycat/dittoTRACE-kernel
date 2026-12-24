@@ -1,0 +1,2 @@
+# What differs	Why	Test
+sin, cos, tan, asin, acos and atan in their last bit, once in about 1,500 values	KiCad's result depends on the processor: glibc picks other code where it has fused multiply-add. The kernel gives glibc's result without it, on every target	AgainstGlibcTest
