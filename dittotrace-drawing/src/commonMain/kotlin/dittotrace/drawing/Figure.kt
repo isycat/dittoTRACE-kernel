@@ -3,17 +3,17 @@ package dittotrace.drawing
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Flip
-import dittotrace.geometry.Ellipse as EllipseCurve
 import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
 import dittotrace.geometry.Polyline
-import dittotrace.geometry.Rectangle as RectangleShape
 import dittotrace.geometry.arcCenter
 import dittotrace.geometry.isStraightArc
 import dittotrace.geometry.mirrored
 import dittotrace.geometry.rotated
 import dittotrace.maths.rounded
 import kotlin.math.sqrt
+import dittotrace.geometry.Ellipse as EllipseCurve
+import dittotrace.geometry.Rectangle as RectangleShape
 
 /** The geometry of a drawn shape. */
 sealed interface Figure {
@@ -24,8 +24,11 @@ sealed interface Figure {
         val box: Box get() = Box.ofCorners(start, end)
 
         /** The outline from the top left corner to the right. Where the corners are rounded, it is off by [error] at most. */
-        fun outline(error: Int): Polyline =
-            if (cornerRadius > 0) RectangleShape(box).copy(cornerRadius = cornerRadius).outline(error) else Polyline(PointList.of(box.corners()), closed = true)
+        fun outline(error: Int): Polyline = if (cornerRadius > 0) {
+            RectangleShape(box).copy(cornerRadius = cornerRadius).outline(error)
+        } else {
+            Polyline(PointList.of(box.corners()), closed = true)
+        }
     }
 
     /** A circle around [center] through [edge]. */
@@ -45,6 +48,12 @@ sealed interface Figure {
             /** The arc about [center] from [start] to [end], the way the angle grows. */
             fun about(center: Point, start: Point, end: Point): Arc =
                 Arc(start, start, end, center).let { it.copy(mid = start.rotated(center, -it.sweep / 2.0)) }
+
+            /** The arc about [center] from [start] on by [angle]. Where that is below zero, [start] becomes its end. */
+            fun turning(center: Point, start: Point, angle: Angle): Arc {
+                val other = start.rotated(center, -angle.normalized720())
+                return if (angle < Angle.ZERO) about(center, other, start) else about(center, start, other)
+            }
 
             /** The arc through three points. Its ends change places where the angle does not grow from the first to the last. */
             fun through(start: Point, mid: Point, end: Point): Arc {
@@ -70,12 +79,11 @@ sealed interface Figure {
         val isArc: Boolean get() = startAngle != null
 
         /** The curve itself, its larger radius first. */
-        fun curve(): EllipseCurve =
-            if (startAngle != null && endAngle != null) {
-                EllipseCurve.arc(center, majorRadius, minorRadius, rotation, startAngle, endAngle)
-            } else {
-                EllipseCurve.of(center, majorRadius, minorRadius, rotation)
-            }
+        fun curve(): EllipseCurve = if (startAngle != null && endAngle != null) {
+            EllipseCurve.arc(center, majorRadius, minorRadius, rotation, startAngle, endAngle)
+        } else {
+            EllipseCurve.of(center, majorRadius, minorRadius, rotation)
+        }
     }
 
     /** A polygon where [line] is closed, a line of segments where it is open. Nothing may change [line] once it is here. */

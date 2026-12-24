@@ -51,8 +51,7 @@ enum class SymbolOrientation(private val xx: Int, private val xy: Int, private v
     )
 
     companion object {
-        private fun of(xx: Int, xy: Int, yx: Int, yy: Int) =
-            entries.first { it.xx == xx && it.xy == xy && it.yx == yx && it.yy == yy }
+        private fun of(xx: Int, xy: Int, yx: Int, yy: Int) = entries.first { it.xx == xx && it.xy == xy && it.yx == yx && it.yy == yy }
 
         fun ofQuarters(quarters: Int): SymbolOrientation = entries[quarters.mod(TURNS)]
 

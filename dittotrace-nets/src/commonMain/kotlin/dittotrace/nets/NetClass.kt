@@ -1,0 +1,88 @@
+package dittotrace.nets
+
+import dittotrace.drawing.Color
+import dittotrace.drawing.LineStyle
+
+/**
+ * What nets of one kind have in common. Lengths are in nanometres on the board and in schematic units for [wireWidth] and
+ * [busWidth]; those that are null are left to other classes of the net. The lowest [priority] goes first.
+ */
+data class NetClass(
+    val name: String,
+    val priority: Int = -1,
+    val clearance: Int? = null,
+    val trackWidth: Int? = null,
+    val viaDiameter: Int? = null,
+    val viaDrill: Int? = null,
+    val microviaDiameter: Int? = null,
+    val microviaDrill: Int? = null,
+    val pairWidth: Int? = null,
+    val pairGap: Int? = null,
+    val pairViaGap: Int? = null,
+    val wireWidth: Int? = null,
+    val busWidth: Int? = null,
+    val lineStyle: LineStyle? = null,
+    val boardColor: Color = Color.UNSPECIFIED,
+    val schematicColor: Color = Color.UNSPECIFIED,
+    val tuningProfile: String = "",
+) {
+    val isDefault: Boolean get() = name == DEFAULT_NAME
+
+    /** This with what it leaves open taken from [other]. */
+    fun orElse(other: NetClass): NetClass = copy(
+        clearance = clearance ?: other.clearance,
+        trackWidth = trackWidth ?: other.trackWidth,
+        viaDiameter = viaDiameter ?: other.viaDiameter,
+        viaDrill = viaDrill ?: other.viaDrill,
+        microviaDiameter = microviaDiameter ?: other.microviaDiameter,
+        microviaDrill = microviaDrill ?: other.microviaDrill,
+        pairWidth = pairWidth ?: other.pairWidth,
+        pairGap = pairGap ?: other.pairGap,
+        pairViaGap = pairViaGap ?: other.pairViaGap,
+        wireWidth = wireWidth ?: other.wireWidth,
+        busWidth = busWidth ?: other.busWidth,
+        lineStyle = lineStyle ?: other.lineStyle,
+        boardColor = if (boardColor == Color.UNSPECIFIED) other.boardColor else boardColor,
+        schematicColor = if (schematicColor == Color.UNSPECIFIED) other.schematicColor else schematicColor,
+        tuningProfile = tuningProfile.ifEmpty { other.tuningProfile },
+    )
+
+    /** This with what the default class gives to nets that have others: the sizes, but not the looks. */
+    internal fun orElseDefault(default: NetClass): NetClass =
+        orElse(default.copy(lineStyle = null, pairViaGap = null, boardColor = Color.UNSPECIFIED, schematicColor = Color.UNSPECIFIED))
+
+    companion object {
+        const val DEFAULT_NAME: String = "Default"
+
+        private const val MIL = 254
+
+        /** The class of nets that have no other. */
+        val DEFAULT: NetClass = NetClass(
+            DEFAULT_NAME,
+            priority = Int.MAX_VALUE,
+            clearance = 200_000,
+            trackWidth = 200_000,
+            viaDiameter = 600_000,
+            viaDrill = 300_000,
+            microviaDiameter = 300_000,
+            microviaDrill = 100_000,
+            pairWidth = 200_000,
+            pairGap = 250_000,
+            pairViaGap = 250_000,
+            wireWidth = 6 * MIL,
+            busWidth = 12 * MIL,
+            lineStyle = LineStyle.SOLID,
+        )
+    }
+}
+
+/** All that holds for a net. [classes] are those it is made of, the first of them deciding, and [values] what they come to. */
+data class NetClassSum(val classes: List<NetClass>, val values: NetClass) {
+    /** The names of the classes, which is also the name that other files know the sum by. */
+    val name: String get() = classes.joinToString(",") { it.name }
+
+    /** The class that decides the value that [part] reads; null where none has one. */
+    fun source(part: (NetClass) -> Any?): NetClass? = classes.find { part(it) != null }
+
+    operator fun contains(className: String): Boolean = classes.any { it.name == className }
+}

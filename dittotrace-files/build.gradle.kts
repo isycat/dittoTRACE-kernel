@@ -4,6 +4,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":dittotrace-drawing"))
             api(project(":dittotrace-model"))
+            api(project(":dittotrace-nets"))
             api(project(":dittotrace-syntax"))
             implementation(project(":dittotrace-maths"))
         }

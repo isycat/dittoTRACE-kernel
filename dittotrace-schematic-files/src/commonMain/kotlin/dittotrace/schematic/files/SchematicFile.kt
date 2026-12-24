@@ -219,8 +219,8 @@ private class SchematicFileReader(private val reader: KicadReader) {
     }
 }
 
-/** Writes a `.kicad_sch` file. */
-fun writeSchematicFile(file: SchematicFile): ByteArray {
+/** Writes a `.kicad_sch` file. Only the first sheet at the top has the embedded files. */
+fun writeSchematicFile(file: SchematicFile, hasEmbeddedFiles: Boolean = file.page != null): ByteArray {
     val sheet = file.sheet
     val writer = SyntaxWriter()
     writer.list("kicad_sch") {
@@ -248,6 +248,8 @@ fun writeSchematicFile(file: SchematicFile): ByteArray {
                     text("page", page)
                 }
             }
+        }
+        if (hasEmbeddedFiles) {
             flag("embedded_fonts", file.files.hasFonts)
             embeddedFiles(file.files.files)
         }

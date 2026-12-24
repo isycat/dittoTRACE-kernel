@@ -237,8 +237,7 @@ private fun SyntaxWriter.symbol(item: Symbol) = list("symbol") {
     text("lib_id", item.source.toString())
     place(item.at, Angle(QUARTER * item.orientation.quarters))
     if (item.orientation.isMirrored) list("mirror") { word(if (item.orientation.isMirroredSideways) "y" else "x") }
-    val first = item.instances.minByOrNull { it.path }
-    list("unit") { int(first?.unit ?: item.unit) }
+    list("unit") { int(item.unit) }
     list("body_style") { int(item.bodyStyle) }
     attributes(item.attributes, hasPositions = true)
     pinMapChoice(item.pinMap)
@@ -246,7 +245,7 @@ private fun SyntaxWriter.symbol(item: Symbol) = list("symbol") {
     if (item.isLocked) flag("locked", true)
     if (item.areFieldsAutoplaced) flag("fields_autoplaced", true)
     id(item.id)
-    for (field in item.fields) field(if (field.kind == FieldKind.REFERENCE && first != null) field.withText(first.reference) else field)
+    item.fields.forEach { field(it) }
     for (pin in item.pins) {
         list("pin") {
             string(pin.number)

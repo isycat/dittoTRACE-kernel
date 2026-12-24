@@ -1,7 +1,7 @@
 package dittotrace.expressions
 
 /** Dates as days since the first of January 1970. */
-internal object Dates {
+object Dates {
     private val MONTHS = listOf(
         "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
     )

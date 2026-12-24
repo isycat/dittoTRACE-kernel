@@ -12,15 +12,13 @@ data class SymbolInstance(
     val unit: Int = 1,
     val project: String = "",
     val variants: Map<String, Variant> = emptyMap(),
+
+    /** Whether [reference] is one that a sheet's suffix was meant to be part of, and is not. */
+    val lacksSuffix: Boolean = false,
 )
 
 /** What a sheet is where [path] leads to the sheet it is drawn on. */
-data class SheetInstance(
-    val path: UuidPath,
-    val page: String,
-    val project: String = "",
-    val variants: Map<String, Variant> = emptyMap(),
-)
+data class SheetInstance(val path: UuidPath, val page: String, val project: String = "", val variants: Map<String, Variant> = emptyMap())
 
 /** How an area differs in the variants of the design, on one of the sheets that show it. */
 data class AreaInstance(val path: UuidPath, val project: String, val variants: Map<String, Variant>)

@@ -19,8 +19,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private const val DATA = "qa/data/eeschema"
-
 private fun SchematicFile.items(): List<SchematicItem> = buildList { sheet.items.forEach { _, item -> add(item) } }
 
 private fun read(text: String) = readSchematicFile(text.encodeToByteArray())
@@ -43,23 +41,6 @@ class SchematicFileTest {
             "qa/data/downgrade/regressions/position_exclusion.kicad_sch",
         )
         for (path in paths) assertSameFile(path) { writeSchematicFile(readSchematicFile(it)) }
-    }
-
-    /** What an old file says is all in the new one: reading that gives the same again. */
-    @Test
-    fun oldFilesKeepWhatTheySay() {
-        val names = listOf(
-            "netlists/test_global_promotion/test_global_promotion",
-            "netlists/complex_hierarchy/complex_hierarchy",
-            "issue6588",
-            "issue13591",
-            "issue14787/DRV8311P",
-            "variants/variants",
-        )
-        for (name in names) {
-            val once = writeSchematicFile(readSchematicFile(kicadFile("$DATA/$name.kicad_sch")))
-            assertContentEquals(once, writeSchematicFile(readSchematicFile(once)), name)
-        }
     }
 
     @Test

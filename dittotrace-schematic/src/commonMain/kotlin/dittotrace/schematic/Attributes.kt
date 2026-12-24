@@ -31,6 +31,5 @@ data class Variant(
     val symbol: LibraryId? = null,
     val pinMap: PinMapChoice = PinMapChoice.DEFAULT,
 ) {
-    fun differsFrom(own: Attributes): Boolean =
-        attributes != own || fields.isNotEmpty() || symbol != null || pinMap != PinMapChoice.DEFAULT
+    fun differsFrom(own: Attributes): Boolean = attributes != own || fields.isNotEmpty() || symbol != null || pinMap != PinMapChoice.DEFAULT
 }

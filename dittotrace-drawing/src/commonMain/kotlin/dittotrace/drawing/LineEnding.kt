@@ -20,8 +20,20 @@ data class LineEnding(val style: Style = Style.NONE, val length: Int = 0, val wi
     fun size(lineWidth: Int): Point {
         val automatic = (lineWidth * SIZE_FACTOR).rounded()
         return Point(
-            if (length > 0) length else if (width > 0) width else automatic,
-            if (width > 0) width else if (length > 0) length else automatic,
+            if (length > 0) {
+                length
+            } else if (width > 0) {
+                width
+            } else {
+                automatic
+            },
+            if (width > 0) {
+                width
+            } else if (length > 0) {
+                length
+            } else {
+                automatic
+            },
         )
     }
 

@@ -220,3 +220,42 @@ TextEvalParserLowLevel/TokenTypes	Expressions are worked out while they are read
 TextEvalParserIntegration/VcsNativeProjectContextPaths	The host answers questions about repositories
 TextEvalParserVcs/VcsContextPathSetByLoadProject	The host answers questions about repositories
 TextEvalParserVcs/VcsContextClearedWhenSettingsManagerDies	The host answers questions about repositories
+EdaShape/PolygonBehavior*	The frontend holds the points a user drags
+EdaShape/GetPolyPointsPreservesOrderAcrossOutlines	A drawn polygon has one outline
+EdaShape/ShortenArcForEndingsKeepsNegativeSweep	The angle of a drawn arc always grows
+EdaShape/StrokingShortenedBezierDashes	The renderer draws dashes
+EdaShape/HatchedArcRehatchesWhenGeometryChanges	Hatching is not kept beside a shape that can change
+SchLineEndingIo/Wire*IgnoresLineEndingState	Wires have no line endings
+TitleBlock/Copy	Title blocks never change
+*/test_sch_downgrade*.cpp	Files are written in KiCad's current format only
+EdaShape/ArcEditKeepsSmallSchematicRadius	The frontend holds the points a user drags
+SchDynamicProperties/*	Only a panel that lists an item's properties uses this
+SchSheetPath/Empty	A path always starts at the top
+SchSheetPath/NonEmpty	A path always starts at the top
+SchSheetPath/Compare	A path always starts at the top
+SchSheetPath/SheetPathPageProperties	The test is empty
+SchSheetPath/PathFollowsSheetListChanges	Paths cannot be changed
+SchSheetPath/PathIsSafeOnSharedPaths	Paths cannot be changed
+SchSheet/Default	Sheets are values without a parent
+SchSheet/SchematicParent	Sheets are values without a parent
+SchSymbol/UndoSwapItemDataRestoresUnitPinDisplayState	Undo goes back to an earlier snapshot
+SchSymbol/ExactMembershipAvoidsTextGeometryAndTracksTreeLifetime	Items are found by handle
+SchSymbol/VariantSwitchInvalidatesBoundingBoxCache	A variant is an argument, so nothing is kept from another
+SchSymbol/VariantDialogBatchCommit	A dialog's own steps
+SchSymbol/VariantAttributeInitFromSymbol	A variant holds all attributes from the start
+SchSymbol/DefaultProperties	Symbols are values that are made whole
+NetSettingsTests/ChainClassAssignmentAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ChainClassValueAndClearAffectEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/AssignmentSizeDifferencesAffectEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ClearNetChainClassesRemovesAllEntries	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ChainPatternAssignmentExcludedFromEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ChainNetclassAssignmentAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/DefaultNetclassInPlaceEditAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/DefaultNetclassReplacementAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/NamedNetclassParameterEditAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/CopyFromProducesEqualInstance	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromDropsPreExistingSinkState	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromClearsStaleDerivedCaches	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromClearsStaleChainDerivedPatterns	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromSelfIsNoop	Net classes are values, so there is nothing to copy
+NetSettingsTests/CompositeOwnsConstituents	Net classes are values, so there is nothing to copy

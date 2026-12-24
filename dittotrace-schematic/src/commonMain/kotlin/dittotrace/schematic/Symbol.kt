@@ -6,12 +6,7 @@ import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 
 /** A pin of a placed symbol: its own id, and the use chosen for it where that is not the usual one. */
-data class PlacedPin(
-    val number: String,
-    val id: Uuid,
-    val alternate: String = "",
-    val properties: Map<String, String> = emptyMap(),
-)
+data class PlacedPin(val number: String, val id: Uuid, val alternate: String = "", val properties: Map<String, String> = emptyMap())
 
 /** Whether a net goes on through a symbol of two pins, for what looks at chains of nets. */
 enum class Passthrough { DEFAULT, BLOCK, FORCE }

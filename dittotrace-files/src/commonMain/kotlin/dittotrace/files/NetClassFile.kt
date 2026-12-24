@@ -1,0 +1,165 @@
+package dittotrace.files
+
+import dittotrace.drawing.Color
+import dittotrace.drawing.LineStyle
+import dittotrace.model.withBracedOverbars
+import dittotrace.nets.NetClass
+import dittotrace.nets.NetClasses
+import dittotrace.nets.NetPattern
+import dittotrace.nets.forEachBusMember
+import dittotrace.syntax.formatNumber
+import kotlin.math.roundToInt
+import kotlin.math.sign
+
+/** Reads the `net_settings` of a project file, whichever version they are of. */
+fun netClasses(settings: Json.Object): NetClasses {
+    val version = settings.whole("meta.version") ?: NEWEST
+    val entries = settings.list("classes").filterIsInstance<Json.Object>().filter { it.text("name") != null }
+    val read = entries.mapIndexed { index, entry ->
+        netClass(entry).let {
+            if (version <
+                WITH_PRIORITIES
+            ) {
+                it.copy(priority = index)
+            } else {
+                it
+            }
+        }
+    }
+    val classes = read.filter { !it.isDefault }.associateBy { it.name }
+    val patterns = LinkedHashSet<NetPattern>()
+    val saved = if (version <
+        WITH_PATTERNS
+    ) {
+        netsOf(entries, version)
+    } else {
+        settings.list("netclass_patterns").filterIsInstance<Json.Object>().map(::pattern)
+    }
+    for ((pattern, name) in saved) if (pattern != null && name != null) forEachBusMember(pattern) { patterns += NetPattern(it, name) }
+    return NetClasses(
+        read.lastOrNull { it.isDefault }?.let { if (version < WITH_PRIORITIES) it.copy(priority = Int.MAX_VALUE) else it }
+            ?: NetClass.DEFAULT,
+        classes,
+        settings.members("netclass_assignments").mapValues { (_, names) -> assigned(names) }.filterValues { it.isNotEmpty() },
+        patterns.toList(),
+        settings.members("net_colors").mapValues { (_, color) ->
+            (color as? Json.Text)?.let { Color.parse(it.value) } ?: Color.UNSPECIFIED
+        },
+        texts(settings.members("net_chain_classes")),
+        texts(settings.members("net_chain_netclasses")),
+    )
+}
+
+private fun pattern(entry: Json.Object) = entry.text("pattern") to entry.text("netclass")
+
+/** Old files named the nets of a class inside it. */
+private fun netsOf(entries: List<Json.Object>, version: Int) = entries.flatMap { entry ->
+    entry.list("nets").filterIsInstance<Json.Text>().map { net ->
+        (if (version < WITH_BRACED_OVERBARS) withBracedOverbars(net.value) else net.value) to entry.text("name")
+    }
+}
+
+private fun assigned(names: Json): Set<String> = when (names) {
+    is Json.Text -> setOf(names.value).filterTo(HashSet()) { it.isNotEmpty() }
+    is Json.Array -> names.items.mapNotNullTo(LinkedHashSet()) { (it as? Json.Text)?.value }
+    else -> emptySet()
+}
+
+private fun texts(members: Map<String, Json>) =
+    members.mapValues { (_, name) -> (name as? Json.Text)?.value.orEmpty() }.filterValues { it.isNotEmpty() }
+
+private fun netClass(entry: Json.Object): NetClass {
+    val name = entry.text("name").orEmpty()
+    val base = if (name == NetClass.DEFAULT_NAME) NetClass.DEFAULT.copy(priority = -1) else NetClass(name)
+
+    fun onBoard(key: String) = entry.number(key)?.let { rounded(it * NANOMETRES) }
+
+    fun onSheet(key: String) = entry.number(key)?.let { rounded(it * MIL) }
+
+    fun color(key: String) = entry.text(key)?.let(Color::parse) ?: Color.UNSPECIFIED
+    return NetClass(
+        name,
+        entry.whole("priority") ?: base.priority,
+        onBoard("clearance"),
+        onBoard("track_width"),
+        onBoard("via_diameter"),
+        onBoard("via_drill"),
+        onBoard("microvia_diameter"),
+        onBoard("microvia_drill"),
+        onBoard("diff_pair_width"),
+        onBoard("diff_pair_gap"),
+        onBoard("diff_pair_via_gap"),
+        onSheet("wire_width"),
+        onSheet("bus_width"),
+        entry.whole("line_style")?.let { LineStyle.entries.getOrNull(it + 1) },
+        color("pcb_color"),
+        color("schematic_color"),
+        entry.text("tuning_profile").orEmpty(),
+    ).orElse(base)
+}
+
+private fun rounded(value: Double): Int = (value + value.sign / 2).toInt()
+
+/** The `net_settings` of a project file that say this. */
+fun NetClasses.toJson(): Json.Object {
+    fun texts(map: Map<String, String>) = Json.Object(map.mapValues { Json.Text(it.value) })
+    return Json.Object(
+        mapOf(
+            "classes" to Json.Array((listOf(default) + classes.entries.sortedBy { it.key }.map { it.value }).map(::toJson)),
+            "meta" to Json.Object(mapOf("version" to Json.of(NEWEST))),
+            "net_colors" to Json.Object(netColors.mapValues { Json.Text(css(it.value)) }),
+            "net_chain_classes" to texts(chainClasses),
+            "net_chain_netclasses" to texts(chainNetClasses),
+            "netclass_assignments" to Json.Object(labels.mapValues { (_, names) -> Json.Array(names.sorted().map(Json::Text)) }),
+            "netclass_patterns" to
+                Json.Array(
+                    patterns.map { Json.Object(mapOf("netclass" to Json.Text(it.className), "pattern" to Json.Text(it.pattern))) },
+                ),
+        ),
+    )
+}
+
+private fun toJson(netClass: NetClass): Json.Object = with(netClass) {
+    val onBoard = mapOf(
+        "clearance" to clearance,
+        "track_width" to trackWidth,
+        "via_diameter" to viaDiameter,
+        "via_drill" to viaDrill,
+        "microvia_diameter" to microviaDiameter,
+        "microvia_drill" to microviaDrill,
+        "diff_pair_width" to pairWidth,
+        "diff_pair_gap" to pairGap,
+        "diff_pair_via_gap" to pairViaGap,
+    )
+    val members = linkedMapOf<String, Json>(
+        "name" to Json.Text(name),
+        "priority" to Json.of(priority),
+        "schematic_color" to Json.Text(css(schematicColor)),
+        "pcb_color" to Json.Text(css(boardColor)),
+        "tuning_profile" to Json.Text(tuningProfile),
+    )
+    for ((key, value) in onBoard) if (value != null) members[key] = decimal(value / NANOMETRES)
+    wireWidth?.let { members["wire_width"] = Json.of((it.toDouble() / MIL).roundToInt()) }
+    busWidth?.let { members["bus_width"] = Json.of((it.toDouble() / MIL).roundToInt()) }
+    lineStyle?.let { members["line_style"] = Json.of(it.ordinal - 1) }
+    Json.Object(members)
+}
+
+private fun decimal(value: Double): Json.Number = Json.Number(formatNumber(value).let { if ('.' in it || 'e' in it) it else "$it.0" })
+
+private fun css(color: Color): String {
+    fun byte(part: Double) = (part * FULL).roundToInt()
+    val parts = "${byte(color.red)}, ${byte(color.green)}, ${byte(color.blue)}"
+    val alpha = byte(color.alpha)
+    if (alpha == FULL) return "rgb($parts)"
+    val thousandths = (alpha * 1000.0 / FULL).roundToInt()
+    return "rgba($parts, 0.${thousandths.toString().padStart(3, '0')})"
+}
+
+private const val WITH_BRACED_OVERBARS = 1
+private const val WITH_PATTERNS = 3
+private const val WITH_PRIORITIES = 4
+private const val NEWEST = 5
+private const val NANOMETRES = 1e6
+private const val MIL = 254
+private const val FULL = 255
