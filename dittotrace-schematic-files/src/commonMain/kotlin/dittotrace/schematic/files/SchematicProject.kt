@@ -2,10 +2,12 @@ package dittotrace.schematic.files
 
 import dittotrace.files.Json
 import dittotrace.files.netClasses
+import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.model.normalizedPath
 import dittotrace.nets.NetClasses
 import dittotrace.schematic.BusAlias
+import dittotrace.schematic.DrawingStyle
 import dittotrace.schematic.Numbering
 import dittotrace.schematic.PageReferences
 import dittotrace.schematic.SchematicSettings
@@ -44,6 +46,7 @@ fun schematicProject(path: String, file: Json.Object): SchematicProject {
             drawing.flag("intersheets_ref_own_page") ?: usual.hasOwnPage,
             drawing.flag("intersheets_ref_short") ?: usual.isShort,
         ),
+        style = drawingStyle(drawing),
         netClasses = (file["net_settings"] as? Json.Object)?.let(::netClasses) ?: NetClasses(),
         busAliases = (schematic["bus_aliases"] as? Json.Object)?.members?.mapNotNull { (name, members) -> alias(name, members) },
     )
@@ -56,6 +59,27 @@ fun schematicProject(path: String, file: Json.Object): SchematicProject {
 }
 
 private const val LAST_SEPARATOR = 126
+
+/** Reads how sheets are drawn. What is out of the range KiCad allows counts as not given. */
+private fun drawingStyle(drawing: Json.Object): DrawingStyle {
+    val usual = DrawingStyle()
+    fun length(name: String, least: Double) = drawing.number(name)?.takeIf { it in least..MOST_MILS }?.let { (it * MIL).rounded() }
+    fun share(name: String) = drawing.number(name)?.takeIf { it in 0.0..2.0 }
+    return DrawingStyle(
+        lineWidth = length("default_line_thickness", LEAST_LINE) ?: usual.lineWidth,
+        textOffset = share("text_offset_ratio") ?: usual.textOffset,
+        labelMargin = share("label_size_ratio") ?: usual.labelMargin,
+        pinMarkSize = length("pin_symbol_size", 0.0) ?: usual.pinMarkSize,
+        junctionScale = drawing.whole("junction_size_choice")?.let(DrawingStyle.SCALES::getOrNull) ?: usual.junctionScale,
+        hopScale = drawing.whole("hop_over_size_choice")?.let(DrawingStyle.SCALES::getOrNull) ?: usual.hopScale,
+        marksNotFitted = drawing.flag("show_dnp_markers") ?: usual.marksNotFitted,
+        dash = drawing.number("dashed_lines_dash_length_ratio") ?: usual.dash,
+        gap = drawing.number("dashed_lines_gap_length_ratio") ?: usual.gap,
+    )
+}
+
+private const val LEAST_LINE = 5.0
+private const val MOST_MILS = 1000.0
 
 private fun alias(name: String, members: Json): BusAlias? {
     val nets = (members as? Json.Array)?.items ?: return null

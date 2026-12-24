@@ -4,6 +4,7 @@ import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.HorizontalAlign
 import dittotrace.drawing.LineEnding
+import dittotrace.drawing.PictureDensity
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.VerticalAlign

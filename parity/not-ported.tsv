@@ -346,3 +346,7 @@ SimLibrarySpice/LocaleIoConcurrency	The kernel reads and writes numbers without 
 /NormalizeSimulatorOption	Running a simulator is up to another program
 NetlistExporterSpice/MultiUnitRepeatOpampSimulates	It runs a simulator; that the netlist is the same is tested
 NetlistExporterSpice/ExportedFieldsSurviveSchematicReset	A circuit does not point into the schematic, which cannot change either
+PinNumberDisplay/NetNamesPreserveAuthoringOrder	Net names are taken from the numbers as written; there is no display text to take them from
+PinNumberDisplay/SchematicPinInheritsFromItsLibraryPin	A pin of a symbol has no display setting of its own, it is read from the library's
+PinNumberDisplay/PainterAndPlotterDrawTheSameIcons	There is one drawing for all renderers
+PinNumberDisplay/ApiRoundTripKeepsTheDisplayMode	KiCad's remote interface is not ported

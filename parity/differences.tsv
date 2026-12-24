@@ -34,3 +34,6 @@ Buses are not ports of a SPICE subcircuit	KiCad lists each one as a port that is
 Meg in a source or in SPICE code of version 6 stays mega	KiCad shortens it to M, which SPICE reads as milli	OldModelFieldsTest
 A field for a model's parameters goes beside the name of the model, on the side its text is read from	KiCad puts it twice as far, and over the name where that is set to the right	OldModelFieldsTest
 Something wrong in a library of models is shown at each symbol that uses it	KiCad shows it at the first symbol it looks at	ModelChecksTest
+Lines that go almost the same way from a point are counted apart	KiCad rounds their angles to a degree, so two become one and a junction is missed	JointTest
+Wires are tidied only where something changed	KiCad goes over the whole sheet after each edit	WireTidyingTest
+The box of a pin's texts lies as the pin is drawn	KiCad lays texts out for the pin in its library and turns the box with the symbol	PinLayoutTest

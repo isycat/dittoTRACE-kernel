@@ -1,9 +1,11 @@
-package dittotrace.schematic.files
+package dittotrace.drawing
 
+import dittotrace.geometry.Point
 import dittotrace.maths.rounded
+import kotlin.math.abs
 
 /** The pixels in a unit of length that a picture file asks for. */
-internal class PictureDensity(private val pixels: Double, private val unitsPerInch: Double) {
+class PictureDensity internal constructor(private val pixels: Double, private val unitsPerInch: Double) {
     val perInch: Int get() = if (pixels > 1.0) (pixels * unitsPerInch).rounded() else PLAIN
 
     /** What versions of KiCad that dropped the fraction of [pixels] took it for. */
@@ -19,9 +21,9 @@ internal class PictureDensity(private val pixels: Double, private val unitsPerIn
         private const val BMP_DENSITY = 38
 
         fun of(file: ByteArray): PictureDensity = when {
-            file.startsWith(0x89, 'P'.code, 'N'.code, 'G'.code) -> ofPng(file)
-            file.startsWith(0xFF, 0xD8) -> ofJpeg(file)
-            file.startsWith('B'.code, 'M'.code) && file.size >= BMP_DENSITY + Int.SIZE_BYTES ->
+            file.isPng -> ofPng(file)
+            file.isJpeg -> ofJpeg(file)
+            file.isBmp && file.size >= BMP_DENSITY + Int.SIZE_BYTES ->
                 PictureDensity(file.int(BMP_DENSITY).reversedBytes() / 100.0, CENTIMETRES)
             else -> null
         } ?: PictureDensity(0.0, 1.0)
@@ -34,13 +36,8 @@ internal class PictureDensity(private val pixels: Double, private val unitsPerIn
                 if (size < 0 || size > file.size - at - PNG_CHUNK_FRAME) return null
                 if (size == 9 && file.decodeToString(at + 4, at + 8) == "pHYs") {
                     val pixels = file.int(at + 8)
-                    return if (file[at + 16].toInt() ==
-                        1
-                    ) {
-                        PictureDensity(pixels / 100.0, CENTIMETRES)
-                    } else {
-                        PictureDensity(pixels.toDouble(), 1.0)
-                    }
+                    val isMetric = file[at + 16].toInt() == 1
+                    return if (isMetric) PictureDensity(pixels / 100.0, CENTIMETRES) else PictureDensity(pixels.toDouble(), 1.0)
                 }
                 at += size + PNG_CHUNK_FRAME
             }
@@ -59,15 +56,43 @@ internal class PictureDensity(private val pixels: Double, private val unitsPerIn
             }
             return null
         }
-
-        private fun ByteArray.startsWith(vararg bytes: Int) = size >= bytes.size && bytes.indices.all { byte(it) == bytes[it] }
-
-        private fun ByteArray.byte(at: Int) = this[at].toInt() and 0xFF
-
-        private fun ByteArray.short(at: Int) = byte(at) shl 8 or byte(at + 1)
-
-        private fun ByteArray.int(at: Int) = short(at) shl 16 or short(at + 2)
-
-        private fun Int.reversedBytes() = (this ushr 24) or (this ushr 8 and 0xFF00) or (this shl 8 and 0xFF0000) or (this shl 24)
     }
 }
+
+/** How many pixels wide and high the PNG, JPEG or BMP [file] is, null where it is none of these. */
+fun pictureSize(file: ByteArray): Point? = when {
+    file.isPng && file.size >= PNG_SIZE + 2 * Int.SIZE_BYTES -> Point(file.int(PNG_SIZE), file.int(PNG_SIZE + Int.SIZE_BYTES))
+    file.isJpeg -> jpegSize(file)
+    file.isBmp && file.size >= BMP_SIZE + 2 * Int.SIZE_BYTES ->
+        Point(file.int(BMP_SIZE).reversedBytes(), abs(file.int(BMP_SIZE + Int.SIZE_BYTES).reversedBytes()))
+    else -> null
+}
+
+/** Looks for the segment that begins a frame. */
+private fun jpegSize(file: ByteArray): Point? {
+    var at = 2
+    while (at + JPEG_FRAME <= file.size && file.byte(at) == 0xFF) {
+        val kind = file.byte(at + 1)
+        if (kind in 0xC0..0xCF && kind != 0xC4 && kind != 0xC8 && kind != 0xCC) return Point(file.short(at + 7), file.short(at + 5))
+        at += 2 + file.short(at + 2)
+    }
+    return null
+}
+
+private const val PNG_SIZE = 16
+private const val BMP_SIZE = 18
+private const val JPEG_FRAME = 9
+
+private val ByteArray.isPng get() = startsWith(0x89, 'P'.code, 'N'.code, 'G'.code)
+private val ByteArray.isJpeg get() = startsWith(0xFF, 0xD8)
+private val ByteArray.isBmp get() = startsWith('B'.code, 'M'.code)
+
+private fun ByteArray.startsWith(vararg bytes: Int) = size >= bytes.size && bytes.indices.all { byte(it) == bytes[it] }
+
+private fun ByteArray.byte(at: Int) = this[at].toInt() and 0xFF
+
+private fun ByteArray.short(at: Int) = byte(at) shl 8 or byte(at + 1)
+
+private fun ByteArray.int(at: Int) = short(at) shl 16 or short(at + 2)
+
+private fun Int.reversedBytes() = (this ushr 24) or (this ushr 8 and 0xFF00) or (this shl 8 and 0xFF0000) or (this shl 24)

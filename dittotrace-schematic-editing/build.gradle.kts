@@ -2,7 +2,7 @@
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            api(project(":dittotrace-schematic"))
+            api(project(":dittotrace-schematic-view"))
         }
         commonTest.dependencies {
             implementation(project(":dittotrace-schematic-checks"))

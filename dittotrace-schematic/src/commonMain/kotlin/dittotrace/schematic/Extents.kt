@@ -55,28 +55,62 @@ fun LibrarySymbol.extent(unit: Int, bodyStyle: Int, withPins: Boolean = true): B
 private fun Box.turned(orientation: SymbolOrientation): Box =
     if (isEmpty) this else Box.ofCorners(orientation.apply(origin), orientation.apply(end))
 
-private fun fieldExtent(field: Field, shown: String, orientation: SymbolOrientation): Box {
+/** The box of a [field] that shows [shown], of a symbol that lies as [orientation] says or of something that cannot be turned. */
+fun fieldExtent(field: Field, shown: String, orientation: SymbolOrientation = SymbolOrientation.TURN_0): Box {
     val text = if (field.isNameShown) "${field.name}: $shown" else shown
     return if (text.isEmpty()) Box.EMPTY else extentAbout(field.content, text).turned(orientation).moved(field.at)
 }
 
+/** The box that stands for a symbol whose library symbol is missing. */
+private val MISSING_SYMBOL = Box(-50800, -50800, 50800, 50800)
+
+/** The box of a symbol without its fields. Without pins, it still has the roots of those. */
+fun PlacedSymbols.body(it: PlacedSymbol, withPins: Boolean = true): Box {
+    val library = substitute(it) ?: drawn(it)
+    val body = library?.extent(it.symbol.unit, it.symbol.bodyStyle, withPins) ?: MISSING_SYMBOL
+    return body.turned(it.symbol.orientation).moved(it.symbol.at)
+}
+
 /** The box of a symbol with its fields that show. */
 fun SchematicTexts.extent(it: PlacedSymbol): Box {
-    val (at, orientation) = it.symbol.at to it.symbol.orientation
-    val body = (symbols.substitute(it) ?: symbols.drawn(it))?.extent(it.symbol.unit, it.symbol.bodyStyle) ?: Box.EMPTY
     val owner = TextOwner.OfSymbol(it)
-    return it.symbol.fields.filter { field -> field.isVisible }.fold(body.turned(orientation).moved(at)) { box, field ->
-        box.merged(fieldExtent(field, shown(owner, field), orientation))
+    return it.symbol.fields.filter { field -> field.isVisible }.fold(symbols.body(it)) { box, field ->
+        box.merged(fieldExtent(field, shown(owner, field), it.symbol.orientation))
     }
 }
 
 private const val DEFAULT_BORDER = 1524
 
+/** The box of the frame of a sheet. */
+val Sheet.frame: Box get() = box.inflated((if (borderWidth > 0) borderWidth else DEFAULT_BORDER) / 2)
+
 /** The box of the sheet that leads to [place], with its fields that show. */
 fun SchematicTexts.extent(place: SheetPlace): Box {
     val sheet = place.sheet ?: return Box.EMPTY
-    val border = if (sheet.borderWidth > 0) sheet.borderWidth else DEFAULT_BORDER
-    return sheet.fields.filter { it.isVisible }.fold(sheet.box.inflated(border / 2)) { box, field ->
-        box.merged(fieldExtent(field, shown(place, field), SymbolOrientation.TURN_0))
+    return sheet.fields.filter { it.isVisible }.fold(sheet.frame) { box, field -> box.merged(fieldExtent(field, shown(place, field))) }
+}
+
+/** The box of a label at [place] without its fields. */
+fun SchematicTexts.body(label: Label, place: SheetPlace): Box {
+    val shown = shown(label.text, TextOwner.OfLabel(place, label))
+    return label.body(symbols.schematic.settings.style, textBox(shown, label.at, label.content.format))
+}
+
+/** The boxes of the fields of a label at [place] that show, with the numbers they have among its fields. */
+fun SchematicTexts.fieldBoxes(label: Label, place: SheetPlace): List<Pair<Int, Box>> {
+    val isShifted = label.kind == Label.Kind.LOCAL || label.kind == Label.Kind.GLOBAL
+    val shift = if (isShifted) label.textShift(symbols.schematic.settings.style) else Point.ZERO
+    return label.fields.withIndex().filter { (_, field) -> field.isVisible && field.text.isNotEmpty() }.map { (i, field) ->
+        i to fieldExtent(field, shown(field.text, TextOwner.OfLabel(place, label))).moved(shift)
     }
 }
+
+/** The box of a pin of a sheet, whose name is written as that of a hierarchical label. */
+fun extent(pin: SheetPin, style: DrawingStyle): Box {
+    val label = Label(pin.id, Label.Kind.HIERARCHICAL, pin.content.copy(format = pin.side.spin.applyTo(pin.content.format)), pin.at)
+    return label.body(style, textBox(pin.name, pin.at, label.content.format))
+}
+
+/** The box of [note] at [place]. */
+fun SchematicTexts.extent(note: Note, place: SheetPlace): Box =
+    extentAbout(note.content, shown(note.content.text, TextOwner.OfSheet(place))).moved(note.at)
