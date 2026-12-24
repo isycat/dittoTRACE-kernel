@@ -3,7 +3,6 @@ package dittotrace.schematic.files
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.schematic.LibrarySymbol
-import dittotrace.syntax.Layout
 import dittotrace.syntax.SyntaxError
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
@@ -54,7 +53,7 @@ internal fun KicadReader.checkVersion() {
 fun writeSymbolLibrary(symbols: Collection<LibrarySymbol>): ByteArray {
     val byName = symbols.associateBy { it.name }
     fun depth(symbol: LibrarySymbol): Int = generateSequence(symbol) { byName[it.parent] }.take(byName.size + 1).count()
-    val writer = SyntaxWriter(Layout.COMPACT_TEXT)
+    val writer = SyntaxWriter()
     writer.list("kicad_symbol_lib") {
         list("version") { int(Versions.WRITTEN) }
         list("generator") { string("kicad_symbol_editor") }

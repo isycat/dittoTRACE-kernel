@@ -7,6 +7,7 @@ import dittotrace.drawing.HorizontalAlign
 import dittotrace.drawing.LineEnding
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
+import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.model.Bytes
@@ -124,6 +125,12 @@ enum class Spin(val angle: Angle) {
     RIGHT(Angle.ZERO),
     BOTTOM(Angle.THREE_QUARTER),
     ;
+
+    /** [format] turned and set to one side as a label of this spin has it. */
+    fun applyTo(format: TextFormat): TextFormat = format.copy(
+        angle = if (this == UP || this == BOTTOM) Angle.QUARTER else Angle.ZERO,
+        horizontal = if (this == LEFT || this == BOTTOM) HorizontalAlign.RIGHT else HorizontalAlign.LEFT,
+    )
 
     companion object {
         /** The way a text goes that is written with [text]'s angle and side. */

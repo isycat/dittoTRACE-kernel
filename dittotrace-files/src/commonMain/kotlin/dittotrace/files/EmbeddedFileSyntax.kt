@@ -69,3 +69,6 @@ fun SyntaxWriter.embeddedFiles(files: Map<String, EmbeddedFile>, withContent: Bo
 private fun SyntaxWriter.barred(lines: List<String>) = lines.forEachIndexed { i, line ->
     word((if (i == 0) "|" else "") + line + if (i == lines.lastIndex) "|" else "")
 }
+
+/** Writes [content] in base 64, as lines that are each a text of their own. */
+fun SyntaxWriter.quotedBase64(content: ByteArray): Unit = base64Lines(content).forEach { string(it) }

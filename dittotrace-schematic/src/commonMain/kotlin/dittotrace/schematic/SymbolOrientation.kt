@@ -30,6 +30,9 @@ enum class SymbolOrientation(private val xx: Int, private val xy: Int, private v
 
     val isMirrored: Boolean get() = this >= MIRROR_X
 
+    /** Whether the mirroring is the one that swaps left and right. */
+    val isMirroredSideways: Boolean get() = this == MIRROR_Y
+
     /** Whether the sides of the symbol change places with its top and bottom. */
     val isSideways: Boolean get() = xx == 0
 

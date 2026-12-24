@@ -100,8 +100,8 @@ data class Uuid(val high: Long, val low: Long) : Comparable<Uuid> {
     }
 }
 
-/** The way to an item through the sheets that hold it, from the outermost in. */
-data class UuidPath(val steps: List<Uuid> = emptyList()) {
+/** The way to an item through the sheets that hold it, from the outermost in. Shorter ones come first. */
+data class UuidPath(val steps: List<Uuid> = emptyList()) : Comparable<UuidPath> {
     operator fun plus(step: Uuid): UuidPath = UuidPath(steps + step)
 
     operator fun plus(other: UuidPath): UuidPath = UuidPath(steps + other.steps)
@@ -112,6 +112,12 @@ data class UuidPath(val steps: List<Uuid> = emptyList()) {
 
     /** The rest of the path past [base]; null where the path does not start with it. */
     fun relativeTo(base: UuidPath): UuidPath? = if (startsWith(base)) UuidPath(steps.drop(base.steps.size)) else null
+
+    override fun compareTo(other: UuidPath): Int {
+        if (steps.size != other.steps.size) return steps.size.compareTo(other.steps.size)
+        for (i in steps.indices) steps[i].compareTo(other.steps[i]).let { if (it != 0) return it }
+        return 0
+    }
 
     override fun toString(): String = steps.joinToString("") { "/$it" }
 

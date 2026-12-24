@@ -110,12 +110,13 @@ fun KicadReader.effects(plain: StyledText, boldIsWider: Boolean): Pair<StyledTex
     var link = plain.link
     var isVisible: Boolean? = null
     while (next() != Token.CLOSE) {
-        if (token == Token.OPEN) next()
+        val isList = token == Token.OPEN
+        if (isList) next()
         when (word) {
             Word.FONT -> format = font(format)
             Word.JUSTIFY -> format = justification(format)
             Word.HREF -> link = onlyText()
-            Word.HIDE -> isVisible = !flagOrBare()
+            Word.HIDE -> isVisible = isList && !flagOrBare()
             else -> unexpected()
         }
     }

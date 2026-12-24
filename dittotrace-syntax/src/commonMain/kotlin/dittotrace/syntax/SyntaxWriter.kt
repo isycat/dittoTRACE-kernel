@@ -1,6 +1,6 @@
 package dittotrace.syntax
 
-/** How lines are broken. Boards, schematics and symbols keep a text's own lists on one line; library tables their rows. */
+/** How lines are broken. [COMPACT_TEXT] keeps a text's own lists on one line, as KiCad copies to the clipboard; library tables their rows. */
 enum class Layout { PLAIN, COMPACT_TEXT, LIBRARY_TABLE }
 
 /**

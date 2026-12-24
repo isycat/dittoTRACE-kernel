@@ -9,6 +9,7 @@ internal object Versions {
     const val GENERATOR: String = "11.0"
 
     const val SHEET_FIELDS_BY_NAME: Int = 20200311
+    const val PAPER_NAMED: Int = 20200507
     const val ONE_PART_HOST: Int = 20200827
     const val PIN_IDS: Int = 20210126
     const val BRACED_OVERBARS: Int = 20210606
@@ -18,6 +19,7 @@ internal object Versions {
     const val ROOT_PAGE_BY_EMPTY_PATH: Int = 20221110
     const val ARCS_PAST_HALF: Int = 20230122
     const val PICTURES_AT_THEIR_DENSITY: Int = 20230122
+    const val GENERATOR_VERSION_GIVEN: Int = 20231120
     const val BARS_IN_LIBRARIES: Int = 20240529
     const val BARS_IN_SCHEMATICS: Int = 20240620
     const val TILDE_IS_TEXT: Int = 20250318

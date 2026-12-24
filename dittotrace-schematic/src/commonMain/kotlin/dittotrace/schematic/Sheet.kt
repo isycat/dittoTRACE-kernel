@@ -8,7 +8,12 @@ import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 
 /** The side of a sheet's symbol. */
-enum class SheetSide { LEFT, RIGHT, TOP, BOTTOM }
+enum class SheetSide(val spin: Spin) {
+    LEFT(Spin.RIGHT),
+    RIGHT(Spin.LEFT),
+    TOP(Spin.BOTTOM),
+    BOTTOM(Spin.UP),
+}
 
 /** Joins what is wired at a point of a sheet's symbol to the hierarchical label of its name on the sheet itself. */
 data class SheetPin(
@@ -43,6 +48,14 @@ data class Sheet(
 
     /** The file of the sheet, as it is written on the sheet above. */
     val fileName: String get() = fields.find(FieldKind.SHEET_FILE)?.text.orEmpty()
+
+    /** The place beside [p] on one side of the sheet. */
+    fun onEdge(p: Point, side: SheetSide): Point = when (side) {
+        SheetSide.LEFT -> Point(at.x, p.y)
+        SheetSide.RIGHT -> Point(at.x + size.x, p.y)
+        SheetSide.TOP -> Point(p.x, at.y)
+        SheetSide.BOTTOM -> Point(p.x, at.y + size.y)
+    }
 
     fun instance(path: UuidPath): SheetInstance? = instances.find { it.path == path }
 }
