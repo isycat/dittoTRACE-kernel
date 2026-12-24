@@ -78,6 +78,7 @@ path = [
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangleIndexTest.kt",
     "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Int128.kt",
     "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/Int128Test.kt",
+    "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.txt for contributors",
@@ -338,6 +339,9 @@ path = [
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SpreadingTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TestTools.kt",
     "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt",
+    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/NumbersTest.kt",
+    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxReaderTest.kt",
+    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxWriterTest.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.TXT for contributors",
@@ -455,3 +459,37 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/Keywords.kt",
+]
+SPDX-FileCopyrightText = [
+    "2007-2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxReader.kt",
+]
+SPDX-FileCopyrightText = [
+    "2007-2010 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2007-2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxWriter.kt",
+]
+SPDX-FileCopyrightText = [
+    "2007-2011 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"

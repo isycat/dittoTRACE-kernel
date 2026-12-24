@@ -809,7 +809,7 @@ qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/HonoursPreSeededForest	wai
 qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/SelectionIsReproducible	waiting
 qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/SelectionIgnoresInputOrderAndOrientation	waiting
 qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/DegenerateInputs	waiting
-qa/tests/common/test_format_units.cpp	UnitConversion/VECTOR2IUnitFormat	waiting
+qa/tests/common/test_format_units.cpp	UnitConversion/VECTOR2IUnitFormat	ported	NumbersTest.vector2IUnitFormat
 qa/tests/common/test_frame_close_block.cpp	FrameCloseBlock/TruthTable	waiting
 qa/tests/common/test_gal_cursor.cpp	GalCursor/HiddenOutsideCanvas	waiting
 qa/tests/common/test_gal_cursor.cpp	GalCursor/EnterHidesEveryOtherLiveOwner	waiting
@@ -1541,10 +1541,10 @@ qa/tests/common/test_rhi_compute.cpp	RhiCompute/SpecializedSharedReduction	waiti
 qa/tests/common/test_rhi_compute.cpp	RhiCompute/DependentPassesInOneJob	waiting
 qa/tests/common/test_rhi_deferred_release.cpp	RhiDeferredRelease/HeldForFramesInFlight	waiting
 qa/tests/common/test_rhi_deferred_release.cpp	RhiDeferredRelease/RetiresInOrderAndKeepsTheRest	waiting
-qa/tests/common/test_richio.cpp	RichIO/PrettifyLargeImageData	waiting
-qa/tests/common/test_richio.cpp	RichIO/PrettifyLongQuotedString	waiting
-qa/tests/common/test_richio.cpp	RichIO/IndentWritesTwoSpacesPerLevel	waiting
-qa/tests/common/test_richio.cpp	RichIO/NestedPrintIndentsItsOutput	waiting
+qa/tests/common/test_richio.cpp	RichIO/PrettifyLargeImageData	ported	SyntaxWriterTest.prettifyLargeImageData
+qa/tests/common/test_richio.cpp	RichIO/PrettifyLongQuotedString	ported	SyntaxWriterTest.prettifyLongQuotedString
+qa/tests/common/test_richio.cpp	RichIO/IndentWritesTwoSpacesPerLevel	not ported	Indenting belongs to the Specctra writer
+qa/tests/common/test_richio.cpp	RichIO/NestedPrintIndentsItsOutput	not ported	Indenting belongs to the Specctra writer
 qa/tests/common/test_save_dialog_extension.cpp	SaveDialogExtension/AddedExtensionOverwritesExistingFile	waiting
 qa/tests/common/test_scoped_temp_path.cpp	ScopedTempPath/RemovesWhatItCreated	waiting
 qa/tests/common/test_scoped_temp_path.cpp	ScopedTempPath/DirectoriesAreUniqueAndCanBePrivate	waiting
@@ -4650,19 +4650,19 @@ qa/tests/libs/kinng/test_kinng.cpp	KiNNG/ClientStoppedFromItsCompletionAsserts	n
 qa/tests/libs/kinng/test_kinng.cpp	KiNNG/ShortReconnectReachesALateServerPromptly	not ported	Talks to other programs
 qa/tests/libs/kinng/test_kinng.cpp	KiNNG/SendsLeaveInTheOrderTheirSendCallbacksRan	not ported	Talks to other programs
 qa/tests/libs/kinng/test_kinng.cpp	KiNNG/ThrowingSendHookLeavesNothingForStop	not ported	Talks to other programs
-qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/BasicConstruction	waiting
-qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringInt	waiting
-qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringDouble	waiting
-qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringSymbol	waiting
-qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringString	waiting
-qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringList	waiting
-qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/Empty	waiting
-qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/Words	waiting
-qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/ParseExceptions	waiting
-qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/EmptyParens	waiting
-qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/SimpleSymbol	waiting
-qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/SymbolString	waiting
-qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/StringRoundtrip	waiting
+qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/BasicConstruction	not ported	The kernel reads tokens and keeps no tree of them
+qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringInt	not ported	The kernel reads tokens and keeps no tree of them
+qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringDouble	not ported	The kernel reads tokens and keeps no tree of them
+qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringSymbol	not ported	The kernel reads tokens and keeps no tree of them
+qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringString	not ported	The kernel reads tokens and keeps no tree of them
+qa/tests/libs/sexpr/test_sexpr.cpp	Sexpr/AsStringList	not ported	The kernel reads tokens and keeps no tree of them
+qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/Empty	not ported	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/Words	not ported	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/ParseExceptions	not ported	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/EmptyParens	not ported	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/SimpleSymbol	not ported	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/SymbolString	not ported	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+qa/tests/libs/sexpr/test_sexpr_parser.cpp	SexprParser/StringRoundtrip	not ported	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
 qa/tests/mdw/git/test_mdw_backend_registry.cpp	MdwBackendRegistry/OffersOnlyBackendsWithTheirExecutable	waiting
 qa/tests/mdw/git/test_mdw_backend_registry.cpp	MdwBackendRegistry/NewerManifestVersionIsNotOffered	waiting
 qa/tests/mdw/git/test_mdw_backend_registry.cpp	MdwBackendRegistry/AuthFormDeclaresItsFields	waiting

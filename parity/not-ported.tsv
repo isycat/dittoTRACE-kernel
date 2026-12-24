@@ -26,3 +26,7 @@ MATRIX3X3TESTS/*	Matrices belong to drawing on screen
 KiMath/TestCalcArcCenter3Pts	It has no cases; ArcTest covers the function
 KiMath/TestIntercepts*	Nothing in KiCad uses these functions
 KiNNG/*	Talks to other programs
+Sexpr/*	The kernel reads tokens and keeps no tree of them
+SexprParser/*	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+RichIO/IndentWritesTwoSpacesPerLevel	Indenting belongs to the Specctra writer
+RichIO/NestedPrintIndentsItsOutput	Indenting belongs to the Specctra writer

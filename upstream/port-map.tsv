@@ -161,3 +161,15 @@ dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PointList.kt	-
 dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingIndex.kt	-
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PointTest.kt	qa/tests/libs/kimath/math/test_vector2.cpp
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PointTest.kt	qa/tests/libs/kimath/math/test_wide_int.cpp
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxReader.kt	include/dsnlexer.h
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxReader.kt	common/dsnlexer.cpp
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/Keywords.kt	common/dsnlexer.cpp
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxWriter.kt	common/io/kicad/kicad_io_utils.cpp
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxWriter.kt	common/richio.cpp
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt	common/eda_units.cpp
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt	common/string_utils.cpp
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/Decimal.kt	-
+dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/Numbers.kt	-
+dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxWriterTest.kt	qa/tests/common/test_richio.cpp
+dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/NumbersTest.kt	qa/tests/common/test_format_units.cpp
+dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxReaderTest.kt	qa/tests/libs/sexpr/test_sexpr_parser.cpp
