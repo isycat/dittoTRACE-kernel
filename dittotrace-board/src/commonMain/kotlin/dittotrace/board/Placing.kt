@@ -56,7 +56,7 @@ private fun placedRectangle(rectangle: Figure.Rectangle, transform: Transform): 
         val box = Box.ofCorners(transform.apply(rectangle.start), transform.apply(rectangle.end))
         return Figure.Rectangle(box.origin, box.end, transform.applyToLength(rectangle.cornerRadius))
     }
-    if (rectangle.cornerRadius > 0) return Figure.Polygon(rectangle.outline(CURVE_ERROR).apply { forgetArcs() }.placed(transform))
+    if (rectangle.cornerRadius > 0) return Figure.Polygon(rectangle.outline(CURVE_ERROR).placed(transform))
     val (start, end) = rectangle
     val corners = listOf(start, Point(end.x, start.y), end, Point(start.x, end.y))
     return Figure.Polygon(Polyline(corners.map(transform::apply), closed = true))

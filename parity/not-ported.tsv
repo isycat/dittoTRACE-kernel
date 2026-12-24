@@ -553,3 +553,45 @@ PcbItem/RecordDRCExclusionsSkipsMarkerWithoutRCItem	Violations are results of a 
 ConstraintSystem2D/ParameterAddressesRemainStable	numbers are named by index here, not by address
 ConstraintSolverAdapter/PolyWithHoleStaysUnmapped	a polygon is one line without holes here
 ConstraintSolverAdapter/PolyTwoOutlinesStaysUnmapped	a polygon is one line without holes here
+ConstraintSolverAuthoring/ApplyIsOneUndoStep	a changed board is a new value, and undoing is keeping the old one
+ConstraintSolverAuthoring/InitialValueDefaultsToMeasured	what a dialog offers at first is up to the app
+ConstraintSolverAuthoring/InitialValueRemembersLastUsed	what a dialog offers at first is up to the app
+ConstraintSolverAuthoring/InitialValueDoesNotMixTypes	what a dialog offers at first is up to the app
+ConstraintSolverCommit/AddPushThenRemovePush	a changed board is a new value, and undoing is keeping the old one
+ConstraintSolverCommit/AddRevertLeavesNothing	a changed board is a new value, and undoing is keeping the old one
+ConstraintSolverCommit/ModifyRevertRestoresValue	a changed board is a new value, and undoing is keeping the old one
+ConstraintDimension/ValueModePropertySurface	property panels belong to the app
+ConstraintSolverItem/BasicProperties	constraints are plain data classes here
+ConstraintSolverItem/GeometrySurfaceIsSafe	constraints are plain data classes here
+ConstraintSolverItem/MembersAndValue	constraints are plain data classes here
+ConstraintSolverItem/CloneIsAFaithfulCopy	constraints are plain data classes here
+ConstraintSolverItem/EqualityAndSimilarity	constraints are plain data classes here
+ConstraintSolverItem/VertexMemberIdentity	constraints are plain data classes here
+ConstraintLabels/ValuelessConstraintIsTypeNameOnly	the words for constraints belong to the app
+ConstraintLabels/DrivingLengthShowsValueInDisplayUnits	the words for constraints belong to the app
+ConstraintLabels/ReferenceValueIsParenthesized	the words for constraints belong to the app
+ConstraintLabels/AngularValueShownInDegrees	the words for constraints belong to the app
+ConstraintLabels/VertexMemberOnRectangleReadsCorner	the words for constraints belong to the app
+ConstraintLabels/VertexMemberOnPolygonReadsVertex	the words for constraints belong to the app
+ConstraintLabels/VertexMemberIndexAtIntMaxDoesNotOverflow	the words for constraints belong to the app
+ConstraintLabels/NonVertexMemberLabelUnchanged	the words for constraints belong to the app
+/TypeGlyphIsSingleCodepointAndDistinct	the signs for constraints belong to the app
+ConstraintSolverExclusions/NotGroupable	KiCad's collectors are not ported; constraints are a type of their own
+ConstraintSolverExclusions/NotInCollectorScanLists	KiCad's collectors are not ported; constraints are a type of their own
+ConstraintSolverExclusions/VisitWithCollectorListsSkipsConstraint	KiCad's collectors are not ported; constraints are a type of their own
+ConstraintOverlay/OverlayRegistersOncePerLayerAndUnregistersFully	drawing belongs to the app
+ConstraintBadges/BadgesFanOutAndSelectionToggles	drawing belongs to the app
+ConstraintBadges/LayoutDeOverlapsNearbyAnchors	drawing belongs to the app
+ConstraintBadges/VisibilityModeAndHoverFilter	drawing belongs to the app
+ConstraintBadges/NearestConstrainedShapeUsesCandidatesOnly	drawing belongs to the app
+ConstraintBadges/ConstrainedShapeIdsDropsMissingMembers	drawing belongs to the app
+ConstraintSolverOwnership/BoardAddRemoveResolve	boards are values: nothing owns or frees items
+ConstraintSolverOwnership/BoardRunOnChildrenVisitsConstraint	boards are values: nothing owns or frees items
+ConstraintSolverOwnership/FootprintCloneRoundTrip	boards are values: nothing owns or frees items
+ConstraintSolverOwnership/FootprintTeardownDeletesConstraints	boards are values: nothing owns or frees items
+ConstraintSolverProtobuf/RoundTrip	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/RoundTripNoValue	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/RoundTripEveryType	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/RoundTripVertexIndex	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/DeserializeIgnoresIndexOnNonVertexAnchor	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/DeserializeVertexWithoutIndexGetsSentinel	KiCad's remote interface is not ported
