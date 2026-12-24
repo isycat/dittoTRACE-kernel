@@ -157,24 +157,28 @@ class Ellipse private constructor(
         if (level == 0.0) return RealPoint(x, y)
         val ratio = (a / b) * (a / b)
         val n = ratio * u
+        val s = nearestRoot(ratio, n, v, isInside = level < 0.0)
+        return RealPoint(ratio * x / (s + ratio), y / (s + 1.0))
+    }
+
+    /** Halves the range in which the equation of the nearest point has its one zero, until doubles have nothing between. */
+    private fun nearestRoot(ratio: Double, n: Double, v: Double, isInside: Boolean): Double {
         var low = v - 1.0
-        var high = if (level < 0.0) 0.0 else sqrt(n * n + v * v) - 1.0
+        var high = if (isInside) 0.0 else sqrt(n * n + v * v) - 1.0
         var s = 0.0
-        for (step in 0 until BISECTIONS) {
+        repeat(BISECTIONS) {
             s = HALF * (low + high)
-            if (s == low || s == high) break
+            if (s == low || s == high) return s
             val first = n / (s + ratio)
             val second = v / (s + 1.0)
             val rest = first * first + second * second - 1.0
-            if (rest > 0.0) {
-                low = s
-            } else if (rest < 0.0) {
-                high = s
-            } else {
-                break
+            when {
+                rest > 0.0 -> low = s
+                rest < 0.0 -> high = s
+                else -> return s
             }
         }
-        return RealPoint(ratio * x / (s + ratio), y / (s + 1.0))
+        return s
     }
 
     override fun collides(p: Point, clearance: Int, contact: Contact?): Boolean {
@@ -328,12 +332,12 @@ class Ellipse private constructor(
         // The polynomial is inexact where its zeros are large, so the last digits come from the equation itself.
         fun refined(start: Double): Double {
             var angle = start
-            for (step in 0 until REFINEMENTS) {
+            repeat(REFINEMENTS) {
                 val steepness = slope(angle)
-                if (steepness == 0.0) break
+                if (steepness == 0.0) return angle
                 val change = value(angle) / steepness
                 angle -= change
-                if (abs(change) < SMALLEST_CHANGE) break
+                if (abs(change) < SMALLEST_CHANGE) return angle
             }
             return angle
         }

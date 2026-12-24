@@ -92,7 +92,7 @@ class SegmentTest {
         fun coord(rng: Random) = rng.nextInt(-500000000, 500000000 + 1)
         fun offs(rng: Random) = rng.nextInt(-40, 40 + 1)
         fun frac(rng: Random) = rng.nextDouble(0.05, 0.95)
-        for (i in 0 until 2000) {
+        repeat(2000) {
             val a = Point(coord(rng), coord(rng))
             val b = Point(coord(rng), coord(rng))
             val t = frac(rng)
@@ -103,9 +103,7 @@ class SegmentTest {
             val apy = (p.y.toDouble() - a.y)
             val e = apx * abx + apy * aby
             val f = abx * abx + aby * aby
-            if (e <= 0 || e >= f) {
-                continue
-            }
+            if (e <= 0 || e >= f) return@repeat
             val cr = abx * apy - aby * apx
             val expected = cr * cr / f
             assertTrue(abs(Segment(a, b).squaredDistanceTo(p).toDouble() - expected) <= 1.0)
@@ -352,62 +350,38 @@ class SegmentTest {
 private fun segCollideCorrect(segA: Segment, segB: Segment, clearance: Int, exp: Boolean): Boolean {
     val atoB = segA.collides(segB, clearance)
     val btoA = segB.collides(segA, clearance)
-    val ok = (atoB == exp) && (btoA == exp)
-    if (atoB != btoA) {
-    } else if (!ok) {
-    }
-    return ok
+    return atoB == exp && btoA == exp
 }
 
 private fun segDistanceCorrect(segA: Segment, segB: Segment, exp: Int): Boolean {
     val atoB = segA.distanceTo(segB)
     val btoA = segB.distanceTo(segA)
-    var ok = (atoB == exp) && (btoA == exp)
-    if (atoB != btoA) {
-    } else if (!ok) {
-    }
-    ok = ok && segCollideCorrect(segA, segB, 0, exp == 0)
-    return ok
+    return atoB == exp && btoA == exp && segCollideCorrect(segA, segB, 0, exp == 0)
 }
 
 private fun segVecDistanceCorrect(seg: Segment, vec: Point, exp: Int): Boolean {
     val squaredDistance = seg.squaredDistanceTo(vec)
     assertTrue(squaredDistance >= 0)
     val dist = seg.distanceTo(vec)
-    val ok = (dist == exp)
-    if (!ok) {
-    }
-    return ok
+    return dist == exp
 }
 
 private fun segCollinearCorrect(segA: Segment, segB: Segment, exp: Boolean): Boolean {
     val atoB = segA.isInLineWith(segB)
     val btoA = segB.isInLineWith(segA)
-    val ok = (atoB == exp) && (btoA == exp)
-    if (atoB != btoA) {
-    } else if (!ok) {
-    }
-    return ok
+    return atoB == exp && btoA == exp
 }
 
 private fun segParallelCorrect(segA: Segment, segB: Segment, exp: Boolean): Boolean {
     val atoB = segA.isNearlyParallelTo(segB)
     val btoA = segB.isNearlyParallelTo(segA)
-    val ok = (atoB == exp) && (btoA == exp)
-    if (atoB != btoA) {
-    } else if (!ok) {
-    }
-    return ok
+    return atoB == exp && btoA == exp
 }
 
 private fun segPerpendicularCorrect(segA: Segment, segB: Segment, exp: Boolean): Boolean {
     val atoB = segA.isNearlyPerpendicularTo(segB)
     val btoA = segB.isNearlyPerpendicularTo(segA)
-    val ok = (atoB == exp) && (btoA == exp)
-    if (atoB != btoA) {
-    } else if (!ok) {
-    }
-    return ok
+    return atoB == exp && btoA == exp
 }
 
 private class SegSegDistanceCase(val caseName: String, val segA: Segment, val segB: Segment, val expDist: Int)
@@ -849,8 +823,6 @@ private fun segLineIntersectCorrect(
     val intersection = seg.crossingWithLine(slope, offset)
     val intersects = intersection != null
     var ok = (intersects == expIntersect)
-    if (!ok) {
-    }
     if (intersection != null && ok && expPoint != Point.ZERO) {
         val tolerance = 1
         val pointOk = (abs(intersection.x - expPoint.x) <= tolerance && abs(intersection.y - expPoint.y) <= tolerance)

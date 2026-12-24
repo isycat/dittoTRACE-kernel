@@ -68,7 +68,7 @@ class EllipseToBezierTest {
     }
 }
 
-private val MAX_ERROR = 0.01
+private const val MAX_ERROR = 0.01
 private class EllipseToBezierCase(val name: String, val input: List<Bezier>, val expected: List<Bezier>)
 
 private fun curve(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double, dx: Double, dy: Double) =

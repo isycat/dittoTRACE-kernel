@@ -1,15 +1,15 @@
 # What differs	Why	Test
 sin, cos, tan, asin, acos and atan in their last bit, once in about 1,500 values	KiCad's result depends on the processor: glibc picks other code where it has fused multiply-add. The kernel gives glibc's result without it, on every target	AgainstGlibcTest
-The start corner of a ring after clipping with arcs, and rings that end with a copy of their first point	Neither says anything about the area. The kernel never repeats the first point	PolygonSetTest
-Fracturing and triangulating outlines that cross or touch themselves at a scale of a few hundred units or less	Rounding to whole units decides which of several equal cuts is taken, in KiCad too. The kernel's triangles cover the area at least as well	PolygonSetTest
-Outlines whose nesting makes no sense, such as a hole outside every outline, are kept when contours are sorted	KiCad drops them without a word	PolygonSetTest
-Hatch lines with a length keep every slope that was asked for	KiCad overwrites its list of slopes after the first line	PolygonSetTest
-A rounded rectangle is added to a polygon set that already holds something	KiCad replaces what was there	ShapeTest
-Distances to rounded rectangles and to lines with arcs use the real arcs	KiCad uses the corners of an approximation, which are up to a few micrometres off	CollisionsTest
-Collisions between lines with arcs give the closest contact	KiCad gives the first arc that is close enough	CollisionsTest
-The nearest points of two arcs compare every candidate	KiCad overwrites the best pair with a later one that is farther	NearestPointsTest
-Nearest points of two polygon sets include the holes of the second	KiCad leaves them out	NearestPointsTest
-A point in a hole is not in a polygon set	KiCad's PointInside looks at outlines only, unlike its Contains	PolygonSetTest
-A collision is found or not found whether or not its place is asked for	KiCad compares the rounded distance once more when it is, and may then say no	CollisionsTest
-The middle of an arc made from its ends and its angle, by one unit in about one of a hundred	KiCad cuts off the fraction of the centre, the kernel rounds it	CornerTraceTest
+The start corner of a ring after clipping with arcs, and rings that end with a copy of their first point	Neither says anything about the area. The kernel never repeats the first point	DifferencesTest
+Fracturing and triangulating outlines that cross or touch themselves at a scale of a few hundred units or less	Rounding to whole units decides which of several equal cuts is taken, in KiCad too. The kernel's triangles cover the area at least as well	DifferencesTest
+Outlines whose nesting makes no sense, such as a hole outside every outline, are kept when contours are sorted	KiCad drops them without a word	DifferencesTest
+Hatch lines with a length keep every slope that was asked for	KiCad overwrites its list of slopes after the first line	DifferencesTest
+A rounded rectangle is added to a polygon set that already holds something	KiCad replaces what was there	DifferencesTest
+Distances to rounded rectangles and to lines with arcs use the real arcs	KiCad uses the corners of an approximation, which are up to a few micrometres off	DifferencesTest
+Collisions between lines with arcs give the closest contact	KiCad gives the first arc that is close enough	DifferencesTest
+The nearest points of two arcs compare every candidate	KiCad overwrites the best pair with a later one that is farther	DifferencesTest
+Nearest points of two polygon sets include the holes of the second	KiCad leaves them out	DifferencesTest
+A point in a hole is not in a polygon set	KiCad's PointInside looks at outlines only, unlike its Contains	DifferencesTest
+A collision is found or not found whether or not its place is asked for	KiCad compares the rounded distance once more when it is, and may then say no	DifferencesTest
+The middle of an arc made from its ends and its angle, by one unit in about one of a hundred	KiCad cuts off the fraction of the centre, the kernel rounds it	DifferencesTest
 Bezier curves with two inflection points, in rare cases one corner more or less	KiCad looks for the second one anew in what is left of the curve and may find the first again	BezierTest

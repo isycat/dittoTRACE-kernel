@@ -5,7 +5,8 @@
 
 naming:
   MatchingDeclarationName:
-    multiplatformTargets: ['common', 'jvm', 'native', 'wasmJs']
+    # A file of functions is named after what they do, and may hold the one small type they share.
+    active: false
 
 complexity:
   ComplexCondition:

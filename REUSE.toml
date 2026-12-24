@@ -1,0 +1,457 @@
+# Written by tools/records.py from upstream/port-map.tsv and the headers of the files it names.
+version = 1
+
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 The dittoTRACE authors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxTree.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/NearestPoints.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Spreading.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Transform.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ArcChordTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ArcSolutionsTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BezierTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxIndexTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxTreeTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/CurvesTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseToBezierTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/NearestPointsTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PackedIndexTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RowIndexTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TransformTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Approximation.kt",
+]
+SPDX-FileCopyrightText = [
+    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Arc.kt",
+]
+SPDX-FileCopyrightText = [
+    "2017 CERN",
+    "2018 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcCenter.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Rotation.kt",
+]
+SPDX-FileCopyrightText = [
+    "2014 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcChord.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcSolutions.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Corners.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Curves.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Predicates.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ScatteredPoints.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ScatteredPointsTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangleIndexTest.kt",
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Int128.kt",
+    "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/Int128Test.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Bezier.kt",
+]
+SPDX-FileCopyrightText = [
+    "2010, Laurent Le Goff",
+    "2017 Holmes Futrell",
+    "2018 Raph Levien",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause AND GPL-2.0-or-later AND MIT"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Box.kt",
+]
+SPDX-FileCopyrightText = [
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2013 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxIndex.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Ellipse.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Line.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Circle.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/CircleTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonArcsTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2021 Roberto Fernandez Bautista <roberto.fer.bau@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ClipRings.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Clipper.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonOffset.kt",
+]
+SPDX-FileCopyrightText = [
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "BSL-1.0"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Collisions.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013 CERN",
+    "2015 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/CurvePolygons.kt",
+]
+SPDX-FileCopyrightText = [
+    "2012 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2015-2019 CERN",
+    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Directions.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2015 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Fracture.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/MeshRefinement.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonClipping.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonSet.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/TriangleMesh.kt",
+]
+SPDX-FileCopyrightText = [
+    "2015-2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Hulls.kt",
+]
+SPDX-FileCopyrightText = [
+    "2015-2019 CERN",
+    "2016 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/KeyPoints.kt",
+]
+SPDX-FileCopyrightText = [
+    "2014 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Point.kt",
+]
+SPDX-FileCopyrightText = [
+    "2010 Virtenio GmbH, Torsten Hueter, torsten.hueter <at> virtenio.de",
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2013 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Polyline.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013 CERN",
+    "2013-2017 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RowIndex.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 Joshua J Baker)",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Segment.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Shape.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013 CERN",
+    "2015 CERN",
+    "2016-2020 CERN",
+    "2017 CERN",
+    "The KiCad Developers",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Triangulation.kt",
+]
+SPDX-FileCopyrightText = [
+    "2005-2006, Romain Behar, GPL-2, license above",
+    "2015-2019 CERN",
+    "2016, Mapbox, ISC",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Triangulator.kt",
+]
+SPDX-FileCopyrightText = [
+    "2005-2006, Romain Behar, GPL-2, license above",
+    "2016, Mapbox, ISC",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/VertexRing.kt",
+]
+SPDX-FileCopyrightText = [
+    "2005-2006, Romain Behar, GPL-2, license above",
+    "2016, Mapbox, ISC",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/AngleTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ArcTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ChamferTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/DogboneTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/FilletTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/KeyPointsTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/LineTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/OrthogonalHullTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RoundedRectangleTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SpreadingTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TestTools.kt",
+    "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/CompoundShapeTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonCollisionTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonDistanceTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonIteratorTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonSamples.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineCollisionTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2017 CERN",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/NormalizeTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2025 The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PointTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonSetTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RectangleCornerTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2024 The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SegmentTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2017 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangulationTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Hypotenuse.kt",
+]
+SPDX-FileCopyrightText = [
+    "2021-2024 Free Software Foundation, Inc",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/InverseTrigonometry.kt",
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/MathsTables.kt",
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Trigonometry.kt",
+]
+SPDX-FileCopyrightText = [
+    "2001-2024 Free Software Foundation, Inc",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Rounding.kt",
+]
+SPDX-FileCopyrightText = [
+    "2005 Michael Niedermayer <michaelni@gmx.at>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"

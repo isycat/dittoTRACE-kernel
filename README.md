@@ -10,6 +10,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | Module | Holds |
 | --- | --- |
 | `dittotrace-maths` | Rounding, 128-bit integers, and the trigonometry KiCad rounds, with the same bits on every target |
+| `dittotrace-geometry` | Points to polygon sets: shapes, collisions, clipping, offsets, triangles, hulls and box indexes |
+| `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
 
 ## Working on it
 
@@ -23,6 +25,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 
 - `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file
   came from.
+- `tools/records.py` writes the licence record and `parity/tests.tsv`, which has a row for each of KiCad's tests and says
+  whether it is ported.
 - Results equal KiCad's wherever KiCad's are the same on every run. An intended difference is listed in
   `parity/differences.tsv` with its test.
 

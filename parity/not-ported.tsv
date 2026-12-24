@@ -1,2 +1,28 @@
-# KiCad test case	Why it is not ported
+# KiCad file or test case	Why it is not ported
 VectorUtils/*	Only the point editor on screen uses these functions
+VECTOR2TESTS/test_euclidean_norm_int64_exact	Points have 32 bit coordinates only
+BOX2TESTS/BasicDouble	Boxes have whole coordinates only
+Segment/EndpointCtorMod	Segments cannot be changed
+PolygonTriangulation/HintData*	Triangles are kept with the polygon set they were made from; no hints are passed around
+PolygonTriangulation/MemoryManagement	There is no memory to manage
+PolygonTriangulation/ConcurrentTriangulation	Triangulating shares no state
+PolygonTriangulation/PerformanceRegression	Work is counted in benchmarks, not timed in tests
+PolygonTriangulation/CacheTriangulation_AfterUpdateTriangulationDataHash	Changes are counted, no hash has to be kept up to date
+TriangulationBenchmark/UpdateTriangulationStatus	Writes KiCad's own baseline
+DynamicRTree/MoveSemantics	Trees never change, so they are not moved
+DynamicRTree/RemoveAll	Trees never change
+DynamicRTree/ThreeDimensional	Trees are flat; layers have a tree each
+DynamicRTree/BulkLoad3DCorrectnessVsBruteForce	Trees are flat; layers have a tree each
+DynamicRTree/MortonIndexOrdersOnHighBits	How boxes are ordered before packing is not visible outside
+CowRTree/CloneSharesData	Trees never change, so there is no copy to compare
+CowRTree/CloneIterator	Trees never change, so there is no copy to compare
+CowRTree/MoveSemantics	Trees never change, so they are not moved
+PackedRTree/MemoryUsage	The size is that of its arrays
+PackedRTree/MoveSemantics	Trees never change, so they are not moved
+PackedRTree/ThreeDimensional	Trees are flat; layers have a tree each
+SpatialIndexBenchmark/*	A benchmark, not a test
+VECTOR3TESTS/*	Three-dimensional vectors belong to the 3D viewer
+MATRIX3X3TESTS/*	Matrices belong to drawing on screen
+KiMath/TestCalcArcCenter3Pts	It has no cases; ArcTest covers the function
+KiMath/TestIntercepts*	Nothing in KiCad uses these functions
+KiNNG/*	Talks to other programs

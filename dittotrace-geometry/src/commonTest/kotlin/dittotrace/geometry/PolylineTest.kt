@@ -150,23 +150,21 @@ class PolylineTest {
     @Test
     fun toggleClosed() {
         for (c in closeToggleShapeCases) {
-            run {
-                val slcCase = c.chain.copy()
-                assertTrue(slcCase.areArcsInPlace())
-                assertEquals(c.closed, slcCase.isClosed)
-                assertEquals(c.shapeCount, slcCase.shapeCount)
-                assertEquals(c.pointCount, slcCase.size)
-                slcCase.isClosed = !c.closed
-                assertTrue(slcCase.areArcsInPlace())
-                assertEquals(!c.closed, slcCase.isClosed)
-                assertEquals(c.expectedShapeCount, slcCase.shapeCount)
-                assertEquals(c.expectedPointCount, slcCase.size)
-                slcCase.isClosed = c.closed
-                assertTrue(slcCase.areArcsInPlace())
-                assertEquals(c.closed, slcCase.isClosed)
-                assertEquals(c.shapeCount, slcCase.shapeCount)
-                assertEquals(c.pointCount, slcCase.size)
-            }
+            val slcCase = c.chain.copy()
+            assertTrue(slcCase.areArcsInPlace())
+            assertEquals(c.closed, slcCase.isClosed)
+            assertEquals(c.shapeCount, slcCase.shapeCount)
+            assertEquals(c.pointCount, slcCase.size)
+            slcCase.isClosed = !c.closed
+            assertTrue(slcCase.areArcsInPlace())
+            assertEquals(!c.closed, slcCase.isClosed)
+            assertEquals(c.expectedShapeCount, slcCase.shapeCount)
+            assertEquals(c.expectedPointCount, slcCase.size)
+            slcCase.isClosed = c.closed
+            assertTrue(slcCase.areArcsInPlace())
+            assertEquals(c.closed, slcCase.isClosed)
+            assertEquals(c.shapeCount, slcCase.shapeCount)
+            assertEquals(c.pointCount, slcCase.size)
         }
     }
 
@@ -416,36 +414,32 @@ class PolylineTest {
     @Test
     fun removeShape() {
         for (c in removeShapeCases) {
-            run {
-                val slcCase = c.chain.copy()
-                assertEquals(c.shapeCount, slcCase.shapeCount)
-                assertEquals(c.arcCount, slcCase.arcs.size)
-                assertTrue(slcCase.areArcsInPlace())
-                slcCase.removeShape(if (c.removeIndex < 0) slcCase.lastIndex else c.removeIndex)
-                assertEquals(c.expectedShapeCount, slcCase.shapeCount)
-                assertEquals(c.expectedArcCount, slcCase.arcs.size)
-                assertTrue(slcCase.areArcsInPlace())
-            }
+            val slcCase = c.chain.copy()
+            assertEquals(c.shapeCount, slcCase.shapeCount)
+            assertEquals(c.arcCount, slcCase.arcs.size)
+            assertTrue(slcCase.areArcsInPlace())
+            slcCase.removeShape(if (c.removeIndex < 0) slcCase.lastIndex else c.removeIndex)
+            assertEquals(c.expectedShapeCount, slcCase.shapeCount)
+            assertEquals(c.expectedArcCount, slcCase.arcs.size)
+            assertTrue(slcCase.areArcsInPlace())
         }
     }
 
     @Test
     fun removeShapeAfterSimplify() {
         for (c in removeShapeCases) {
-            run {
-                val slcCase = c.chain.copy()
-                assertTrue(slcCase.areArcsInPlace())
-                assertEquals(c.shapeCount, slcCase.shapeCount)
-                assertEquals(c.arcCount, slcCase.arcs.size)
-                slcCase.simplify()
-                assertTrue(slcCase.areArcsInPlace())
-                assertEquals(c.shapeCount, slcCase.shapeCount)
-                assertEquals(c.arcCount, slcCase.arcs.size)
-                slcCase.removeShape(if (c.removeIndex < 0) slcCase.lastIndex else c.removeIndex)
-                assertTrue(slcCase.areArcsInPlace())
-                assertEquals(c.expectedShapeCount, slcCase.shapeCount)
-                assertEquals(c.expectedArcCount, slcCase.arcs.size)
-            }
+            val slcCase = c.chain.copy()
+            assertTrue(slcCase.areArcsInPlace())
+            assertEquals(c.shapeCount, slcCase.shapeCount)
+            assertEquals(c.arcCount, slcCase.arcs.size)
+            slcCase.simplify()
+            assertTrue(slcCase.areArcsInPlace())
+            assertEquals(c.shapeCount, slcCase.shapeCount)
+            assertEquals(c.arcCount, slcCase.arcs.size)
+            slcCase.removeShape(if (c.removeIndex < 0) slcCase.lastIndex else c.removeIndex)
+            assertTrue(slcCase.areArcsInPlace())
+            assertEquals(c.expectedShapeCount, slcCase.shapeCount)
+            assertEquals(c.expectedArcCount, slcCase.arcs.size)
         }
     }
 
@@ -1451,13 +1445,11 @@ class PolylineTest {
     @Test
     fun setPointOnSharedArcEnd() {
         for (shared in mutableListOf(0, circle2Arcs.size / 2)) {
-            run {
-                val chain = circle2Arcs.copy()
-                assertTrue(chain.isSharedPoint(shared))
-                chain.setPoint(shared, chain[shared] + Point(20000, 0))
-                assertTrue(chain.areArcsInPlace())
-                assertEquals(0, chain.arcs.size)
-            }
+            val chain = circle2Arcs.copy()
+            assertTrue(chain.isSharedPoint(shared))
+            chain.setPoint(shared, chain[shared] + Point(20000, 0))
+            assertTrue(chain.areArcsInPlace())
+            assertEquals(0, chain.arcs.size)
         }
     }
 
@@ -1481,12 +1473,10 @@ class PolylineTest {
         oneSegment.insert(start + 2, between(outline, start + 1))
         oneSegment.insert(start + 1, between(outline, start))
         for ((name, chain) in listOf(Pair("insert", inserted), Pair("remove", removed), Pair("one segment", oneSegment))) {
-            run {
-                assertTrue(chain.areArcsInPlace())
-                assertEquals(2, chain.arcs.size)
-                for (ii in 0 until chain.arcs.size) {
-                    assertNotEquals(chain.arcs[ii].end, chain.arcs[ii].start)
-                }
+            assertTrue(chain.areArcsInPlace(), name)
+            assertEquals(2, chain.arcs.size)
+            for (ii in 0 until chain.arcs.size) {
+                assertNotEquals(chain.arcs[ii].end, chain.arcs[ii].start)
             }
         }
     }
@@ -1496,12 +1486,10 @@ class PolylineTest {
         val n = circle2Arcs.size
         assertTrue(circle2Arcs.isClosed && circle2Arcs.isSharedPoint(0))
         for (index in mutableListOf(n / 4, 3 * n / 4)) {
-            run {
-                val chain = circle2Arcs.copy()
-                chain.insert(index, (chain[index - 1] + chain[index]) / 2)
-                assertTrue(chain.areArcsInPlace())
-                assertEquals(3, chain.arcs.size)
-            }
+            val chain = circle2Arcs.copy()
+            chain.insert(index, (chain[index - 1] + chain[index]) / 2)
+            assertTrue(chain.areArcsInPlace())
+            assertEquals(3, chain.arcs.size)
         }
     }
 
@@ -1524,10 +1512,8 @@ class PolylineTest {
             Triple("first segment", firstSegment, 1),
             Triple("full circle", circle, 0),
         )) {
-            run {
-                assertTrue(chain.areArcsInPlace())
-                assertEquals(arcs, chain.arcs.size)
-            }
+            assertTrue(chain.areArcsInPlace(), name)
+            assertEquals(arcs, chain.arcs.size)
         }
     }
 
@@ -1592,7 +1578,7 @@ class PolylineTest {
         loops.isClosed = true
         val secondStart = loops.indexOf(mm(8.0, 0.0))
         assertTrue(loops.isSharedPoint(secondStart))
-        val step = (PI / 180).toDouble()
+        val step = PI / 180
         val longArc = Polyline()
         longArc.add(Arc(mm(1.0, 0.0), mm(1.009, 0.0087), mm(cos(step), sin(step))))
         longArc.add(Arc(mm(cos(step), sin(step)), mm(-1.0, 0.0087), mm(1.0, 0.0)))
@@ -1612,17 +1598,15 @@ class PolylineTest {
             ),
             Pair("fine piece", insertBefore(fine, 11)),
         )) {
-            run {
-                assertTrue(chain.areArcsInPlace())
-                for (ii in 0 until chain.size) {
-                    for (arc in listOf(chain.firstArc(ii), chain.secondArc(ii))) {
-                        if (arc < 0) {
-                            continue
-                        }
-                        val piece = chain.arcs[arc]
-                        val dist = (chain[ii] - piece.center).length.toDouble()
-                        assertTrue(abs(dist - piece.radius) <= 1_000)
+            assertTrue(chain.areArcsInPlace(), name)
+            for (ii in 0 until chain.size) {
+                for (arc in listOf(chain.firstArc(ii), chain.secondArc(ii))) {
+                    if (arc < 0) {
+                        continue
                     }
+                    val piece = chain.arcs[arc]
+                    val dist = (chain[ii] - piece.center).length.toDouble()
+                    assertTrue(abs(dist - piece.radius) <= 1_000)
                 }
             }
         }
@@ -1632,16 +1616,14 @@ class PolylineTest {
     fun removeVertexSharedByTwoArcs() {
         val n = circle2Arcs.size
         for (index in mutableListOf(0, n / 2)) {
-            run {
-                assertTrue(circle2Arcs.isSharedPoint(index))
-                val poly = PolygonSet()
-                poly.addOutline(circle2Arcs.copy())
-                poly.removeCorner(index)
-                val chain = poly.outline(0)
-                assertTrue(chain.areArcsInPlace())
-                assertEquals(n - 1, chain.size)
-                assertTrue(chain.indexOf(circle2Arcs[index]) < 0)
-            }
+            assertTrue(circle2Arcs.isSharedPoint(index))
+            val poly = PolygonSet()
+            poly.addOutline(circle2Arcs.copy())
+            poly.removeCorner(index)
+            val chain = poly.outline(0)
+            assertTrue(chain.areArcsInPlace())
+            assertEquals(n - 1, chain.size)
+            assertTrue(chain.indexOf(circle2Arcs[index]) < 0)
         }
     }
 }

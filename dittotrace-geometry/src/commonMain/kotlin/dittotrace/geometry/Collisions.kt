@@ -126,11 +126,28 @@ private fun discCollides(disc: Disc, other: Shape, clearance: Int, contact: Cont
     is Disc -> discsCollide(disc, other, clearance, contact)
     is Arc -> arcCollides(other, disc, clearance, contact)
     is Rectangle -> if (other.cornerRadius > 0) {
-        linesOrDisc(disc, other.outline(), clearance, contact)
+        discMeetsCurved(disc, other, clearance, contact)
     } else {
         discMeetsRectangle(disc, other, clearance, contact)
     }
+    is Polyline -> if (other.arcs.isEmpty()) {
+        linesOrDisc(
+            disc,
+            other,
+            clearance,
+            contact,
+        )
+    } else {
+        discMeetsCurved(disc, other, clearance, contact)
+    }
     else -> linesOrDisc(disc, other as Sided, clearance, contact)
+}
+
+/** The center is asked for and not the edge, so that arcs count as they are and not as the short lines drawn for them. */
+private fun discMeetsCurved(disc: Disc, other: Shape, clearance: Int, contact: Contact?): Boolean {
+    if (!other.collides(disc.center, clearance + disc.radius, contact)) return false
+    if (contact != null) contact.distance = maxOf(0, contact.distance - disc.radius)
+    return true
 }
 
 private fun discsCollide(a: Disc, b: Disc, clearance: Int, contact: Contact?): Boolean {

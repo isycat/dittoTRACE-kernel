@@ -992,12 +992,27 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
                 if (squared == 0L || (squared < limit && contact == null)) break
             }
         }
-        if (isWithin(least, clearance)) {
-            contact?.at = nearest
-            contact?.distance = sqrt(least.toDouble()).toInt()
-            return true
+        if (contact == null) return isWithin(least, clearance) || arcs.any { it.collides(p, clearance) }
+        val isNear = isWithin(least, clearance)
+        contact.at = nearest
+        contact.distance = if (isNear) sqrt(least.toDouble()).toInt() else Int.MAX_VALUE
+        return closerArc(contact) { arc, found -> arc.collides(p, clearance, found) } || isNear
+    }
+
+    /** Whether an arc collides; [contact] then holds that of the closest one, where it is closer than what it held. */
+    private inline fun closerArc(contact: Contact, collides: (Arc, Contact) -> Boolean): Boolean {
+        if (arcs.isEmpty()) return false
+        val trial = Contact()
+        var isAny = false
+        for (arc in arcs) {
+            if (!collides(arc, trial)) continue
+            isAny = true
+            if (trial.distance < contact.distance) {
+                contact.distance = trial.distance
+                contact.at = trial.at
+            }
         }
-        return arcs.any { it.collides(p, clearance, contact) }
+        return isAny
     }
 
     override fun collides(segment: Segment, clearance: Int, contact: Contact?): Boolean {
@@ -1019,24 +1034,11 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
                 if (gap == 0L || (gap < limit && contact == null)) break
             }
         }
-        if (isWithin(squared, clearance)) {
-            contact?.at = nearest
-            contact?.distance = sqrt(squared.toDouble()).toInt()
-            return true
-        }
-        var least = if (squared == Long.MAX_VALUE) Int.MAX_VALUE else sqrt(squared.toDouble()).rounded()
-        for (arc in arcs) {
-            if (!arc.collides(segment, clearance, contact)) continue
-            if (contact == null) return true
-            if (contact.distance < least) {
-                least = contact.distance
-                nearest = contact.at
-            }
-        }
-        if (contact == null || (least != 0 && least >= clearance)) return false
+        val isNear = isWithin(squared, clearance)
+        if (contact == null) return isNear || arcs.any { it.collides(segment, clearance) }
         contact.at = nearest
-        contact.distance = least
-        return true
+        contact.distance = if (isNear) sqrt(squared.toDouble()).toInt() else Int.MAX_VALUE
+        return closerArc(contact) { arc, found -> arc.collides(segment, clearance, found) } || isNear
     }
 
     // Crossings.

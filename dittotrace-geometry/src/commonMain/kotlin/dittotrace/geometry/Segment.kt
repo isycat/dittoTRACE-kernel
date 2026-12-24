@@ -344,7 +344,7 @@ private class Crossing(first: Segment, second: Segment, endless: Boolean) {
             mine = ex * oy - ey * ox
             its = dx * oy - dy * ox
             kind = if (determinant != 0L) {
-                CROSSING
+                MEETING
             } else if (mine == 0L) {
                 IN_LINE
             } else {
@@ -369,7 +369,7 @@ private class Crossing(first: Segment, second: Segment, endless: Boolean) {
     companion object {
         const val NONE = 0
         const val IN_LINE = 1
-        const val CROSSING = 2
+        const val MEETING = 2
     }
 }
 

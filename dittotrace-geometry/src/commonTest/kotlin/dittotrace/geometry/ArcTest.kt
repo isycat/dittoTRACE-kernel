@@ -441,9 +441,9 @@ class ArcTest {
         val mid = RealPoint(10.0, 1.0)
         val end = RealPoint(20.0, 0.0)
         val center = arcCenter(start, mid, end)
-        val rs = (center - start).length.toDouble()
-        val rm = (center - mid).length.toDouble()
-        val re = (center - end).length.toDouble()
+        val rs = (center - start).length
+        val rm = (center - mid).length
+        val re = (center - end).length
         assertTrue(abs(rs - rm) < 1.0)
         assertTrue(abs(rm - re) < 1.0)
         assertTrue(rs > 40.0)
@@ -483,8 +483,8 @@ class ArcTest {
             val dcenter = arcCenter(s.toReal(), m.toReal(), e.toReal())
             assertTrue(abs(center.x.toDouble() - exact.x) <= 1.5)
             assertTrue(abs(center.y.toDouble() - exact.y) <= 1.5)
-            val rs = (dcenter - s.toReal()).length.toDouble()
-            val re = (dcenter - e.toReal()).length.toDouble()
+            val rs = (dcenter - s.toReal()).length
+            val re = (dcenter - e.toReal()).length
             assertTrue(abs(rs - re) <= 1.0)
             if (off == 0) {
                 baseCenter = center
@@ -1130,10 +1130,10 @@ private val arcToPolylineCases = mutableListOf(
 )
 
 private fun exactCircumcenter(s: Point, m: Point, e: Point): RealPoint {
-    val bx = (m.x.toDouble() - s.x).toDouble()
-    val by = (m.y.toDouble() - s.y).toDouble()
-    val cx = (e.x.toDouble() - s.x).toDouble()
-    val cy = (e.y.toDouble() - s.y).toDouble()
+    val bx = m.x.toDouble() - s.x
+    val by = m.y.toDouble() - s.y
+    val cx = e.x.toDouble() - s.x
+    val cy = e.y.toDouble() - s.y
     val b2 = bx * bx + by * by
     val c2 = cx * cx + cy * cy
     val d = 2.0 * (bx * cy - by * cx)

@@ -149,6 +149,20 @@ class TransformTest {
         assertFalse(scaled.hasOneScale)
         assertFalse(scaled.hasUnitScale)
     }
+
+    @Test
+    fun inverseApplyRoundTrip() {
+        for (t in listOf(
+            Transform(Point(100, 200), Angle(37.5), 1.0, 1.0),
+            Transform(Point(-50, 75), Angle(123.4), 1.5, 1.5),
+            Transform(Point(0, 0), Angle(60.0), 2.0, 0.5),
+            Transform(Point(1234, -567), Angle(89.0), 0.75, 1.25),
+        )) {
+            for (p in listOf(Point(0, 0), Point(100, 0), Point(0, 100), Point(250, -125), Point(-300, 400))) {
+                assertNear(p, t.undo(t.apply(p)), 1)
+            }
+        }
+    }
 }
 
 private class Case(val angle: Angle, val p: Point, val expected: Point)

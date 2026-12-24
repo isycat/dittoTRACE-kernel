@@ -344,7 +344,7 @@ class TriangulationTest {
 
     @Test
     fun benchmarkAllExtractedPolygons() {
-        for (file in listOf("video.kicad_polys", "vme-wren.kicad_polys")) {
+        for (file in listOf("video", "issue8909", "issue21482", "issue3812").map { "$it.kicad_polys" }) {
             for (zone in kicadZones(file)) assertClose(zone.area, zone.coveredArea(), 0.1)
         }
     }
