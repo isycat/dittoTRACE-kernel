@@ -240,6 +240,10 @@ data class ViaForm(
 
     fun diameter(layer: Int): Int = diameters[index(layer)]
 
+    /** A form with another diameter on [layer] and on those that share its shape. */
+    fun withDiameter(layer: Int, diameter: Int): ViaForm =
+        copy(diameters = diameters.mapIndexed { i, old -> if (i == index(layer)) diameter else old })
+
     /** One layer for each shape. */
     val shapeLayers: List<Int> get() = when (mode) {
         Mode.SAME -> listOf(0)
@@ -271,6 +275,10 @@ class RoutedVia(
     fun diameter(layer: Int): Int = form.diameter(layer)
 
     fun joins(layer: Int): Boolean = if (form.joinsEndsOnly) layer == layers.start || layer == layers.end else layer in layers
+
+    /** One layer for each pair of shapes that this and [other] have. */
+    internal fun shapeLayersWith(other: RoutedItem): Collection<Int> =
+        if (other is RoutedVia) (form.shapeLayers + other.form.shapeLayers).toSet() else form.shapeLayers
 
     fun hasStackOf(other: RoutedVia): Boolean =
         form.shapeLayers == other.form.shapeLayers && form.shapeLayers.all { diameter(it) == other.diameter(it) }

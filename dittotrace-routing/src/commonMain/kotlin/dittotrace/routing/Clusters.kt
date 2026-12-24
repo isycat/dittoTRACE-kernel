@@ -43,7 +43,7 @@ fun World.clusterAround(
             if (leftOutNet != NoNet.NEVER && item.net == leftOutNet) continue
             if (mostGrowth != null) {
                 val isTrack = item is LinkedItem && item.isOf(Kinds.TRACK) && layer in item.layers
-                val shape = if (isTrack) lineOf(item as LinkedItem).path else item.shape(layer)
+                val shape = if (isTrack) lineOf(item).path else item.shape(layer)
                 box = shape?.box?.let { box?.merged(it) ?: it } ?: box
                 if ((box?.area ?: 0L).toDouble() / (firstArea + 1).toDouble() > mostGrowth) break
             }
