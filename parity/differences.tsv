@@ -29,3 +29,8 @@ A SPICE library may have lines that are only a comment	KiCad stops reading the l
 SPICE libraries that include each other are each read once	KiCad reads them over and over until it fails	SpiceLibraryTest
 The level and version of a SPICE model are found in capital letters too	KiCad takes the default level then	SpiceLibraryTest
 A SPICE model may be based on one that the library defines further down	KiCad does not find it	SpiceLibraryTest
+The ports of a SPICE subcircuit have the names that its parts use	KiCad writes the labels as they are on the sheet, so a port with a bracket or a bar in its name is joined to nothing	CircuitTest
+Buses are not ports of a SPICE subcircuit	KiCad lists each one as a port that is joined to nothing	CircuitTest
+Meg in a source or in SPICE code of version 6 stays mega	KiCad shortens it to M, which SPICE reads as milli	OldModelFieldsTest
+A field for a model's parameters goes beside the name of the model, on the side its text is read from	KiCad puts it twice as far, and over the name where that is set to the right	OldModelFieldsTest
+Something wrong in a library of models is shown at each symbol that uses it	KiCad shows it at the first symbol it looks at	ModelChecksTest

@@ -69,4 +69,19 @@ class InferredModelTest {
 
     private fun infer(reference: String, vararg fields: Pair<String, String>): ModelFields? =
         inferredFields(ModelInput(reference.trimEnd { it in '0'..'9' }, mapOf(*fields), listOf("1", "2"), listOf("1", "2")))
+
+    @Test
+    fun changesValueOnlyWhereModelIsInIt() {
+        val libraries = ModelLibraries { _, _ -> null }
+        val input = ModelInput("R", mapOf(ModelField.VALUE to "3R3"), listOf("1", "2"), listOf("1", "2"))
+        val model = libraries.model(input, allowsRaw = false, mutableListOf()).model
+        assertEquals("3.3", model.toFields()[ModelField.VALUE])
+        val apart = libraries.model(
+            model.toFields() - ModelField.VALUE + (ModelField.PARAMETERS to "r=3.3"),
+            listOf("1", "2"),
+            false,
+            mutableListOf(),
+        )
+        assertEquals(null, apart.model.toFields()[ModelField.VALUE])
+    }
 }

@@ -60,18 +60,18 @@ class SpiceItem(
     private fun potentiometer(): String {
         val position = spiceQuantity(model.value("pos").orEmpty())
         val at = if (position.isEmpty()) "" else " position=$position"
-        return ".model $modelName potentiometer(r=${spiceQuantity(model.value("r") ?: "0")}$at)\n"
+        return ".model $modelName potentiometer( r=${spiceQuantity(model.value("r") ?: "0")}$at )\n"
     }
 
     private fun transmissionLine(): String {
         if (model.type == ModelType.TLINE_RLGC) {
             val values = listOf("r", "l", "g", "c", "len").joinToString(" ") { "$it=${spiceQuantity(model.value(it).orEmpty())}" }
-            return ".model $modelName LTRA($values)\n"
+            return ".model $modelName LTRA( $values )\n"
         }
         val impedance = quantityValue(model.value("z0").orEmpty())
         val delay = quantityValue(model.value("td").orEmpty())
-        if (impedance == null || delay == null) return ".model $modelName LTRA()\n"
-        return ".model $modelName LTRA(r=0 l=${formatSixDigits(delay * impedance)} g=0 c=${formatSixDigits(delay / impedance)} len=1)\n"
+        if (impedance == null || delay == null) return ".model $modelName LTRA( )\n"
+        return ".model $modelName LTRA( r=0 l=${formatSixDigits(delay * impedance)} g=0 c=${formatSixDigits(delay / impedance)} len=1 )\n"
     }
 
     private fun parameterLines(): String {

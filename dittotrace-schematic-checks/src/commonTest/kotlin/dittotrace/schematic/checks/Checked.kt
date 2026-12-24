@@ -24,6 +24,7 @@ import dittotrace.schematic.connectivity.Connectivity
 import dittotrace.schematic.connectivity.Nets
 import dittotrace.schematic.files.checkSettings
 import dittotrace.schematic.files.loadSchematicProject
+import dittotrace.simulation.LibraryFiles
 import dittotrace.testkit.kicadFile
 
 private const val DATA = "qa/data/eeschema"
@@ -49,9 +50,14 @@ internal fun only(vararg checks: Check): CheckSettings =
     CheckSettings(Check.entries.associateWith { if (it in checks) Severity.ERROR else Severity.IGNORED })
 
 /** A schematic that is edited and checked again and again. */
-internal class Checked(var schematic: Schematic, var settings: CheckSettings = CheckSettings(), libraries: Libraries? = null) {
+internal class Checked(
+    var schematic: Schematic,
+    var settings: CheckSettings = CheckSettings(),
+    libraries: Libraries? = null,
+    private val models: LibraryFiles? = null,
+) {
     private val connectivity = Connectivity(StoppedClock)
-    val checks = SchematicChecks(StoppedClock, libraries)
+    val checks = SchematicChecks(StoppedClock, libraries, models = models)
     var variant = ""
 
     val nets: Nets get() = connectivity.update(schematic, variant)
@@ -62,8 +68,10 @@ internal class Checked(var schematic: Schematic, var settings: CheckSettings = C
     }
 
     /** What a new start finds. */
-    fun findAnew(): List<Violation> =
-        SchematicChecks(StoppedClock).check(schematic, Connectivity(StoppedClock).update(schematic, variant), settings, variant)
+    fun findAnew(): List<Violation> = SchematicChecks(
+        StoppedClock,
+        models = models,
+    ).check(schematic, Connectivity(StoppedClock).update(schematic, variant), settings, variant)
 
     /** The places that show the file whose path ends in [name]. */
     fun places(name: String): List<SheetPlace> = schematic.hierarchy.places.filter { it.file?.endsWith(name) == true }
@@ -102,7 +110,7 @@ internal class Checked(var schematic: Schematic, var settings: CheckSettings = C
 }
 
 /** One of the schematics that KiCad's tests use, with the settings of its project. */
-internal fun kicadProject(name: String, libraries: Libraries? = null, folder: String = DATA): Checked {
+internal fun kicadProject(name: String, libraries: Libraries? = null, folder: String = DATA, models: LibraryFiles? = null): Checked {
     fun read(path: String) = runCatching { kicadFile(path) }.getOrNull()
     val path = "$folder/$name.kicad_sch"
     val project = read("$folder/$name.kicad_pro")?.let { Json.parse(it.decodeToString()) as? Json.Object }
@@ -110,6 +118,7 @@ internal fun kicadProject(name: String, libraries: Libraries? = null, folder: St
         checkNotNull(loadSchematicProject(path, ::read)).schematic,
         project?.let(::checkSettings) ?: CheckSettings(),
         libraries,
+        models,
     )
 }
 

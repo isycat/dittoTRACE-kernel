@@ -43,7 +43,7 @@ class ModelReaderTest {
                 problems,
             )
         assertEquals(
-            "V1 a b DC 0 SIN(0 0 60 ) \n",
+            "V1 a b DC 0 SIN( 0 0 60 ) \n",
             SpiceItem("V1", model, pinNumbers = listOf("1", "2"), pinNets = listOf("a", "b")).itemLines(),
         )
     }

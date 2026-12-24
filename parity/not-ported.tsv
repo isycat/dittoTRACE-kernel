@@ -344,3 +344,5 @@ SimLibrarySpice/LocaleIoConcurrency	The kernel reads and writes numbers without 
 /FFTCommandNotBareInNetlist	Running a simulator is up to another program
 /SimulatorOptionsPrecedeSchematicOptions	Running a simulator is up to another program
 /NormalizeSimulatorOption	Running a simulator is up to another program
+NetlistExporterSpice/MultiUnitRepeatOpampSimulates	It runs a simulator; that the netlist is the same is tested
+NetlistExporterSpice/ExportedFieldsSurviveSchematicReset	A circuit does not point into the schematic, which cannot change either

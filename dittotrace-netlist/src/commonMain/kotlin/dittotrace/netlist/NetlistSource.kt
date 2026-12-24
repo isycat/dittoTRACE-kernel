@@ -15,6 +15,7 @@ import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.RuleAreas
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicTexts
+import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.TextOwner
 import dittotrace.schematic.connectivity.NetChainFinder
 import dittotrace.schematic.connectivity.NetChains
@@ -25,7 +26,7 @@ import dittotrace.schematic.padOf
 import dittotrace.schematic.pinMap
 
 /** What a netlist is for, which decides what is left out of it. */
-enum class NetlistUse { DESIGN, BOARD, PARTS_LIST }
+enum class NetlistUse { DESIGN, BOARD, PARTS_LIST, SIMULATION }
 
 /** A part: the [symbol] that stands for it, and the [others] on the same sheet that are more units of it. */
 class PartSymbols(val symbol: PlacedSymbol, val others: List<PlacedSymbol>)
@@ -81,6 +82,7 @@ class NetlistSource(
         NetlistUse.DESIGN -> false
         NetlistUse.BOARD -> areas.attributes(it).isExcludedFromBoard
         NetlistUse.PARTS_LIST -> areas.attributes(it).isExcludedFromParts
+        NetlistUse.SIMULATION -> areas.attributes(it).isExcludedFromSimulation
     }
 
     /** The text of a field of a fixed kind as it is shown. */
@@ -96,32 +98,36 @@ class NetlistSource(
                     compareNatural(reference(a), reference(b), ignoreCase = true).ifSame { a.symbol.id.compareTo(b.symbol.id) }
                 }
             sorted.runsOf { a, b -> compareNatural(reference(a), reference(b), ignoreCase = true) == 0 }
-                .filter { isPart(it[0], use, taken) }
+                .filter { isPart(it[0], taken) { other -> isLeftOut(other, use) } }
                 .map { PartSymbols(it[0], it.subList(1, it.size)) }
         }
     }
 
-    /** The symbols that stand for parts, sheet by sheet and in the order of their ids. */
-    fun partsById(use: NetlistUse): List<PlacedSymbol> {
+    /**
+     * The symbols that stand for parts, sheet by sheet and in the order of their ids. With a [top], only what is on that sheet
+     * and those below it is looked at.
+     */
+    fun partsById(use: NetlistUse, top: SheetPlace? = null): List<PlacedSymbol> {
         val taken = HashSet<String>()
+        fun isLeft(it: PlacedSymbol) = (top != null && !it.place.isWithin(top)) || isLeftOut(it, use)
         return symbols.all.groupBy { it.place }.flatMap { (_, onSheet) ->
-            onSheet.filter { !isLeftOut(it, use) }.sortedBy { it.symbol.id }.filter { isPart(it, use, taken) }
+            onSheet.filter { !isLeft(it) }.sortedBy { it.symbol.id }.filter { isPart(it, taken, ::isLeft) }
         }
     }
 
-    private fun isPart(it: PlacedSymbol, use: NetlistUse, taken: MutableSet<String>): Boolean {
+    private fun isPart(it: PlacedSymbol, taken: MutableSet<String>, isLeftOut: (PlacedSymbol) -> Boolean): Boolean {
         val reference = reference(it)
         if (reference.startsWith("#")) return false
         val drawn = symbols.drawn(it) ?: return false
-        return drawn.unitCount <= 1 || (!isNamedAfterOther(it, use) && taken.add(reference))
+        return drawn.unitCount <= 1 || (!isNamedAfterOther(it, isLeftOut) && taken.add(reference))
     }
 
     /** Whether the part is named after the sheet of another of its units, which then stands for it. */
-    private fun isNamedAfterOther(it: PlacedSymbol, use: NetlistUse): Boolean {
+    private fun isNamedAfterOther(it: PlacedSymbol, isLeftOut: (PlacedSymbol) -> Boolean): Boolean {
         val suffix = symbols.partSuffix(it)
         if (suffix.isEmpty() || suffix == it.place.referenceSuffix) return false
         return byPart.getValue(it.baseReference to it.symbol.source).any { other ->
-            other.place.referenceSuffix == suffix && symbols.partSuffix(other) == suffix && !isLeftOut(other, use)
+            other.place.referenceSuffix == suffix && symbols.partSuffix(other) == suffix && !isLeftOut(other)
         }
     }
 

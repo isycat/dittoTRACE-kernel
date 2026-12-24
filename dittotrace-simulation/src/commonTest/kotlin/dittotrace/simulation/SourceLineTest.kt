@@ -43,7 +43,7 @@ class SourceLineTest {
     private fun check(expected: String, points: String, type: ModelType = ModelType.V_PWL) {
         val model = Model(type).apply { setValue("pwl", points) }
         val item = SpiceItem("1", model, pinNets = listOf("a", "b"))
-        assertEquals("PWL($expected )", sourceValue(model).trim())
-        assertEquals("${type.item}1 PWL($expected ) \n", item.itemLines())
+        assertEquals("PWL( $expected )", sourceValue(model).trim())
+        assertEquals("${type.item}1 PWL( $expected ) \n", item.itemLines())
     }
 }

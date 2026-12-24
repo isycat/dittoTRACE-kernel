@@ -13,15 +13,19 @@ import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.connectivity.Net
 import dittotrace.schematic.connectivity.NetChainFinder
 import dittotrace.schematic.connectivity.Nets
+import dittotrace.schematic.simulation.EmbeddedLibraries
+import dittotrace.simulation.LibraryFiles
+import dittotrace.simulation.ModelLibraries
 
 /**
  * Checks a schematic, and checks it again after edits: of what was found before, only that is looked at again which the edits
- * can have changed. [frame] is the drawing sheet around each sheet.
+ * can have changed. [frame] is the drawing sheet around each sheet, and [models] are the files of simulation models.
  */
 class SchematicChecks(
     private val surroundings: Surroundings,
     private val libraries: Libraries? = null,
     private val frame: DrawingSheet? = null,
+    private val models: LibraryFiles? = null,
 ) {
     /** How much was done so far, to see that an edit costs no more than it has to. */
     class Work {
@@ -49,6 +53,7 @@ class SchematicChecks(
 
     private var last: Checked? = null
     private var known = libraries?.let(::KnownLibraries)
+    private var knownModels: ModelLibraries? = null
     private val totals = HashMap<Int, NetTotals>()
     private val ofSheets = HashMap<UuidPath, List<Violation>>()
     private val ofNets = HashMap<Int, List<Violation>>()
@@ -65,11 +70,25 @@ class SchematicChecks(
 
     /** What is wrong with [schematic], whose [nets] are given, by the pages it is on. */
     fun check(schematic: Schematic, nets: Nets, settings: CheckSettings = CheckSettings(), variant: String = ""): List<Violation> {
+        if (last?.schematic?.embedded !== schematic.embedded) {
+            last = null
+            knownModels = models?.let { ModelLibraries(EmbeddedLibraries(schematic.embedded, it)) }
+        }
         val symbols = PlacedSymbols(schematic, variant)
         val chains = chainFinder.find(symbols, nets)
         val chainClasses = chains.patterns(schematic.settings.netClasses)
         val classes = NetClassFinder(nets.withLabelClasses(schematic.settings.netClasses), chainClasses)
-        val design = Design(nets, chains, settings, symbols, SchematicTexts(symbols, surroundings, nets.facts(classes)), known, totals)
+        val design =
+            Design(
+                nets,
+                chains,
+                settings,
+                symbols,
+                SchematicTexts(symbols, surroundings, nets.facts(classes)),
+                known,
+                knownModels,
+                totals,
+            )
         val places = schematic.hierarchy.places.filter { schematic.fileAt(it) != null }
         val before = last?.takeIf {
             it.schematic.hierarchy === schematic.hierarchy && it.schematic.settings === schematic.settings && it.settings == settings &&
@@ -153,6 +172,7 @@ class SchematicChecks(
         frame?.let(scope::checkFrame)
         scope.checkLibraries()
         scope.checkPinMaps()
+        scope.checkModels()
         for (group in groups) group.collect(scope)
         ofSheets[place.path] = scope.findings.violations
     }

@@ -10,7 +10,7 @@ internal fun sourceValue(model: Model): String {
     if (dc.isNotEmpty()) text.append("DC $dc ")
     when {
         type == ModelType.V || type == ModelType.I -> Unit
-        type.function.isNotEmpty() -> text.append("${type.function}(${functionArguments(model, ac.isNotEmpty())}) ")
+        type.function.isNotEmpty() -> text.append("${type.function}( ${functionArguments(model, ac.isNotEmpty())}) ")
         type.device == ModelDevice.E || type.device == ModelDevice.G -> text.append("${model.spice("gain").ifEmpty { "1.0" }} ")
         else -> text.append("${model.spice("control").ifEmpty { "V?" }} ${model.spice("gain").ifEmpty { "1.0" }} ")
     }

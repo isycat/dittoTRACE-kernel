@@ -5,28 +5,36 @@ class NamedModel(val name: String, val model: Model)
 
 /** Makes the models of a schematic's parts, and reads each library they name once. */
 class ModelLibraries(private val files: LibraryFiles) {
-    private val byName = HashMap<String, SpiceLibrary?>()
+    private val byName = HashMap<String, Found>()
     private val byPath = HashMap<String, SpiceLibrary>()
 
     /** The libraries read so far, by the paths of their files. */
     val libraries: List<SpiceLibrary> get() = byPath.values.sortedBy { it.path }
 
-    /** The library that [path] names; null where there is none, which gives a line of [problems] as anything wrong in it does. */
+    /**
+     * The library that [path] names; null where there is none. That, and anything wrong in the library, gives lines of
+     * [problems] each time it is asked for.
+     */
     fun library(path: String, problems: MutableList<String>): SpiceLibrary? {
-        if (path in byName) return byName[path]
-        val file = files.find(path, null)
-        val library =
-            when {
-                file == null -> null.also { problems += "Simulation model library not found at '$path'" }
-                file.path.endsWith(IBIS, ignoreCase = true) -> null.also {
-                    problems +=
-                        "'${file.path}' is an IBIS library, which is not supported"
-                }
-                else -> byPath.getOrPut(file.path) { SpiceLibrary.read(file, files).also { problems += it.problems } }
-            }
-        byName[path] = library
-        return library
+        val found = byName.getOrPut(path) { read(path) }
+        problems += found.problems
+        return found.library
     }
+
+    private fun read(path: String): Found {
+        val file = files.find(path, null) ?: return Found(null, listOf("Simulation model library not found at '$path'"))
+        if (file.path.endsWith(
+                IBIS,
+                ignoreCase = true,
+            )
+        ) {
+            return Found(null, listOf("'${file.path}' is an IBIS library, which is not supported"))
+        }
+        val library = byPath.getOrPut(file.path) { SpiceLibrary.read(file, files) }
+        return Found(library, library.problems)
+    }
+
+    private class Found(val library: SpiceLibrary?, val problems: List<String>)
 
     /** The model of the symbol that [input] describes. Raw SPICE code is taken for a model where [allowsRaw] says so. */
     fun model(input: ModelInput, allowsRaw: Boolean, problems: MutableList<String>): NamedModel {
