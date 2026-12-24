@@ -57,3 +57,16 @@ dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineTest.kt	qa
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ArcTest.kt	qa/tests/libs/kimath/geometry/test_shape_arc.cpp
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineCollisionTest.kt	qa/tests/libs/kimath/geometry/test_shape_line_chain_collision.cpp
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/CompoundShapeTest.kt	qa/tests/libs/kimath/geometry/test_shape_compound_collision.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/NearestPointsTest.kt	qa/tests/libs/kimath/geometry/test_shape_nearest_points.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseTest.kt	qa/tests/libs/kimath/geometry/test_shape_ellipse.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonSetTest.kt	qa/tests/libs/kimath/geometry/test_shape_poly_set.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonArcsTest.kt	qa/tests/libs/kimath/geometry/test_shape_poly_set_arcs.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonCollisionTest.kt	qa/tests/libs/kimath/geometry/test_shape_poly_set_collision.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonDistanceTest.kt	qa/tests/libs/kimath/geometry/test_shape_poly_set_distance.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonIteratorTest.kt	qa/tests/libs/kimath/geometry/test_shape_poly_set_iterator.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/NormalizeTest.kt	qa/tests/libs/kimath/geometry/test_shape_poly_set_split_outlines.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangleIndexTest.kt	qa/tests/libs/kimath/geometry/test_shape_poly_set_triangle_index.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangulationTest.kt	qa/tests/libs/kimath/geometry/test_poly_triangulation.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangulationTest.kt	qa/tests/libs/kimath/geometry/test_triangulation_benchmark.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxTreeTest.kt	qa/tests/libs/kimath/geometry/test_dynamic_rtree.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PackedIndexTest.kt	qa/tests/libs/kimath/geometry/test_packed_rtree.cpp
