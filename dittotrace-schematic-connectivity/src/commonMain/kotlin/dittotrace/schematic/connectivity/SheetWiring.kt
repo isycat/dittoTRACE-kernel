@@ -81,6 +81,16 @@ class SheetWiring private constructor(
         lists
     }
 
+    private val pinsOf: Map<Uuid, List<Int>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        items.indices.filter { items[it].kind == Connectable.Kind.PIN }.groupBy { items[it].item.id }
+    }
+
+    /** Whether texts that name nets here have variables, so that they can change while the file does not. */
+    internal val hasVariables: Boolean = items.any { it.hasVariables }
+
+    /** The places of the pins of a [symbol]. */
+    fun pinsOf(symbol: Uuid): List<Int> = pinsOf[symbol].orEmpty()
+
     /** The place of the item with [id], or -1. */
     fun find(id: Uuid): Int = items.binarySearchBy(id) { it.id }.coerceAtLeast(-1)
 

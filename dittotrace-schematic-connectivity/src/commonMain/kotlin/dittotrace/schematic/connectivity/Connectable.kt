@@ -1,9 +1,11 @@
 package dittotrace.schematic.connectivity
 
+import dittotrace.expressions.VariableText
 import dittotrace.geometry.Point
 import dittotrace.model.StackedPins
 import dittotrace.model.Uuid
 import dittotrace.schematic.BusEntry
+import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Junction
 import dittotrace.schematic.Label
 import dittotrace.schematic.LibraryPin
@@ -83,6 +85,15 @@ class Connectable private constructor(
     constructor(sheet: Sheet, pin: SheetPin) : this(pin.id, Kind.SHEET_PIN, sheet, pin.at, pin.at, null, pin)
 
     val hasTwoEnds: Boolean get() = kind.isLine || kind.isEntry
+
+    /** Whether the text it names a net by has variables. */
+    internal val hasVariables: Boolean
+        get() = when {
+            sheetPin != null -> VariableText.hasVariables(sheetPin.name)
+            pin != null -> pin.isOfPowerSymbol && VariableText.hasVariables(pin.symbol.field(FieldKind.VALUE)?.text.orEmpty())
+            item is Label -> VariableText.hasVariables(item.text) || item.fields.any { VariableText.hasVariables(it.text) }
+            else -> false
+        }
 
     override fun toString(): String = "$kind $id"
 

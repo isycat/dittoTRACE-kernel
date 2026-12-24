@@ -46,6 +46,9 @@ class BusSchema(val isVector: Boolean, val name: String, val nameEnd: Int, val m
         else -> "${text}_$number"
     }
 
+    /** The name of the bus alone, told apart in the same way. */
+    fun numberedName(number: Int): String = if (number == 0) name else "${name}_$number"
+
     override fun equals(other: Any?): Boolean =
         this === other || other is BusSchema && isVector == other.isVector && name == other.name && members == other.members
 

@@ -5,5 +5,6 @@ kotlin {
             api(project(":dittotrace-schematic"))
             implementation(project(":dittotrace-maths"))
         }
+        commonTest.dependencies { implementation(project(":dittotrace-schematic-files")) }
     }
 }

@@ -16,8 +16,16 @@ import dittotrace.schematic.Symbol
 import dittotrace.schematic.TextOwner
 
 /** What joins parts of nets that do not touch: they have the same key. */
-internal data class NetKey(val scope: Scope, val place: NetPlace?, val name: String, val isBus: Boolean = false) {
+internal data class NetKey(val scope: Scope, val place: NetPlace?, val name: String, val isBus: Boolean = false) :
+    Comparable<NetKey> {
     enum class Scope { SHEET, DESIGN, SHEET_PIN }
+
+    override fun compareTo(other: NetKey): Int {
+        var order = scope.compareTo(other.scope)
+        if (order == 0 && place != null && other.place != null) order = place.compareTo(other.place)
+        if (order == 0) order = compareNames(name, other.name)
+        return if (order == 0) isBus.compareTo(other.isBus) else order
+    }
 }
 
 /** The part of a net or a bus that is connected on one sheet, where that is shown. */
@@ -35,15 +43,18 @@ class Subnet internal constructor(
     val isBus: Boolean,
 
     /** The pins that count as one each, without those of power symbols. */
-    internal val partPins: Int,
+    internal val partPinCount: Int,
     internal val keys: List<NetKey>,
-) {
+) : Comparable<Subnet> {
     val id: PlacedId = PlacedId(place, members[0].id)
 
     val hasNoConnect: Boolean get() = members.any { it.kind == Connectable.Kind.NO_CONNECT }
 
+    override fun compareTo(other: Subnet): Int =
+        place.compareTo(other.place).let { if (it != 0) it else id.id.compareTo(other.id.id) }
+
     /** Whether nothing about this is other than in [other], where only the items may have been read again. */
-    internal fun isSame(other: Subnet): Boolean = place === other.place && isBus == other.isBus && partPins == other.partPins &&
+    internal fun isSame(other: Subnet): Boolean = place === other.place && isBus == other.isBus && partPinCount == other.partPinCount &&
         members.size == other.members.size && members.indices.all { members[it].isSame(other.members[it]) } &&
         claims == other.claims && netClasses == other.netClasses && keys == other.keys
 
