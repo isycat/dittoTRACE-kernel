@@ -324,3 +324,9 @@ NetChainRestoreResolveBothTerminals/ResolvesWhenOneEndpointIsUnnamedSyntheticNam
 /NetChain_TemporaryGraphPreservesProjectAssignments	Finding chains changes nothing in the project
 /NetChain_NoOverrideStaysDefault	A chain holds its class itself; there is no other place to take it from
 /NetChain_SyntheticMemberNetSkipped	Nets without a name are told apart by numbers and never get a made-up name
+Issue22620GroupAnnotation/TestGroupRunOnChildrenFindsSymbols	The members of a group are a set of ids in it
+Issue22620GroupAnnotation/TestGroupRunOnChildrenWithNestedGroups	The members of a group are a set of ids in it
+Issue22651SheetAnnotation/TestSheetFoundInHierarchyAfterRefresh	The hierarchy belongs to an unchanging schematic, so it is never stale
+Issue22651SheetAnnotation/TestSymbolsFoundInNewSheetAfterRefresh	The hierarchy belongs to an unchanging schematic, so it is never stale
+Issue22651SheetAnnotation/TestSymbolsNotFoundWithoutRefresh	The hierarchy belongs to an unchanging schematic, so it is never stale
+SchReferenceList/ReferenceListDoesNotMutateEmptyValue	Listing symbols cannot change them

@@ -22,3 +22,5 @@ A fault of annotation is shown on the sheet of its first symbol	KiCad shows it o
 The footprint filters in a fault are written as the symbol has them	KiCad writes them in lower case	KicadChecksTest
 Where two wires meet at a pin, either of them can put its part in line with the wire at its other pin	KiCad looks at the first wire it comes upon	KicadNetChainTest
 A chain of nets whose ends are gone stays in the schematic without nets	KiCad loses it with the next save	KicadNetChainTest
+A reference that is only digits stays as it is when symbols are numbered	KiCad adds a question mark to it	KicadNumberingTest
+Of symbols that have one reference by mistake, the first in its file keeps it	KiCad keeps the one that its search tree gives first	SuffixNumberingTest

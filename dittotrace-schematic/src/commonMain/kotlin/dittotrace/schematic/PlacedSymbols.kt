@@ -131,6 +131,9 @@ class PlacedSymbols(val schematic: Schematic, val variant: String = "") {
             return name
         }
 
+        /** The unit whose [unitName] in letters is [name], 0 where there is no name. */
+        fun unitNumber(name: String, first: Char = 'A'): Int = name.fold(0) { sum, c -> sum * LETTERS + (c - first) + 1 }
+
         private const val LETTERS = 26
     }
 }
