@@ -526,3 +526,27 @@ ViaStackSaveLoad/ConnectingTraceWidthSurvivesAnEdit	The kernel has no width that
 ViaStackSelection/ExpansionSelectsTheStackItCrosses	Selecting is the matter of the app
 ViaStackSelection/ExpansionCrossesAMultiHopStackedStack	Selecting is the matter of the app
 ViaStackSelection/ExpansionStillLeavesAPlainGroupAlone	Selecting is the matter of the app
+FootprintTransformSync/CopyPreservesTransform	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/CloneKeepsChildGeometryScaledRotated	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/UndoRedoRestoresFootprintAndPadState	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/ScaleSurvivesUndoRedo	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/PadLibPosMirrorOnLoad	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/PadLibPosMirrorAfterMutation	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/ShapeLibPosMirrorOnLoad	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/ShapeLibPosMirrorAfterMutation	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/EllipseRadiusEditSurvivesRebakeUnderNonUniformScale	Items of a footprint are edited in its own frame, so no edit has to be brought back into it
+FootprintTransformSync/PadPrimitivesSurviveAnUneditedDialogRoundTrip	Items of a footprint are edited in its own frame, so no edit has to be brought back into it
+FootprintTransformSync/CommittedPolygonEditReachesLibrary	Items of a footprint are edited in its own frame, so no edit has to be brought back into it
+Zone/RuleAreaCoverageAreaNotZero	How much of the board an item covers is only asked by the app's selection tool. Picking orders items by their own measure
+Zone/FilledZoneCoverageUsesFilledPolygons	How much of the board an item covers is only asked by the app's selection tool. Picking orders items by their own measure
+PcbItem/LinearShapeCoverageAreaIsWidthSquared	How much of the board an item covers is only asked by the app's selection tool. Picking orders items by their own measure
+/PCBShapeCornerRadius	A figure keeps the radius it is given, and its outline limits it to half of the shorter side. What a form accepts is up to the app
+/PCBShapeCornerRadiusValidation	A figure keeps the radius it is given, and its outline limits it to half of the shorter side. What a form accepts is up to the app
+Footprint/FootprintCloneSharesEmbeddedFiles	Footprints are plain data that does not change, so a copy always shares its files
+Footprint/FootprintUpdateFieldsReusesMandatoryFields	Fields are a plain list of a footprint that does not change, there are no objects to be used again and no caches to clear
+Footprint/FootprintUpdateFieldsInvalidatesGeometryCache	Fields are a plain list of a footprint that does not change, there are no objects to be used again and no caches to clear
+Footprint/FootprintUpdateFieldsRestoresMissingMandatoryField	Fields are a plain list of a footprint that does not change, there are no objects to be used again and no caches to clear
+Footprint/FootprintBoundingBoxWithoutMandatoryFields	The box of a footprint is that of the items it has, no field is looked up for it
+PcbItem/Issue23234_CustomPadstackFlip	A pad stack always has a shape for each of its layers, there is no lookup that could fail
+PcbItem/Issue24696_SwapItemDataKeepsGroupMembership	Items do not know their group, only groups know their items
+PcbItem/RecordDRCExclusionsSkipsMarkerWithoutRCItem	Violations are results of a check and no items of the board

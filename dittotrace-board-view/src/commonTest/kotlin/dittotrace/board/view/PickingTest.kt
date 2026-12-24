@@ -119,5 +119,6 @@ class PickingTest {
         assertTrue(square.isIn(Box(-50_000, 100_000, 50_000, 180_000), whole = false))
         val area = PolygonSet().also { square.addTo(it, Layer.FRONT_COPPER, 0, FINE_ERROR, ErrorSide.INSIDE) }
         assertEquals(-200_000, area.box.top)
+        assertTrue(ended(0.1, 0.1, "(end_shape arrow (length 0.4) (width 0.4))").covers(point(-0.2, 0.1)))
     }
 }

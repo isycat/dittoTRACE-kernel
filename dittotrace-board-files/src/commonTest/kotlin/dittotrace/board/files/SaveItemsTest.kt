@@ -5,8 +5,12 @@ import dittotrace.board.AlignmentTarget
 import dittotrace.board.Barcode
 import dittotrace.board.BoardItem
 import dittotrace.board.BoardShape
+import dittotrace.board.BoardTable
+import dittotrace.board.BoardTableCell
 import dittotrace.board.BoardText
+import dittotrace.board.BoardTextBox
 import dittotrace.board.Constraint
+import dittotrace.board.Dimension
 import dittotrace.board.Drill
 import dittotrace.board.ExtrudedModel
 import dittotrace.board.Footprint
@@ -17,6 +21,8 @@ import dittotrace.board.Pad
 import dittotrace.board.PadPrimitive
 import dittotrace.board.PadShape
 import dittotrace.board.PadStack
+import dittotrace.board.ReferencePoint
+import dittotrace.board.TableBody
 import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.Vector
@@ -24,15 +30,19 @@ import dittotrace.board.Via
 import dittotrace.board.Zone
 import dittotrace.board.ZoneJoin
 import dittotrace.board.ZoneStyle
+import dittotrace.board.placed
+import dittotrace.board.rotated
 import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Fill
 import dittotrace.drawing.Graphic
 import dittotrace.drawing.LineEnding
 import dittotrace.drawing.LineStyle
+import dittotrace.drawing.Margins
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
+import dittotrace.drawing.box
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
@@ -157,12 +167,65 @@ class SaveItemsTest {
         )
         val trapezoid = PadShape(PadShape.Kind.TRAPEZOID, Point(MM, 2 * MM), delta = Point(0, 300_000))
         val pads = listOf(pad, pad.copy(id = Uuid.random(), number = "2", stack = PadStack(trapezoid)))
-        for (transform in listOf(Transform(Point(20 * MM, 30 * MM), Angle(37.0)), Transform(Point(MM, 7), Angle(-90.0), 1.7, 1.7))) {
-            val placed = footprint(transform).copy(pads = pads, drawings = listOf(shape(curve)))
+        val at = Point(1_234_567, 7_654_321)
+        val frame = Figure.Rectangle(at, at + Point(4 * MM, 2 * MM))
+        val turned = text("turned").let {
+            it.copy(at = at, content = it.content.copy(format = it.content.format.copy(angle = Angle(45.0), isKeptUpright = false)))
+        }
+        val box = BoardTextBox(Uuid.random(), turned.content, frame, Margins(1, 2, 3, 4), Layer.FRONT_SILK, border = silk)
+        val cell = box.copy(id = Uuid.random(), border = Stroke(-1, LineStyle.SOLID))
+        val cells =
+            listOf(cell, cell.copy(id = Uuid.random(), outline = Figure.Rectangle(at + Point(4 * MM, 0), at + Point(5 * MM, 2 * MM))))
+        val table = TableBody(listOf(4 * MM, MM), listOf(2 * MM), cells.map(::BoardTableCell), border = silk, separators = silk)
+        val drawings = listOf(
+            shape(curve),
+            shape(Figure.Rectangle(Point.ZERO, Point(MM, 2 * MM))),
+            shape(Figure.Circle(Point.ZERO, Point(MM, 0))),
+            shape(Figure.Arc.through(Point(MM, 0), Point(0, MM), Point(-MM, 0))),
+            shape(Figure.Polygon(Polyline(listOf(at, Point(MM, 0), Point(3 * MM, 7)), closed = true))),
+            shape(Figure.Ellipse(at, MM, MM / 2, Angle(30.0))),
+            turned,
+            box,
+            BoardTable(Uuid.random(), table, Layer.FRONT_SILK),
+            Uuid.random().let { Dimension(it, Dimension.Aligned(MM), at, Point.ZERO, turned.copy(id = it)) },
+            Barcode(Uuid.random(), at, Layer.FRONT_SILK, "code", angle = Angle(30.0)),
+        )
+        val points = listOf(ReferencePoint(Uuid.random(), at, Layer.FRONT_SILK))
+        val transforms = listOf(
+            Transform(Point(20 * MM, 30 * MM), Angle(37.0)),
+            Transform(Point(MM, 7), Angle(-90.0), 1.7, 1.7),
+            Transform(Point(MM, 7), Angle(33.0), 2.0, 1.5),
+        )
+        for (transform in transforms) {
+            val placed = footprint(transform).copy(pads = pads, drawings = drawings, points = points)
             val again = saved(boardOf(placed)).only<Footprint>()
             assertEquals(placed.transform, again.transform)
             assertEquals(placed.pads, again.pads)
-            assertEquals(placed.drawings, again.drawings)
+            val kept = again.drawings.associateBy { it.id }
+            for (drawing in placed.drawings) assertEquals(drawing.placed(transform), kept.getValue(drawing.id).placed(transform))
+            assertEquals(placed.points, again.points)
+        }
+    }
+
+    @Test
+    fun turnedRectanglesKeepTheirCorners() {
+        val rectangle = shape(Figure.Rectangle(Point(10 * MM, 8 * MM), Point(12 * MM, 9 * MM)))
+        fun turned(vararg degrees: Double) =
+            degrees.fold(rectangle as BoardItem) { item, angle -> item.rotated(Point(10_500_000, 8 * MM), Angle(angle)) }
+        checkKept(turned(30.0))
+        checkKept(turned(90.0))
+        checkKept(turned(45.0, 45.0, 90.0))
+    }
+
+    @Test
+    fun tablesInTurnedFootprintsOfOldFiles() {
+        val footprints = kicadBoard("embedded_table_rotated_legacy_v10").all<Footprint>()
+        val tables = footprints.flatMap { footprint -> footprint.placed.drawings.filterIsInstance<BoardTable>().map { footprint to it } }
+        assertEquals(5, tables.size)
+        for ((footprint, table) in tables) {
+            val middles = table.body.cells.map { it.box.outline.box().center }
+            assertEquals(middles.size, middles.distinct().size)
+            assertTrue(middles.all { it.distanceTo(footprint.at) < 50 * MM })
         }
     }
 

@@ -98,3 +98,35 @@ private fun Generator.Value.changed(point: (Point) -> Point, line: (Polyline) ->
 
 /** The areas of a net on a layer moved by [way]. */
 fun ZoneFill.moved(way: Point): ZoneFill = ZoneFill(polygons.moved(way), islands)
+
+/**
+ * This footprint grown by [factorX] along its own x axis and [factorY] along its own y axis, with [fixed] of the board staying where it
+ * is. Its zones have to be filled again.
+ */
+fun Footprint.rescaled(fixed: Point, factorX: Double, factorY: Double): Footprint = copy(
+    transform = transform.rescaledAround(fixed, factorX, factorY),
+    zones = zones.map { if (it.fills.isEmpty()) it else it.copy(fills = emptyMap()) },
+)
+
+/** This footprint with the place [own] of its own frame as its place, and all that it is made of where it was on the board. */
+fun Footprint.anchoredAt(own: Point): Footprint {
+    val way = -own
+    val inSpace = Vector(way.x / MILLIMETRE, -way.y / MILLIMETRE, 0.0)
+    fun ModelPlace.moved() = copy(offset = Vector(offset.x + inSpace.x, offset.y + inSpace.y, offset.z))
+    return copy(
+        transform = transform.copy(offset = transform.apply(own)),
+        fields = fields.map { it.copy(text = it.text.placed(Transform(way), isUpright = false)) },
+        pads = pads.map { it.copy(at = it.at + way) },
+        drawings = drawings.map { it.placedFreely(Transform(way)) as BoardDrawing },
+        points = points.map { it.copy(at = it.at + way) },
+        zones = zones.map { it.placed(Transform(way)) },
+        models = models.map { model ->
+            when (model) {
+                is FileModel -> model.copy(place = model.place.moved())
+                is ExtrudedModel -> model.copy(place = model.place.moved())
+            }
+        },
+    )
+}
+
+private const val MILLIMETRE = 1_000_000.0
