@@ -1,24 +1,8 @@
 package dittotrace.schematic.checks
 
 import dittotrace.model.LibraryId
+import dittotrace.model.Lookup
 import dittotrace.schematic.LibrarySymbol
-
-/** What came of looking for something in a library. */
-sealed interface Lookup<out T> {
-    data class Found<T>(val item: T) : Lookup<T>
-
-    /** The library is there, but not the item. */
-    data object NoItem : Lookup<Nothing>
-
-    /** No library has the name. */
-    data object NoLibrary : Lookup<Nothing>
-
-    /** The library is turned off. */
-    data object Disabled : Lookup<Nothing>
-
-    /** There is nothing to read at [address], where the library is said to be. */
-    data class Unreadable(val address: String) : Lookup<Nothing>
-}
 
 /** What the program around the kernel knows that a schematic is checked against. */
 interface Libraries {

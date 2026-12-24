@@ -170,6 +170,7 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
             least?.rule,
             wanted?.rule,
             most?.rule,
+            area = last.area,
         )
     }
 

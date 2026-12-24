@@ -1,6 +1,7 @@
 package dittotrace.board.rules
 
 import dittotrace.board.ZoneJoin
+import dittotrace.board.view.ZoneItem
 import dittotrace.model.Severity
 
 /**
@@ -22,6 +23,8 @@ class Verdict internal constructor(
     /** What sets the limit where no rule does, such as a pad or the board. */
     val source: String = "",
     val zoneJoin: ZoneJoin? = constraint?.zoneJoin,
+    /** The area whose ban it is. */
+    val area: ZoneItem? = null,
 ) {
     val hasLeast: Boolean get() = least != NO_LIMIT
     val hasWanted: Boolean get() = wanted != NO_LIMIT

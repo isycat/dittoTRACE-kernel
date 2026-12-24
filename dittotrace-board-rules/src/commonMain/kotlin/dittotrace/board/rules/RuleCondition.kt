@@ -26,6 +26,7 @@ class RuleCondition private constructor(val text: String, private val term: Term
         var secondItem = false
         var places = false
         var moreThanNets = false
+        var others = false
     }
 
     /** Whether it can only be asked about two items. */
@@ -39,6 +40,9 @@ class RuleCondition private constructor(val text: String, private val term: Term
 
     /** Whether the answer is the same for all items of the same nets. */
     val readsOnlyNets: Boolean = !use.moreThanNets
+
+    /** Whether the answer can depend on more than the items it is about, such as on areas or groups. */
+    val readsOthers: Boolean = use.others
 
     /** Whether the condition holds, for the items in either order. */
     fun holds(question: RuleQuestion): Boolean = term == null || term.value(question).isTrue ||
@@ -198,7 +202,10 @@ internal class RuleCompiler(private val units: RuleUnits) {
         if (call.arguments.size != count) {
             return fault(call.function.at, "Function '$name' takes $count ${if (count == 1) "argument" else "arguments"}")
         }
-        if (!function.isAboutNets) use.moreThanNets = true
+        if (!function.isAboutNets) {
+            use.moreThanNets = true
+            use.others = true
+        }
         if (function.isAboutPlaces) use.places = true
         val arguments = call.arguments.map(::term)
         call.arguments.forEachIndexed { i, argument ->

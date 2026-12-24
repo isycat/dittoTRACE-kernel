@@ -1,6 +1,7 @@
 package dittotrace.schematic.checks
 
 import dittotrace.model.LibraryId
+import dittotrace.model.Lookup
 import dittotrace.model.StackedPins
 import dittotrace.model.matchesWildcards
 import dittotrace.model.unescaped

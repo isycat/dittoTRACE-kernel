@@ -51,9 +51,28 @@ class BoardTexts(
         other.netClass,
     )
 
-    /** The [text] of something on [layer] of the board or of [footprint], as it reads. */
-    fun shown(text: String, layer: Layer, footprint: Footprint? = null): String =
-        VariableText.withoutMarks(filled(unescaped(text), layer, footprint, variant, 0))
+    /**
+     * The [text] of something on [layer] of the board or of [footprint], as it reads. A backslash that keeps a variable from being
+     * filled in is not seen, unless [showsEscapes].
+     */
+    fun shown(text: String, layer: Layer, footprint: Footprint? = null, showsEscapes: Boolean = false): String =
+        VariableText.withoutMarks(filled(unescaped(text), layer, footprint, variant, 0), showsEscapes)
+
+    /** The [text] of a drawing sheet about the board, where [program] is the name of the program that shows it. */
+    fun shownOnFrame(text: String, program: String, showsEscapes: Boolean = false): String {
+        val source = VariableSource { name ->
+            when (name) {
+                "KICAD_VERSION" -> program
+                "PAPER" -> board.paper.size.label
+                "LAYER" -> ""
+                "#", "##" -> "1"
+                "SHEETNAME" -> ""
+                "SHEETPATH" -> "/"
+                else -> boardVariable(name, variant, 1)
+            }
+        }
+        return VariableText.withoutMarks(VariableText(evaluator, source).resolved(text), showsEscapes)
+    }
 
     /** This [text] of a file about the board with its variables filled in, and those that stand for nothing left as they are. */
     fun filled(text: String): String = VariableText(evaluator) { name ->
@@ -61,10 +80,11 @@ class BoardTexts(
     }.resolved(text)
 
     /** What the field [name] of [footprint] reads. */
-    fun shown(footprint: Footprint, field: FootprintField): String = VariableText.withoutMarks(fieldText(footprint, field, variant, 0))
+    fun shown(footprint: Footprint, field: FootprintField, showsEscapes: Boolean = false): String =
+        VariableText.withoutMarks(fieldText(footprint, field, variant, 0), showsEscapes)
 
     /** The [text] in the cell at [row] and [column] of a table. */
-    fun shownInCell(text: String, layer: Layer, row: Int, column: Int): String {
+    fun shownInCell(text: String, layer: Layer, row: Int, column: Int, showsEscapes: Boolean = false): String {
         val source = VariableSource { name ->
             when (name) {
                 "ROW" -> (row + 1).toString()
@@ -74,7 +94,7 @@ class BoardTexts(
                 else -> boardVariable(name, variant, 1)
             }
         }
-        return VariableText.withoutMarks(VariableText(evaluator, source).resolved(unescaped(text)))
+        return VariableText.withoutMarks(VariableText(evaluator, source).resolved(unescaped(text)), showsEscapes)
     }
 
     private fun filled(text: String, layer: Layer, footprint: Footprint?, variant: String, depth: Int): String {

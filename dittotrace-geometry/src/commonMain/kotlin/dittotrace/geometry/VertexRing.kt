@@ -22,9 +22,12 @@ internal class VertexRing {
         private set
     var previous = IntArray(FIRST_ROOM)
         private set
-    private var place = IntArray(FIRST_ROOM)
-    private var nextPlace = IntArray(FIRST_ROOM)
-    private var previousPlace = IntArray(FIRST_ROOM)
+    var place = IntArray(FIRST_ROOM)
+        private set
+    var nextPlace = IntArray(FIRST_ROOM)
+        private set
+    var previousPlace = IntArray(FIRST_ROOM)
+        private set
 
     /** The corner found inside this one's ear the last time, which is mostly still there. */
     private var blocker = IntArray(FIRST_ROOM)
@@ -165,7 +168,8 @@ internal class VertexRing {
     /** Twice the area of a triangle, below zero for one that turns the way of the ring. */
     fun area(a: Int, b: Int, c: Int): Double = area(x[a], y[a], x[b], y[b], x[c], y[c])
 
-    private fun area(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double) = (by - ay) * (cx - bx) - (bx - ax) * (cy - by)
+    private fun area(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double): Double =
+        (by - ay) * (cx - bx) - (bx - ax) * (cy - by)
 
     /** The area of the ring from [start] on to [end], closed with a straight line. */
     fun ringArea(start: Int, end: Int = start): Double {
@@ -210,7 +214,7 @@ internal class VertexRing {
     // Where a hole was joined to the outline two corners share each end of the bridge. The way around the polygon is then
     // the one on this side of the bridge.
 
-    private fun outlineNext(v: Int): Int {
+    fun outlineNext(v: Int): Int {
         val n = next[v]
         if (y[v] != y[n]) return n
         for (twin in intArrayOf(nextPlace[v], previousPlace[v])) {
@@ -223,7 +227,7 @@ internal class VertexRing {
         return n
     }
 
-    private fun outlinePrevious(v: Int): Int {
+    fun outlinePrevious(v: Int): Int {
         val p = previous[v]
         if (y[v] != y[p]) return p
         for (twin in intArrayOf(nextPlace[v], previousPlace[v])) if (twin != NONE && isSame(v, twin)) return previous[twin]
@@ -254,10 +258,26 @@ internal class VertexRing {
 
     // The order along the curve.
 
-    private fun placeOf(px: Double, py: Double): Int {
+    fun placeOf(px: Double, py: Double): Int {
         val column = (((px - box.left) / box.width).coerceIn(0.0, 1.0) * CELLS).toInt()
         val row = (((py - box.top) / box.height).coerceIn(0.0, 1.0) * CELLS).toInt()
         return spread(column) or (spread(row) shl 1)
+    }
+
+    /** Calls [action] with all corners not further than [reach] from [v] in either direction, and some that are. */
+    inline fun forEachNear(v: Int, reach: Int, action: (Int) -> Unit) {
+        val highest = placeOf(x[v] + reach, y[v] + reach)
+        val lowest = placeOf(x[v] - reach, y[v] - reach)
+        var p = nextPlace[v]
+        while (p != NONE && place[p] <= highest) {
+            action(p)
+            p = nextPlace[p]
+        }
+        p = previousPlace[v]
+        while (p != NONE && place[p] >= lowest) {
+            action(p)
+            p = previousPlace[p]
+        }
     }
 
     /** Puts a zero before each of the lower 16 bits. */

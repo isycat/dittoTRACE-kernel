@@ -2,7 +2,9 @@ package dittotrace.board.view
 
 import dittotrace.board.DrawnText
 import dittotrace.drawing.FontSource
+import dittotrace.drawing.GlyphSink
 import dittotrace.drawing.TextFormat
+import dittotrace.drawing.layOutText
 import dittotrace.drawing.textBox
 import dittotrace.drawing.textShape
 import dittotrace.geometry.Box
@@ -18,6 +20,7 @@ import dittotrace.geometry.inflate
 import dittotrace.geometry.rotated
 import dittotrace.geometry.simplifyInParts
 import dittotrace.geometry.subtract
+import dittotrace.geometry.unfracture
 import dittotrace.maths.rounded
 
 /** What an item without copper covers. */
@@ -46,6 +49,23 @@ class TextForm(
     /** The strokes and outlines of the glyphs. */
     val glyphs: CompoundShape by lazy(LazyThreadSafetyMode.PUBLICATION) {
         outlines?.let { CompoundShape(it.map(::SimplePolygon)) } ?: textShape(text, at, format, fonts)
+    }
+
+    /** The outlines of each glyph, or null where the text is drawn with a pen. */
+    fun glyphOutlines(): List<PolygonSet>? {
+        if (outlines != null) return outlines.map { line -> PolygonSet(line).also { it.unfracture() } }
+        val font = format.font(fonts)
+        if (font.isStroke) return null
+        val glyphs = ArrayList<PolygonSet>()
+        val sink = object : GlyphSink {
+            override fun stroke(points: DoubleArray, size: Int) = Unit
+
+            override fun fill(outline: PolygonSet) {
+                glyphs += outline.copy()
+            }
+        }
+        font.layOutText(text, at, format, sink)
+        return glyphs
     }
 
     /** The box of the lines of the text before they are turned. */

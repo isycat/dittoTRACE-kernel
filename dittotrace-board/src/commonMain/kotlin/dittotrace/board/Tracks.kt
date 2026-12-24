@@ -70,11 +70,14 @@ data class Via(
 ) : Conductor {
     enum class Kind { THROUGH, BLIND, BURIED, MICRO }
 
-    /** The copper layers of a board of any number of them that the via is on, and the masks it is open to. */
-    override val layers: LayerSet by lazy(LazyThreadSafetyMode.PUBLICATION) {
+    /** The copper layers of a board of any number of them that the via is on, and the masks it is open to by its own word. */
+    override val layers: LayerSet by lazy(LazyThreadSafetyMode.PUBLICATION) { layersWith(ViaFinish()) }
+
+    /** The layers of the via on a board that finishes its vias as [usual] says. */
+    fun layersWith(usual: ViaFinish): LayerSet {
         val copper = LayerSet.of(LayerSet.ALL_COPPER.filter { isOn(it) })
-        val front = if (first == Layer.FRONT_COPPER && stack.front.hasMask == false) copper + Layer.FRONT_MASK else copper
-        if (last == Layer.BACK_COPPER && stack.back.hasMask == false) front + Layer.BACK_MASK else front
+        val front = if (first == Layer.FRONT_COPPER && !(stack.front.hasMask ?: usual.hasFrontMask)) copper + Layer.FRONT_MASK else copper
+        return if (last == Layer.BACK_COPPER && !(stack.back.hasMask ?: usual.hasBackMask)) front + Layer.BACK_MASK else front
     }
 
     /** Whether the hole goes through [layer]. */

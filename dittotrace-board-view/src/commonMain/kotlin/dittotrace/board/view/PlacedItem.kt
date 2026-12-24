@@ -112,8 +112,7 @@ class TrackItem(key: ItemKey, override val item: Track) : PlacedItem(key, null) 
     }
 }
 
-class ViaItem(key: ItemKey, override val item: Via) : PlacedItem(key, null) {
-    override val layers: LayerSet get() = item.layers
+class ViaItem(key: ItemKey, override val item: Via, override val layers: LayerSet = item.layers) : PlacedItem(key, null) {
     override val box: Box = item.box
     override val hole: ThickSegment = item.hole
     override val widestHole: ThickSegment = item.widestHole

@@ -36,6 +36,9 @@ class Connectivity private constructor(
     /** What is joined on [net], and the shortest lines that would join the rest. */
     fun wiring(net: Int): NetWiring = wirings.find(net) ?: NetWiring.NONE
 
+    /** Calls [action] with each net whose wiring is not what it was in [older], an earlier state. */
+    fun forEachChangedNet(older: Connectivity, action: (Int) -> Unit) = wirings.changesSince(older.wirings) { net, _, _ -> action(net) }
+
     /** How many lines are still to be routed. */
     val gapCount: Int get() = wirings.items.sumOf { it.gaps.size }
 

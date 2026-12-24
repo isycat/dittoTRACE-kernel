@@ -97,13 +97,8 @@ class RowIndex(set: PolygonSet) {
         else -> anySide(shape.box) { shape.collides(it) } || contains(shape.somePlace())
     }
 
-    private fun Shape.somePlace(): Point = when (this) {
-        is ThickSegment -> segment.a
-        is Arc -> start
-        is Ellipse -> start
-        is Polyline -> this[0]
-        else -> center
-    }
+    /** Whether [shape] lies wholly in the area, touching no side of it. */
+    fun holds(shape: Shape): Boolean = !anySide(shape.box) { shape.collides(it) } && contains(shape.somePlace())
 
     private inline fun anySide(box: Box, test: (Segment) -> Boolean): Boolean {
         if (outlines.isEmpty()) return false

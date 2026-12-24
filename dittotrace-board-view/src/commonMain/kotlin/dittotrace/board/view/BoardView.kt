@@ -29,6 +29,7 @@ class BoardView private constructor(
     val texts: BoardTexts,
     private val placed: Table<PlacedItem>,
     private val trees: Array<Lazy<BoxTree>>,
+    private val drilled: Lazy<BoxTree> = treeOf(placed) { it.drilledBox() },
 ) {
     val board: Board get() = texts.board
 
@@ -38,7 +39,8 @@ class BoardView private constructor(
         texts,
         placed,
         Array(Layer.COUNT) {
-            treeOf(placed, Layer(it))
+            val layer = Layer(it)
+            treeOf(placed) { item -> item.boxOn(layer) }
         },
     )
 
@@ -59,6 +61,25 @@ class BoardView private constructor(
             }
         }
     }
+
+    /** Calls [action] with each footprint where the box of all that it has on [layer] touches [box]. */
+    fun forEachFootprint(layer: Layer, box: Box, action: (FootprintItem) -> Unit) =
+        trees[layer.id].value.forEach(box) { handle -> (placed[handle] as? FootprintItem)?.let(action) }
+
+    /** Calls [action] with everything that has a hole and whose box touches [box]. */
+    fun forEachDrilled(box: Box, action: (PlacedItem) -> Unit) {
+        drilled.value.forEach(box) { handle ->
+            val item = placed[handle]
+            if (item is FootprintItem) {
+                for (pad in item.pads) if (pad.hole != null && pad.box.intersects(box)) action(pad)
+            } else {
+                action(item)
+            }
+        }
+    }
+
+    /** Calls [action] with each item that is not what it was in [older], an earlier view: its handle, what it was and what it is. */
+    fun changesSince(older: BoardView, action: (Int, PlacedItem?, PlacedItem?) -> Unit) = placed.changesSince(older.placed, action)
 
     /** Calls [action] with every item, footprints both as wholes and part by part. */
     fun forEach(action: (PlacedItem) -> Unit) = placed.forEach { _, item ->
@@ -112,6 +133,9 @@ class BoardView private constructor(
             }
             board.items.changesSince(this@BoardView.board.items) { handle, _, after -> change(handle, after) }
             val hasEdits = isAsked || changed.isNotEmpty() || board.nets !== this@BoardView.board.nets
+            if (board.setup.vias != this@BoardView.board.setup.vias) {
+                board.items.forEach { handle, item -> if (handle !in changed && item is Via) change(handle, item) }
+            }
             if (hasEdits) {
                 board.items.forEach { handle, item -> if (handle !in changed && item.asksAboutOthers()) change(handle, item) }
             }
@@ -119,18 +143,23 @@ class BoardView private constructor(
         val trees = Array(Layer.COUNT) { number ->
             val old = trees[number]
             val layer = Layer(number)
-            if (old.isInitialized()) lazyOf(old.value.changed(layer, changed)) else treeOf(placed, layer)
+            old.changed(placed, changed) { it.boxOn(layer) }
         }
-        return BoardView(texts, placed, trees)
+        return BoardView(texts, placed, trees, drilled.changed(placed, changed) { it.drilledBox() })
     }
 
-    private fun BoxTree.changed(layer: Layer, items: Map<Int, Pair<PlacedItem?, PlacedItem?>>): BoxTree {
-        var tree = this
+    private inline fun Lazy<BoxTree>.changed(
+        placed: Table<PlacedItem>,
+        items: Map<Int, Pair<PlacedItem?, PlacedItem?>>,
+        crossinline boxOf: (PlacedItem) -> Box?,
+    ): Lazy<BoxTree> {
+        if (!isInitialized()) return treeOf(placed) { boxOf(it) }
+        var tree = value
         for ((handle, change) in items) {
-            change.first?.boxOn(layer)?.let { tree = tree.without(handle, it) }
-            change.second?.boxOn(layer)?.let { tree = tree.with(handle, it) }
+            change.first?.let(boxOf)?.let { tree = tree.without(handle, it) }
+            change.second?.let(boxOf)?.let { tree = tree.with(handle, it) }
         }
-        return tree
+        return lazyOf(tree)
     }
 
     private companion object {
@@ -141,11 +170,11 @@ class BoardView private constructor(
             texts.board.items.forEach { handle, item -> texts.place(ItemKey(handle), item)?.let { put(handle, it) } }
         }
 
-        fun treeOf(placed: Table<PlacedItem>, layer: Layer): Lazy<BoxTree> = lazy {
+        fun treeOf(placed: Table<PlacedItem>, boxOf: (PlacedItem) -> Box?): Lazy<BoxTree> = lazy {
             val boxes = ArrayList<Box>()
             val handles = ArrayList<Int>()
             placed.forEach { handle, item ->
-                item.boxOn(layer)?.let {
+                boxOf(item)?.let {
                     boxes += it
                     handles += handle
                 }
@@ -161,9 +190,17 @@ class BoardView private constructor(
             return box
         }
 
+        /** The box of all of the item that has a hole, or null where nothing has. */
+        fun PlacedItem.drilledBox(): Box? {
+            if (this !is FootprintItem) return if (hole == null) null else box
+            var box: Box? = null
+            for (pad in pads) if (pad.hole != null) box = box?.merged(pad.box) ?: pad.box
+            return box
+        }
+
         fun BoardTexts.place(key: ItemKey, item: BoardItem): PlacedItem? = when (item) {
             is Track -> TrackItem(key, item)
-            is Via -> ViaItem(key, item)
+            is Via -> ViaItem(key, item, item.layersWith(board.setup.vias))
             is Zone -> ZoneItem(key, item)
             is BoardDrawing -> form(item)?.let { DrawnItem(key, item, it) }
             is ReferencePoint -> DrawnItem(key, item, formOf(item))

@@ -35,6 +35,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-rules` | Design rules: conditions and rule files, the rules that follow from settings and net classes, and what they come to for two items |
 | `dittotrace-board-project` | A board opened with its project: net classes, rule settings, component classes and the rule file |
 | `dittotrace-board-zones` | The copper of zones: fills with thermal spokes, hatches and thieving patterns, priorities by what zones are for, and teardrops |
+| `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias and pads, with the delay of each part |
+| `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, and a sign to stop it |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |

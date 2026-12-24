@@ -1,0 +1,327 @@
+package dittotrace.board.checks
+
+import dittotrace.board.ItemKey
+import dittotrace.board.UnusedRings
+import dittotrace.board.connectivity.Node
+import dittotrace.board.rules.RuleBook
+import dittotrace.board.view.DrawnItem
+import dittotrace.board.view.FootprintItem
+import dittotrace.board.view.PadItem
+import dittotrace.board.view.PlacedItem
+import dittotrace.board.view.TextForm
+import dittotrace.model.Layer
+import dittotrace.model.Severity
+import dittotrace.work.StopSign
+import dittotrace.work.mapInParallel
+
+/**
+ * All faults of a board under the rules of a book. After an edit, [after] makes the report of the new state from this one, with
+ * work for what the edit touches. It says the same as a report from scratch.
+ */
+class BoardReport private constructor(private val scope: CheckScope, private val found: List<Found>) {
+    val book: RuleBook get() = scope.book
+
+    /** The faults, in an order that depends on nothing but the board. */
+    val violations: List<Violation> by lazy { found.map { it.violation }.sortedWith(ORDER) }
+
+    /** The report for [book], which holds a later state of the same board. The zones are taken as they are filled. */
+    fun after(book: RuleBook, stop: StopSign = StopSign { false }): BoardReport {
+        val later = CheckScope(book, scope.surroundings, scope)
+        if (!later.hasSameRules(scope)) return BoardReport(later, Run(later, stop).all())
+        return BoardReport(later, Run(later, stop).changed(scope, found))
+    }
+
+    private class Run(private val scope: CheckScope, private val stop: StopSign) {
+        private val needed = ALL.indices.filter { i ->
+            ALL[i].finds.any { scope.settings.severity(it) != Severity.IGNORED } && ALL[i].isNeeded(scope)
+        }
+
+        fun all(): List<Found> {
+            val items = ArrayList<PlacedItem>().also { list -> scope.view.forEach { list += it } }
+            val checks = needed.filter { ALL[it] is ItemCheck }.toIntArray()
+            prepare()
+            return ofItems(items.map { it to checks }, null) + ofNets(scope.board.nets.table.handles.toList()) +
+                ofLayers(needed, null) + ofBoard(needed)
+        }
+
+        /** Makes what many threads would else wait for. */
+        private fun prepare() {
+            scope.connectivity
+            scope.outline
+            scope.routes
+            scope.pairs
+            scope.creepages
+        }
+
+        private fun ofItems(work: List<Pair<PlacedItem, IntArray>>, redone: Map<Int, Set<Int>>?): List<Found> {
+            // Neighbours in the list often take alike time, so they go to a thread together.
+            val chunks = work.chunked(CHUNK)
+            return mapInParallel(chunks.size, { DeskSet(scope, redone) }) { desks, i ->
+                stop.check()
+                desks.take { chunks[i].forEach { (item, checks) -> checks.forEach { desks.check(it, item) } } }
+            }.flatten()
+        }
+
+        private fun ofNets(nets: List<Int>): List<Found> {
+            val checks = needed.filter { ALL[it] is NetCheck }
+            if (checks.isEmpty()) return emptyList()
+            return mapInParallel(nets.size, { Desk(scope, null) }) { desk, i ->
+                stop.check()
+                val before = desk.found.size
+                for (check in checks) {
+                    desk.start(check, net = nets[i])
+                    (ALL[check] as NetCheck).check(nets[i], desk)
+                }
+                desk.found.subList(before, desk.found.size).toList()
+            }.flatten()
+        }
+
+        /** Checks layers as a whole: all, or those where one of the [touched] items is. */
+        private fun ofLayers(wanted: List<Int>, touched: Set<Spread>?): List<Found> {
+            val checks = wanted.filter { ALL[it] is LayerCheck }
+            if (checks.isEmpty()) return emptyList()
+            val items = LinkedHashMap<Spread, ArrayList<PlacedItem>>()
+            scope.view.forEach { item ->
+                if (item is FootprintItem) return@forEach
+                for (layer in item.layers and scope.copper) {
+                    for (spread in item.spreads(layer)) {
+                        if (touched == null ||
+                            spread in touched
+                        ) {
+                            items.getOrPut(spread) { ArrayList() } += item
+                        }
+                    }
+                }
+            }
+            val work = items.keys.flatMap { spread ->
+                checks.filter { (ALL[it] as LayerCheck).isByNet == (spread.net != Desk.NO_NET) }.map { spread to it }
+            }
+            return mapInParallel(work.size, { Desk(scope, null) }) { desk, i ->
+                stop.check()
+                val before = desk.found.size
+                val (spread, check) = work[i]
+                desk.start(check, net = spread.net, layer = spread.layer)
+                (ALL[check] as LayerCheck).check(spread, items.getValue(spread), desk)
+                desk.found.subList(before, desk.found.size).toList()
+            }.flatten()
+        }
+
+        private fun PlacedItem.spreads(layer: Layer): List<Spread> = listOf(Spread(Desk.NO_NET, layer), Spread(net, layer))
+
+        private fun ofBoard(wanted: List<Int>): List<Found> {
+            val checks = wanted.filter { ALL[it] is BoardWideCheck }
+            return mapInParallel(checks.size, { Desk(scope, null) }) { desk, i ->
+                stop.check()
+                val before = desk.found.size
+                desk.start(checks[i])
+                (ALL[checks[i]] as BoardWideCheck).check(desk)
+                desk.found.subList(before, desk.found.size).toList()
+            }.flatten()
+        }
+
+        fun changed(older: CheckScope, found: List<Found>): List<Found> {
+            prepare()
+            val states = ArrayList<PlacedItem>()
+            val handles = HashSet<Int>()
+            scope.view.changesSince(older.view) { handle, before, after ->
+                handles += handle
+                for (state in listOfNotNull(before, after)) {
+                    states += state
+                    if (state is FootprintItem) states += state.parts
+                }
+            }
+            for (state in states.toList()) for (view in listOf(older, scope)) view.addDependent(state, handles)
+            val joined = HashSet(handles).also { all -> repeat(HOPS) { all.addAll(neighbours(older, all) + neighbours(scope, all)) } }
+            val whole = needed.filter { isAskingFarther(ALL[it], states) || ALL[it].isOutdated(scope, older) }.toSet()
+            val redone = HashMap<Int, Set<Int>>()
+            for (i in needed) {
+                val check = ALL[i] as? ItemCheck ?: continue
+                if (i !in whole) redone[i] = watchers(check, states, if (check.readsJoints) joined else handles)
+            }
+            val nets = HashSet<Int>()
+            scope.connectivity.forEachChangedNet(older.connectivity) { nets += it }
+            val wide = needed.filter { i ->
+                i in whole ||
+                    (ALL[i] as? BoardWideCheck)?.let { check -> states.any(check::isTouchedBy) } == true
+            }
+            val spreads = spreads(older, handles)
+            val kept = found.filter { it.isKept(redone, nets, wide, whole, spreads) }
+            val (all, some) = needed.partition { it in whole }
+            return kept + ofItems(work(redone, whole), redone) + ofNets(nets.sorted()) + ofLayers(all, null) + ofLayers(some, spreads) +
+                ofBoard(wide)
+        }
+
+        private fun spreads(older: CheckScope, handles: Set<Int>): Set<Spread> {
+            val spreads = HashSet<Spread>()
+            for (state in handles.flatMap { listOfNotNull(older.view[ItemKey(it)], scope.view[ItemKey(it)]) }) {
+                for (item in if (state is FootprintItem) state.parts else listOf(state)) {
+                    for (layer in item.layers and scope.copper) spreads += item.spreads(layer)
+                }
+            }
+            return spreads
+        }
+
+        private fun Found.isKept(
+            redone: Map<Int, Set<Int>>,
+            nets: Set<Int>,
+            wide: List<Int>,
+            whole: Set<Int>,
+            spreads: Set<Spread>,
+        ): Boolean = when {
+            check in whole || check !in needed -> false
+            // What a check of joints finds belongs to the item it started from, and that is redone where anything near by the joints changes.
+            (ALL[check] as? ItemCheck)?.readsJoints == true -> first !in redone.getValue(check)
+            ALL[check] is ItemCheck -> redone.getValue(check).let { first !in it && second !in it }
+            ALL[check] is NetCheck -> net !in nets
+            ALL[check] is LayerCheck -> Spread(net, layer) !in spreads
+            else -> check !in wide
+        }
+
+        /** Whether rules ask about more than the items at hand, so that a change of one can matter for any other. */
+        private fun isAskingFarther(check: Check, states: List<PlacedItem>): Boolean =
+            states.isNotEmpty() && check !is BoardWideCheck && check.kinds.any(scope.book::readsOthers)
+
+        private fun watchers(check: ItemCheck, states: List<PlacedItem>, handles: Set<Int>): Set<Int> {
+            val all = HashSet(handles)
+            val reach = check.reach(scope)
+            for (state in states) {
+                for (layer in check.layersTouched(state, scope)) {
+                    val near = state.box.inflated(reach)
+                    scope.view.forEach(layer, near) { if (check.watches(it)) all += it.key.handle }
+                    scope.view.forEachFootprint(layer, near) { if (check.watches(it)) all += it.key.handle }
+                }
+                if (state.hole != null) {
+                    scope.view.forEachDrilled(
+                        state.box.inflated(reach),
+                    ) { if (check.watches(it)) all += it.key.handle }
+                }
+            }
+            return all
+        }
+
+        private fun work(redone: Map<Int, Set<Int>>, whole: Set<Int>): List<Pair<PlacedItem, IntArray>> {
+            val checksOf = HashMap<Int, ArrayList<Int>>()
+            for ((check, handles) in redone) for (handle in handles) checksOf.getOrPut(handle) { ArrayList() } += check
+            val everywhere = whole.filter { ALL[it] is ItemCheck }
+            val handles = if (everywhere.isEmpty()) {
+                checksOf.keys.sorted()
+            } else {
+                ArrayList<Int>().also { list -> scope.view.forEach { if (it.key.isWhole) list += it.key.handle } }
+            }
+            val work = ArrayList<Pair<PlacedItem, IntArray>>()
+            for (handle in handles) {
+                val item = scope.view[ItemKey(handle)] ?: continue
+                val checks = (checksOf[handle].orEmpty() + everywhere).sorted().toIntArray()
+                work += item to checks
+                if (item is FootprintItem) item.parts.mapTo(work) { it to checks }
+            }
+            return work
+        }
+
+        /** Adds what depends on [state], as what it touches can have a ring, or a net, for being touched. */
+        private fun CheckScope.addDependent(state: PlacedItem, handles: MutableSet<Int>) {
+            for (layer in state.layers and copper) {
+                view.forEach(layer, state.box) { item ->
+                    val isDependent = item.stack?.let { it.unusedRings != UnusedRings.KEEP } == true ||
+                        (item is PadItem && item.isFree(facts)) || ((item as? DrawnItem)?.form as? TextForm)?.isKnockout == true
+                    if (isDependent) handles += item.key.handle
+                }
+            }
+        }
+
+        private fun neighbours(scope: CheckScope, handles: Set<Int>): Set<Int> {
+            val all = HashSet<Int>()
+            for (handle in handles) {
+                for (node: Node in scope.connectivity.nodesOfItem(handle)) {
+                    scope.connectivity.neighbours(node).forEach { all += it.key.handle }
+                }
+            }
+            return all
+        }
+    }
+
+    /** A desk for each check, since each is redone for other items. */
+    private class DeskSet(scope: CheckScope, private val redone: Map<Int, Set<Int>>?) {
+        private val whole = Desk(scope, null)
+        private val desks = redone?.mapValues { Desk(scope, it.value) }.orEmpty()
+
+        fun check(check: Int, item: PlacedItem) {
+            val desk = desks[check] ?: whole
+            desk.start(check, item)
+            (ALL[check] as ItemCheck).check(item, desk)
+        }
+
+        /** What [work] finds. */
+        fun take(work: () -> Unit): List<Found> {
+            work()
+            val found = whole.found + desks.keys.sorted().flatMap { desks.getValue(it).found }
+            whole.found.clear()
+            desks.values.forEach { it.found.clear() }
+            return found
+        }
+    }
+
+    companion object {
+        private const val CHUNK = 16
+
+        /** How far what is joined to an item can be, for a check that asks for it. */
+        private const val HOPS = 2
+
+        private val ALL: List<Check> = listOf(
+            CopperClearanceCheck,
+            HoleCheck,
+            PhysicalClearanceCheck,
+            EdgeCheck,
+            OutlineCheck,
+            CourtyardCheck,
+            BanCheck,
+            SilkCheck,
+            SilkOnMaskCheck,
+            MaskBridgeCheck,
+            MaskApertureCheck,
+            HoleSizeCheck,
+            TrackSizeCheck,
+            ViaSizeCheck,
+            RingCheck,
+            LineWidthCheck,
+            TextCheck,
+            DanglingCheck,
+            TrackEndCheck,
+            NetJointsCheck,
+            TrackAngleCheck,
+            ThermalCheck,
+            SliverCheck,
+            ConnectionWidthCheck,
+            FootprintCheck,
+            NetTieCheck,
+            PadCheck,
+            DisabledLayerCheck,
+            AssertionCheck,
+            TextVariableCheck,
+            FrameTextCheck,
+            NetClassCheck,
+            BoreCheck,
+            MicroviaStackCheck,
+            GeneratorCheck,
+            LengthCheck,
+            CreepageCheck, PairCheck, LibraryCheck,
+            ReturnPathCheck,
+            ChainProfileCheck,
+        )
+
+        private val ORDER = compareBy<Violation>(
+            { it.check },
+            { it.at },
+            { it.layer.id },
+        ).then { a, b -> compareLists(a.items, b.items) }.thenBy { it.text }
+
+        private fun <T : Comparable<T>> compareLists(a: List<T>, b: List<T>): Int {
+            for (i in 0 until minOf(a.size, b.size)) a[i].compareTo(b[i]).let { if (it != 0) return it }
+            return a.size.compareTo(b.size)
+        }
+
+        /** Checks the whole board of [book]. The zones are taken as they are filled. */
+        fun of(book: RuleBook, surroundings: BoardSurroundings = BoardSurroundings(), stop: StopSign = StopSign { false }): BoardReport =
+            CheckScope(book, surroundings).let { BoardReport(it, Run(it, stop).all()) }
+    }
+}

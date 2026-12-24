@@ -69,6 +69,9 @@ class BoardFacts(
     /** The other net of the pair that [net] is one of; null where it is in none. */
     fun partner(net: Int): Int? = PairName.of(netName(net))?.let { board.nets.find(it.partner) }
 
+    /** Whether [net] is the one of a pair whose name ends in a `+` or a `P`. */
+    fun isPositive(net: Int): Boolean = PairName.of(netName(net))?.isPositive == true
+
     fun layerName(layer: Layer): String = if (layer.isOnBoard) board.layers.name(layer) else ""
 
     internal fun layer(layer: Layer): RuleValue = RuleValue.OnLayer(layer, layerName(layer))
@@ -114,7 +117,7 @@ class BoardFacts(
         return generateSequence(first) { groupOf[it.id] }.take(DEEPEST_GROUP)
     }
 
-    internal val microviaStacks: MicroviaStacks by lazy { MicroviaStacks.of(board) }
+    val microviaStacks: MicroviaStacks by lazy { MicroviaStacks.of(board) }
 
     /** All zones and rule areas, those in footprints after the others. */
     val zones: List<ZoneItem> by lazy {
@@ -131,8 +134,7 @@ class BoardFacts(
     }
 
     /** Whether a net tie joins the copper of [item] to a pad of [net]. */
-    internal fun isTied(item: PlacedItem, net: Int): Boolean =
-        item.parent?.item?.isNetTie == true && netTies[item.key]?.contains(net) == true
+    fun isTied(item: PlacedItem, net: Int): Boolean = item.parent?.item?.isNetTie == true && netTies[item.key]?.contains(net) == true
 
     private class Courtyards(val items: List<FootprintItem>, val tree: BoxTree)
 

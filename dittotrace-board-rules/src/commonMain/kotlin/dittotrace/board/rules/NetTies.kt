@@ -17,7 +17,7 @@ fun Footprint.tieGroups(): Map<String, Int> {
 }
 
 /** The pad numbers in a text such as `1, 2`. A comma that is part of a number has a backslash before it. */
-internal fun padNumbers(text: String): List<String> {
+fun padNumbers(text: String): List<String> {
     val numbers = ArrayList<String>()
     val number = StringBuilder()
     var isEscaped = false
