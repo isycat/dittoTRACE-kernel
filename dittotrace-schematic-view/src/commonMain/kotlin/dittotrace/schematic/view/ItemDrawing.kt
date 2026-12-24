@@ -147,10 +147,11 @@ private fun Sketch.drawBox(
     hasFrame: Boolean = true,
     layer: Layer = Layer.NOTE,
     below: Layer = Layer.NOTE_BACKGROUND,
+    owner: TextOwner = TextOwner.OfSheet(view.place),
 ) {
     val frame = Figure.Rectangle(box.box.origin, box.box.end)
     if (box.fill.kind != Fill.Kind.NONE) add(below, frame, Stroke(width = -1), box.fill)
-    val text = view.texts.shown(box.content.text, TextOwner.OfSheet(view.place))
+    val text = view.texts.shown(box.content.text, owner)
     text(layer, box.wrapped(text), box.textPlace, box.content.format.inked(view.pens))
     if (hasFrame && box.stroke.width >= 0) add(layer, frame, box.stroke.copy(width = view.pens.of(box.stroke)))
 }
@@ -214,7 +215,10 @@ private fun middle(a: Int, b: Int) = ((a.toLong() + b) / 2).toInt()
 
 private fun Sketch.drawTable(table: TextTable, view: SheetView) {
     if (table.cells.isEmpty()) return
-    for (cell in table.cells) if (cell.columnSpan > 0 && cell.rowSpan > 0) drawBox(cell.box, view, hasFrame = false)
+    table.cells.forEachIndexed { i, cell ->
+        val owner = TextOwner.OfCell(view.place, table, i / table.columnCount, i % table.columnCount)
+        if (cell.columnSpan > 0 && cell.rowSpan > 0) drawBox(cell.box, view, hasFrame = false, owner = owner)
+    }
     val border = table.border.copy(width = view.pens.of(table.border))
     val separator = table.separators.copy(width = view.pens.of(table.separators))
     val angle = if (table.isUpright) SymbolOrientation.TURN_90 else SymbolOrientation.TURN_0

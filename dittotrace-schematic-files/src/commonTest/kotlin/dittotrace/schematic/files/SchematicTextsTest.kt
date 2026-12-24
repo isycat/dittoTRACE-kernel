@@ -2,11 +2,13 @@ package dittotrace.schematic.files
 
 import dittotrace.drawing.TitleBlock
 import dittotrace.expressions.TextUse
+import dittotrace.geometry.Point
 import dittotrace.model.LibraryId
 import dittotrace.model.Uuid
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
+import dittotrace.schematic.Margins
 import dittotrace.schematic.NetFacts
 import dittotrace.schematic.NetName
 import dittotrace.schematic.PlacedSymbol
@@ -15,7 +17,10 @@ import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicTexts
 import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.Symbol
+import dittotrace.schematic.TableCell
+import dittotrace.schematic.TextBoxContent
 import dittotrace.schematic.TextOwner
+import dittotrace.schematic.TextTable
 import dittotrace.schematic.Variant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -256,5 +261,16 @@ class SchematicTextsTest {
         assertEquals("\${SOMEVAR}", frame("\\\${SOMEVAR}"))
         assertEquals("\\\${SOMEVAR}", frame("\\\${SOMEVAR}", TextUse.CHECKED))
         assertEquals("dittoTRACE 1, A4, variant_field_resolution.kicad_sch", frame("\${KICAD_VERSION}, \${PAPER}, \${FILENAME}"))
+    }
+
+    @Test
+    fun cellsOfATableReadEachOther() {
+        fun cell(text: String) = TableCell(Uuid.random(), TextBoxContent(userField("", text).content, Point.ZERO, Point.ZERO, Margins(0)))
+        val written = listOf("\${CELL(\"B0\")}", "\${ADDR} on \${#}", "\${CELL(1, 0)}", "end")
+        val table = TextTable(Uuid.random(), listOf(1, 1), listOf(1, 1), written.map(::cell))
+        val schematic = kicadSchematic("variant_field_resolution/variant_field_resolution")
+        val place = schematic.hierarchy.places.first()
+        val shown = written.indices.map { texts(schematic).shown(written[it], TextOwner.OfCell(place, table, it / 2, it % 2)) }
+        assertEquals(listOf("B0 on 1", "B0 on 1", "<Circular reference>", "end"), shown)
     }
 }

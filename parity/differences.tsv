@@ -42,3 +42,8 @@ Wires side by side turn one after the other when they are pulled aside	KiCad sta
 A wire that is pulled aside keeps its length and gets a new wire at each end that a pin holds	KiCad moves it along itself too	MovingTest
 An entry slides along its bus when its wire is pulled along the bus	KiCad draws a new piece of bus for it	MovingTest
 Whatever is aligned to the grid, wires stay straight	KiCad keeps pins that are off the grid where a wire at them would come to lie askew	EditingTest
+A taken sheet name `Sheet1` becomes `Sheet2` when pasted	KiCad makes it `Sheet11`	PastingTest
+Whether the name of a field is shown is updated with how it looks	KiCad takes it along with whether the field is shown	SymbolUpdatesTest
+Aligned items keep their wires, and go by whole steps of the grid where they have any	KiCad drops the wires	ItemAligningTest
+Pin numbers with leading zeros stay as they are in a stacked pin	KiCad makes them a range that loses the zeros	LibraryEditingTest
+A text that is made another kind of label keeps its id and its group	KiCad makes a new item	TextKindsTest

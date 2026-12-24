@@ -86,15 +86,8 @@ data class PasteItems(
 
 /** This with a copy of [symbol], and the name that it goes by: that of the library, or one with a number where another has that. */
 internal fun SheetFile.keeping(symbol: LibrarySymbol, name: String = symbol.id.toString()): Pair<SheetFile, String> {
-    val free = generateSequence(0) { it + 1 }.map {
-        if (it ==
-            0
-        ) {
-            name
-        } else {
-            "${symbol.name}_$it"
-        }
-    }.first { symbols[it].let { own -> own == null || own == symbol } }
+    val names = generateSequence(1) { it + 1 }.map { "${symbol.name}_$it" }
+    val free = (sequenceOf(name) + names).first { symbols[it].let { own -> own == null || own == symbol } }
     return (if (free in symbols) this else copy(symbols = symbols + (free to symbol))) to free
 }
 

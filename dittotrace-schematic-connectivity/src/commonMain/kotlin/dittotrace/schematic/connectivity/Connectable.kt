@@ -19,6 +19,7 @@ import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.Sheet
 import dittotrace.schematic.SheetPin
 import dittotrace.schematic.Symbol
+import dittotrace.schematic.pinsOf
 
 /** A pin of a symbol on a sheet: what the library says of it, with the use that was chosen for it. */
 class SymbolPin internal constructor(val symbol: Symbol, val library: LibraryPin, val placed: PlacedPin, private val scope: PowerScope?) {
@@ -122,24 +123,11 @@ class Connectable private constructor(
             Label.Kind.DIRECTIVE -> Kind.DIRECTIVE
         }
 
-        /**
-         * The pins of a [symbol] in its [unit], each with the placed pin of its number. Where the library symbol has pins that
-         * the placed one lacks, these take the ids left over, and after them ids made from the symbol's.
-         */
+        /** The pins of a [symbol] in its [unit], each with its placed pin. Those that lack one have ids made from the symbol's. */
         fun pinsOf(symbol: Symbol, unit: Int, library: LibrarySymbol): List<SymbolPin> {
-            val byNumber = HashMap<String, ArrayDeque<PlacedPin>>()
-            for (pin in symbol.pins) byNumber.getOrPut(pin.number) { ArrayDeque() } += pin
-            val drawn = library.pins.filter { it.bodyStyle == 0 || it.bodyStyle == symbol.bodyStyle }
-            val matched = drawn.map { byNumber[it.number]?.removeFirstOrNull() }
-            val taken = matched.filterNotNullTo(HashSet())
-            val left = symbol.pins.filterTo(ArrayDeque()) { it !in taken }
-            var made = 0
-            val pins = drawn.mapIndexed { i, pin ->
-                val placed = matched[i] ?: left.removeFirstOrNull()?.copy(number = pin.number) ?: run {
-                    PlacedPin(pin.number, Uuid.ofName("${symbol.id}/${made++}"))
-                }
-                SymbolPin(symbol, pin, placed, library.power)
-            }.filter { unit == 0 || it.library.unit == 0 || it.library.unit == unit }
+            val pins = symbol.pinsOf(library) { Uuid.ofName("${symbol.id}/$it") }
+                .filter { (pin, _) -> unit == 0 || pin.unit == 0 || pin.unit == unit }
+                .map { (pin, placed) -> SymbolPin(symbol, pin, placed, library.power) }
             val numbers = HashMap<String, HashSet<String>>()
             for (pin in pins) if (pin.type != PinType.NO_CONNECT) numbers.getOrPut(pin.name) { HashSet() } += pin.number
             for (pin in pins) pin.sharesName = numbers[pin.name]?.let { it.size > 1 || pin.number !in it } == true

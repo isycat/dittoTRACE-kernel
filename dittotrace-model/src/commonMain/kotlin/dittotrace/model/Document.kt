@@ -15,6 +15,13 @@ interface Command<S> {
     fun applyTo(design: S): Outcome<S>
 }
 
+/** [commands] one after the other as one step, which is refused where one of them is. */
+data class CommandSeries<S>(override val name: String, val commands: List<Command<S>>) : Command<S> {
+    override fun applyTo(design: S): Outcome<S> = commands.fold<Command<S>, Outcome<S>>(Outcome.Done(design)) { so, command ->
+        if (so is Outcome.Done) command.applyTo(so.design) else so
+    }
+}
+
 /** A step a document took from one state of its design to another. What differs is found by comparing the two. */
 class Change<S>(val before: S, val after: S, val command: String, val kind: Kind) {
     enum class Kind { DONE, UNDONE, REDONE }

@@ -1,6 +1,9 @@
 package dittotrace.schematic.editing
 
 import dittotrace.expressions.Surroundings
+import dittotrace.geometry.Point
+import dittotrace.model.Outcome
+import dittotrace.model.Uuid
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.Symbol
@@ -26,3 +29,12 @@ internal fun viewOf(schematic: Schematic): SheetView =
 
 internal fun SheetView.symbols(reference: String): List<Symbol> =
     file.items.items.filterIsInstance<Symbol>().filter { texts.symbols.reference(PlacedSymbol(place, it), withUnit = false) == reference }
+
+/** A design of two parts with seven units each, `U1` and `U2`, on its one sheet. */
+internal fun twoParts(): Schematic {
+    val one = kicadSchematic("issue12814_1")
+    val top = one.hierarchy.places.first()
+    val fragment = one.copied(top, one.fileAt(top)?.items?.handles?.toSet().orEmpty())
+    val pasted = PasteItems(checkNotNull(top.file), fragment, Point(2_540_000, 0), Uuid.NIL).applyTo(one)
+    return (pasted as Outcome.Done).design
+}

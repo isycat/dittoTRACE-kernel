@@ -253,3 +253,17 @@ data class SwapItems(override val path: String, val items: List<Int>, override v
         else -> null
     }
 }
+
+/** Takes the pins off a sheet that no hierarchical label of the file it shows is called as. */
+data class RemoveUnusedPins(override val path: String, val item: Int, override val seed: Uuid) : SheetCommand {
+    override val name get() = "Cleanup Sheet Pins"
+
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
+        val sheet = draft.find(item) as? Sheet ?: return Outcome.Refused("The item is not a sheet", listOf(item))
+        val file = schematic.files[schematic.settings.pathOf(sheet.fileName, path)] ?: return Outcome.Refused("The sheet has no file")
+        val names = file.items.items.filterIsInstance<Label>().filter { it.kind == Label.Kind.HIERARCHICAL }
+            .mapTo(HashSet()) { it.text.lowercase() }
+        draft[item] = sheet.copy(pins = sheet.pins.filter { it.content.text.lowercase() in names })
+        return null
+    }
+}
