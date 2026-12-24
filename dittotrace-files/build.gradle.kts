@@ -6,6 +6,7 @@ kotlin {
             api(project(":dittotrace-model"))
             api(project(":dittotrace-nets"))
             api(project(":dittotrace-syntax"))
+            api(project(":dittotrace-packing"))
             implementation(project(":dittotrace-maths"))
         }
     }

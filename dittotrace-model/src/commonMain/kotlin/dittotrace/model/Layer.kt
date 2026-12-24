@@ -121,3 +121,27 @@ value class Layer(val id: Int) : Comparable<Layer> {
         fun ofFileName(name: String): Layer = BY_NAME[name]?.let(::Layer) ?: UNDEFINED
     }
 }
+
+/**
+ * The copper layers of a board of [copperLayers], fewer than two counting as two, from [from] to [to] in the order they lie,
+ * whichever of them is above.
+ */
+fun layersBetween(from: Layer, to: Layer, copperLayers: Int): List<Layer> {
+    require(from.isCopper && to.isCopper) { "only copper layers lie in an order" }
+    val last = maxOf(copperLayers, 2) - 1
+
+    fun depth(layer: Layer): Int = when (layer) {
+        Layer.FRONT_COPPER -> 0
+        Layer.BACK_COPPER -> last
+        else -> (layer.id - Layer.BACK_COPPER.id) / 2
+    }
+
+    fun layer(depth: Int): Layer = when (depth) {
+        0 -> Layer.FRONT_COPPER
+        last -> Layer.BACK_COPPER
+        else -> Layer.inner(depth)
+    }
+    val start = depth(from)
+    val end = depth(to)
+    return (if (start <= end) start..end else start downTo end).map(::layer)
+}

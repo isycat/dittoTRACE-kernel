@@ -3,10 +3,10 @@ package dittotrace.schematic.files
 import dittotrace.files.Json
 import dittotrace.files.netClasses
 import dittotrace.model.Uuid
+import dittotrace.model.normalizedPath
 import dittotrace.nets.NetClasses
 import dittotrace.schematic.BusAlias
 import dittotrace.schematic.PageReferences
-import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicSettings
 import dittotrace.syntax.SyntaxError
 
@@ -57,7 +57,7 @@ private fun topSheet(folder: String, entry: Json.Object): TopSheetFile? {
     val file = entry.text("filename")?.ifEmpty { null } ?: return null
     val path = if (folder.isEmpty() || file.startsWith("/")) file else "$folder/$file"
     return TopSheetFile(
-        Schematic.normalized(path),
+        normalizedPath(path),
         entry.text("uuid")?.let(Uuid::parse)?.takeIf {
             it != Uuid.NIL
         },
@@ -77,7 +77,7 @@ fun loadSchematicProject(path: String, read: (path: String) -> ByteArray?): Load
         null
     }
     val project = schematicProject(projectPath, file ?: Json.Object(emptyMap()))
-    val named = project.tops.find { it.file == Schematic.normalized(path) }
+    val named = project.tops.find { it.file == normalizedPath(path) }
     val tops = when {
         named == null -> listOf(TopSheetFile(path))
         project.tops.size == 1 -> listOf(named.copy(id = null))

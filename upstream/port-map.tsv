@@ -435,3 +435,14 @@ dittotrace-files/src/commonTest/kotlin/dittotrace/files/NetClassFileTest.kt	qa/t
 dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SchematicProject.kt	common/project/project_file.cpp
 dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SchematicProject.kt	eeschema/schematic_settings.cpp
 dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SchematicProject.kt	eeschema/eeschema_helpers.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/LibraryTable.kt	common/libraries/library_table.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/LibraryTable.kt	common/libraries/library_table_parser.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/LibraryTable.kt	include/libraries/library_table.h
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/LibraryTable.kt	include/libraries/library_table_grammar.h
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/Libraries.kt	common/libraries/library_manager.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/Libraries.kt	common/common.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/Libraries.kt	common/env_vars.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFilePacking.kt	common/embedded_files.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFilePacking.kt	include/embedded_files.h
+dittotrace-packing/src/commonMain/kotlin/dittotrace/packing/Hashes.kt	libs/kimath/include/mmh3_hash.h
+dittotrace-model/src/commonMain/kotlin/dittotrace/model/Layer.kt	include/layer_range.h

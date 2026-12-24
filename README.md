@@ -18,6 +18,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-expressions` | The `${variables}` and `@{expressions}` in texts |
 | `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
 | `dittotrace-nets` | Net classes, and the nets that bus names spell out |
+| `dittotrace-packing` | Zstandard packing, and the checksums of embedded files |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |

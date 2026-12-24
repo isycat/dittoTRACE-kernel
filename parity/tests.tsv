@@ -737,20 +737,20 @@ qa/tests/common/test_editor_tabs_panel.cpp	EditorTabsPanel/ReopenExistingKeyDoes
 qa/tests/common/test_editor_tabs_panel.cpp	EditorTabsPanel/PermanentOpenDoesNotReusePreview	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_editor_tabs_panel.cpp	EditorTabsPanel/ModifiedPreviewBecomesPermanentForReuse	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_editor_tabs_panel.cpp	EditorTabsPanel/CloseRemovesEntryAndClearsPreviewIndex	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/CompressAndEncode_OK	waiting
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/CompressAndEncode_OK	ported	EmbeddedFilePackingTest.decompressAndDecode_OK
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_OK	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_ChecksumError	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_MatchesEmbeddedHash	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_DifferentContent	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_NonExistentFile	waiting
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_ChecksumError	ported	EmbeddedFilePackingTest.decompressAndDecode_OK
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_MatchesEmbeddedHash	not ported	The host reads files and keeps temporary ones
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_DifferentContent	not ported	The host reads files and keeps temporary ones
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_NonExistentFile	not ported	The host reads files and keeps temporary ones
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_V1HashFallback	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/CopySharesEmbeddedFilePayloads	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DeepCopyAllocatesIndependentPayloads	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AssignSharedFromIsIdempotent	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFileReturnsTheStoredEntry	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/TemporaryFileKeepsCompressedModelExtension	waiting
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/CopySharesEmbeddedFilePayloads	not ported	Embedded files are values, so there is nothing to copy or share
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DeepCopyAllocatesIndependentPayloads	not ported	Embedded files are values, so there is nothing to copy or share
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AssignSharedFromIsIdempotent	not ported	Embedded files are values, so there is nothing to copy or share
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFileReturnsTheStoredEntry	ported	EmbeddedFilePackingTest.addFile_OverwriteWithSameName
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/TemporaryFileKeepsCompressedModelExtension	not ported	The host reads files and keeps temporary ones
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwriteWithSameName	waiting
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwritePreservesOnFailure	waiting
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwritePreservesOnFailure	not ported	The host reads files and keeps temporary ones
 qa/tests/common/test_embedded_si_literals.cpp	/EmbeddedSiPrefixesAndUppercaseExponents	waiting
 qa/tests/common/test_env_paths.cpp	EnvPaths/MakeRelativePathToProject	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_env_paths.cpp	EnvPaths/NormalizePathForProjectPrecedence	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -1106,20 +1106,20 @@ qa/tests/common/test_layer_ids.cpp	LayerIds/LseqTestLayers	ported	LayerTest.lset
 qa/tests/common/test_layer_ids.cpp	LayerIds/CopperLayers	ported	LayerTest.copperLayers
 qa/tests/common/test_layer_ids.cpp	LayerIds/FlipLset	ported	LayerTest.flipLset
 qa/tests/common/test_layer_ids.cpp	LayerIds/ToLayerId	not ported	A layer is made of its number
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/ForwardIterationTwoLayers	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/ForwardIterationFourLayers	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/ReverseIterationFourLayers	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/PartialRangeForward	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/PartialRangeReverse	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/FromBackToInner	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/FromBackToInnerSixLayer	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/SizeMatchesIteration	waiting
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/ForwardIterationTwoLayers	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/ForwardIterationFourLayers	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/ReverseIterationFourLayers	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/PartialRangeForward	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/PartialRangeReverse	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/FromBackToInner	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/FromBackToInnerSixLayer	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/SizeMatchesIteration	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
 qa/tests/common/test_layer_range.cpp	LayerRangeTests/InvalidLayerThrowsException	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/SingleLayerRange	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/ZeroLayerCountClampedToTwo	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/OneLayerCountClampedToTwo	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/NegativeLayerCountClampedToTwo	waiting
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/MaxLayerCount	waiting
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/SingleLayerRange	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/ZeroLayerCountClampedToTwo	ported	LayersBetweenTest.fewerThanTwoLayersCountAsTwo
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/OneLayerCountClampedToTwo	ported	LayersBetweenTest.fewerThanTwoLayersCountAsTwo
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/NegativeLayerCountClampedToTwo	ported	LayersBetweenTest.fewerThanTwoLayersCountAsTwo
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/MaxLayerCount	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
 qa/tests/common/test_lib_id.cpp	LibId/ParseFullyQualified	ported	LibraryIdTest.parseFullyQualified
 qa/tests/common/test_lib_id.cpp	LibId/ParseLegacy	ported	LibraryIdTest.parseLegacy
 qa/tests/common/test_lib_id.cpp	LibId/EqualityFullyQualified	ported	LibraryIdTest.equalityFullyQualified
@@ -1133,29 +1133,29 @@ qa/tests/common/test_lib_tree_model_adapter.cpp	LibTreeModelAdapter/SingleLetter
 qa/tests/common/test_lib_tree_model_adapter.cpp	LibTreeModelAdapter/RecentAndPlacedRowsShowTheirLibraryState	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_lib_tree_model_adapter.cpp	LibTreeModelAdapter/LifecycleFitsAgainUnlessTheUserSizedIt	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_lib_tree_model_adapter.cpp	LibTreeModelAdapter/LifecycleFitTakesTheRoomItemCanSpare	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_library_tables.cpp	LibraryTables/Grammar	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/Grammar	not ported	It checks the grammar tool that KiCad's parser is made with
 qa/tests/common/test_library_tables.cpp	LibraryTables/EmptyString	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/ParseFromFile	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/ParseFromFile	ported	LibraryTableTest.parseAndConstruct
 qa/tests/common/test_library_tables.cpp	LibraryTables/ParseAndConstruct	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/Manager	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/PcmScanWithoutDesignBlockTable	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/ManagerTableReturnsNulloptForUnloadedType	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/Manager	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/PcmScanWithoutDesignBlockTable	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/ManagerTableReturnsNulloptForUnloadedType	not ported	The application keeps the users' tables and loads libraries in the background
 qa/tests/common/test_library_tables.cpp	LibraryTables/NestedTablesDisabledHidden	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/InsertRowPreservesExistingRowPointers	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/RepeatedTableTypeLoadsOnce	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/ColdRowLookupsListRowsOnce	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/AbortReachesAdapterQueuedBehindAnother	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/IsPcmManagedRow_URITemplateMatching	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/ReadOnlyTable	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/RowsAddedToANewProjectTableAreEnumerated	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/TableFileCreatedAfterLoadIsNotOverwritten	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/GlobalTableFileVanishedAfterLoadLeavesAnEmptyTable	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/LibOverrideSettings	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/CreateGlobalTableEmptyWhenNoStockTable	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/StockTableReferenceURIHonorsExternalDefinition	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_NoStockRefsAddsNothing	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_DirectStockRowsBecomeChained	waiting
-qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_ChainedRowMigratedInPlace	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/InsertRowPreservesExistingRowPointers	not ported	Library tables are values
+qa/tests/common/test_library_tables.cpp	LibraryTables/RepeatedTableTypeLoadsOnce	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/ColdRowLookupsListRowsOnce	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/AbortReachesAdapterQueuedBehindAnother	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/IsPcmManagedRow_URITemplateMatching	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/ReadOnlyTable	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/RowsAddedToANewProjectTableAreEnumerated	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/TableFileCreatedAfterLoadIsNotOverwritten	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/GlobalTableFileVanishedAfterLoadLeavesAnEmptyTable	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/LibOverrideSettings	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/CreateGlobalTableEmptyWhenNoStockTable	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/StockTableReferenceURIHonorsExternalDefinition	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_NoStockRefsAddsNothing	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_DirectStockRowsBecomeChained	not ported	The application keeps the users' tables and loads libraries in the background
+qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_ChainedRowMigratedInPlace	not ported	The application keeps the users' tables and loads libraries in the background
 qa/tests/common/test_library_tables.cpp	LibraryTables/QuotedTextRoundTripsEscapes	waiting
 qa/tests/common/test_line_ending.cpp	LineEnding/FormatDoesNotWriteFill	ported	ShapeFileTest.symbolLibraryLineEndingsRoundTrip
 qa/tests/common/test_line_ending.cpp	LineEnding/FormatPreservesExplicitEqualLengthWidth	ported	ShapeFileTest.symbolLibraryLineEndingsRoundTrip

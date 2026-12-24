@@ -4,6 +4,7 @@ import dittotrace.expressions.TextUse
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
+import dittotrace.model.pathFrom
 import dittotrace.nets.NetClasses
 
 /** A sheet that no other sheet shows. [file] is the path of its file, and [page] its number. */
@@ -41,16 +42,8 @@ data class SchematicSettings(
     private val texts by lazy(LazyThreadSafetyMode.PUBLICATION) { plainTexts(variables) }
 
     /** The path of the file that a sheet calls [name], where the sheet is in the file at [from]. */
-    fun pathOf(name: String, from: String?): String {
-        val text = texts.resolved(name, TextUse.ADDRESS).replace('\\', '/')
-        val isAbsolute = text.startsWith("/") || DRIVE.matches(text)
-        val base = from?.substringBeforeLast('/', "") ?: folder
-        return Schematic.normalized(if (isAbsolute || base.isEmpty()) text else "$base/$text")
-    }
-
-    private companion object {
-        val DRIVE = Regex("[A-Za-z]:/.*")
-    }
+    fun pathOf(name: String, from: String?): String =
+        pathFrom(from?.substringBeforeLast('/', "") ?: folder, texts.resolved(name, TextUse.ADDRESS))
 }
 
 /** How a list of pages is written: between [prefix] and [suffix], without the page it is on where not [hasOwnPage]. */
@@ -136,21 +129,6 @@ class Schematic private constructor(
     private fun Sheet.withPage(path: UuidPath, page: String): Sheet {
         val known = instance(path) ?: SheetInstance(path, "", settings.project)
         return copy(instances = instances.filter { it.path != path } + known.copy(page = page))
-    }
-
-    companion object {
-        /** The [path] without `.` and `..` steps, where it can do without. */
-        fun normalized(path: String): String {
-            val steps = mutableListOf<String>()
-            for (step in path.split('/')) {
-                when {
-                    step == "." || (step.isEmpty() && steps.isNotEmpty()) -> Unit
-                    step == ".." && steps.isNotEmpty() && steps.last() !in listOf("", "..") -> steps.removeLast()
-                    else -> steps += step
-                }
-            }
-            return steps.joinToString("/").let { if (path.startsWith("/")) it else it.removePrefix("/") }
-        }
     }
 }
 

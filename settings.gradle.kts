@@ -17,4 +17,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":dittotrace-testkit", ":dittotrace-maths", ":dittotrace-geometry", ":dittotrace-syntax", ":dittotrace-model", ":dittotrace-strokefont", ":dittotrace-drawing", ":dittotrace-nets", ":dittotrace-expressions", ":dittotrace-schematic", ":dittotrace-files", ":dittotrace-schematic-files")
+include(":dittotrace-testkit", ":dittotrace-packing", ":dittotrace-maths", ":dittotrace-geometry", ":dittotrace-syntax", ":dittotrace-model", ":dittotrace-strokefont", ":dittotrace-drawing", ":dittotrace-nets", ":dittotrace-expressions", ":dittotrace-schematic", ":dittotrace-files", ":dittotrace-schematic-files")

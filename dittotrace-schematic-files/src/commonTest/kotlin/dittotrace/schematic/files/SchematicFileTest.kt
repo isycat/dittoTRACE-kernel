@@ -1,6 +1,7 @@
 package dittotrace.schematic.files
 
 import dittotrace.drawing.LineStyle
+import dittotrace.files.unpacked
 import dittotrace.model.UuidPath
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
@@ -16,6 +17,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -41,6 +43,13 @@ class SchematicFileTest {
             "qa/data/downgrade/regressions/position_exclusion.kicad_sch",
         )
         for (path in paths) assertSameFile(path) { writeSchematicFile(readSchematicFile(it)) }
+    }
+
+    @Test
+    fun filesThatKicadEmbeddedAreWhole() {
+        val files = readSchematicFile(kicadFile("qa/data/downgrade/regressions/embedded_files/embedded_files.kicad_sch")).files.files
+        assertTrue(files.isNotEmpty())
+        for (file in files.values) assertNotNull(file.unpacked(), file.name)
     }
 
     @Test

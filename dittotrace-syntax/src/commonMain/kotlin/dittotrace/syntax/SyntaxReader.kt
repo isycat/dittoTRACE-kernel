@@ -119,6 +119,9 @@ class SyntaxReader(private val bytes: ByteArray, private val keywords: Keywords,
         return plain.toString()
     }
 
+    /** The token's text as it is in the file, a string's with its escapes. */
+    fun rawText(): String = bytes.decodeToString(start, end)
+
     /** Appends the token's bytes to [sink] as they are in the file. */
     fun copyTo(sink: ByteSink) = sink.bytes(bytes, start, end)
 

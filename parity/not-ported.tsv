@@ -259,3 +259,30 @@ NetSettingsTests/CopyFromClearsStaleDerivedCaches	Net classes are values, so the
 NetSettingsTests/CopyFromClearsStaleChainDerivedPatterns	Net classes are values, so there is nothing to copy
 NetSettingsTests/CopyFromSelfIsNoop	Net classes are values, so there is nothing to copy
 NetSettingsTests/CompositeOwnsConstituents	Net classes are values, so there is nothing to copy
+EmbeddedFiles/CopySharesEmbeddedFilePayloads	Embedded files are values, so there is nothing to copy or share
+EmbeddedFiles/DeepCopyAllocatesIndependentPayloads	Embedded files are values, so there is nothing to copy or share
+EmbeddedFiles/AssignSharedFromIsIdempotent	Embedded files are values, so there is nothing to copy or share
+EmbeddedFiles/ComputeFileHash_MatchesEmbeddedHash	The host reads files and keeps temporary ones
+EmbeddedFiles/ComputeFileHash_DifferentContent	The host reads files and keeps temporary ones
+EmbeddedFiles/ComputeFileHash_NonExistentFile	The host reads files and keeps temporary ones
+EmbeddedFiles/TemporaryFileKeepsCompressedModelExtension	The host reads files and keeps temporary ones
+EmbeddedFiles/AddFile_OverwritePreservesOnFailure	The host reads files and keeps temporary ones
+LibraryTables/Grammar	It checks the grammar tool that KiCad's parser is made with
+LibraryTables/Manager	The application keeps the users' tables and loads libraries in the background
+LibraryTables/PcmScanWithoutDesignBlockTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/ManagerTableReturnsNulloptForUnloadedType	The application keeps the users' tables and loads libraries in the background
+LibraryTables/InsertRowPreservesExistingRowPointers	Library tables are values
+LibraryTables/RepeatedTableTypeLoadsOnce	The application keeps the users' tables and loads libraries in the background
+LibraryTables/ColdRowLookupsListRowsOnce	The application keeps the users' tables and loads libraries in the background
+LibraryTables/AbortReachesAdapterQueuedBehindAnother	The application keeps the users' tables and loads libraries in the background
+LibraryTables/IsPcmManagedRow_URITemplateMatching	The application keeps the users' tables and loads libraries in the background
+LibraryTables/ReadOnlyTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/RowsAddedToANewProjectTableAreEnumerated	The application keeps the users' tables and loads libraries in the background
+LibraryTables/TableFileCreatedAfterLoadIsNotOverwritten	The application keeps the users' tables and loads libraries in the background
+LibraryTables/GlobalTableFileVanishedAfterLoadLeavesAnEmptyTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/LibOverrideSettings	The application keeps the users' tables and loads libraries in the background
+LibraryTables/CreateGlobalTableEmptyWhenNoStockTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/StockTableReferenceURIHonorsExternalDefinition	The application keeps the users' tables and loads libraries in the background
+LibraryTables/MigrateBuiltInLibraries_NoStockRefsAddsNothing	The application keeps the users' tables and loads libraries in the background
+LibraryTables/MigrateBuiltInLibraries_DirectStockRowsBecomeChained	The application keeps the users' tables and loads libraries in the background
+LibraryTables/MigrateBuiltInLibraries_ChainedRowMigratedInPlace	The application keeps the users' tables and loads libraries in the background

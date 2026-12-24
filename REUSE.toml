@@ -217,7 +217,9 @@ path = [
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Value.kt",
     "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableTextTest.kt",
     "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableUseTest.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFilePacking.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFileSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/LibraryTable.kt",
     "dittotrace-files/src/commonTest/kotlin/dittotrace/files/NetClassFileTest.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxTree.kt",
@@ -298,6 +300,18 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/Libraries.kt",
+]
+SPDX-FileCopyrightText = [
+    "2008 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2014-2020 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
@@ -763,6 +777,17 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2015-2017 Chris Pavlina <pavlina.chris@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-packing/src/commonMain/kotlin/dittotrace/packing/Hashes.kt",
+]
+SPDX-FileCopyrightText = [
+    "2024 Alex Shvartzkop <dudesuchamazing@gmail.com>",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

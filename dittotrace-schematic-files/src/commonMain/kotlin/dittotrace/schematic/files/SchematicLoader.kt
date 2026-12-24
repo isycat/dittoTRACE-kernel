@@ -3,6 +3,7 @@ package dittotrace.schematic.files
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
+import dittotrace.model.normalizedPath
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Hierarchy
 import dittotrace.schematic.PinType
@@ -47,15 +48,15 @@ fun loadSchematic(path: String, settings: SchematicSettings = SchematicSettings(
  */
 fun loadSchematic(tops: List<TopSheetFile>, settings: SchematicSettings, read: (path: String) -> ByteArray?): LoadedSchematic? {
     val found = FileCollector(settings, read)
-    for (top in tops) found.add(Schematic.normalized(top.file))
-    val present = tops.mapNotNull { top -> found.files[Schematic.normalized(top.file)]?.let { top to it } }
+    for (top in tops) found.add(normalizedPath(top.file))
+    val present = tops.mapNotNull { top -> found.files[normalizedPath(top.file)]?.let { top to it } }
     if (present.isEmpty()) return null
     val (firstTop, first) = present.first()
     val project = settings.project.ifEmpty { firstTop.file.substringAfterLast('/').substringBeforeLast('.') }
     val sheets = present.map { (top, file) ->
         TopSheet(
             top.id ?: file.sheet.id,
-            Schematic.normalized(top.file),
+            normalizedPath(top.file),
             top.name.ifEmpty {
                 if (tops.size ==
                     1
