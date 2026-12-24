@@ -59,7 +59,10 @@ subprojects {
         macosArm64()
         @OptIn(ExperimentalWasmDsl::class)
         wasmJs { d8() }
-        sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
+        sourceSets.commonTest.dependencies {
+            implementation(kotlin("test"))
+            if (name != "dittotrace-testkit") implementation(project(":dittotrace-testkit"))
+        }
     }
 
     configure<KtlintExtension> {

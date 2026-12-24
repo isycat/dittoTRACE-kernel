@@ -28,11 +28,9 @@ data class Ray(val start: Point, val through: Point) : Curve {
     /** Whether [p] is on the ray, to within a unit. */
     fun contains(p: Point): Boolean = isAhead(p) && segment.lineDistance(p) <= 1
 
-    fun crossing(other: Segment): Point? =
-        other.crossing(segment, endless = true)?.takeIf { isAhead(it) && other.contains(it) }
+    fun crossing(other: Segment): Point? = other.crossing(segment, endless = true)?.takeIf { isAhead(it) && other.contains(it) }
 
-    fun crossing(other: Ray): Point? =
-        segment.crossing(other.segment, endless = true)?.takeIf { isAhead(it) && other.isAhead(it) }
+    fun crossing(other: Ray): Point? = segment.crossing(other.segment, endless = true)?.takeIf { isAhead(it) && other.isAhead(it) }
 
     fun nearestPoint(p: Point): Point = if (segment.position(p) < 0) start else segment.lineProjection(p)
 
@@ -55,7 +53,9 @@ data class Ray(val start: Point, val through: Point) : Curve {
 }
 
 /** The sides of a box from the top left corner on, clockwise on screen. */
-fun Box.sides(): List<Segment> = corners().let { corners -> List(corners.size) { Segment(corners[it], corners[(it + 1) % corners.size]) } }
+fun Box.sides(): List<Segment> = corners().let { corners ->
+    List(corners.size) { Segment(corners[it], corners[(it + 1) % corners.size]) }
+}
 
 private inline fun twoDistinct(sides: List<Segment>, crossing: (Segment) -> Point?): Pair<Point?, Point?> {
     var first: Point? = null

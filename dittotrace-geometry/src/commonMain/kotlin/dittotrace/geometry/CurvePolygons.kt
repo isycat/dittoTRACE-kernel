@@ -31,8 +31,7 @@ fun circleOutline(center: Point, radius: Int, error: Int, side: ErrorSide, least
     return Polyline(points, closed = true)
 }
 
-private fun circleSegments(radius: Int, error: Int, least: Int) =
-    (maxOf(least, arcSegmentCount(radius, error, Angle.FULL)) + 7) / 8 * 8
+private fun circleSegments(radius: Int, error: Int, least: Int) = (maxOf(least, arcSegmentCount(radius, error, Angle.FULL)) + 7) / 8 * 8
 
 /** The radius of the corners of a polygon that is off a circle on one [side] only. */
 private fun outerRadius(radius: Int, segments: Int, side: ErrorSide) =
@@ -279,7 +278,14 @@ private fun removeRepeated(corners: MutableList<RoundedCorner>) {
     for (i in corners.indices.reversed()) if (corners[i].at == next) corners.removeAt(i) else next = corners[i].at
 }
 
-private fun PolygonSet.addRounded(corners: List<RoundedCorner>, inflation: Int, error: Int, side: ErrorSide, rotation: Angle, center: Point) {
+private fun PolygonSet.addRounded(
+    corners: List<RoundedCorner>,
+    inflation: Int,
+    error: Int,
+    side: ErrorSide,
+    rotation: Angle,
+    center: Point,
+) {
     val outline = Polyline()
     for (i in corners.indices) {
         val before = corners[if (i == 0) corners.lastIndex else i - 1].at
@@ -391,10 +397,7 @@ fun Polygon.filleted(radius: Int, error: Int): Polygon = withCorners(radius) { x
     }
 }
 
-private inline fun Polygon.withCorners(
-    size: Int,
-    corner: (Int, Int, RealPoint, RealPoint, Double, Double, Polyline) -> Unit,
-): Polygon {
+private inline fun Polygon.withCorners(size: Int, corner: (Int, Int, RealPoint, RealPoint, Double, Double, Polyline) -> Unit): Polygon {
     if (size == 0) return copy()
     return map { old ->
         val line = Polyline()

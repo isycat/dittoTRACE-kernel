@@ -267,7 +267,11 @@ internal class PolygonOffset(
         val determinant = dy1 * dx2 - dy2 * dx1
         if (determinant == 0.0) return null
         val t = ((a.x - c.x) * dy2 - (a.y - c.y) * dx2) / determinant
-        return if (t <= 0.0) a else if (t >= 1.0) b else RealPoint(a.x + t * dx1, a.y + t * dy1)
+        return when {
+            t <= 0.0 -> a
+            t >= 1.0 -> b
+            else -> RealPoint(a.x + t * dx1, a.y + t * dy1)
+        }
     }
 
     private fun capEnd(path: PointList, j: Int) {

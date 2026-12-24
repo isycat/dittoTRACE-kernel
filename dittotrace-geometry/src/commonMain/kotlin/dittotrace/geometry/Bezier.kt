@@ -32,6 +32,12 @@ data class Bezier(val start: RealPoint, val firstControl: RealPoint, val secondC
         return Bezier(start, first, second, shared) to Bezier(shared, beforeLast, last, end)
     }
 
+    /** The part between [from] and [to], both of them from 0 to 1. */
+    fun part(from: Double, to: Double): Bezier = when {
+        from >= 1.0 -> split(from).second
+        else -> split(from).second.split((to - from) / (1.0 - from)).first
+    }
+
     /** Corners of straight lines that stay within [error] of the curve. */
     fun toPoints(error: Double): List<RealPoint> {
         val tolerance = if (error > 0.0) error else COARSE_ERROR

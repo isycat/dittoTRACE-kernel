@@ -47,8 +47,16 @@ enum class Direction(private val x: Int, private val y: Int) {
             val across = abs(offset.x.toDouble())
             val along = abs(offset.y.toDouble())
             if (across == 0.0 && along == 0.0) return null
-            val x = if (along > across * DIAGONAL_SHARE_INVERSE) 0 else if (offset.x > 0) 1 else -1
-            val y = if (across > along * DIAGONAL_SHARE_INVERSE) 0 else if (offset.y > 0) 1 else -1
+            val x = when {
+                along > across * DIAGONAL_SHARE_INVERSE -> 0
+                offset.x > 0 -> 1
+                else -> -1
+            }
+            val y = when {
+                across > along * DIAGONAL_SHARE_INVERSE -> 0
+                offset.y > 0 -> 1
+                else -> -1
+            }
             return entries.first { it.x == x && it.y == y }
         }
 
@@ -113,8 +121,10 @@ private class CornerPlan(private val from: Point, private val to: Point, private
     val straight = if (isWide) Point((width - height) * right, 0) else Point(0, (height - width) * down)
     val diagonal = minOf(width, height).let { Point(it * right, it * down) }
 
-    fun squareLeg(startsShort: Boolean): Point =
-        if (startsShort == (height >= width)) Point(width * right, 0) else Point(0, height * down)
+    fun squareLeg(startsShort: Boolean): Point {
+        val isLevel = startsShort == (height >= width)
+        return if (isLevel) Point(width * right, 0) else Point(0, height * down)
+    }
 
     fun addRounded45(line: Polyline, startsDiagonal: Boolean) {
         val turn = Angle(if (isWide == (right == down)) -EIGHTH else EIGHTH)

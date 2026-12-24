@@ -136,8 +136,7 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
         return isOnArc(index) && arcIndex(index) == mark(next).x
     }
 
-    fun isArcStart(index: Int): Boolean =
-        isArcSegment(index) && (isSharedPoint(index) || arcs[arcIndex(index)].start == points[index])
+    fun isArcStart(index: Int): Boolean = isArcSegment(index) && (isSharedPoint(index) || arcs[arcIndex(index)].start == points[index])
 
     fun isArcEnd(index: Int): Boolean {
         if (index > points.size - 1) return false
@@ -251,7 +250,7 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
 
     /** Cuts the arc a point is on in two there. With [shared] both pieces hold the point, else the first ends one before. */
     private fun splitArc(index: Int, shared: Boolean = false) {
-        if (!isSharedPoint(index) && isArcStart(index) || !isOnArc(index)) return
+        if ((!isSharedPoint(index) && isArcStart(index)) || !isOnArc(index)) return
         val marks = marksToChange()
         val arcs = arcsToChange()
         if (isSharedPoint(index) || isArcEnd(index)) {
@@ -304,7 +303,7 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
             val mark = marks[i]
             if (mark == NO_ARCS) continue
             val inSecond = i >= firstOfSecond
-            val x = if (mark.x > current || (mark.x == current && (inSecond || i == 0 && firstIsEnd))) mark.x + 1 else mark.x
+            val x = if (mark.x > current || (mark.x == current && (inSecond || (i == 0 && firstIsEnd)))) mark.x + 1 else mark.x
             val y = if (mark.y > current || (mark.y == current && inSecond)) mark.y + 1 else mark.y
             marks[i] = Point(x, y)
         }
@@ -552,6 +551,7 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
             if (from == to) return part.also { it.add(points[from]) }
             i += part.addCutArc(this, from, to)
         }
+        val first = i
         while (i != -1 && i <= to) {
             val next = nextShape(i)
             if (isArcStart(i)) {
@@ -562,7 +562,7 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
                 part.add(arcs[arcIndex(i)], error)
                 if (next < 0) return part
             } else {
-                if (i == from) part.add(points[i])
+                if (i == first) part.add(points[i])
                 val nextIsArc = next >= 0 && isArcSegment(next)
                 if (!nextIsArc && i < segmentCount && i < to) part.add(segment(i).b)
             }
@@ -865,9 +865,10 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
     }
 
     /** Offers the pair of [p] and the place nearest to it on the first of the sides that are nearest. */
-    internal fun offerNearest(p: Point, best: NearestPair) = offerNearest(best, Box.ofCorners(p, p), { it.squaredDistanceTo(p) }) { side, squared ->
-        best.set(p, side.nearestPoint(p), squared)
-    }
+    internal fun offerNearest(p: Point, best: NearestPair) =
+        offerNearest(best, Box.ofCorners(p, p), { it.squaredDistanceTo(p) }) { side, squared ->
+            best.set(p, side.nearestPoint(p), squared)
+        }
 
     /** Offers the pair of places, on [segment] and here, that are nearest to each other. */
     internal fun offerNearest(segment: Segment, best: NearestPair) =
@@ -1079,7 +1080,11 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
             for (k in order) {
                 val its = sides[k]
                 if (minOf(its.a.x, its.b.x) > box.right) break
-                if (maxOf(its.a.x, its.b.x) < box.left || maxOf(its.a.y, its.b.y) < box.top || minOf(its.a.y, its.b.y) > box.bottom) continue
+                if (maxOf(its.a.x, its.b.x) < box.left || maxOf(its.a.y, its.b.y) < box.top ||
+                    minOf(its.a.y, its.b.y) > box.bottom
+                ) {
+                    continue
+                }
                 addCrossings(mine, i, its, k, properOnly, found)
             }
         }
@@ -1292,8 +1297,8 @@ data class PolylineCrossing(
     val isTheirCorner: Boolean = false,
 )
 
-        private const val LEAST_TO_INDEX = 32
-        private const val QUESTIONS_BEFORE_INDEX = 4
+private const val LEAST_TO_INDEX = 32
+private const val QUESTIONS_BEFORE_INDEX = 4
 private const val LEAST_TO_TIDY = 3
 private const val MICRON = 1000.0
 private const val HALF = 0.5

@@ -74,10 +74,12 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
         val orphans = mutableListOf<Node>()
         val rest = root.without(id, box, orphans) ?: root.without(id, EVERYWHERE, orphans) ?: return this
         var top = rest
-        while (top.children != null && top.count == 1) top = top.children!![0]
+        while (top.children != null && top.count == 1) top = top.children[0]
         var tree = BoxTree(top.takeIf { it.count > 0 }, size - 1)
-        for (orphan in orphans) orphan.forEachLeaf { leaf ->
-            for (i in 0 until leaf.count) tree = BoxTree(tree.with(leaf.ids[i], leaf.boxAt(i)).root, size - 1)
+        for (orphan in orphans) {
+            orphan.forEachLeaf { leaf ->
+                for (i in 0 until leaf.count) tree = BoxTree(tree.with(leaf.ids[i], leaf.boxAt(i)).root, size - 1)
+            }
         }
         return tree
     }
@@ -124,7 +126,13 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
 
         private fun replaced(i: Int, nodes: List<Node>): Node {
             val before = children!!
-            val after = Array(before.size - 1 + nodes.size) { k -> if (k < i) before[k] else if (k - i < nodes.size) nodes[k - i] else before[k + 1 - nodes.size] }
+            val after = Array(before.size - 1 + nodes.size) { k ->
+                when {
+                    k < i -> before[k]
+                    k - i < nodes.size -> nodes[k - i]
+                    else -> before[k + 1 - nodes.size]
+                }
+            }
             val sides = IntArray(SIDES * after.size)
             bounds.copyInto(sides, 0, 0, SIDES * i)
             nodes.forEachIndexed { k, node -> sidesOf(node.box).copyInto(sides, SIDES * (i + k)) }
@@ -195,8 +203,11 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
                 return Node(sides, nodes.toTypedArray(), NO_IDS)
             }
 
-            fun leaf(index: BoxIndex, from: Int, to: Int): Node =
-                Node(IntArray(SIDES * (to - from)) { index.bounds[SIDES * from + it] }, null, IntArray(to - from) { index.ids[from + it] })
+            fun leaf(index: BoxIndex, from: Int, to: Int): Node = Node(
+                IntArray(SIDES * (to - from)) { index.bounds[SIDES * from + it] },
+                null,
+                IntArray(to - from) { index.ids[from + it] },
+            )
         }
     }
 

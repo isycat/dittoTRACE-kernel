@@ -73,7 +73,13 @@ private class Scatter(private val distance: Double, private val random: Mersenne
     }
 
     private fun isNear(a: RealPoint, b: RealPoint): Boolean {
-        fun gap(from: Double, to: Double) = (to - from).let { if (it > 0.5) it - 1.0 else if (it < -0.5) it + 1.0 else it }
+        fun gap(from: Double, to: Double) = (to - from).let {
+            when {
+                it > 0.5 -> it - 1.0
+                it < -0.5 -> it + 1.0
+                else -> it
+            }
+        }
         val dx = gap(b.x, a.x)
         val dy = gap(b.y, a.y)
         return dx * dx + dy * dy < distance * distance

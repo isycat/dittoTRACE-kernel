@@ -20,8 +20,7 @@ class Polygon(val contours: MutableList<Polyline>) {
     inline fun map(change: (Polyline) -> Polyline): Polygon = Polygon(contours.mapTo(mutableListOf()) { change(it) })
 
     /** Whether [p] is in the outline and in no hole. */
-    fun contains(p: Point, accuracy: Int = 0): Boolean =
-        outline.contains(p, accuracy) && holes.none { it.contains(p, 1) }
+    fun contains(p: Point, accuracy: Int = 0): Boolean = outline.contains(p, accuracy) && holes.none { it.contains(p, 1) }
 
     /** Whether any point is on two places of the contours. */
     fun hasTouchingPoints(): Boolean {

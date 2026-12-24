@@ -98,7 +98,9 @@ private class Fracture(private val polygon: Polygon) {
             val a = Point(from[side])
             val b = Point(to[side])
             val distance = start.x.toLong() - crossingX(a, b, start.y)
-            if (start.y in minOf(a.y, b.y)..maxOf(a.y, b.y) && distance >= 0 && (distance < least || (distance == least && side < nearest))) {
+            if (start.y in minOf(a.y, b.y)..maxOf(a.y, b.y) && distance >= 0 &&
+                (distance < least || (distance == least && side < nearest))
+            ) {
                 least = distance
                 nearest = side
             }
@@ -285,7 +287,11 @@ private fun PolygonSet.findWaist(points: PointList): Pair<Int, Int>? {
             // Each pair is found from its first side.
             if (k > i + 1 && !(i == 0 && k == count - 1)) {
                 val its = side(k)
-                if (its != mine && its != mine.reversed && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) && isWaist(mine, its)) return i to k
+                if (its != mine && its != mine.reversed && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) &&
+                    isWaist(mine, its)
+                ) {
+                    return i to k
+                }
             }
         }
     }
@@ -296,7 +302,8 @@ private fun PolygonSet.findWaist(points: PointList): Pair<Int, Int>? {
 private fun PolygonSet.isWaist(first: Segment, second: Segment): Boolean {
     val along = first.b - first.a
     val ends = listOf(first.a, first.b, second.a, second.b)
-    val order = if (abs(along.x) >= abs(along.y)) ends.sortedWith(compareBy({ it.x }, { it.y })) else ends.sortedWith(compareBy({ it.y }, { it.x }))
+    val isLevel = abs(along.x) >= abs(along.y)
+    val order = ends.sortedWith(if (isLevel) compareBy({ it.x }, { it.y }) else compareBy({ it.y }, { it.x }))
     val shared = order[2] - order[1]
     if (shared.length <= LEAST_WAIST) return false
     val middle = (order[1] + order[2]) / 2

@@ -34,9 +34,14 @@ fun orthogonalHull(boxes: List<Box>, bridgeWidth: Int): Polyline {
     val columns = columnsOf(boxes)
     if (columns.size < 2) return Polyline()
     val width = maxOf(1, bridgeWidth)
+    val box = boxes.fold(Box.EMPTY, Box::merged).inflated(width)
+    // Clipping passes over joins shorter than two units, so everything is made larger where there is room for it.
+    val scale = if (maxOf(box.width, box.height) < Int.MAX_VALUE / SPREAD) SPREAD else 1
+    val origin = if (scale == 1) Point.ZERO else box.origin
     val area = PolygonSet()
     fun add(left: Int, top: Int, right: Int, bottom: Int) {
-        area.addOutline(Rectangle(Box(left, top, right, bottom)).outline())
+        val corners = Box.ofCorners((Point(left, top) - origin) * scale, (Point(right, bottom) - origin) * scale)
+        area.addOutline(Rectangle(corners).outline())
     }
     var last: Span? = null
     var lastEnd = 0
@@ -63,8 +68,11 @@ fun orthogonalHull(boxes: List<Box>, bridgeWidth: Int): Polyline {
     // The least point is a corner for certain; simplifying does not drop the point it starts from.
     outline.points.rotateLeft(outline.points.indices.minBy { outline.points[it] })
     outline.simplify()
+    outline.points.indices.forEach { outline.points[it] = outline.points[it] / scale + origin }
     return outline
 }
+
+private const val SPREAD = 4
 
 private class Span(val top: Int, val bottom: Int) {
     val height: Long get() = bottom.toLong() - top

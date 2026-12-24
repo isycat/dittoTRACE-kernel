@@ -138,12 +138,10 @@ data class RealPoint(val x: Double, val y: Double) {
             newX = sqrt(squared * xSquared / (xSquared + ySquared))
             newY = sqrt(squared * ySquared / (xSquared + ySquared))
         }
-        val sign = if (newLength < 0) {
-            -1.0
-        } else if (newLength > 0) {
-            1.0
-        } else {
-            0.0
+        val sign = when {
+            newLength < 0 -> -1.0
+            newLength > 0 -> 1.0
+            else -> 0.0
         }
         return RealPoint((if (x < 0) -newX else newX) * sign, (if (y < 0) -newY else newY) * sign)
     }

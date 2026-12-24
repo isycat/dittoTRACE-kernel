@@ -198,7 +198,11 @@ internal class VertexRing {
             (third == 0 && isBetween(c, a, d)) || (fourth == 0 && isBetween(c, b, d))
     }
 
-    private fun sign(value: Double) = if (value > 0) 1 else if (value < 0) -1 else 0
+    private fun sign(value: Double) = when {
+        value > 0 -> 1
+        value < 0 -> -1
+        else -> 0
+    }
 
     private fun isBetween(a: Int, p: Int, b: Int) =
         x[p] <= maxOf(x[a], x[b]) && x[p] >= minOf(x[a], x[b]) && y[p] <= maxOf(y[a], y[b]) && y[p] >= minOf(y[a], y[b])
@@ -209,7 +213,13 @@ internal class VertexRing {
     private fun outlineNext(v: Int): Int {
         val n = next[v]
         if (y[v] != y[n]) return n
-        for (twin in intArrayOf(nextPlace[v], previousPlace[v])) if (twin != NONE && isSame(v, twin) && isSame(n, previous[twin])) return next[twin]
+        for (twin in intArrayOf(nextPlace[v], previousPlace[v])) {
+            if (twin != NONE && isSame(v, twin) &&
+                isSame(n, previous[twin])
+            ) {
+                return next[twin]
+            }
+        }
         return n
     }
 
@@ -324,8 +334,7 @@ internal class VertexRing {
         return false
     }
 
-    private fun blocks(p: Int, a: Int, b: Int, c: Int) =
-        p != a && p != c && isInTriangle(p, a, b, c) && area(previous[p], p, next[p]) >= 0
+    private fun blocks(p: Int, a: Int, b: Int, c: Int) = p != a && p != c && isInTriangle(p, a, b, c) && area(previous[p], p, next[p]) >= 0
 
     private fun linkedBlocker(a: Int, b: Int, c: Int, lowest: Int, highest: Int): Int {
         var p = nextPlace[b]

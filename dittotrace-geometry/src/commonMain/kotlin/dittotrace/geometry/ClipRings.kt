@@ -1,8 +1,8 @@
 package dittotrace.geometry
 
 import dittotrace.maths.Int128
-import dittotrace.maths.roundedToLong
 import dittotrace.maths.rounded
+import dittotrace.maths.roundedToLong
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -492,7 +492,11 @@ internal class ClipRings(
 
     /** Whether a small triangle has room for a point [NEAR] from each side. */
     private fun hasRoom(corners: Array<Point>): Boolean {
-        val k = if (areReallyClose(corners[0], corners[1])) 0 else if (areReallyClose(corners[1], corners[2])) 1 else 2
+        val k = when {
+            areReallyClose(corners[0], corners[1]) -> 0
+            areReallyClose(corners[1], corners[2]) -> 1
+            else -> 2
+        }
         val a = corners[k]
         val b = corners[(k + 1) % 3]
         val c = corners[(k + 2) % 3]
@@ -533,8 +537,7 @@ internal class ClipRings(
 
     /** The ring's points, cleaned as far as it takes to see which side of another ring they are on. */
     private fun cleanedPoints(start: Int): PointList {
-        fun inLine(before: Point, p: Point, after: Point) =
-            (p.x == after.x && p.x == before.x) || (p.y == after.y && p.y == before.y)
+        fun inLine(before: Point, p: Point, after: Point) = (p.x == after.x && p.x == before.x) || (p.y == after.y && p.y == before.y)
         var op = start
         while (next[op] != start && inLine(point(previous[op]), point(op), point(next[op]))) op = next[op]
         val points = PointList()
@@ -762,7 +765,11 @@ private class TwistLoop(private val corners: Array<Point>) {
         for (i in 0..2) {
             val sideA = orientation(corners[i], corners[(i + 1) % 3], a)
             val sideB = orientation(corners[i], corners[(i + 1) % 3], b)
-            if (sideA == 0 && sideB == 0) isAlongSide = true else if (sideA != turn && sideB != turn) return false
+            if (sideA == 0 && sideB == 0) {
+                isAlongSide = true
+            } else if (sideA != turn && sideB != turn) {
+                return false
+            }
             val side = orientation(a, b, corners[i])
             if (side < 0) below++
             if (side > 0) above++

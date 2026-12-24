@@ -142,7 +142,9 @@ private fun betweenManySides(a: Sided, b: Sided, into: NearestPair) {
             if (b.isArcSide(k)) return@forEachWithin
             pair.set(Point.ZERO, Point.ZERO, Long.MAX_VALUE)
             pair.offerNearest(mine, b.segment(k))
-            if (pair.squaredDistance < into.squaredDistance || (pair.squaredDistance == into.squaredDistance && last / b.segmentCount == i && k < last % b.segmentCount)) {
+            if (pair.squaredDistance < into.squaredDistance ||
+                (pair.squaredDistance == into.squaredDistance && last / b.segmentCount == i && k < last % b.segmentCount)
+            ) {
                 into.set(pair.first, pair.second, pair.squaredDistance)
                 last = i * b.segmentCount + k
             }

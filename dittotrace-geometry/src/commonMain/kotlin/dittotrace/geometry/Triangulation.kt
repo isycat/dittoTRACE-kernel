@@ -6,7 +6,9 @@ import kotlin.math.abs
 /** Cuts a polygon set into triangles, by outline where that can be done; empty where it cannot be done at all. */
 internal fun triangulate(set: PolygonSet): List<TriangleMesh> {
     set.polygons.mapIndexed { i, polygon -> triangulateDirectly(polygon, i) }.allOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
-    set.polygons.mapIndexed { i, polygon -> triangulateFractured(PolygonSet(mutableListOf(polygon.copy())), i) }.allOrNull()?.let { return it }
+    set.polygons.mapIndexed { i, polygon ->
+        triangulateFractured(PolygonSet(mutableListOf(polygon.copy())), i)
+    }.allOrNull()?.let { return it }
     return triangulateFractured(set.copy(), -1).orEmpty()
 }
 

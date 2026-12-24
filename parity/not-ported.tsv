@@ -1,0 +1,2 @@
+# KiCad test case	Why it is not ported
+VectorUtils/*	Only the point editor on screen uses these functions

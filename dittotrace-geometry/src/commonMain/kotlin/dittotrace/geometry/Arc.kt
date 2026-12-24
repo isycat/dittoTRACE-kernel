@@ -122,7 +122,7 @@ class Arc private constructor(val start: Point, val mid: Point, val end: Point, 
             }
         }
         if (distance > reach) return false
-        contact?.at = nearest.rounded()
+        contact?.at = Point(nearest.x.toInt(), nearest.y.toInt())
         contact?.distance = maxOf(0, distance - width / 2)
         return true
     }

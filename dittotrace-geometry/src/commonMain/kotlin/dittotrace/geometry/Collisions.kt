@@ -27,11 +27,13 @@ fun Shape.collides(other: Shape, clearance: Int = 0, contact: Contact? = null): 
     val nearest = if (contact == null) null else NearestContact()
     val mine = if (this is CompoundShape) parts else listOf(this)
     val its = if (other is CompoundShape) other.parts else listOf(other)
-    for (a in mine) for (b in its) {
-        if (nearest == null) {
-            if (simpleCollides(a, b, clearance, null)) return true
-        } else if (nearest.offer { simpleCollides(a, b, clearance, it) } && nearest.isTouch) {
-            return nearest.giveTo(contact)
+    for (a in mine) {
+        for (b in its) {
+            if (nearest == null) {
+                if (simpleCollides(a, b, clearance, null)) return true
+            } else if (nearest.offer { simpleCollides(a, b, clearance, it) } && nearest.isTouch) {
+                return nearest.giveTo(contact)
+            }
         }
     }
     return nearest?.giveTo(contact) ?: false
@@ -44,6 +46,8 @@ private class NearestContact {
     private var at = Point.ZERO
 
     val isTouch: Boolean get() = least == 0
+
+    fun isWithin(clearance: Int): Boolean = isTouch || least < clearance
 
     inline fun offer(test: (Contact) -> Boolean): Boolean {
         if (!test(trial)) return false
@@ -172,19 +176,17 @@ private fun rectanglesCollide(a: Rectangle, b: Rectangle, clearance: Int, contac
     return if (isSimple) a.box.intersects(b.box) else linesCollide(a.outline(), b.outline(), clearance, contact)
 }
 
-/** Whether [test] finds a contact with any side; [contact] is then the closest. */
-private inline fun Sided.anySide(clearance: Int, contact: Contact?, test: (Segment, Contact?) -> Boolean): Boolean {
-    val count = segmentCount
-    if (contact == null) {
-        for (i in 0 until count) if (test(segment(i), null)) return true
-        return false
-    }
+/**
+ * Whether [test] finds a contact with any side; [contact] is then the closest. Lines collide where they are less than
+ * [clearance] apart or touch: just at the clearance they do not.
+ */
+private inline fun Sided.anySide(clearance: Int, contact: Contact?, test: (Segment, Contact) -> Boolean): Boolean {
     val nearest = NearestContact()
-    for (i in 0 until count) {
+    for (i in 0 until segmentCount) {
         nearest.offer { test(segment(i), it) }
-        if (nearest.isTouch) break
+        if (nearest.isTouch || (contact == null && nearest.isWithin(clearance))) break
     }
-    return nearest.giveTo(contact)
+    return nearest.isWithin(clearance) && nearest.giveTo(contact)
 }
 
 private fun arcCollides(arc: Arc, other: Shape, clearance: Int, contact: Contact?): Boolean {
@@ -211,21 +213,11 @@ private fun arcMeetsLine(arc: Arc, line: Sided, clearance: Int, contact: Contact
         if (line.isArcSide(i)) continue
         val side = line.segment(i)
         if (box != null && !box.intersects(Box.ofCorners(side.a, side.b))) continue
-        if (contact == null) {
-            if (arc.collides(side, clearance)) return true
-        } else {
-            nearest.offer { arc.collides(side, clearance, it) }
-            if (nearest.isTouch) return nearest.giveTo(contact)
-        }
+        nearest.offer { arc.collides(side, clearance, it) }
+        if (nearest.isTouch || (contact == null && nearest.isWithin(clearance))) return nearest.giveTo(contact)
     }
-    for (its in line.arcs) {
-        if (contact == null) {
-            if (arc.collides(its, clearance)) return true
-        } else {
-            nearest.offer { arc.collides(its, clearance, it) }
-        }
-    }
-    return nearest.giveTo(contact)
+    for (its in line.arcs) nearest.offer { arc.collides(its, clearance, it) }
+    return nearest.isWithin(clearance) && nearest.giveTo(contact)
 }
 
 private fun linesCollide(a: Sided, b: Sided, clearance: Int, contact: Contact?): Boolean {

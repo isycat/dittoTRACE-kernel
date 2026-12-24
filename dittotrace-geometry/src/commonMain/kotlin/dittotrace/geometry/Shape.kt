@@ -127,8 +127,7 @@ data class ThickSegment(val segment: Segment, override val width: Int) :
         return rest >= Angle.EIGHTH.degrees - tolerance.degrees || rest <= tolerance.degrees
     }
 
-    override fun addTo(target: PolygonSet, error: Int, side: ErrorSide) =
-        target.addOval(segment.a, segment.b, width, error, side)
+    override fun addTo(target: PolygonSet, error: Int, side: ErrorSide) = target.addOval(segment.a, segment.b, width, error, side)
 
     companion object {
         /** The segment that fills a box of [size] with round ends, turned about its [center]. */
@@ -224,7 +223,8 @@ data class Rectangle(val origin: Point, val size: Point, val cornerRadius: Int =
         val down = size.y - 2 * radius
         val near = origin + Point(radius, radius)
         val far = near + Point(across, down)
-        fun turn(center: Point, from: Point, angle: Angle) = line.add(Arc.about(center, center + from * radius, angle), error / ARC_FINENESS)
+        fun turn(center: Point, from: Point, angle: Angle) =
+            line.add(Arc.about(center, center + from * radius, angle), error / ARC_FINENESS)
         when {
             across == 0 && down == 0 -> turn(near, Point(-1, 0), Angle.FULL)
             down == 0 -> {

@@ -37,8 +37,12 @@ private fun PolygonSet.clip(type: ClipType, other: PolygonSet) {
     val arcs = ArcMarks()
     val hasArcs = arcCount > 0 || other.arcCount > 0
     val clipper = Clipper(if (hasArcs) arcs else null)
-    addRings { line, isOutline -> if (hasArcs) arcs.add(line, isOutline, clipper::addSubject) else clipper.addSubject(line.oriented(isOutline).points) }
-    other.addRings { line, isOutline -> if (hasArcs) arcs.add(line, isOutline, clipper::addClip) else clipper.addClip(line.oriented(isOutline).points) }
+    addRings { line, isOutline ->
+        if (hasArcs) arcs.add(line, isOutline, clipper::addSubject) else clipper.addSubject(line.oriented(isOutline).points)
+    }
+    other.addRings { line, isOutline ->
+        if (hasArcs) arcs.add(line, isOutline, clipper::addClip) else clipper.addClip(line.oriented(isOutline).points)
+    }
     take(clipper.tree(type, FillRule.NON_ZERO), if (hasArcs) arcs else null)
 }
 

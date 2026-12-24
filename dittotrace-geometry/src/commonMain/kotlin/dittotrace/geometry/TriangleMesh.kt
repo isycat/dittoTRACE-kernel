@@ -1,5 +1,7 @@
 package dittotrace.geometry
 
+import kotlin.math.abs
+
 /**
  * Triangles that together cover a filled polygon. Corners [3·i], [3·i + 1] and [3·i + 2] are the numbers of the points of
  * triangle i, anticlockwise where y points up.
@@ -36,7 +38,7 @@ data class Triangle(val a: Point, val b: Point, val c: Point) :
     override val box: Box get() =
         Box(minOf(a.x, b.x, c.x), minOf(a.y, b.y, c.y), maxOf(a.x, b.x, c.x), maxOf(a.y, b.y, c.y))
 
-    val area: Double get() = kotlin.math.abs((b.x.toDouble() - a.x) * (c.y.toDouble() - a.y) - (b.y.toDouble() - a.y) * (c.x.toDouble() - a.x)) / 2
+    val area: Double get() = abs((b.toReal() - a.toReal()).cross(c.toReal() - a.toReal())) / 2
 
     override fun segment(index: Int): Segment = when (index) {
         0 -> Segment(a, b)
@@ -74,7 +76,12 @@ data class Triangle(val a: Point, val b: Point, val c: Point) :
         return collidesSides(clearance, contact, { it.squaredDistanceTo(segment) }, { it.nearestPoint(segment) })
     }
 
-    private inline fun collidesSides(clearance: Int, contact: Contact?, distance: (Segment) -> Long, nearest: (Segment) -> Point): Boolean {
+    private inline fun collidesSides(
+        clearance: Int,
+        contact: Contact?,
+        distance: (Segment) -> Long,
+        nearest: (Segment) -> Point,
+    ): Boolean {
         var least = Long.MAX_VALUE
         var best = 0
         for (i in 0..2) {

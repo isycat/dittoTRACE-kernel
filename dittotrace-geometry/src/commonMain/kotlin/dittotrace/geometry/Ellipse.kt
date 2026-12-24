@@ -45,7 +45,11 @@ class Ellipse private constructor(
         TURN
     } else {
         val last = ends.second.radians
-        if (abs(last - from) >= TURN) from + TURN else if (last < from) last + TURN else last
+        when {
+            abs(last - from) >= TURN -> from + TURN
+            last < from -> last + TURN
+            else -> last
+        }
     }
 
     private fun covers(angle: Double): Boolean {
@@ -75,7 +79,9 @@ class Ellipse private constructor(
     fun angleAt(p: Point): Angle = toLocal(p).let { Angle.ofRadians(atan2(it.y / b, it.x / a)) }
 
     override val box: Box by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        if (isArc) arcBox() else {
+        if (isArc) {
+            arcBox()
+        } else {
             val dx = ceil(sqrt(a * a * cosine * cosine + b * b * sine * sine)).toInt()
             val dy = ceil(sqrt(a * a * sine * sine + b * b * cosine * cosine)).toInt()
             Box(center.x - dx, center.y - dy, center.x + dx, center.y + dy)
@@ -160,7 +166,13 @@ class Ellipse private constructor(
             val first = n / (s + ratio)
             val second = v / (s + 1.0)
             val rest = first * first + second * second - 1.0
-            if (rest > 0.0) low = s else if (rest < 0.0) high = s else break
+            if (rest > 0.0) {
+                low = s
+            } else if (rest < 0.0) {
+                high = s
+            } else {
+                break
+            }
         }
         return RealPoint(ratio * x / (s + ratio), y / (s + 1.0))
     }
@@ -312,6 +324,7 @@ class Ellipse private constructor(
             val s = sin(angle)
             return 2.0 * (yy - xx) * c * s + xy * (c * c - s * s) - x * s + y * c
         }
+
         // The polynomial is inexact where its zeros are large, so the last digits come from the equation itself.
         fun refined(start: Double): Double {
             var angle = start

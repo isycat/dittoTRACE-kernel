@@ -75,7 +75,13 @@ class RowIndex(set: PolygonSet) {
             val across = rescale(b.x.toLong() - a.x, p.y.toLong() - a.y, b.y.toLong() - a.y)
             if (p.x.toLong() - a.x >= across) continue
             val outline = outlines[rowSides[k]]
-            if (more == null) odd = odd xor (1L shl outline) else more[outline / Long.SIZE_BITS] = more[outline / Long.SIZE_BITS] xor (1L shl outline)
+            val bit = 1L shl outline
+            if (more == null) {
+                odd = odd xor bit
+            } else {
+                val word = outline / Long.SIZE_BITS
+                more[word] = more[word] xor bit
+            }
         }
         return odd != 0L || (more != null && more.any { it != 0L })
     }

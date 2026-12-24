@@ -20,7 +20,10 @@ fun arcThrough(start: Point, through: Point, end: Point): ArcSolution? {
     val c = through.toReal() - start.toReal()
     val d = exactCross(b, c)
     if (d == 0.0) return null
-    val toCenter = RealPoint((c.y * b.squaredLength - b.y * c.squaredLength) / (2.0 * d), (b.x * c.squaredLength - c.x * b.squaredLength) / (2.0 * d))
+    val toCenter = RealPoint(
+        (c.y * b.squaredLength - b.y * c.squaredLength) / (2.0 * d),
+        (b.x * c.squaredLength - c.x * b.squaredLength) / (2.0 * d),
+    )
     val height = (-toCenter.x * b.y + toCenter.y * b.x) / b.length
     return Chord.of(start, end)?.arc(if (d > 0.0) 1.0 else -1.0, height, toCenter.length)
 }

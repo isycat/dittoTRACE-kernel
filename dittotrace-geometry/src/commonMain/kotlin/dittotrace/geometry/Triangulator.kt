@@ -69,7 +69,13 @@ internal class Triangulator(private val sourceOutline: Int) {
     private fun joinHoles(outer: Int, holeStarts: IntList): Int {
         val leftmost = IntArray(holeStarts.size) { h ->
             var best = holeStarts[h]
-            ring.forEach(holeStarts[h]) { p -> if (ring.x[p] < ring.x[best] || (ring.x[p] == ring.x[best] && ring.y[p] < ring.y[best])) best = p }
+            ring.forEach(holeStarts[h]) { p ->
+                if (ring.x[p] < ring.x[best] ||
+                    (ring.x[p] == ring.x[best] && ring.y[p] < ring.y[best])
+                ) {
+                    best = p
+                }
+            }
             best
         }
         val order = IntArray(leftmost.size) { it }
@@ -272,7 +278,11 @@ internal class Triangulator(private val sourceOutline: Int) {
     // Splitting.
 
     private fun split(start: Int, depth: Int): Boolean {
-        if (ring.next[start] == NONE || ring.next[start] == ring.previous[start] || ring.next[ring.next[start]] == ring.previous[start]) return true
+        if (ring.next[start] == NONE || ring.next[start] == ring.previous[start] ||
+            ring.next[ring.next[start]] == ring.previous[start]
+        ) {
+            return true
+        }
         // Where the ring touches itself in a point it is already two rings, which only have to be told apart.
         ring.forEach(start) { p ->
             val pair = ring.twin(p)
