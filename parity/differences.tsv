@@ -117,3 +117,5 @@ Areas that can not be cut into triangles are cut in two until they can	KiCad has
 The text of a dimension that is mirrored with its group	Stays readable, where KiCad turns it into mirror writing on the same side	MirroringTest.dimensionsAreMirroredWithTheirGroup
 Items of an added board on a layer that nothing takes the place of	Are left out and named, where KiCad moves them to its rescue layer	BoardPiecesTest.whatTheBoardHasNoLayerForIsLeft
 Snapping an item whose constraints hold it, from far off	Meets the place exactly, solved a second time without the pull of the cursor; KiCad rejects what lies more than a couple of units off	SnapTest.anEndSnapsExactlyToAnEqualGap
+What a point on a board snaps to	All points in reach are tried from the nearest on, and guides and extensions are met together with the grid or a line they cross; KiCad offers only the nearest point, and on a slanted guide the nearest point of the grid beside it	BoardSnappingTest.whatCannotBeReachedGivesWayToTheNext
+Zones, dimensions and texts that are drawn, where snapping to graphics is off	Are not snapped to; KiCad still snaps to their corners	BoardSnappingTest.whatIsSnappedToCanBeChosen

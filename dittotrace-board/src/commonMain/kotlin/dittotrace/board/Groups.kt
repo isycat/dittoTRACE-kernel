@@ -115,3 +115,21 @@ data class Constraint(
     /** A part of the item [id]; [index] says which corner a [Anchor.VERTEX] is. */
     data class Member(val id: Uuid, val anchor: Anchor = Anchor.WHOLE, val index: Int = 0)
 }
+
+/** The handles of the items [ids] and of all that is in the groups and generators among them, each once. */
+fun Board.withMembers(ids: Collection<Uuid>): Set<Int> {
+    val found = LinkedHashSet<Int>()
+    val left = ArrayDeque(ids)
+    while (left.isNotEmpty()) {
+        val handle = handles[left.removeFirst()] ?: continue
+        if (found.add(handle)) left += items[handle].members
+    }
+    return found
+}
+
+/** The items that a group or a generator is made of; none for anything else. */
+val BoardItem.members: List<Uuid> get() = when (this) {
+    is Group -> members
+    is Generator -> members
+    else -> emptyList()
+}

@@ -3,6 +3,7 @@ package dittotrace.board.editing
 import dittotrace.board.Board
 import dittotrace.board.BoardShape
 import dittotrace.drawing.Figure
+import dittotrace.drawing.curve
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Box
@@ -130,15 +131,6 @@ private inline fun BoardShape.forEachMeeting(
         val meetings = curve.meetings(other, contact)
         if (contact.isOverlapping) onOverlap() else meetings.forEach { action(boundary, it) }
     }
-}
-
-private fun Figure.curve(): Curve? = when (this) {
-    is Figure.Segment -> Segment(start, end)
-    is Figure.Arc -> Arc(start, mid, end, 0)
-    is Figure.Circle -> Circle(center, radius)
-    is Figure.Rectangle -> box
-    is Figure.Ellipse -> curve()
-    is Figure.Bezier, is Figure.Polygon -> null
 }
 
 private fun BoardShape.ends(): Pair<Point, Point>? = when (val figure = figure) {

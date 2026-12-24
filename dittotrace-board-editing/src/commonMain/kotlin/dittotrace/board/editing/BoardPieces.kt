@@ -20,6 +20,7 @@ import dittotrace.board.onNet
 import dittotrace.board.relayered
 import dittotrace.board.renewed
 import dittotrace.board.uniqueZoneName
+import dittotrace.board.withMembers
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Table

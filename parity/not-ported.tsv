@@ -599,3 +599,15 @@ GroupSaveLoad/DeepCloneGroupMembership	items are values here and name their memb
 GroupSaveLoad/DeepCloneNestedGeneratorMembership	items are values here and name their members by id, so a clone shares nothing that can change
 SnapResolver/TraceCallbackReportsRankingTrialsAndResult	a log for debugging KiCad
 ConstraintSolverDrag/UnbuiltMoveSessionRejectsCandidates	a drag that cannot be built is null here, so there is no such session
+PCBGridHelperTest/DefaultConstructor	checks the state of a helper object; here what was snapped to before is an argument
+PCBGridHelperTest/GetSnappedInitiallyNull	checks the state of a helper object; here what was snapped to before is an argument
+PCBGridHelperTest/OnBoardItemRemovedClearsSnap	checks the state of a helper object; here what was snapped to before is an argument
+PCBGridHelperTest/AlignToSegmentSnapDisabled	snapping is switched off by asking for the nearest point of the grid
+PCBGridHelperTest/AlignToArcSnapDisabled	snapping is switched off by asking for the nearest point of the grid
+PCBGridHelperTest/GetItemGridFootprint	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridPad	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridText	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridGraphics	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridTracks	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridVias	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridDefault	which grid a kind of item has is a setting of the program around the kernel

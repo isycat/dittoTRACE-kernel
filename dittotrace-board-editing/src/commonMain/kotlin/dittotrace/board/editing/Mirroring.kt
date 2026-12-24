@@ -6,7 +6,9 @@ import dittotrace.board.BoardShape
 import dittotrace.board.Constraint
 import dittotrace.board.Generator
 import dittotrace.board.Group
+import dittotrace.board.members
 import dittotrace.board.mirrored
+import dittotrace.board.withMembers
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Segment
 import dittotrace.model.Uuid
@@ -47,21 +49,4 @@ fun Board.withArcEndsSwapped(ids: Set<Uuid>): Board {
             set(handle, constraint.copy(members = members))
         }
     }
-}
-
-/** The handles of the items [ids] and of all that is in the groups and generators among them, each once. */
-internal fun Board.withMembers(ids: Collection<Uuid>): Set<Int> {
-    val found = LinkedHashSet<Int>()
-    val left = ArrayDeque(ids)
-    while (left.isNotEmpty()) {
-        val handle = handles[left.removeFirst()] ?: continue
-        if (found.add(handle)) left += items[handle].members
-    }
-    return found
-}
-
-internal val BoardItem.members: List<Uuid> get() = when (this) {
-    is Group -> members
-    is Generator -> members
-    else -> emptyList()
 }

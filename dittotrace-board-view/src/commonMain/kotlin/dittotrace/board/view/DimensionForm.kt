@@ -31,6 +31,14 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
     var ring: Circle? = null
         private set
 
+    /** From one arrow to the other, for a dimension that has two. */
+    var bar: Segment? = null
+        private set
+
+    /** Where the line of a radius turns to its text. */
+    var knee: Point? = null
+        private set
+
     /** What the dimension measures. */
     val measured: Int = when (val kind = source.kind) {
         is Dimension.Orthogonal -> abs(if (kind.isVertical) end.y - start.y else end.x - start.x)
@@ -141,6 +149,7 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
     private fun drawBar(kind: Dimension.Straight, from: Point, to: Point, direction: Angle, textRoom: Int): TextForm {
         val format = source.text.content.format
         val middle = (to - from) / 2
+        bar = Segment(from, to)
         val at = when (source.lines.textPlace) {
             Dimension.TextPlace.OUTSIDE -> from + middle + above(middle).resized(format.penWidth() + format.size.y)
             Dimension.TextPlace.IN_LINE -> from + middle
@@ -198,6 +207,7 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
         drawCross(Point(0, source.lines.arrowLength))
         val radial = (end - start).resized(kind.leaderLength)
         val knee = end + radial
+        this.knee = knee
         val at = source.text.at
         val angle = if (source.lines.keepsTextAligned) Angle(readable(at - knee).degrees.rounded().toDouble()) else null
         val text = textAt(at, angle ?: source.text.content.format.angle)
