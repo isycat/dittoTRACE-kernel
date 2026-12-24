@@ -99,7 +99,9 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     /** The ways between nets over the surface of the board that are too short, by the layer they are on. */
     val creepages: Map<Layer, List<Creepage>> by lazy { CreepageCheck.find(this, older?.takeIf(::hasSameRules)) }
 
-    fun hasSameRules(other: CheckScope): Boolean = book.userRules === other.book.userRules && settings == other.settings &&
+    fun hasSameRules(other: CheckScope): Boolean = book.userRules === other.book.userRules && settings.copy(
+        exclusions = emptyList(),
+    ) == other.settings.copy(exclusions = emptyList()) &&
         facts.netClasses === other.facts.netClasses && board.nets === other.board.nets && board.layers == other.board.layers &&
         board.setup == other.board.setup
 

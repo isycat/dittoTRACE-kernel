@@ -449,3 +449,34 @@ Zone/SaveOrderKeepsCopyWithLongerLayerSet	All sets of layers have one length
 /SameNetBorderIdenticalAcrossFillModes	Zones are always refilled until they settle, so there is one mode
 /FillRefreshNotifiesRatsnest	A fill gives a new board, and nothing is told to listeners
 /DrcMarkerLeavesTeardropsAlone	What a check finds is not an item of the board, so it cannot touch teardrops
+/SolderMaskExpansionPerformance	It measures how fast KiCad's own code is
+/CreepagePerformanceIssue21482	It measures how fast KiCad's own code is
+/CreepageNetBBoxWorkIssue25458	It measures how fast KiCad's own code is
+/PaintedPadMaskApertureMatchesThePlot	The kernel does not draw
+/PaintedPadMaskApertureMatchesThePlotWhenNegative	The kernel does not draw
+/PaintedPadMaskApertureMatchesThePlotForCustomPads	The kernel does not draw
+/DRCSolderMaskBridgeSingleErrorTest	The kernel always reports every fault
+DRCErrorLimit/CapIsExact	The kernel has no limit on the number of faults
+DRCErrorLimit/InitEngineResetsLastErrorCode	The kernel has no limit on the number of faults
+/DRCLineWidthShowMatches	A dialog that lists what a rule fits
+/DRCShowMatchesOnRuleCopperLayer	A dialog that lists what a rule fits
+/DRCTextDimsProgressWithOutlineFont	The checks do not report their progress
+/EdgeClearanceFocusesEdgeCuts	Which layer the editor shows for a fault
+/MarkerLayerTakesPriority	Which layer the editor shows for a fault
+/FallbackToItemLayers	Which layer the editor shows for a fault
+/DRCIncorrectTextMirrorOnHiddenLayers	Which layers the editor shows
+/DRCCopperSliverJsonReportsMarkerLocation	The report files of KiCad's command line
+/DRCJsonReportOmitsUnknownMarkerLocation	The report files of KiCad's command line
+/CreepageSegmentToArcFallbackPicksLowestWeight	The kernel finds creepage in another way, without this fallback
+/DRCPreparedCopperQueryMatchesLegacy	Shortcuts inside KiCad's own checks
+/DRCPreparedCopperFilterInvocationParity	Shortcuts inside KiCad's own checks
+/DRCPreparedCopperCreditUsesMinimumPadding	Shortcuts inside KiCad's own checks
+/DRCCreditCallSitesSatisfyContainment	Shortcuts inside KiCad's own checks
+/DRCGraphicBoundsDoNotContainTheirEffectiveShape	Shortcuts inside KiCad's own checks
+/DRCZoneIndexMatchesOrderedLinearScan	Shortcuts inside KiCad's own checks
+/DRCZonePairEnumerationMatchesNestedLoop	Shortcuts inside KiCad's own checks
+CreepageEngineParity/CreepageBoard	It compares two of KiCad's own ways to find creepage
+CreepageEngineParity/CreepageMalformedEdge	It compares two of KiCad's own ways to find creepage
+CreepageEngineParity/CreepageSlots	It compares two of KiCad's own ways to find creepage
+FootprintCourtyardIndex/MatchesBruteForceScan	An index inside KiCad for its own checks
+/ZoneConnectivityWithBackdrill	It checks nothing

@@ -21,8 +21,8 @@ import dittotrace.work.mapInParallel
 class BoardReport private constructor(private val scope: CheckScope, private val found: List<Found>) {
     val book: RuleBook get() = scope.book
 
-    /** The faults, in an order that depends on nothing but the board. */
-    val violations: List<Violation> by lazy { found.map { it.violation }.sortedWith(ORDER) }
+    /** The faults, in an order that depends on nothing but the board. Those that the project accepts are marked. */
+    val violations: List<Violation> by lazy { found.map { it.violation }.sortedWith(ORDER).accepting(book.settings.exclusions) }
 
     /** The report for [book], which holds a later state of the same board. The zones are taken as they are filled. */
     fun after(book: RuleBook, stop: StopSign = StopSign { false }): BoardReport {
@@ -300,6 +300,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             TextVariableCheck,
             FrameTextCheck,
             NetClassCheck,
+            BoardOutlineCheck,
             BoreCheck,
             MicroviaStackCheck,
             GeneratorCheck,

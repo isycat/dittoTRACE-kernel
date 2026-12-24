@@ -29,6 +29,7 @@ fun ruleSettings(file: Json.Object): RuleSettings {
             (it as? Json.Object)?.let(::profile)
         },
         trackTeardrops = trackTeardrops(board),
+        exclusions = exclusions(file),
     )
 }
 

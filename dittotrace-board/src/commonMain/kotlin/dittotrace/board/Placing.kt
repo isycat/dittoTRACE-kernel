@@ -173,8 +173,10 @@ private fun uprightAngle(angle: Angle, isKeptUpright: Boolean): Angle = when {
     else -> angle
 }
 
-fun BoardText.placed(transform: Transform): BoardText =
-    copy(content = content.copy(format = content.format.placed(transform)), at = transform.apply(at))
+fun BoardText.placed(transform: Transform): BoardText = placed(transform, content.format.isKeptUpright)
+
+internal fun BoardText.placed(transform: Transform, isUpright: Boolean): BoardText =
+    copy(content = content.copy(format = content.format.placed(transform, isUpright)), at = transform.apply(at))
 
 /** The angle of the text turns the frame, so a rectangle keeps its sides along the axes and only moves with its middle. */
 private fun placedFrame(outline: Figure, transform: Transform): Figure {

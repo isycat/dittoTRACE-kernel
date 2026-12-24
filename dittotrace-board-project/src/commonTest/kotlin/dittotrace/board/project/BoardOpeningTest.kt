@@ -1,6 +1,7 @@
 package dittotrace.board.project
 
 import dittotrace.board.Footprint
+import dittotrace.board.Via
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
@@ -77,6 +78,18 @@ class BoardOpeningTest {
         val opened = open("severities", "kicad_pcb")
         assertEquals(BoardCheck.CLEARANCE.usual, opened.rules.settings.severity(BoardCheck.CLEARANCE))
         assertNull(openBoard("none.kicad_pcb", StillWorld) { null })
+    }
+
+    @Test
+    fun aViaWithoutADrillTakesThatOfItsClass() {
+        val board = "(kicad_pcb (version 20261217) (generator \"test\") (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal)) " +
+            "(via (at 0 0) (size 0.6) (layers \"F.Cu\" \"B.Cu\") (net \"A\")) " +
+            "(via (at 5 0) (size 0.6) (drill 0.2) (layers \"F.Cu\" \"B.Cu\") (net \"A\")))"
+        val project = """{"net_settings": {"classes": [{"name": "Default", "via_drill": 0.4}]}}"""
+        val files = mapOf("a.kicad_pcb" to board, "a.kicad_pro" to project)
+        val opened = assertNotNull(openBoard("a.kicad_pcb", StillWorld) { files[it]?.encodeToByteArray() })
+        assertEquals(listOf(400_000, 200_000), opened.board.all<Via>().map { it.drill })
+        assertEquals(opened.board, opened.rules.facts.board)
     }
 
     @Test

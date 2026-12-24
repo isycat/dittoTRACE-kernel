@@ -71,6 +71,7 @@ data class RuleSettings(
     val tuningProfiles: List<TuningProfile> = emptyList(),
     /** The teardrops where a track goes on in a wider one. */
     val trackTeardrops: TeardropStyle = TeardropStyle.DEFAULT,
+    val exclusions: List<Exclusion> = emptyList(),
 ) {
     fun severity(check: BoardCheck): Severity = severities[check] ?: check.usual
 

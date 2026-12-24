@@ -73,16 +73,16 @@ class BoardReportTest {
     }
 
     @Test
-    fun aReportAfterEditsIsThatOfTheWholeBoard() = checkEdits(KicadCase("qa/data/pcbnew/issue22536", "pro", "dru"), 25)
+    fun aReportAfterEditsIsThatOfTheWholeBoard() = checkEdits(KicadCase("issue22536"), 25)
 
     @Test
-    fun soItIsWhereRulesAskForMoreThanTheItems() = checkEdits(KicadCase("qa/data/pcbnew/issue22010/issue22010", "pro", "dru"), 25)
+    fun soItIsWhereRulesAskForMoreThanTheItems() = checkEdits(KicadCase("issue22010/issue22010"), 25)
 
     @Test
-    fun soItIsWithCreepage() = checkEdits(KicadCase("qa/data/pcbnew/creepage/creepage", "pro", "dru"), 25)
+    fun soItIsWithCreepage() = checkEdits(KicadCase("creepage/creepage"), 25)
 
     @Test
-    fun soItIsWithLengthsAndPairs() = checkEdits(KicadCase("qa/data/pcbnew/skew_within_diff_pairs_drc", "pro", "dru"), 25)
+    fun soItIsWithLengthsAndPairs() = checkEdits(KicadCase("skew_within_diff_pairs_drc"), 25)
 
     private companion object {
         const val SEED = 5

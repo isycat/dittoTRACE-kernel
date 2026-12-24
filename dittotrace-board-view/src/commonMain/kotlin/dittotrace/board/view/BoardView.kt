@@ -44,6 +44,9 @@ class BoardView private constructor(
         },
     )
 
+    /** The box around everything. */
+    val box: Box by lazy { trees.fold(Box.EMPTY) { all, tree -> all.merged(tree.value.box) } }
+
     /** The item [key] names, or null where there is none or it has no shape. */
     operator fun get(key: ItemKey): PlacedItem? {
         val item = placed.find(key.handle) ?: return null

@@ -1,6 +1,7 @@
 package dittotrace.board.rules
 
 import dittotrace.board.Footprint
+import dittotrace.board.FootprintField
 import dittotrace.board.FootprintVariant
 import dittotrace.board.Zone
 import dittotrace.board.rules.RuleValue.Companion.of
@@ -12,6 +13,11 @@ internal fun PropertyList.addFootprints() = section(ItemKind.FOOTPRINT, cast = {
     say("Scale X") { of(it.transform.scaleX) }
     say("Scale Y") { of(it.transform.scaleY) }
     say("Reference") { of(it.reference) }
+    for (name in listOf(FootprintField.VALUE, FootprintField.DATASHEET, FootprintField.DESCRIPTION)) {
+        ask(name) { footprint, facts ->
+            (footprint.variants[facts.variant]?.fields?.get(name) ?: footprint.field(name)?.value)?.let(::of) ?: RuleValue.Missing
+        }
+    }
     say("Library Link") { of(it.source.toString()) }
     say("Library Description") { of(it.description) }
     say("Keywords") { of(it.keywords) }

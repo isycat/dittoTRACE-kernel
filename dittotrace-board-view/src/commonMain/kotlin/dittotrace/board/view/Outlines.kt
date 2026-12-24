@@ -41,6 +41,10 @@ internal val Figure.isContour: Boolean get() = when (this) {
 fun outlinesOf(lines: List<Graphic>, error: Int, reach: Int, keepsArcs: Boolean = false): Outlines =
     OutlineMaker(lines, error, reach, keepsArcs).outlines()
 
+/** Where the closed outlines among [lines] cross each other. */
+fun crossingOutlines(lines: List<Graphic>, error: Int, reach: Int): List<OutlineFault> =
+    OutlineMaker(lines, error, reach, keepsArcs = true).crossings()
+
 /** Lines put end to end. [ends] and [owners] tell which line the segments up to a point are from. */
 private class Contour(val line: Polyline) {
     private val ends = mutableListOf<Int>()
@@ -79,17 +83,38 @@ private class OutlineMaker(
     }
 
     fun outlines(): Outlines {
-        val contours = ArrayList<Contour>()
+        val contours = contours().map { it.second }
+        if (contours.any { !it.line.isClosed }) return Outlines(PolygonSet(), faults, false)
+        val area = nested(contours.map { it.line })
+        return Outlines(area, faults, !hasCrossing(area, contours))
+    }
+
+    fun crossings(): List<OutlineFault> {
+        val closed = contours().filter { it.second.line.isClosed }
+        val boxes = closed.map { it.second.line.box }
+        val tree = BoxTree.of(boxes)
+        val crossings = ArrayList<OutlineFault>()
+        for (i in closed.indices) {
+            val others = mutableListOf<Int>()
+            tree.forEach(boxes[i]) { if (it > i) others += it }
+            for (other in others.sorted()) {
+                val at = closed[i].second.line.crossings(closed[other].second.line, properOnly = true).firstOrNull()?.at ?: continue
+                crossings += OutlineFault(OutlineFault.Kind.CROSSING, closed[i].first, closed[other].first, at)
+            }
+        }
+        return crossings
+    }
+
+    /** The contours that the lines make, each with the number of its first line. */
+    private fun contours(): List<Pair<Int, Contour>> {
+        val contours = ArrayList<Pair<Int, Contour>>()
         for (i in lines.indices) {
             if (isUsed[i]) continue
             isUsed[i] = true
             val figure = lines[i].figure
-            val contour = if (figure.isContour) Contour(closed(figure)).also { it.mark(i) } else chained(i)
-            contours += contour
+            contours += i to if (figure.isContour) Contour(closed(figure)).also { it.mark(i) } else chained(i)
         }
-        if (contours.any { !it.line.isClosed }) return Outlines(PolygonSet(), faults, false)
-        val area = nested(contours.map { it.line })
-        return Outlines(area, faults, !hasCrossing(area, contours))
+        return contours
     }
 
     private fun ends(figure: Figure): Pair<Point, Point>? = when {

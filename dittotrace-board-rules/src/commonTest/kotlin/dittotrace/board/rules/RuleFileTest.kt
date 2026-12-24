@@ -158,4 +158,12 @@ class RuleFileTest {
         assertEquals(emptyList(), file.faults)
         assertEquals(listOf("power" to "A.Reference == 'U*'", "all" to null), file.componentRules.map { it.name to it.condition?.text })
     }
+
+    @Test
+    fun aStubCanBeLimitedInTime() {
+        val stub = works("(constraint stub_length (max 100ps))").constraints.single()
+        assertTrue(stub.isTime)
+        assertEquals(100_000_000, stub.limits.most)
+        assertTrue(!works("(constraint return_path (layer \"B.Cu\"))").constraints.single().isTime)
+    }
 }
