@@ -53,7 +53,7 @@ data class RoutingSettings(
     val keepsPairsTogether: Boolean = true,
     /** Whether a dragged track turns by an eighth only. */
     val dragsWideCorners: Boolean = false,
-    /** How far around a dragged footprint tracks are spread, or 0. */
+    /** How far apart tracks are that are spread. */
     val spreadDistance: Int = 0,
 ) {
     val allowsViolations: Boolean get() = mode == RouteMode.MARK_OBSTACLES && keepsViolations

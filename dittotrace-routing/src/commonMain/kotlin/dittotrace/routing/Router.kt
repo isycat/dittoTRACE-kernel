@@ -32,6 +32,9 @@ enum class RouteRefusal {
     /** Even the narrowest track would be too close to something. */
     TOO_CLOSE,
 
+    /** The net has no tuning profile that says how fast signals are on the layer. */
+    NO_DELAYS,
+
     /** The gap between the two tracks would be less than the board allows. */
     GAP_TOO_NARROW,
 
@@ -136,6 +139,33 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
         this.sizes = sizes
         return if (begin(placer, at, item) == null) null else RouteRefusal.NO_PARTNER
     }
+
+    /** Starts to make the track or the pair of [item] longer from [at] on. Gives why it can not, or null. */
+    fun startTuning(at: Point, item: RoutedItem?, mode: TuneMode, settings: MeanderSettings): RouteRefusal? {
+        stop()
+        val piece = item as? LinkedItem ?: return RouteRefusal.NOTHING_THERE
+        if (mode != TuneMode.TRACK && world.pairOf(piece) == null) return RouteRefusal.NO_PARTNER
+        val meter = PathMeter(book, numbers)
+        if (settings.isInTime &&
+            meter.lengthForDelay(1, piece.layers.start, meter.profile(piece.net)) == null
+        ) {
+            return RouteRefusal.NO_DELAYS
+        }
+        return begin(Tuner(world, meter, mode, settings), at, item)
+    }
+
+    /**
+     * Starts to move the tracks of [others] away from the track of [item]: from the part of it that is between [at] and where the
+     * route is moved to. Gives why it can not, or null.
+     */
+    fun startSpreading(at: Point, item: RoutedItem?, others: List<RoutedItem>): RouteRefusal? {
+        stop()
+        if (item == null) return RouteRefusal.NOTHING_THERE
+        return begin(TrackSpreader(world, settings, others.filterIsInstance<LinkedItem>()), at, item)
+    }
+
+    /** The tuning under way. Its settings can be changed, and hold from the next [move] on. */
+    val tuning: Tuner? get() = placement as? Tuner
 
     private fun begin(placer: Placement, at: Point, item: RoutedItem?): RouteRefusal? {
         if (!placer.start(at, item)) return RouteRefusal.NOT_POSSIBLE
