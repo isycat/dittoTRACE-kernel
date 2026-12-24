@@ -95,3 +95,6 @@ Two parts of one reference in a schematic	Each keeps its own pins, KiCad gives t
 A symbol field called "DESCRIPTION"	It keeps its name on the board, KiCad makes it "DESCRIPTION_1"	-
 Pads of an exchanged footprint	A pad takes the net and id only of a pad of the same number, KiCad also of one that is alike	FootprintExchangeTest
 Nets that only tracks are on	An update from the schematic keeps them	-
+Updating a schematic from its board renames a net wherever the schematic names it: labels, sheet pins and the sheets below	KiCad renames one label, which splits the net when others name it too	SchematicUpdateTest.aNetIsRenamedInAllSheets
+Net names that the board made up are not written into the schematic, and nets the board splits, names from power symbols and members of buses are reported and stay	A label for them would change what the schematic connects	SchematicUpdateTest.aNetIsRenamedAllOverTheSheet
+Units of a symbol whose units are locked are not exchanged when a schematic is updated from its board	They are not interchangeable	SchematicUpdateTest.unitsTakeEachOthersPlace

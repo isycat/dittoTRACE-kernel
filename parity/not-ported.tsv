@@ -498,3 +498,10 @@ FootprintImportReconciler/CollidingNicknameDoesNotStealTheLink	Boards of other p
 FootprintImportReconciler/SameNameFromDifferentLibrariesKeepsBothDefinitions	Boards of other programs are not read
 FootprintImportReconciler/ExistingUserRowIsNotRepurposed	Boards of other programs are not read
 FootprintImportReconciler/ReconciledFootprintsResolveViaNetlistUpdater	Boards of other programs are not read
+ImportedNetNames/RenamePreservesConnectedItemsAndBothNetIndexes	Importing other programs' files is a later plan
+ImportedNetNames/FootprintFieldsAreFilledNotOverwritten	Importing other programs' files is a later plan
+ImportedNetNames/ReferencesTakeTheSchematicSpelling	Importing other programs' files is a later plan
+ImportedNetNames/InvalidMappingsLeaveEveryNetUnchanged	Importing other programs' files is a later plan
+ImportedNetNames/SimultaneousNameSwapPreservesNetIdentity	Importing other programs' files is a later plan
+ImportedNetNames/ExactNetclassAssignmentsFollowRenamedNets	Importing other programs' files is a later plan
+ImportedNetNames/NetColorAssignmentsFollowRenamedNets	Importing other programs' files is a later plan

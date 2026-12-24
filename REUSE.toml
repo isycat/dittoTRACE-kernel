@@ -129,6 +129,8 @@ path = [
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/Verdict.kt",
     "dittotrace-board-rules/src/commonTest/kotlin/dittotrace/board/rules/JudgeTest.kt",
     "dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/ParityCheckTest.kt",
+    "dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/SchematicUpdateTest.kt",
+    "dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/UnitSwapsTest.kt",
     "dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/TableForm.kt",
     "dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/TextBoxForm.kt",
     "dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/MadeBoardsTest.kt",
@@ -826,6 +828,20 @@ SPDX-FileCopyrightText = [
     "2012 Jean-Pierre Charras",
     "2013 Wayne Stambaugh <stambaughw@gmail.com>",
     "2013-2016 Wayne Stambaugh <stambaughw@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/NetUpdate.kt",
+    "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdate.kt",
+    "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdater.kt",
+    "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/UnitSwaps.kt",
+]
+SPDX-FileCopyrightText = [
+    "2019 Alexander Shuklin <Jasuramme@gmail.com>",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

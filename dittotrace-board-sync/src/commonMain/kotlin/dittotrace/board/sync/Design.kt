@@ -24,7 +24,7 @@ private const val NO_VALUE = "~"
 private const val CLASS_FIELD = "Component Class"
 
 /** The fields that a footprint and its symbol do not share as such. */
-private val OWN_FIELDS = setOf(FootprintField.REFERENCE, FootprintField.VALUE, FOOTPRINT_FIELD, CLASS_FIELD)
+internal val OWN_FIELDS = setOf(FootprintField.REFERENCE, FootprintField.VALUE, FOOTPRINT_FIELD, CLASS_FIELD)
 
 /** The fields of a footprint that a symbol can have as well, by name. */
 internal val Footprint.sharedFields: List<FootprintField> get() = fields.filter { it.name !in OWN_FIELDS }

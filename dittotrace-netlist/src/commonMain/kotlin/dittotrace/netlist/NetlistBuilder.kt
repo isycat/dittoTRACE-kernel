@@ -20,8 +20,8 @@ import dittotrace.schematic.TextOwner
 import dittotrace.schematic.fixedFirst
 import dittotrace.schematic.named
 
-/** The path without the sheet at the top, as netlists have it. */
-private val UuidPath.belowTop: UuidPath get() = UuidPath(steps.drop(1))
+/** The path without the topmost sheet, as boards and netlists write it. */
+val UuidPath.belowTop: UuidPath get() = UuidPath(steps.drop(1))
 
 /**
  * The netlist of the design. One for a board has what the design is without a variant, and says what the variants change; what

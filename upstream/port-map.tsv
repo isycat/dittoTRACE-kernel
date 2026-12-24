@@ -1327,3 +1327,13 @@ dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/BoardUpdateTes
 dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/BoardUpdateTest.kt	qa/tests/pcbnew/test_stacked_pin_netlist.cpp
 dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/BoardUpdateTest.kt	qa/tests/pcbnew/test_variant.cpp
 dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/BoardUpdateTest.kt	qa/tests/pcbnew/net_chains/test_update_pcb_legacy_fpid_dnp.cpp
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/UnitSwaps.kt	eeschema/tools/backannotate.cpp
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/UnitSwaps.kt	eeschema/tools/backannotate.h
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdate.kt	eeschema/tools/backannotate.cpp
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdate.kt	eeschema/tools/backannotate.h
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdater.kt	eeschema/tools/backannotate.cpp
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdater.kt	eeschema/tools/backannotate.h
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/NetUpdate.kt	eeschema/tools/backannotate.cpp
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/NetUpdate.kt	eeschema/tools/backannotate.h
+dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/UnitSwapsTest.kt	qa/tests/eeschema/test_backannotate_unit_swap.cpp
+dittotrace-board-sync/src/commonTest/kotlin/dittotrace/board/sync/SchematicUpdateTest.kt	qa/tests/eeschema/test_backannotate_unit_swap.cpp

@@ -5,6 +5,7 @@ kotlin {
             api(project(":dittotrace-board-checks"))
             api(project(":dittotrace-board-editing"))
             api(project(":dittotrace-netlist"))
+            api(project(":dittotrace-schematic-editing"))
         }
         commonTest.dependencies {
             implementation(project(":dittotrace-board-files"))

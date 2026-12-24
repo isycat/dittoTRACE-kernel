@@ -38,7 +38,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias and pads, with the delay of each part |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
 | `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, and variants |
-| `dittotrace-board-sync` | A board and its schematic kept in step: what differs, and the board updated from a netlist |
+| `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, and a sign to stop it |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
