@@ -115,6 +115,9 @@ class SyntaxReader(private val bytes: ByteArray, private val keywords: Keywords,
         return plain.toString()
     }
 
+    /** Appends the token's bytes to [sink] as they are in the file. */
+    fun copyTo(sink: ByteSink) = sink.bytes(bytes, start, end)
+
     /** Appends to [plain] what the escape at [at], just past its backslash, stands for, and gives the place after it. */
     private fun undoEscape(at: Int, plain: ByteSink): Int {
         val c = bytes[at].toInt()

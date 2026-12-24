@@ -134,6 +134,9 @@ class SyntaxWriter(private val layout: Layout = Layout.PLAIN, private val sink: 
     /** A number of ten significant digits, as angles are written. */
     fun tenDigits(value: Double): Unit = atom { significant(value, TEN_DIGITS) }
 
+    /** A number of six significant digits, as scales are written. */
+    fun sixDigits(value: Double): Unit = atom { significant(value, SIX_DIGITS) }
+
     /** A plain number; one below 0.0001 keeps sixteen places. */
     fun number(value: Double): Unit = atom { number(value) }
 

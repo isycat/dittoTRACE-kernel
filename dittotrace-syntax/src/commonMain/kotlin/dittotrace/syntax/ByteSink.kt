@@ -56,6 +56,7 @@ internal fun ByteSink.number(value: Double) {
 }
 
 internal const val TEN_DIGITS = 10
+internal const val SIX_DIGITS = 6
 private const val TINY = 0.0001
 private const val TINY_PLACES = 16
 
