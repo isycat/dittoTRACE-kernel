@@ -138,13 +138,17 @@ fun PolygonSet.inflateBySegments(amount: Int, segments: Int, style: CornerStyle,
     if (amount == 0) {
         val arcs = ArcMarks()
         val clipper = Clipper(arcs)
-        for (polygon in polygons) polygon.contours.forEachIndexed { i, line -> arcs.add(line, i == 0, clipper::addSubject) }
-        take(clipper.tree(ClipType.UNION, FillRule.POSITIVE), arcs)
+        forEachOffsetContour { line, isOutline -> arcs.add(line, isOutline, clipper::addSubject) }
+        takeUnion(clipper, mergeTouching, arcs)
         return
     }
     val offset = offset(amount, segments, style)
-    for (polygon in polygons) polygon.contours.forEachIndexed { i, line -> if (i == 0 || !isStray(polygon, line)) offset.addRing(line.oriented(i == 0).points) }
+    forEachOffsetContour { line, isOutline -> offset.addRing(line.oriented(isOutline).points) }
     takeOffset(offset, mergeTouching)
+}
+
+private inline fun PolygonSet.forEachOffsetContour(action: (Polyline, Boolean) -> Unit) {
+    for (polygon in polygons) polygon.contours.forEachIndexed { i, line -> if (i == 0 || !isStray(polygon, line)) action(line, i == 0) }
 }
 
 /** Whether no outline as large as this hole holds any of it. Its own outline mostly does. */
@@ -181,14 +185,20 @@ private fun offset(amount: Int, segments: Int, style: CornerStyle) = PolygonOffs
 private fun PolygonSet.takeOffset(offset: PolygonOffset, mergeTouching: Boolean) {
     val clipper = Clipper()
     offset.rings.forEach { clipper.addSubject(it) }
+    takeUnion(clipper, mergeTouching)
+}
+
+/** Joining a second time what the first union gives also joins what only touches. */
+private fun PolygonSet.takeUnion(clipper: Clipper, mergeTouching: Boolean, arcs: ArcMarks? = null) {
+    clipper.keepInLine = false
     if (!mergeTouching) {
-        take(clipper.tree(ClipType.UNION, FillRule.POSITIVE))
+        take(clipper.tree(ClipType.UNION, FillRule.POSITIVE), arcs)
         return
     }
-    val merger = Clipper()
+    val merger = Clipper(arcs)
     merger.keepInLine = false
-    clipper.paths(ClipType.UNION, FillRule.POSITIVE).forEach { merger.addSubject(it.points) }
-    take(merger.tree(ClipType.UNION, FillRule.POSITIVE))
+    clipper.paths(ClipType.UNION, FillRule.POSITIVE).forEach { merger.addSubject(it.points, it.marks) }
+    take(merger.tree(ClipType.UNION, FillRule.POSITIVE), arcs)
 }
 
 /** Makes this set the strip along [line] that is [amount] wide on each side, with straight ends. */
@@ -237,17 +247,18 @@ fun PolygonSet.sortContours() {
         index.forEach(Box.ofCorners(start, start)) { if (it != i && contours[it].contains(start)) found.add(it) }
         found
     }
-    val outlines = arrayOfNulls<Polygon>(contours.size)
-    val order = contours.indices.sortedWith(compareBy({ around[it].size }, { it }))
+    val children = List(contours.size) { mutableListOf<Int>() }
+    for (i in contours.indices) around[i].firstOrNull { around[it].size == around[i].size - 1 }?.let { children[it].add(i) }
     polygons.clear()
-    for (i in order) {
-        val depth = around[i].size
-        if (depth % 2 == 0) {
-            outlines[i] = Polygon(contours[i]).also { polygons.add(it) }
-        } else {
-            around[i].firstOrNull { around[it].size == depth - 1 }?.let { outlines[it]?.contours?.add(contours[i]) }
+    fun add(outline: Int) {
+        val polygon = Polygon(contours[outline])
+        polygons.add(polygon)
+        for (hole in children[outline]) {
+            polygon.contours.add(contours[hole])
+            children[hole].forEach { add(it) }
         }
     }
+    for (i in contours.indices) if (around[i].isEmpty()) add(i)
 }
 
 private const val LEAST_TO_TAKE_APART = 1024

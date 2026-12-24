@@ -89,7 +89,7 @@ internal class PolygonOffset(
         out = PointList(path.size * 4)
         val last = path.lastIndex
         capEnd(path, 0)
-        for (j in 1 until last) turnCorner(path, j, j - 1)
+        for (j in 1 until last) turnCorner(path, j, j - 1, isLine = true)
         for (i in last downTo 1) {
             normalX[i] = -normalX[i - 1]
             normalY[i] = -normalY[i - 1]
@@ -97,7 +97,7 @@ internal class PolygonOffset(
         normalX[0] = normalX[last]
         normalY[0] = normalY[last]
         capEnd(path, last)
-        for (j in last - 1 downTo 1) turnCorner(path, j, j + 1)
+        for (j in last - 1 downTo 1) turnCorner(path, j, j + 1, isLine = true)
         rings.add(out)
     }
 
@@ -196,15 +196,15 @@ internal class PolygonOffset(
         return abs(distance * sin) + 1.0
     }
 
-    private fun turnCorner(path: PointList, j: Int, k: Int) {
+    private fun turnCorner(path: PointList, j: Int, k: Int, isLine: Boolean = false) {
         if (path[j] == path[k]) return
         val sin = turnSin(j, k).coerceIn(-1.0, 1.0)
         val cos = turnCos(j, k)
-        // Where the path almost turns back the normals cannot tell the side, but the points can.
+        // Where a ring almost turns back the normals cannot tell the side, but the points can. A line has no side there.
         val isInside = if (cos > ALMOST_BACK) {
             sin * distance < 0
         } else {
-            orientation(path[k], path[j], path[if (j == path.lastIndex) 0 else j + 1]) * distance < 0
+            !isLine && orientation(path[k], path[j], path[if (j == path.lastIndex) 0 else j + 1]) * distance < 0
         }
         val p = path[j]
         when {

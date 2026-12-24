@@ -12,7 +12,7 @@ enum class ErrorSide { OUTSIDE, INSIDE }
 /** How many straight lines stand in for an arc so that none is more than [error] off: at least two. */
 fun arcSegmentCount(radius: Int, error: Int, angle: Angle): Int {
     val relative = maxOf(1, error).toDouble() / maxOf(1, radius)
-    val step = minOf(FULL_TURN / LEAST_CIRCLE_SEGMENTS, HALF_TURN / PI * acos(1.0 - relative) * 2)
+    val step = minOf(FULL_TURN / LEAST_CIRCLE_SEGMENTS, HALF_TURN / PI * acos(maxOf(-1.0, 1.0 - relative)) * 2)
     return maxOf((abs(angle.degrees) / step).rounded(), 2)
 }
 

@@ -5,7 +5,7 @@ import kotlin.math.abs
 
 /** Cuts a polygon set into triangles, by outline where that can be done; empty where it cannot be done at all. */
 internal fun triangulate(set: PolygonSet): List<TriangleMesh> {
-    set.polygons.mapIndexed { i, polygon -> triangulateDirectly(polygon, i) }.allOrNull()?.let { return it }
+    set.polygons.mapIndexed { i, polygon -> triangulateDirectly(polygon, i) }.allOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
     set.polygons.mapIndexed { i, polygon -> triangulateFractured(PolygonSet(mutableListOf(polygon.copy())), i) }.allOrNull()?.let { return it }
     return triangulateFractured(set.copy(), -1).orEmpty()
 }
@@ -13,7 +13,7 @@ internal fun triangulate(set: PolygonSet): List<TriangleMesh> {
 private fun List<List<TriangleMesh>?>.allOrNull(): List<TriangleMesh>? {
     val all = mutableListOf<TriangleMesh>()
     for (meshes in this) all.addAll(meshes ?: return null)
-    return all.takeIf { it.isNotEmpty() }
+    return all.filter { it.size > 0 }
 }
 
 private fun triangulateDirectly(polygon: Polygon, source: Int): List<TriangleMesh>? {
@@ -43,6 +43,7 @@ private fun triangulateFractured(set: PolygonSet, source: Int): List<TriangleMes
 }
 
 private fun triangulateParts(set: PolygonSet, source: Int): List<TriangleMesh>? {
+    if (set.polygons.isEmpty()) return null
     val meshes = mutableListOf<TriangleMesh>()
     val waiting = ArrayDeque(set.polygons.map { it.outline })
     var isSimplified = false
@@ -63,7 +64,7 @@ private fun triangulateParts(set: PolygonSet, source: Int): List<TriangleMesh>? 
         waiting.addFirst(outline)
         waiting.forEach { it.simplify(SPACING) }
     }
-    return meshes.takeIf { it.isNotEmpty() }
+    return meshes
 }
 
 /** How many parts a long outline is cut into, so that each is fast to do. */

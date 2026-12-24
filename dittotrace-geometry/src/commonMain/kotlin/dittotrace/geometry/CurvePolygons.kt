@@ -24,7 +24,8 @@ fun circleOutline(center: Point, radius: Int, error: Int, side: ErrorSide, least
     val points = PointList(segments)
     var angle = step / 2.0
     while (angle < Angle.FULL) {
-        points.add(Point(reach, 0).rotated(angle) + center)
+        val corner = Point(reach, 0).rotated(angle) + center
+        if (points.isEmpty() || points.last() != corner) points.add(corner)
         angle += step
     }
     return Polyline(points, closed = true)
@@ -182,11 +183,6 @@ data class ChamferedCorners(
     val bottomLeft: Boolean = false,
 ) {
     val isAny: Boolean get() = topLeft || topRight || bottomRight || bottomLeft
-}
-
-internal fun PolygonSet.addRoundedRectangle(rectangle: Rectangle, error: Int) {
-    val box = rectangle.box
-    addRoundedRectangle(box.center, Point(box.width.toInt(), box.height.toInt()), rectangle.cornerRadius, error, ErrorSide.INSIDE)
 }
 
 /**

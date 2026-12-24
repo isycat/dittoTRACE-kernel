@@ -184,7 +184,7 @@ private inline fun Sided.anySide(clearance: Int, contact: Contact?, test: (Segme
         nearest.offer { test(segment(i), it) }
         if (nearest.isTouch) break
     }
-    return nearest.giveTo(contact) && (contact.distance == 0 || contact.distance < clearance)
+    return nearest.giveTo(contact)
 }
 
 private fun arcCollides(arc: Arc, other: Shape, clearance: Int, contact: Contact?): Boolean {
@@ -225,7 +225,7 @@ private fun arcMeetsLine(arc: Arc, line: Sided, clearance: Int, contact: Contact
             nearest.offer { arc.collides(its, clearance, it) }
         }
     }
-    return nearest.giveTo(contact) && (contact == null || contact.distance == 0 || contact.distance < clearance)
+    return nearest.giveTo(contact)
 }
 
 private fun linesCollide(a: Sided, b: Sided, clearance: Int, contact: Contact?): Boolean {
@@ -251,7 +251,7 @@ private fun linesCollide(a: Sided, b: Sided, clearance: Int, contact: Contact?):
             }
         }
     }
-    return nearest.giveTo(contact) && (contact == null || contact.distance == 0 || contact.distance < clearance)
+    return nearest.giveTo(contact)
 }
 
 /** The ends of all sides that do not stand in for an arc, two by two. */

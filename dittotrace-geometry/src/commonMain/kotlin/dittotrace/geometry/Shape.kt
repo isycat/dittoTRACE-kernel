@@ -210,7 +210,42 @@ data class Rectangle(val origin: Point, val size: Point, val cornerRadius: Int =
         Rectangle(origin - Point(distance, distance), size + Point(2 * distance, 2 * distance), cornerRadius + distance)
 
     /** The outline; where the corners are rounded, only its arcs are exact. */
-    fun outline(): Polyline = toPolygons(Arc.FINE_ERROR, ErrorSide.INSIDE).outline(0)
+    fun outline(error: Int = Arc.FINE_ERROR): Polyline {
+        val radius = minOf(cornerRadius, size.x / 2, size.y / 2)
+        val line = Polyline(closed = true)
+        if (radius <= 0) {
+            line.add(origin)
+            line.add(origin.x + size.x, origin.y)
+            line.add(end)
+            line.add(origin.x, origin.y + size.y)
+            return line
+        }
+        val across = size.x - 2 * radius
+        val down = size.y - 2 * radius
+        val near = origin + Point(radius, radius)
+        val far = near + Point(across, down)
+        fun turn(center: Point, from: Point, angle: Angle) = line.add(Arc.about(center, center + from * radius, angle), error / ARC_FINENESS)
+        when {
+            across == 0 && down == 0 -> turn(near, Point(-1, 0), Angle.FULL)
+            down == 0 -> {
+                line.add(near.x, origin.y)
+                turn(far, Point(0, -1), Angle.HALF)
+                turn(near, Point(0, 1), Angle.HALF)
+            }
+            across == 0 -> {
+                turn(near, Point(-1, 0), Angle.HALF)
+                turn(far, Point(1, 0), Angle.HALF)
+            }
+            else -> {
+                line.add(near.x, origin.y)
+                turn(Point(far.x, near.y), Point(0, -1), Angle.QUARTER)
+                turn(far, Point(1, 0), Angle.QUARTER)
+                turn(Point(near.x, far.y), Point(0, 1), Angle.QUARTER)
+                turn(near, Point(-1, 0), Angle.QUARTER)
+            }
+        }
+        return line
+    }
 
     /** The same rectangle with sides that are not below zero. */
     fun normalized(): Rectangle = Rectangle(box).copy(cornerRadius = cornerRadius)
@@ -222,13 +257,11 @@ data class Rectangle(val origin: Point, val size: Point, val cornerRadius: Int =
         Rectangle(Box.ofCorners(origin.rotated(center, angle), end.rotated(center, angle))).copy(cornerRadius = cornerRadius)
 
     override fun addTo(target: PolygonSet, error: Int, side: ErrorSide) {
-        if (cornerRadius > 0) {
-            target.addRoundedRectangle(this, error)
-        } else {
-            target.addOutline(
-                Polyline(PointList.of(listOf(origin, Point(origin.x + size.x, origin.y), end, Point(origin.x, origin.y + size.y))), closed = true),
-            )
-        }
+        target.addOutline(outline(error))
+    }
+
+    private companion object {
+        const val ARC_FINENESS = 5
     }
 }
 
@@ -253,7 +286,7 @@ class CompoundShape(shapes: List<Shape>) : Shape() {
         }
         contact.distance = least
         contact.at = nearest
-        return least == 0 || least < clearance
+        return least != Int.MAX_VALUE
     }
 
     override fun moved(offset: Point): CompoundShape = CompoundShape(parts.map { it.moved(offset) })

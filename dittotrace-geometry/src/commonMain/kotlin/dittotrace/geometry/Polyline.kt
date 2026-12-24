@@ -191,11 +191,15 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
         val marks = marks ?: return
         if (points.size <= 1) return
         var turns = 0
-        while (turns <= points.size && arcIndex(lastIndexBack(turns)) != NO_ARC && !isArcStart(lastIndexBack(turns))) turns++
+        while (turns <= points.size && arcIndex(lastIndexBack(turns)) != NO_ARC && !startsArcRound(lastIndexBack(turns))) turns++
         if (turns == 0 || turns > points.size) return
         points.rotateLeft(points.size - turns)
         marks.rotateLeft(marks.size - turns)
     }
+
+    /** Whether the arc of a point goes on from there, over the end of the line too. */
+    private fun startsArcRound(index: Int): Boolean =
+        arcIndex(index) == mark((index + 1) % points.size).x && (isSharedPoint(index) || arcs[arcIndex(index)].start == points[index])
 
     private fun lastIndexBack(turns: Int) = (points.size - turns) % points.size
 
