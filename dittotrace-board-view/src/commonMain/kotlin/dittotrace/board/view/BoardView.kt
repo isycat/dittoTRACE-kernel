@@ -1,0 +1,192 @@
+package dittotrace.board.view
+
+import dittotrace.board.Board
+import dittotrace.board.BoardDrawing
+import dittotrace.board.BoardItem
+import dittotrace.board.Constraint
+import dittotrace.board.Footprint
+import dittotrace.board.Generator
+import dittotrace.board.Group
+import dittotrace.board.ItemKey
+import dittotrace.board.Pad
+import dittotrace.board.ReferencePoint
+import dittotrace.board.Track
+import dittotrace.board.Via
+import dittotrace.board.Zone
+import dittotrace.expressions.VariableText
+import dittotrace.geometry.Box
+import dittotrace.geometry.BoxTree
+import dittotrace.geometry.Point
+import dittotrace.model.Layer
+import dittotrace.model.LayerSet
+import dittotrace.model.Table
+
+/**
+ * Where everything on a board is, layer by layer. After an edit, [of] makes the view of the new state from this one, with work
+ * only for what the edit touched and for texts that ask about other items.
+ */
+class BoardView private constructor(
+    val texts: BoardTexts,
+    private val placed: Table<PlacedItem>,
+    private val trees: Array<Lazy<BoxTree>>,
+) {
+    val board: Board get() = texts.board
+
+    constructor(texts: BoardTexts) : this(texts, placedItems(texts))
+
+    private constructor(texts: BoardTexts, placed: Table<PlacedItem>) : this(
+        texts,
+        placed,
+        Array(Layer.COUNT) {
+            treeOf(placed, Layer(it))
+        },
+    )
+
+    /** The item [key] names, or null where there is none or it has no shape. */
+    operator fun get(key: ItemKey): PlacedItem? {
+        val item = placed.find(key.handle) ?: return null
+        return if (key.part == ItemKey.Part.WHOLE) item else (item as? FootprintItem)?.parts?.find { it.key == key }
+    }
+
+    /** Calls [action] with everything on [layer] whose box touches [box], footprints part by part and not as wholes. */
+    fun forEach(layer: Layer, box: Box, action: (PlacedItem) -> Unit) {
+        trees[layer.id].value.forEach(box) { handle ->
+            val item = placed[handle]
+            if (item !is FootprintItem) {
+                action(item)
+            } else {
+                for (part in item.parts) if (layer in part.layers && part.box.intersects(box)) action(part)
+            }
+        }
+    }
+
+    /** Calls [action] with every item, footprints both as wholes and part by part. */
+    fun forEach(action: (PlacedItem) -> Unit) = placed.forEach { _, item ->
+        action(item)
+        if (item is FootprintItem) item.parts.forEach(action)
+    }
+
+    /** What is at [p], within [accuracy], on any of [layers]; the smallest first. Hidden texts are left out. */
+    fun at(p: Point, accuracy: Int = 0, layers: LayerSet = LayerSet.ALL): List<PlacedItem> =
+        found(Box(p.x, p.y, p.x, p.y).inflated(maxOf(accuracy, ZONE_REACH)), layers) { it.covers(p, accuracy) }
+
+    /** What touches [area], or with [whole] is all in it. */
+    fun inside(area: Box, whole: Boolean, layers: LayerSet = LayerSet.ALL): List<PlacedItem> = found(area, layers) { it.isIn(area, whole) }
+
+    private inline fun found(area: Box, layers: LayerSet, crossinline test: (PlacedItem) -> Boolean): List<PlacedItem> {
+        val found = LinkedHashMap<ItemKey, PlacedItem>()
+        val footprints = HashSet<Int>()
+        for (layer in layers) {
+            trees[layer.id].value.forEach(area) { handle ->
+                val item = placed[handle]
+                if (item is FootprintItem) {
+                    if (footprints.add(handle) && test(item)) found[item.key] = item
+                    for (part in item.parts) {
+                        val isSeen = layer in part.layers && (part as? DrawnItem)?.isVisible != false
+                        if (isSeen && part.box.intersects(area) && part.key !in found && test(part)) found[part.key] = part
+                    }
+                } else if (item.key !in found && test(item)) {
+                    found[item.key] = item
+                }
+            }
+        }
+        return found.values.sortedWith(compareBy({ it.box.width.toDouble() * it.box.height }, { it.key }))
+    }
+
+    /** The view of [board], a later state of this one's, with the same project and variant. */
+    fun of(board: Board): BoardView {
+        val texts = texts.of(board)
+        val isAsked = board.titleBlock != this.board.titleBlock || board.variables != this.board.variables ||
+            board.layers != this.board.layers || board.variants != this.board.variants
+        val changed = LinkedHashMap<Int, Pair<PlacedItem?, PlacedItem?>>()
+        val placed = placed.edited {
+            fun change(handle: Int, item: BoardItem?) {
+                val before = find(handle)
+                val after = item?.let { texts.place(ItemKey(handle), it) }
+                if (after != null) {
+                    put(handle, after)
+                } else if (before != null) {
+                    remove(handle)
+                }
+                changed[handle] = before to after
+            }
+            board.items.changesSince(this@BoardView.board.items) { handle, _, after -> change(handle, after) }
+            val hasEdits = isAsked || changed.isNotEmpty() || board.nets !== this@BoardView.board.nets
+            if (hasEdits) {
+                board.items.forEach { handle, item -> if (handle !in changed && item.asksAboutOthers()) change(handle, item) }
+            }
+        }
+        val trees = Array(Layer.COUNT) { number ->
+            val old = trees[number]
+            val layer = Layer(number)
+            if (old.isInitialized()) lazyOf(old.value.changed(layer, changed)) else treeOf(placed, layer)
+        }
+        return BoardView(texts, placed, trees)
+    }
+
+    private fun BoxTree.changed(layer: Layer, items: Map<Int, Pair<PlacedItem?, PlacedItem?>>): BoxTree {
+        var tree = this
+        for ((handle, change) in items) {
+            change.first?.boxOn(layer)?.let { tree = tree.without(handle, it) }
+            change.second?.boxOn(layer)?.let { tree = tree.with(handle, it) }
+        }
+        return tree
+    }
+
+    private companion object {
+        /** Zones are found from this far off their outline. */
+        const val ZONE_REACH = 200_000
+
+        fun placedItems(texts: BoardTexts): Table<PlacedItem> = Table<PlacedItem>().edited {
+            texts.board.items.forEach { handle, item -> texts.place(ItemKey(handle), item)?.let { put(handle, it) } }
+        }
+
+        fun treeOf(placed: Table<PlacedItem>, layer: Layer): Lazy<BoxTree> = lazy {
+            val boxes = ArrayList<Box>()
+            val handles = ArrayList<Int>()
+            placed.forEach { handle, item ->
+                item.boxOn(layer)?.let {
+                    boxes += it
+                    handles += handle
+                }
+            }
+            BoxTree.of(boxes, handles.toIntArray())
+        }
+
+        /** The box of what the item has on [layer], or null where that is nothing. */
+        fun PlacedItem.boxOn(layer: Layer): Box? {
+            if (this !is FootprintItem) return if (layer in layers) box else null
+            var box: Box? = null
+            for (part in parts) if (layer in part.layers) box = box?.merged(part.box) ?: part.box
+            return box
+        }
+
+        fun BoardTexts.place(key: ItemKey, item: BoardItem): PlacedItem? = when (item) {
+            is Track -> TrackItem(key, item)
+            is Via -> ViaItem(key, item)
+            is Zone -> ZoneItem(key, item)
+            is BoardDrawing -> form(item)?.let { DrawnItem(key, item, it) }
+            is ReferencePoint -> DrawnItem(key, item, formOf(item))
+            is Footprint -> placeFootprint(key, item)
+            is Pad, is Group, is Constraint, is Generator -> null
+        }
+
+        private fun BoardTexts.placeFootprint(key: ItemKey, footprint: Footprint): FootprintItem {
+            val form = FootprintForm(footprint, this)
+            val placed = form.placed
+            fun key(part: ItemKey.Part, index: Int) = ItemKey(key.handle, part, index)
+            val parts = buildList {
+                placed.pads.forEachIndexed { i, pad -> add(PadItem(key(ItemKey.Part.PAD, i), footprint, pad)) }
+                placed.fields.forEachIndexed { i, text ->
+                    add(DrawnItem(key(ItemKey.Part.FIELD, i), text, form.fields[i], footprint, footprint.fields[i].isVisible))
+                }
+                placed.drawings.forEachIndexed { i, drawing ->
+                    form.drawings[i]?.let { add(DrawnItem(key(ItemKey.Part.DRAWING, i), drawing, it, footprint)) }
+                }
+                placed.zones.forEachIndexed { i, zone -> add(ZoneItem(key(ItemKey.Part.ZONE, i), zone, footprint)) }
+                placed.points.forEachIndexed { i, point -> add(DrawnItem(key(ItemKey.Part.POINT, i), point, formOf(point), footprint)) }
+            }
+            return FootprintItem(key, footprint, form, parts)
+        }
+    }
+}

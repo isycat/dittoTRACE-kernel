@@ -2,6 +2,7 @@
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":dittotrace-expressions"))
             api(project(":dittotrace-geometry"))
             api(project(":dittotrace-model"))
             implementation(project(":dittotrace-maths"))

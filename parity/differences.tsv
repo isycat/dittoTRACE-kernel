@@ -59,3 +59,8 @@ Footprints with a scale	KiCad scales the size of pads and not their corners, sla
 Lines still to be routed between zones	KiCad takes the nearest corners it finds first. The kernel takes the nearest points of the two outlines	ConnectivityTest.clustersAreWhatIsJoinedAndGapsJoinThem
 Which of several lines of one length is shown	KiCad goes by the order in which its workers found the items. The kernel goes by their place and their order in the board	ConnectivityTest.clustersAreWhatIsJoinedAndGapsJoinThem
 Micro QR codes of characters outside ISO 8859-1 are refused	KiCad writes them in Shift JIS, which few readers of a board's text expect, and full QR codes hold them	CodesTest.refusesWhatACodeHasNoSignsFor
+Turned text boxes	KiCad takes the box as it was before it was turned for distances and areas. The kernel takes it as it is on the board	FormsTest.aTurnedTextBoxCoversWhereItIs
+Lines of dimensions	KiCad takes them as having no width when it looks for distances. The kernel counts their width	FormsTest.linesOfDimensionsHaveTheirWidth
+Widest hole of a slot	KiCad takes a horizontal slot for a round hole as wide as the slot is long. The kernel takes the slot	PlacedTest.aSlotIsAsWideAsItsNarrowSide
+Crossings of the lines of an outline	KiCad stops its search too soon on some outlines and misses crossings. The kernel finds all	FormsTest.outlinesThatCrossAreFound
+Arrows and other endings of copper lines	KiCad leaves them out of the area that zones keep clear of. The kernel counts them	PickingTest.endingsOfLinesArePicked

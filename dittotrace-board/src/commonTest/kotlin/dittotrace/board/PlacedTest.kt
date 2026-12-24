@@ -73,4 +73,11 @@ class PlacedTest {
         val bore = PadStack(round(2 * MM), drill).copy(front = SideFinish(HoleMouth(isCone = false, size = MM, depth = MM / 10)))
         assertEquals(listOf(MM, 0), listOf(Layer.FRONT_COPPER, Layer.IN_1).map { bore.clearedWidth(it, board) })
     }
+
+    @Test
+    fun aSlotIsAsWideAsItsNarrowSide() {
+        val slot = Drill(Point(3 * MM, MM), isSlot = true)
+        assertEquals(MM, PadStack(round(4 * MM), slot).widestHole)
+        assertEquals(MM, PlacedPad(pad(PadStack(round(4 * MM), slot)), Transform()).widestHole?.width)
+    }
 }

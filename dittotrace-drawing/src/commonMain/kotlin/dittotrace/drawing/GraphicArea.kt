@@ -8,6 +8,7 @@ import dittotrace.geometry.CornerStyle
 import dittotrace.geometry.Ellipse
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
+import dittotrace.geometry.PointList
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
@@ -18,6 +19,7 @@ import dittotrace.geometry.addArc
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
 import dittotrace.geometry.addRing
+import dittotrace.geometry.addRoundedRectangle
 import dittotrace.geometry.fracture
 import dittotrace.geometry.hitsSegment
 import dittotrace.geometry.inflate
@@ -43,6 +45,7 @@ fun Graphic.addTo(target: PolygonSet, clearance: Int, error: Int, side: ErrorSid
     when {
         figure is Figure.Circle && isSolid -> target.addCircle(figure.center, figure.radius + width / 2, error, side)
         figure is Figure.Circle -> target.addRing(figure.center, figure.radius, width, error, side)
+        figure is Figure.Rectangle && isSolid -> target.addRectangle(figure, width, error, side)
         isSolid -> figure.area(error)?.let { target.addGrown(it, width / 2, error, side) }
         else -> lines(error).forEach { target.addLine(it, width, error, side) }
     }
@@ -51,6 +54,18 @@ fun Graphic.addTo(target: PolygonSet, clearance: Int, error: Int, side: ErrorSid
         if (outline.isClosed) target.addGrown(outline, clearance, error, side)
         if (lineWidth > 0 || !outline.isClosed) target.addLine(outline, lineWidth + 2 * clearance, error, side)
     }
+}
+
+/** The sides of the area are exact, however large [error] is. */
+private fun PolygonSet.addRectangle(rectangle: Figure.Rectangle, width: Int, error: Int, side: ErrorSide) {
+    val box = Box.ofCorners(rectangle.start, rectangle.end)
+    if (rectangle.cornerRadius > 0) {
+        val size = Point(box.width.toInt(), box.height.toInt())
+        return addRoundedRectangle(box.center, size, rectangle.cornerRadius, error, side, inflation = width / 2)
+    }
+    val outline = Polyline(PointList.of(box.corners()), closed = true)
+    addOutline(outline)
+    if (width > 0) for (i in 0 until outline.segmentCount) outline.segment(i).let { addOval(it.a, it.b, width, error, side) }
 }
 
 private fun PolygonSet.addGrown(area: Polyline, distance: Int, error: Int, side: ErrorSide) {

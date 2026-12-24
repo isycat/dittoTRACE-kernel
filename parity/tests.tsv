@@ -5687,8 +5687,8 @@ qa/tests/pcbnew/drc/test_drc_via_stack.cpp	DRCViaStack/BuriedMicroviaSpanningOne
 qa/tests/pcbnew/drc/test_drc_violation_layers_issue24941.cpp	/EdgeClearanceFocusesEdgeCuts	waiting
 qa/tests/pcbnew/drc/test_drc_violation_layers_issue24941.cpp	/MarkerLayerTakesPriority	waiting
 qa/tests/pcbnew/drc/test_drc_violation_layers_issue24941.cpp	/FallbackToItemLayers	waiting
-qa/tests/pcbnew/drc/test_footprint_courtyard_chaining.cpp	FootprintCourtyardChaining/ClosesFromEverySeedShape	waiting
-qa/tests/pcbnew/drc/test_footprint_courtyard_chaining.cpp	FootprintCourtyardChaining/ClosesInArbitraryShapeOrder	waiting
+qa/tests/pcbnew/drc/test_footprint_courtyard_chaining.cpp	FootprintCourtyardChaining/ClosesFromEverySeedShape	ported	FormsTest.courtyardsCloseInAnyOrderOfTheirLines
+qa/tests/pcbnew/drc/test_footprint_courtyard_chaining.cpp	FootprintCourtyardChaining/ClosesInArbitraryShapeOrder	ported	FormsTest.courtyardsCloseInAnyOrderOfTheirLines
 qa/tests/pcbnew/drc/test_footprint_courtyard_index.cpp	FootprintCourtyardIndex/MatchesBruteForceScan	waiting
 qa/tests/pcbnew/drc/test_solder_mask_bridging.cpp	/DRCSolderMaskBridgingTest	waiting
 qa/tests/pcbnew/drc/test_solder_mask_bridging.cpp	/DRCSolderMaskBridgeDeterminismTest	waiting
@@ -6624,8 +6624,8 @@ qa/tests/pcbnew/test_board_item.cpp	PcbItem/FlipLeftRight	waiting
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/FlipUpDown	waiting
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/BoardlessItemsUseStandardLayerMetadata	waiting
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/TableFlipSwapsTheChosenAxis	waiting
-qa/tests/pcbnew/test_board_item.cpp	PcbItem/TableBoundingBoxCoversEveryCell	waiting
-qa/tests/pcbnew/test_board_item.cpp	PcbItem/TextBoxBoundingBoxFollowsItsRotation	waiting
+qa/tests/pcbnew/test_board_item.cpp	PcbItem/TableBoundingBoxCoversEveryCell	ported	FormsTest.cellsAreInTheBoxOfTheirTable
+qa/tests/pcbnew/test_board_item.cpp	PcbItem/TextBoxBoundingBoxFollowsItsRotation	ported	FormsTest.theBoxOfATextBoxHoldsItsCorners
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/TableFlipTiltsTheWayEverythingElseDoes	waiting
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/Issue23234_CustomPadstackFlip	waiting
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/Issue24696_SwapItemDataKeepsGroupMembership	waiting
@@ -6734,7 +6734,7 @@ qa/tests/pcbnew/test_d356_export.cpp	/ExportD356MidpointFlag	not ported	Plotters
 qa/tests/pcbnew/test_d356_export.cpp	/ExportD356BlindVias	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_diff_canvas_context.cpp	PcbDiffCanvasContext/ForcedPainterColorIgnoresPcbLayerColors	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_diff_canvas_context.cpp	PcbDiffCanvasContext/CollectorIncludesFootprintChildren	not ported	Comparing and merging versions of a design is application code
-qa/tests/pcbnew/test_dimension_zero_suppression.cpp	/DimensionZeroSuppressionPreservesIntegerMagnitude	waiting
+qa/tests/pcbnew/test_dimension_zero_suppression.cpp	/DimensionZeroSuppressionPreservesIntegerMagnitude	ported	FormsTest.zeroesOfWholeMeasuresAreNotDropped
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardToKicad9UsesOnlyKnownTokens	waiting
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardToKicad10UsesOnlyKnownTokens	waiting
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/TransformedBoardToKicad9UsesOnlyKnownTokens	waiting
@@ -6850,7 +6850,7 @@ qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/Refr
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RevertingVariantRetainsOtherVariantsEdits	waiting
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/MixedVariablesUseStagedFieldsForDisplayAndExport	waiting
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/MixedVariablesRespectClearEmptyAndMissingFields	waiting
-qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintCourtyardAndHull	waiting
+qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintCourtyardAndHull	ported	FormsTest.courtyardAndHullMoveWithTheFootprint
 qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintCloneSharesEmbeddedFiles	waiting
 qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintBoundingBoxWithoutMandatoryFields	waiting
 qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintUpdateFieldsReusesMandatoryFields	waiting
@@ -7452,19 +7452,19 @@ qa/tests/pcbnew/test_pcb_render_settings.cpp	PcbRenderSettings/AllPointLayersMap
 qa/tests/pcbnew/test_pcb_render_settings.cpp	PcbViaHoleRecolour/BlindViaHoleKeepsLayerPairColours	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/pcbnew/test_pcb_render_settings.cpp	PcbViaHoleRecolour/BackdrilledViaKeepsIndicatorColours	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/pcbnew/test_pcb_render_settings.cpp	PcbViaHoleRecolour/BackdrilledPadKeepsIndicatorColours	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/pcbnew/test_pcb_table.cpp	PcbTable/CellAddrCarriesPastZ	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeReturnsHeightOnly	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeGrowsWithMoreText	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeIncludesMargins	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeHeightAtLeastTextHeight	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeEmptyText	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeRotated90	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeAllowsWidthReduction	waiting
+qa/tests/pcbnew/test_pcb_table.cpp	PcbTable/CellAddrCarriesPastZ	ported	BoardTextsTest.cellsKnowWhereTheyAre
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeReturnsHeightOnly	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeGrowsWithMoreText	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeIncludesMargins	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeHeightAtLeastTextHeight	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeEmptyText	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeRotated90	ported	FormsTest.aTurnedTextBoxNeedsWidth
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeAllowsWidthReduction	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/ThirtyDegreeIncrementsToCardinalKeepsVisualRotated	waiting
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationDoesNotCrash	waiting
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/CardinalRotationsRoundTrip	waiting
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationKeepsLibShapeRectangle	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/EmptyKnockoutPlotsTheBox	waiting
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/EmptyKnockoutPlotsTheBox	ported	FormsTest.aTextBoxCutOutWithoutTextIsTheBox
 qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentOutputPath	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentTrailingDisabledLayers	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFrontPageBookmarksOnlyFrontFootprints	not ported	Plotters and fabrication outputs are a later plan
@@ -7560,15 +7560,15 @@ qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeCornerRadius	waiting
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeCornerRadiusValidation	waiting
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeCornerRadiusBreaksLibraryParity	waiting
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PadPrimitiveCornerRadiusBreaksLibraryParity	waiting
-qa/tests/pcbnew/test_shape_corner_radius.cpp	/ShapeEffectiveGeometryHitsLineEnding	waiting
-qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeLineEndingRTreeQuery	waiting
-qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeHitTestHitsLineEnding	waiting
+qa/tests/pcbnew/test_shape_corner_radius.cpp	/ShapeEffectiveGeometryHitsLineEnding	ported	PickingTest.endingsOfLinesArePicked
+qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeLineEndingRTreeQuery	ported	PickingTest.endingsOfLinesArePicked
+qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeHitTestHitsLineEnding	ported	PickingTest.endingsOfLinesArePicked
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeShortLineHitTestHitsConsumedBodyEnding	waiting
-qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/UserLayerIgnoresCourtyard	waiting
+qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/UserLayerIgnoresCourtyard	ported	FormsTest.hatchingLeavesTheCourtyardAlone
 qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/CourtyardLayerKnocksOutCourtyard	waiting
-qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/HatchingIsBuiltWithoutRendering	waiting
-qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/CrossHatchingIsBuiltWithoutRendering	waiting
-qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/BoardlessShapeHasNoKnockouts	waiting
+qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/HatchingIsBuiltWithoutRendering	ported	FormsTest.hatchingLeavesTheCourtyardAlone
+qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/CrossHatchingIsBuiltWithoutRendering	ported	FormsTest.hatchingLeavesTheCourtyardAlone
+qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/BoardlessShapeHasNoKnockouts	ported	FormsTest.hatchingLeavesTheCourtyardAlone
 qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportQuoteInField	waiting
 qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportDuplicateEmptyRefs	waiting
 qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportRotatedFootprintKeepout	waiting
@@ -7605,20 +7605,20 @@ qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/DifferentTracksProduceDiffer
 qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/StableAcrossRegenerations	waiting
 qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/LoadedTeardropsKeepTheirUuids	waiting
 qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/TeardropSaveOrderIgnoresUuids	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/AdapterIsInstalledOnConstruction	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/AddingTextItemRegistersDependencies	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/FootprintChangeFiresInvalidation	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/RemovedItemsAreUnregistered	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/SpiceOPTokensAreNotRegistered	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/VariantSwitchFiresCrossRefInvalidation	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/RemoveAllNetInfoDoesNotUseDeletedPointers	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/BarcodeIsRegisteredOnAdd	waiting
-qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/BarcodeInvalidationFires	waiting
-qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/ProjectTextVarsTakePrecedence	waiting
-qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/ProjectTextVarsUpdateDynamically	waiting
-qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/TitleBlockVarsTakePrecedence	waiting
-qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/BoardPropertiesFallback	waiting
-qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/PcbTextResolvesProjectVars	waiting
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/AdapterIsInstalledOnConstruction	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/AddingTextItemRegistersDependencies	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/FootprintChangeFiresInvalidation	ported	BoardTextsTest.aTextFollowsTheFootprintItNames
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/RemovedItemsAreUnregistered	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/SpiceOPTokensAreNotRegistered	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/VariantSwitchFiresCrossRefInvalidation	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/RemoveAllNetInfoDoesNotUseDeletedPointers	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/BarcodeIsRegisteredOnAdd	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/BarcodeInvalidationFires	ported	BoardTextsTest.aTextFollowsTheFootprintItNames
+qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/ProjectTextVarsTakePrecedence	ported	BoardTextsTest.variablesOfTheProjectComeBeforeThoseTheBoardKeeps
+qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/ProjectTextVarsUpdateDynamically	ported	BoardTextsTest.textAroundAVariableStays
+qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/TitleBlockVarsTakePrecedence	ported	BoardTextsTest.theTitleBlockComesBeforeTheProject
+qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/BoardPropertiesFallback	ported	BoardTextsTest.variablesOfTheProjectComeBeforeThoseTheBoardKeeps
+qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/PcbTextResolvesProjectVars	ported	BoardTextsTest.textAroundAVariableStays
 qa/tests/pcbnew/test_tracks_cleaner.cpp	/FailedToCleanRegressionTests	waiting
 qa/tests/pcbnew/test_tracks_cleaner.cpp	/TrackCleanerRegressionTests	waiting
 qa/tests/pcbnew/test_tracks_cleaner.cpp	/CleanupKeepsAnUnlandedMicroviaStack	waiting

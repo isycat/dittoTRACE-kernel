@@ -280,23 +280,34 @@ private fun PolygonSet.findWaist(points: PointList): Pair<Int, Int>? {
     val count = points.size
     if (count < 4) return null
     fun side(index: Int) = Segment(points[index], points[if (index + 1 == count) 0 else index + 1])
+    fun areWaist(first: Int, second: Int): Boolean {
+        // Each pair is found from its first side.
+        if (second <= first + 1 || (first == 0 && second == count - 1)) return false
+        val mine = side(first)
+        val its = side(second)
+        return its != mine && its != mine.reversed && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) && isWaist(mine, its)
+    }
+    if (count <= FEW_SIDES) {
+        for (i in 0 until count) {
+            val mine = side(i)
+            val box = Box.ofCorners(mine.a, mine.b)
+            for (k in i + 2 until count) {
+                val its = side(k)
+                if (box.intersects(Box.ofCorners(its.a, its.b)) && areWaist(i, k)) return i to k
+            }
+        }
+        return null
+    }
     val index = BoxIndex.ofSides(points)
     for (i in 0 until count) {
         val mine = side(i)
-        index.forEach(Box.ofCorners(mine.a, mine.b)) { k ->
-            // Each pair is found from its first side.
-            if (k > i + 1 && !(i == 0 && k == count - 1)) {
-                val its = side(k)
-                if (its != mine && its != mine.reversed && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) &&
-                    isWaist(mine, its)
-                ) {
-                    return i to k
-                }
-            }
-        }
+        index.forEach(Box.ofCorners(mine.a, mine.b)) { k -> if (areWaist(i, k)) return i to k }
     }
     return null
 }
+
+/** Up to this many sides, comparing all of them with each other is quicker than making an index of them. */
+private const val FEW_SIDES = 48
 
 /** Whether there is nothing filled on either side of the part that two sides share. */
 private fun PolygonSet.isWaist(first: Segment, second: Segment): Boolean {

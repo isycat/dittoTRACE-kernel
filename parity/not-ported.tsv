@@ -411,3 +411,10 @@ BoardConnectedItems/AllConnectedItems_IncludesFootprintZones	About pointers from
 BoardConnectedItems/MapNets_RemapsFootprintShapes	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 BoardConnectedItems/MapNets_FootprintShapeSurvivesSourceBoardDeletion	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 BoardConnectedItems/MissingNetCodeFallsBackToUnconnected	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+BoardTextVarReactive/AdapterIsInstalledOnConstruction	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+BoardTextVarReactive/AddingTextItemRegistersDependencies	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+BoardTextVarReactive/RemovedItemsAreUnregistered	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+BoardTextVarReactive/SpiceOPTokensAreNotRegistered	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+BoardTextVarReactive/RemoveAllNetInfoDoesNotUseDeletedPointers	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+BoardTextVarReactive/BarcodeIsRegisteredOnAdd	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+BoardTextVarReactive/VariantSwitchFiresCrossRefInvalidation	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view

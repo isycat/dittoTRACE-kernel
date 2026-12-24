@@ -1,0 +1,85 @@
+package dittotrace.board.view
+
+import dittotrace.board.BoardText
+import dittotrace.board.Footprint
+import dittotrace.board.ItemKey
+import dittotrace.model.Layer
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+
+class BoardTextsTest {
+    private val cached = "(property \"NAME\" \"of the board\")"
+
+    private fun shown(text: String, items: String, variables: Map<String, String>) =
+        texts(board(items), BoardProject(variables = variables)).shown(text, Layer.FRONT_SILK)
+
+    @Test
+    fun variablesOfTheProjectComeBeforeThoseTheBoardKeeps() {
+        assertEquals("of the project", shown("\${NAME}", cached, mapOf("NAME" to "of the project")))
+        assertEquals("of the board", shown("\${NAME}", cached, emptyMap()))
+        assertEquals("of the board", texts(board(cached)).variable("NAME"))
+    }
+
+    @Test
+    fun theTitleBlockComesBeforeTheProject() {
+        assertEquals("Board", shown("\${TITLE}", "(title_block (title \"Board\"))", mapOf("TITLE" to "Project")))
+    }
+
+    @Test
+    fun textAroundAVariableStays() {
+        assertEquals("Version: 3.5", shown("Version: \${VERSION}", cached, mapOf("VERSION" to "3.5")))
+        assertEquals("Version: 4.0", shown("Version: \${VERSION}", cached, mapOf("VERSION" to "4.0")))
+        assertEquals("\${UNKNOWN}", shown("\${UNKNOWN}", cached, emptyMap()))
+    }
+
+    @Test
+    fun cellsKnowWhereTheyAre() {
+        val texts = texts(board(""))
+        val names = listOf(0 to 0, 0 to 25, 0 to 26, 0 to 51, 0 to 52, 0 to 701, 0 to 702, 1 to 26).map { (row, column) ->
+            texts.shownInCell("\${ADDR}", Layer.FRONT_SILK, row, column)
+        }
+        assertEquals(listOf("A1", "Z1", "AA1", "AZ1", "BA1", "ZZ1", "AAA1", "AA2"), names)
+    }
+
+    @Test
+    fun aTextFollowsTheFootprintItNames() {
+        val before = view(footprint("U1", "10k") + text("\${U1:VALUE}") + text("plain") + barcode("\${U1:VALUE}"))
+        assertEquals("10k", before.textAt(1))
+        val footprint = before.board.items[0] as Footprint
+        val fields = footprint.fields.map {
+            if (it.name ==
+                "Value"
+            ) {
+                it.copy(text = it.text.copy(content = it.text.content.copy(text = "100k")))
+            } else {
+                it
+            }
+        }
+        val after = before.of(before.board.edited { put(0, footprint.copy(fields = fields)) })
+        assertEquals("100k", after.textAt(1))
+        assertSame(before[ItemKey(2)], after[ItemKey(2)])
+        assertEquals("100k", ((after[ItemKey(3)] as DrawnItem).form as BarcodeForm).text)
+    }
+
+    @Test
+    fun nothingIsMadeAnewWithoutAnEdit() {
+        val before = view(footprint("U1", "10k") + text("\${U1:VALUE}"))
+        assertSame(before[ItemKey(1)], before.of(before.board)[ItemKey(1)])
+        val moved = before.board.items[1] as BoardText
+        val after = before.of(before.board.edited { put(1, moved.copy(at = moved.at + moved.at)) })
+        assertNotSame(before[ItemKey(1)], after[ItemKey(1)])
+        assertSame(before[ItemKey(0)], after[ItemKey(0)])
+    }
+
+    private fun BoardView.textAt(handle: Int): String {
+        val text = this[ItemKey(handle)]!!.item as BoardText
+        return texts.shown(text.content.text, text.layer)
+    }
+
+    private fun text(text: String) = "(gr_text \"$text\" (at 5 5 0) (layer \"F.SilkS\") (effects (font (size 1 1) (thickness 0.15))))"
+
+    private fun barcode(text: String) =
+        "(barcode (at 9 9) (layer \"F.SilkS\") (size 5 5) (text \"$text\") (text_height 1.5) (type qr) (ecc_level M))"
+}

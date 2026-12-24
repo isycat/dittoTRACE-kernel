@@ -93,7 +93,7 @@ data class PadStack(
 
     /** The width of the widest hole, whichever side it is drilled from. */
     val widestHole: Int get() = maxOf(
-        maxOf(drill?.size?.x ?: 0, secondDrill?.size?.x ?: 0, thirdDrill?.size?.x ?: 0),
+        maxOf(drill?.size?.let { minOf(it.x, it.y) } ?: 0, secondDrill?.size?.x ?: 0, thirdDrill?.size?.x ?: 0),
         front.mouth?.size ?: 0,
         back.mouth?.size ?: 0,
     )

@@ -154,14 +154,15 @@ private fun LineEnding.placed(transform: Transform) = if (transform.hasUnitScale
     )
 }
 
-private fun TextFormat.placed(transform: Transform): TextFormat = copy(
+/** Text in a box turns with its frame, so only a text of its own is [kept][isUpright] the right way up. */
+private fun TextFormat.placed(transform: Transform, isUpright: Boolean = isKeptUpright): TextFormat = copy(
     size = if (transform.hasUnitScale) {
         size
     } else {
         Point((size.x * transform.scaleX).rounded(), (size.y * transform.scaleY).rounded())
     },
     thickness = transform.applyToLength(thickness),
-    angle = uprightAngle((angle + transform.rotation).normalized(), isKeptUpright),
+    angle = uprightAngle((angle + transform.rotation).normalized(), isUpright),
 )
 
 /** The angle a text in a footprint is drawn at, the other way round where that is needed to read it. */
@@ -175,9 +176,21 @@ private fun uprightAngle(angle: Angle, isKeptUpright: Boolean): Angle = when {
 fun BoardText.placed(transform: Transform): BoardText =
     copy(content = content.copy(format = content.format.placed(transform)), at = transform.apply(at))
 
+/** The angle of the text turns the frame, so a rectangle keeps its sides along the axes and only moves with its middle. */
+private fun placedFrame(outline: Figure, transform: Transform): Figure {
+    if (outline !is Figure.Rectangle) return outline.placed(transform)
+    val box = Box.ofCorners(outline.start, outline.end)
+    val center = transform.apply(Point(box.left + (box.width / 2).toInt(), box.top + (box.height / 2).toInt()))
+    val reach = Point(
+        abs(((box.width / 2) * transform.scaleX).rounded()),
+        abs(((box.height / 2) * transform.scaleY).rounded()),
+    )
+    return Figure.Rectangle(center - reach, center + reach)
+}
+
 fun BoardTextBox.placed(transform: Transform): BoardTextBox = copy(
-    content = content.copy(format = content.format.placed(transform)),
-    outline = outline.placed(transform),
+    content = content.copy(format = content.format.placed(transform, isUpright = false)),
+    outline = placedFrame(outline, transform),
     margins = if (transform.hasUnitScale) {
         margins
     } else {
