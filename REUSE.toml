@@ -8,6 +8,123 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/Color.kt",
+]
+SPDX-FileCopyrightText = [
+    "2012 Torsten Hueter, torstenhtr <at> gmx.de",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/Font.kt",
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/LineBreaks.kt",
+]
+SPDX-FileCopyrightText = [
+    "2021 Ola Rinta-Koski",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/Markup.kt",
+]
+SPDX-FileCopyrightText = [
+    "2021 Ola Rinta-Koski",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/StrokeFont.kt",
+]
+SPDX-FileCopyrightText = [
+    "2012 Torsten Hueter, torstenhtr <at> gmx.de",
+    "2013 CERN",
+    "2021 Ola Rinta-Koski <gitlab@rinta-koski.net>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/TextFormat.kt",
+]
+SPDX-FileCopyrightText = [
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2012 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2021 Ola Rinta-Koski",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/TextLayout.kt",
+]
+SPDX-FileCopyrightText = [
+    "2016 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2021 Ola Rinta-Koski",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/ColorTest.kt",
+    "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/StrokeFontTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/DateExpressionTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/ExpressionTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/ExpressionsInTextTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/UnitExpressionTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VersionControlExpressionTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/AngleTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ArcTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ChamferTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/DogboneTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/FilletTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/KeyPointsTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/LineTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/OrthogonalHullTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RoundedRectangleTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SpreadingTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TestTools.kt",
+    "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt",
+    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/NumbersTest.kt",
+    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxReaderTest.kt",
+    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxWriterTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/MarkupTest.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Calculation.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Dates.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Evaluator.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Functions.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/PreferredValues.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Units.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Value.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableTextTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableUseTest.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxTree.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/NearestPoints.kt",
@@ -32,6 +149,56 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/TextFormatTest.kt",
+    "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LayerTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 Wayne Stambaugh <stambaughw@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/VariableText.kt",
+]
+SPDX-FileCopyrightText = [
+    "2008 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2014-2020 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/VariableUse.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcChord.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcSolutions.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Corners.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Curves.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Predicates.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ScatteredPoints.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ScatteredPointsTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangleIndexTest.kt",
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Int128.kt",
+    "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/Int128Test.kt",
+    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/Escapes.kt",
+    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/Increments.kt",
+    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/NaturalOrder.kt",
+    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/StackedPins.kt",
+    "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LibraryIdTest.kt",
+    "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
@@ -63,31 +230,6 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2014 Jean-Pierre Charras, jp.charras at wanadoo.fr",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcChord.kt",
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcSolutions.kt",
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Corners.kt",
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Curves.kt",
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Predicates.kt",
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ScatteredPoints.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ScatteredPointsTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangleIndexTest.kt",
-    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Int128.kt",
-    "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/Int128Test.kt",
-    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/Escapes.kt",
-    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/Increments.kt",
-    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/NaturalOrder.kt",
-    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/StackedPins.kt",
-    "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LibraryIdTest.kt",
-    "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt",
-]
-SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
@@ -331,33 +473,6 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/AngleTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ArcTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ChamferTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/DogboneTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/FilletTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/KeyPointsTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/LineTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/OrthogonalHullTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RoundedRectangleTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SpreadingTest.kt",
-    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TestTools.kt",
-    "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt",
-    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/NumbersTest.kt",
-    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxReaderTest.kt",
-    "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxWriterTest.kt",
-]
-SPDX-FileCopyrightText = [
-    "The KiCad Developers, see AUTHORS.TXT for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/CompoundShapeTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonCollisionTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolygonDistanceTest.kt",
@@ -529,17 +644,6 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
-    "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LayerTest.kt",
-]
-SPDX-FileCopyrightText = [
-    "2023 Wayne Stambaugh <stambaughw@gmail.com>",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-3.0-or-later"
-
-[[annotations]]
-path = [
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/NamesTest.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -548,6 +652,19 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-strokefont/src/font/newstroke.txt",
+]
+SPDX-FileCopyrightText = [
+    "2010 vladimir uryvaev <vovanius@bk.ru>",
+    "2014-2019 Adobe (http://www.adobe.com/), with Reserved Font",
+    "2018 Lingdong Huang",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND MIT AND OFL-1.1"
 
 [[annotations]]
 path = [

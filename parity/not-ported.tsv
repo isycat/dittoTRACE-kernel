@@ -202,3 +202,21 @@ KicadString/HTMLEscape	No text is shown as HTML
 KicadString/VariantNameSort	Variants are held without a name for the default one
 KicadString/FormatTrimmedDecimal*	Only fabrication outputs write numbers so
 LayerIds/ToLayerId	A layer is made of its number
+Color4D/Invert	Mixing colours is the frontend's matter
+Color4D/Brighten	Mixing colours is the frontend's matter
+Color4D/Darken	Mixing colours is the frontend's matter
+Color4D/WithAlpha	Mixing colours is the frontend's matter
+Color4D/FromHsv	Mixing colours is the frontend's matter
+Color4D/FromHsl	Mixing colours is the frontend's matter
+Color4D/ToWx	Mixing colours is the frontend's matter
+Color4D/FromWx	Mixing colours is the frontend's matter
+JobResolveOutputPath/*	KiCad's application code
+EnvVarResolution/*	Environment variables and home directories are the host's matter
+ExpandPathVariablesSuite/*	Environment variables and home directories are the host's matter
+TextEvalNumericCompat/UnitSupport	An evaluator is given its unit once, and has no switches to test
+TextEvalNumericCompat/NumericEvaluatorCompatibility	The class that imitates an older one has no users
+TextEvalParserLowLevel/NodeCreation	Expressions are worked out while they are read, without nodes
+TextEvalParserLowLevel/TokenTypes	Expressions are worked out while they are read, without token objects
+TextEvalParserIntegration/VcsNativeProjectContextPaths	The host answers questions about repositories
+TextEvalParserVcs/VcsContextPathSetByLoadProject	The host answers questions about repositories
+TextEvalParserVcs/VcsContextClearedWhenSettingsManagerDies	The host answers questions about repositories

@@ -61,3 +61,12 @@ private const val TINY_PLACES = 16
 
 /** Ten digits would round a value past this one to infinity. */
 private const val LAST_TEN_DIGIT_VALUE = 1.7976931345e308
+
+/** The [value] with this many [places] after the point, half of the last rounded to even. */
+fun formatPlaces(value: Double, places: Int): String {
+    val short = written { places(value, places) }
+    if (!value.isFinite()) return short
+    val text = if (value == 0.0 && 1 / value < 0) "-0" else short
+    val point = text.indexOf('.').let { if (it < 0) text.length else it }
+    return if (places == 0) text else text.substring(0, point) + "." + text.drop(point + 1).padEnd(places, '0')
+}

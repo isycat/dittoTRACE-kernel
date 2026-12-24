@@ -13,6 +13,9 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-geometry` | Points to polygon sets: shapes, collisions, clipping, offsets, triangles, hulls and box indexes |
 | `dittotrace-syntax` | The bracketed syntax of KiCad's files: bytes to tokens and back, and exact numbers |
 | `dittotrace-model` | What boards and schematics share: tables of items, snapshots, undo, ids, layers, names and values |
+| `dittotrace-strokefont` | The outlines of KiCad's stroke font, one glyph for each character |
+| `dittotrace-drawing` | Text as it is drawn: fonts, markup, sizes and line breaks |
+| `dittotrace-expressions` | The `${variables}` and `@{expressions}` in texts |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
 
 ## Working on it

@@ -17,4 +17,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":dittotrace-testkit", ":dittotrace-maths", ":dittotrace-geometry", ":dittotrace-syntax", ":dittotrace-model")
+include(":dittotrace-testkit", ":dittotrace-maths", ":dittotrace-geometry", ":dittotrace-syntax", ":dittotrace-model", ":dittotrace-strokefont", ":dittotrace-drawing", ":dittotrace-expressions")

@@ -19,6 +19,7 @@ LICENCES = (
     ("Permission is hereby granted, free of charge", "MIT"),
     ("Redistribution and use in source and binary forms", "BSD-3-Clause"),
     ("Licensed under the Apache License", "Apache-2.0"),
+    ("SIL Open Font License", "OFL-1.1"),
     ("Lesser General Public", "LGPL-2.1-or-later"),
     ("GNU General Public License(?s:.{0,200}?)version 3", "GPL-3.0-or-later"),
     ("GNU General Public License(?s:.{0,200}?)version 2", "GPL-2.0-or-later"),
@@ -52,8 +53,8 @@ def notice(path):
     if not licences:
         licences = ["GPL-3.0-or-later"]
     holders = []
-    for line in re.findall(r"Copyright[^\n]*", comments):
-        holder = re.sub(r"^Copyright\s*(\([cC]\)|©|:)?\s*", "", line).strip(" */.")
+    for line in re.findall(r"[Cc]opyright[^\n]*", comments):
+        holder = re.sub(r"^[Cc]opyright\s*(\([cC]\)|©|:)?\s*", "", line).strip(" */.")
         if re.match(r"\d|The KiCad|KiCad", holder) and holder not in holders:
             holders.append(holder)
     return licences, holders
