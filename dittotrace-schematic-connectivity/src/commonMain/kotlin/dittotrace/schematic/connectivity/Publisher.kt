@@ -107,9 +107,13 @@ internal class Publisher(
             members.take(state.memberCount),
             group.parts.mapNotNull { it.bus?.state?.id }.distinct(),
             members.drop(state.memberCount),
+            group.parts.mapNotNull { it.slot?.let(::wayOf) },
             state.nameSlot?.slot?.nameInBus,
         )
     }
+
+    private fun wayOf(slot: BusSlot) =
+        BusWay(slot.claim, slot.keys.filter { it.scope == NetKey.Scope.SHEET }.map { checkNotNull(it.place) to it.name })
 
     private fun describe(renamed: Collection<PartGroup>, changed: Set<Int>, removedIds: Set<Int>): NetChanges {
         val number = HashMap<PartGroup, Int>()
@@ -155,6 +159,7 @@ internal class Publisher(
     }
 
     private companion object {
-        val PLACEHOLDER = Net(-1, "", "", 0, null, false, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), null)
+        val PLACEHOLDER =
+            Net(-1, "", "", 0, null, false, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), null)
     }
 }

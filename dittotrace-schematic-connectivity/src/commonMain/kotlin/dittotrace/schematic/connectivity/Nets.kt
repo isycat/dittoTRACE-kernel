@@ -9,6 +9,9 @@ import dittotrace.schematic.NetFacts
 import dittotrace.schematic.NetName
 import dittotrace.schematic.SheetPlace
 
+/** The way of a net through a bus: the claim that the bus makes for it, and what it is called on the sheets it joins there. */
+class BusWay internal constructor(val claim: Claim, val names: List<Pair<NetPlace, String>>)
+
 /** A net, or a bus of nets. */
 class Net internal constructor(
     /** Tells the net from others for as long as it is there, whatever its name is. */
@@ -37,6 +40,9 @@ class Net internal constructor(
     /** The buses it runs in, and nets that run in this bus only by another of its names. */
     val buses: List<Int>,
     val otherMembers: List<Int>,
+
+    /** Its ways through those buses. */
+    val ways: List<BusWay>,
     private val memberName: String?,
 ) {
     val schema: BusSchema? get() = claim?.bus

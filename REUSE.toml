@@ -80,6 +80,7 @@ path = [
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/NaturalOrder.kt",
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/StackedPins.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LibraryIdTest.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/Check.kt",
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SymbolWriter.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/ReferenceSuffixTest.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/TextBox.kt",
@@ -212,6 +213,8 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 path = [
     "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/GraphicTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangulationTest.kt",
+    "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/KicadChecksTest.kt",
+    "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/SharedSheetChecksTest.kt",
     "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ConnectivityTest.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -846,6 +849,60 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/CheckSettings.kt",
+    "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/CheckSettingsReader.kt",
+]
+SPDX-FileCopyrightText = [
+    "2024 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/Exclusions.kt",
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/SheetFile.kt",
+]
+SPDX-FileCopyrightText = [
+    "2009 Jean-Pierre Charras, jaen-pierre.charras@gipsa-lab.inpg.com",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/GroupChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/LibraryChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/PinChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/SchematicChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/SheetChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/TextChecks.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/WiringChecks.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2018 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/FieldSyntax.kt",
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/InstanceSyntax.kt",
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/ItemReader.kt",
@@ -1009,6 +1066,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/LibrarySymbol.kt",
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/SymbolParity.kt",
 ]
 SPDX-FileCopyrightText = [
     "2004-2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
@@ -1104,17 +1162,6 @@ SPDX-FileCopyrightText = [
     "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
     "2016 Jean-Pierre Charras, jp.charras at wanadoo.fr",
     "2023 CERN",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/SheetFile.kt",
-]
-SPDX-FileCopyrightText = [
-    "2009 Jean-Pierre Charras, jaen-pierre.charras@gipsa-lab.inpg.com",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

@@ -35,7 +35,7 @@ enum class NameSource {
     val isStrong: Boolean get() = this >= HIERARCHICAL_LABEL
 
     /** Whether the name is that of one net wherever it is found. */
-    internal val isGlobal: Boolean get() = this >= GLOBAL_POWER
+    val isGlobal: Boolean get() = this >= GLOBAL_POWER
     internal val isOfWholeDesign: Boolean get() = this == PIN || isGlobal
 }
 

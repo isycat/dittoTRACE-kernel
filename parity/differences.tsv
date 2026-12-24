@@ -16,3 +16,7 @@ Bezier curves with two inflection points, in rare cases one corner more or less	
 Among the other nets of a bus alias its own name is that of a net	KiCad takes the bus for no bus at all, so what its sheets share comes apart	BusSchemaTest
 Of two global names on different sheets of a net the one higher in the hierarchy wins, unless both are on one sheet somewhere	KiCad's connectivity engine goes by their letters alone, against KiCad's own test	KicadConnectivityTest
 The name of a net that is named after a pin is no bus, whatever the pin is called	KiCad may read it as one	PinNetNameTest
+Every symbol without a number and every unit too many is a fault of its own	KiCad tells of the first one only	KicadChecksTest
+Symbols without a number are not faulted for having the same reference	KiCad may fault "R?" and "R?"	KicadChecksTest
+A fault of annotation is shown on the sheet of its first symbol	KiCad shows it on the sheet that is open	KicadChecksTest
+The footprint filters in a fault are written as the symbol has them	KiCad writes them in lower case	KicadChecksTest

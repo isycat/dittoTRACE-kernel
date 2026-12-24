@@ -10,7 +10,7 @@ class FieldNamesTest {
 
     @Test
     fun fixedNamesAreTheSameInCapitals() {
-        for (kind in ofSymbols) assertTrue(areSameField(kind.fixedName!!, kind.fixedName!!.uppercase(), ofSymbols))
+        for (name in ofSymbols.mapNotNull { it.fixedName }) assertTrue(areSameField(name, name.uppercase(), ofSymbols))
         val ofSheets = setOf(FieldKind.SHEET_NAME, FieldKind.SHEET_FILE)
         assertTrue(areSameField("Sheetname", "SHEETNAME", ofSheets))
         assertFalse(areSameField("Value", "VALUE", ofSheets))

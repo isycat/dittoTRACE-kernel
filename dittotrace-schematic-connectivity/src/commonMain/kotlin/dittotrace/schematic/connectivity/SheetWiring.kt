@@ -99,6 +99,9 @@ class SheetWiring private constructor(
     /** Whether end [end] of an item, 1 or 2, is connected to nothing. Things of one point have only the first end. */
     fun isLoose(item: Int, end: Int = 1): Boolean = loose[item].toInt() and end != 0
 
+    /** Whether two pins are one: they have the same number at the same point, or are joined inside their symbol. */
+    fun isOnePin(a: Int, b: Int): Boolean = groups[a] == groups[b]
+
     fun isAnyEndLoose(item: Int): Boolean = loose[item].toInt() != 0
 
     /** What [item] meets, with the point it does so at. */

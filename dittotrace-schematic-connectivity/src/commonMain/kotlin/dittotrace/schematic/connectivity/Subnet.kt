@@ -42,7 +42,7 @@ class Subnet internal constructor(
     val isBus: Boolean,
 
     /** The pins that count as one each, without those of power symbols. */
-    internal val partPinCount: Int,
+    val countedPins: Int,
     internal val keys: List<NetKey>,
 ) : Comparable<Subnet> {
     val id: PlacedId = PlacedId(place, members[0].id)
@@ -52,7 +52,7 @@ class Subnet internal constructor(
     override fun compareTo(other: Subnet): Int = place.compareTo(other.place).let { if (it != 0) it else id.id.compareTo(other.id.id) }
 
     /** Whether nothing about this is other than in [other], where only the items may have been read again. */
-    internal fun isSame(other: Subnet): Boolean = place === other.place && isBus == other.isBus && partPinCount == other.partPinCount &&
+    internal fun isSame(other: Subnet): Boolean = place === other.place && isBus == other.isBus && countedPins == other.countedPins &&
         members.size == other.members.size && members.indices.all { members[it].isSame(other.members[it]) } &&
         claims == other.claims && netClasses == other.netClasses && keys == other.keys
 

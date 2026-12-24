@@ -70,7 +70,7 @@ internal class NetState(val isBus: Boolean, val best: Claim?, val netClasses: Li
             }.ifEmpty { claims }.maxWithOrNull(Claim::compareStrength)
             val classes = group.parts.flatMap { it.slot?.netClasses ?: it.subnet?.netClasses.orEmpty() }
             val isAlone = best?.source == NameSource.PIN &&
-                (group.parts.sumOf { it.subnet?.partPinCount ?: 0 } < 2 || group.parts.any { it.subnet?.hasNoConnect == true })
+                (group.parts.sumOf { it.subnet?.countedPins ?: 0 } < 2 || group.parts.any { it.subnet?.hasNoConnect == true })
             val name = best?.let { if (isAlone) it.nameAlone else it.fullName }
             return NetState(false, best, classes.distinct().sortedWith(::compareNames), name)
         }

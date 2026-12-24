@@ -311,3 +311,7 @@ ConnectivityFacade/RecalculationRestoresNativeDirectiveAttachments	Items do not 
 ConnectivityFacade/RecalculationRestoresNativeEndpointFlags	Items do not hold what is found out about them
 ConnectivityFacade/RecalculationUsesCurrentInstanceForSharedPinFlags	Items do not hold what is found out about them
 Netlists/FindPlugin	The kernel has no exporters to look up
+qa/tests/eeschema/erc/test_erc_lib_part_not_released.cpp	Reads the databases of manufacturers' parts, which the kernel has no part in
+/ERCPinContextOrderUsesInstanceAndPinIdentity	Pins are not kept in sets ordered by their address
+ERCLibSymbolMismatch/Issue22371LegacyLibrary	The library formats from before KiCad 6 are left out
+/Test1243	Counts the faults of one pass by itself; KiCad's whole check finds the same six as the kernel
