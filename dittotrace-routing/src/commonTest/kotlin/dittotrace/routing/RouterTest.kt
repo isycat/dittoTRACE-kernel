@@ -1,8 +1,11 @@
 package dittotrace.routing
 
+import dittotrace.board.Footprint
 import dittotrace.board.Pad
 import dittotrace.board.Track
+import dittotrace.board.moved
 import dittotrace.board.project.openBoard
+import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
@@ -103,5 +106,42 @@ class RouterTest {
             assertEquals(RouteRefusal.UNPLATED_HOLE, router.startTrack(item.placed.at, solid, Layer.FRONT_COPPER, sizes))
         }
         assertTrue(count > 0)
+    }
+
+    @Test
+    fun aFootprintMovesWithItsTracks() {
+        val router = router("simple", RouteMode.SHOVE)
+        val footprints = ArrayList<FootprintItem>()
+        router.book.facts.view.forEach { if (it is FootprintItem) footprints += it }
+        val footprint = footprints.maxBy { it.pads.size }
+        val before = footprint.item.at
+        val by = Point(150_000, 50_000)
+        assertNull(router.startDrag(before, listOf(footprint)))
+        assertTrue(router.move(before + by))
+        assertTrue(router.fix(before + by, isLast = true))
+        val after = router.commit()
+        val moved = after.all<Footprint>().single { it.id == footprint.item.id }
+        assertEquals(footprint.item.moved(by), moved)
+        val (now, fresh) = router.told()
+        assertEquals(fresh, now)
+    }
+
+    @Test
+    fun aPadCanMoveWithoutItsFootprint() {
+        val router = router("simple", RouteMode.SHOVE)
+        val pads = ArrayList<PadItem>()
+        router.book.facts.view.forEach { if (it is PadItem) pads += it }
+        val pad = pads.first()
+        val by = Point(150_000, 50_000)
+        assertNull(router.startDrag(pad.placed.at, listOf(pad)))
+        assertTrue(router.move(pad.placed.at + by))
+        assertTrue(router.fix(pad.placed.at + by, isLast = true))
+        val after = router.commit()
+        val footprint = checkNotNull(pad.parent).item
+        val moved = after.all<Footprint>().single { it.id == footprint.id }
+        assertEquals(footprint.at, moved.at)
+        assertEquals(1, footprint.pads.zip(moved.pads).count { (old, new) -> old != new })
+        val (now, fresh) = router.told()
+        assertEquals(fresh, now)
     }
 }

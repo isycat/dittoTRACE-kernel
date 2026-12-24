@@ -51,6 +51,8 @@ data class RoutingSettings(
     val viaPushSteps: Int = 40,
     /** Whether dragging one line of a pair takes the other along. */
     val keepsPairsTogether: Boolean = true,
+    /** Whether a dragged track turns by an eighth only. */
+    val dragsWideCorners: Boolean = false,
     /** How far around a dragged footprint tracks are spread, or 0. */
     val spreadDistance: Int = 0,
 ) {

@@ -5,6 +5,7 @@ import dittotrace.board.BoardText
 import dittotrace.board.BoardTextBox
 import dittotrace.board.Pad
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.Point
@@ -51,22 +52,29 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     private val rules = BoardRoutingRules(book)
     private var world = BoardWorld(rules).world(settings.cornerMode)
     private var placement: Placement? = null
+    private var drag: Drag? = null
+    private var dragResult: World? = null
+
+    /** The footprints that move as they are with their pads. */
+    private var dragged: Set<PlacedItem> = emptySet()
 
     /** The rules, with the board as it is without the route under way. */
     val book: RuleBook get() = rules.book
     val board: Board get() = book.facts.board
-    val isRouting: Boolean get() = placement != null
+    val isRouting: Boolean get() = placement != null || drag != null
     val numbers: BoardLayerNumbers get() = rules.numbers
 
     /** The nets of the route under way. */
-    val nets: List<Int> get() = placement?.nets.orEmpty()
+    val nets: List<Int> get() = placement?.nets ?: drag?.nets.orEmpty()
 
     /** The layer that the route under way is on. */
     val layer: Layer get() = placement?.let { rules.boardLayer(it.layer) } ?: Layer.UNDEFINED
     val end: Point? get() = placement?.end
 
+    private val current: World get() = placement?.world ?: drag?.world ?: world
+
     /** What there is at [p]. */
-    fun at(p: Point): List<RoutedItem> = (placement?.world ?: world).at(p)
+    fun at(p: Point): List<RoutedItem> = current.at(p)
 
     /** Everything the router keeps clear of, told by what and where it is. */
     internal fun pieces(): List<String> = world.all.filter { !it.isVirtual }.map {
@@ -97,6 +105,30 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
         return null
     }
 
+    /**
+     * Starts to drag [items], held at [at]: tracks and vias, or whole footprints and pads by themselves with whatever else is to
+     * move along. Tracks turn by any angle where [isFree]. With [asBlock] all of the items keep their form. Gives why that can not be, or null.
+     */
+    fun startDrag(at: Point, items: List<PlacedItem>, isFree: Boolean = settings.isFreeAngle, asBlock: Boolean = false): RouteRefusal? {
+        stop()
+        val pieces = items.flatMap { item -> if (item is FootprintItem) item.parts else listOf(item) }.flatMap(world::itemsOf)
+        if (pieces.isEmpty()) return RouteRefusal.NOTHING_THERE
+        val tracks = pieces.filter { it.isOf(Kinds.TRACK) }
+        val new = when {
+            asBlock || pieces.any { it is Solid } -> BlockDrag(world, settings, isFree)
+            tracks.size > 1 || (
+                settings.keepsPairsTogether && tracks.any {
+                    rules.coupledNet(it.net) != null
+                }
+                ) -> MultiDrag(world, settings)
+            else -> TrackDrag(world, settings, isFree)
+        }
+        if (!new.start(at, pieces)) return RouteRefusal.NOT_POSSIBLE
+        drag = new
+        dragged = items.filterTo(HashSet()) { it is FootprintItem }
+        return null
+    }
+
     /** Whether something at [at] can not be routed from. Something there that can goes before it. */
     private fun refusal(at: Point, layer: Int): RouteRefusal? {
         if (settings.allowsViolations) return null
@@ -123,10 +155,17 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     }
 
     /** Takes the route under way to [to], where [end] is. */
-    fun move(to: Point, end: RoutedItem? = null): Boolean = placement?.move(to, end) == true
+    fun move(to: Point, end: RoutedItem? = null): Boolean = placement?.move(to, end) ?: (drag?.move(to) == true)
 
-    /** Keeps what is routed so far. Whether the route is complete with that. */
-    fun fix(at: Point, end: RoutedItem? = null, isLast: Boolean = false): Boolean = placement?.fix(at, end, isLast) == true
+    /**
+     * Keeps what is routed so far. Whether the route is complete with that. What is dragged stays where it is if it can, and with
+     * [isLast] also if that breaks rules.
+     */
+    fun fix(at: Point, end: RoutedItem? = null, isLast: Boolean = false): Boolean {
+        placement?.let { return it.fix(at, end, isLast) }
+        dragResult = drag?.result(isLast)
+        return dragResult != null
+    }
 
     /** Takes back what was fixed last, and gives where the route was. */
     fun undo(): Point? = placement?.undo()
@@ -147,22 +186,27 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     }
 
     /** What the route under way changes, or null where there is none. */
-    fun changes(): RouteChanges? = placement?.let { route ->
-        val now = route.world
-        RouteChanges(now.removed.mapNotNullTo(LinkedHashSet()) { it.parent?.item?.id }, now.added, route.traces)
+    fun changes(): RouteChanges? {
+        if (!isRouting) return null
+        val now = current
+        val heads = placement?.traces ?: drag?.dragged?.filterIsInstance<Line>()
+        return RouteChanges(now.removed.mapNotNullTo(LinkedHashSet()) { it.parent?.item?.id }, now.added, heads.orEmpty())
     }
 
     /** Puts on the board what was fixed of the route, and ends it. */
     fun commit(): Board {
-        placement?.result()?.let { sync(book.after(RouteCommit(board, it, numbers, random).board())) }
+        (placement?.result() ?: dragResult)?.let { sync(book.after(RouteCommit(board, it, numbers, random, dragged).board())) }
         stop()
         return board
     }
 
     /** Ends the route and drops it. */
     fun stop() {
-        if (placement == null) return
+        if (!isRouting) return
         placement = null
+        drag = null
+        dragResult = null
+        dragged = emptySet()
         world.clearRanks()
     }
 

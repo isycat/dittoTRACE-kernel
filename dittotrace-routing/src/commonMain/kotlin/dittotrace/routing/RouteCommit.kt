@@ -3,9 +3,11 @@ package dittotrace.routing
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.board.Drill
+import dittotrace.board.Footprint
 import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.board.Nets
+import dittotrace.board.Pad
 import dittotrace.board.PadShape
 import dittotrace.board.PadStack
 import dittotrace.board.Track
@@ -13,6 +15,9 @@ import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.UnusedRings
 import dittotrace.board.Via
+import dittotrace.board.moved
+import dittotrace.board.view.PadItem
+import dittotrace.board.view.PlacedItem
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.model.Table
@@ -25,11 +30,15 @@ internal class RouteCommit(
     private val world: World,
     private val numbers: BoardLayerNumbers,
     private val random: Random,
+    /** The footprints that move as a whole with their parts. */
+    private val whole: Set<PlacedItem> = emptySet(),
 ) {
     fun board(): Board {
-        val removed = world.removed.filter { it.parent != null && !it.isVirtual }
-        val added = world.added.filterTo(ArrayList()) { !it.isVirtual }
+        val (solids, removed) = world.removed.filter { it.parent != null && !it.isVirtual }.partition { it is Solid }
+        val (movedSolids, pieces) = world.added.filter { !it.isVirtual }.partition { it is Solid }
+        val added = ArrayList(pieces)
         val changes = LinkedHashMap<Int, BoardItem?>()
+        changes += moved(solids, movedSolids)
         for (old in removed) {
             val parent = checkNotNull(old.parent)
             val new = added.firstOrNull { it.parent === parent }
@@ -50,6 +59,31 @@ internal class RouteCommit(
             val lost = gone.filter { changes[it.key.handle] == null }.mapTo(HashSet()) { it.item.id }
             if (lost.isNotEmpty()) regroup(lost, successors)
         }
+    }
+
+    /** The footprints and drawings that have moved with their [solids], by their handles. */
+    private fun moved(solids: List<RoutedItem>, now: List<RoutedItem>): Map<Int, BoardItem> {
+        val new = LinkedHashMap<Int, BoardItem>()
+        val ways = LinkedHashMap<PlacedItem, Point>()
+        val places = now.associate { it.parent to (it as Solid).at }
+        for (old in solids) {
+            val item = checkNotNull(old.parent)
+            ways.getOrPut(item) { (places[item] ?: continue) - (old as Solid).at }
+        }
+        for ((item, way) in ways) {
+            val footprint = item.parent
+            when {
+                footprint == null -> new[item.key.handle] = item.item.moved(way)
+                footprint in whole -> new.getOrPut(footprint.key.handle) { footprint.item.moved(way) }
+                item is PadItem -> {
+                    val before = (new[footprint.key.handle] ?: footprint.item) as Footprint
+                    new[footprint.key.handle] =
+                        before.copy(pads = before.pads.map { if (it.id == item.item.id) it.moved(way) as Pad else it })
+                }
+                else -> Unit
+            }
+        }
+        return new
     }
 
     private fun Table.Editor<BoardItem>.regroup(lost: Set<Uuid>, successors: Map<Uuid, List<Uuid>>) {

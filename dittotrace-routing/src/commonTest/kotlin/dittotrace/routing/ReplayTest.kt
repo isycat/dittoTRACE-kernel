@@ -19,4 +19,29 @@ class ReplayTest {
 
     @Test
     fun aRouteThatShovesOthers() = replays("simple-shove-1/pns", "simple")
+
+    @Test
+    fun aCornerDraggedAroundSharpTurns() = replays("drag-acute-fallback/pns", "drag-walk-optimize", hasProject = false)
+
+    @Test
+    fun aTrackDraggedAroundOthers() = replays("drag-walk-optimize-a/drag-walk-optimize-a", "drag-walk-optimize")
+
+    @Test
+    fun aDraggedTrackThatKeepsWideCorners() = replays(
+        "drag-walk-optimize-fix-corners/drag-walk-optimize-fix-corners",
+        "drag-walk-optimize-fix-corners",
+        hasProject = false,
+    )
+
+    @Test
+    fun aLoneViaDraggedThroughOthers() = replays("issue23449-shove-lone-via-drag-crash/pns", "stickhub-extra-via")
+
+    @Test
+    fun aTrackDraggedThatShovesABus() = replays("simple-drag-shove-singlelayer/pns", "video-v10")
+
+    @Test
+    fun aTrackDraggedAroundTeardrops() = replays("walk-with-teardrops/pns-no-hug-2")
+
+    @Test
+    fun aTrackDraggedAgainstTheEdge() = replays("walk_drag_seg_against_board_edge/pns", "ultrasound")
 }

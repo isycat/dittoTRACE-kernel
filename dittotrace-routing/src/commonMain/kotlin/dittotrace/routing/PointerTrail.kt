@@ -47,6 +47,9 @@ class PointerTrail {
         trail.simplify()
     }
 
+    /** From where the trail begins to where the pointer is. */
+    val lead: Point get() = if (trail.size < 2) Point.ZERO else trail.last() - trail.first()
+
     fun flip() {
         direction = direction?.turned(1)
         isSettled = true

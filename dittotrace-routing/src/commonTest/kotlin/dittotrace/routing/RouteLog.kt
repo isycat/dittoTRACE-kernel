@@ -54,6 +54,7 @@ internal class RouteLog(private val name: String, private val board: String? = n
             flag("auto_posture", usual.hasAutoPosture),
             flag("fix_all_segments", usual.fixesAllSegments),
             json.number("walkaround_hug_length_threshold") ?: usual.mostWalkaroundHugging,
+            dragsWideCorners = flag("restrict_angles", usual.dragsWideCorners),
             keepsPairsTogether = flag("keep_dp_coupling_when_dragging", usual.keepsPairsTogether),
         )
     }
@@ -66,12 +67,13 @@ internal class RouteLog(private val name: String, private val board: String? = n
         book.facts.view.forEach { byId[it.item.id] = it }
         val notes = ArrayList<String>()
         for ((i, event) in events.withIndex()) {
-            val items = event.list("uuids").mapNotNull { id -> byId[Uuid.parse((id as Json.Text).value)]?.let(router::itemOf) }
-            val item = items.firstOrNull()
+            val items = event.list("uuids").mapNotNull { id -> byId[Uuid.parse((id as Json.Text).value)] }
+            val item = items.firstNotNullOfOrNull(router::itemOf)
             val at = point(event["position"])
             val layer = checkNotNull(event.whole("layer")).let { item?.layers?.run { it.coerceIn(start, end) } ?: it }
             when (event.whole("type")) {
                 0 -> start(router, event, item, at, layer)?.let { notes += "event $i: $it" }
+                1, 7 -> router.startDrag(at, items)?.let { notes += "event $i: $it" }
                 2 -> router.fix(at, item)
                 3 -> router.move(at, item)
                 5 -> router.toggleVia()
