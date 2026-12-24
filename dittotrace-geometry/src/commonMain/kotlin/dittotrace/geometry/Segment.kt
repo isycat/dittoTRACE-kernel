@@ -38,7 +38,7 @@ class NearestPair {
 }
 
 /** A straight line between two points, or, where a question says so, the endless line through them. */
-data class Segment(val a: Point, val b: Point) {
+data class Segment(val a: Point, val b: Point) : Curve {
     constructor(ax: Int, ay: Int, bx: Int, by: Int) : this(Point(ax, ay), Point(bx, by))
 
     val length: Int get() = (a - b).length

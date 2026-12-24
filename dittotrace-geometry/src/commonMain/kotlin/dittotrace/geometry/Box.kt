@@ -7,7 +7,7 @@ import dittotrace.maths.roundedToLong
 import kotlin.math.sqrt
 
 /** An upright rectangle, edges and corners included. [EMPTY] holds nothing, and joining it to a box changes nothing. */
-class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) : Curve {
     val isEmpty: Boolean get() = left > right || top > bottom
 
     val width: Long get() = if (isEmpty) 0 else right.toLong() - left

@@ -23,7 +23,8 @@ class Ellipse private constructor(
     val minorRadius: Int,
     val rotation: Angle,
     private val ends: Pair<Angle, Angle>?,
-) : Shape() {
+) : Shape(),
+    Curve {
     val isArc: Boolean get() = ends != null
     val startAngle: Angle get() = ends?.first ?: Angle.ZERO
     val endAngle: Angle get() = ends?.second ?: Angle.FULL

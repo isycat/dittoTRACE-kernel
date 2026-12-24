@@ -11,3 +11,5 @@ The nearest points of two arcs compare every candidate	KiCad overwrites the best
 Nearest points of two polygon sets include the holes of the second	KiCad leaves them out	NearestPointsTest
 A point in a hole is not in a polygon set	KiCad's PointInside looks at outlines only, unlike its Contains	PolygonSetTest
 A collision is found or not found whether or not its place is asked for	KiCad compares the rounded distance once more when it is, and may then say no	CollisionsTest
+The middle of an arc made from its ends and its angle, by one unit in about one of a hundred	KiCad cuts off the fraction of the centre, the kernel rounds it	CornerTraceTest
+Bezier curves with two inflection points, in rare cases one corner more or less	KiCad looks for the second one anew in what is left of the curve and may find the first again	BezierTest

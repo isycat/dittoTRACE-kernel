@@ -6,7 +6,7 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** The line of a circle, as construction uses it; [Disc] is the filled shape. */
-data class Circle(val center: Point, val radius: Int) {
+data class Circle(val center: Point, val radius: Int) : Curve {
     /** Whether [p] is on the line, to within [ON_LINE] units. */
     fun contains(p: Point): Boolean {
         val distance = roundedHypotenuse(p.x.toLong() - center.x, p.y.toLong() - center.y)

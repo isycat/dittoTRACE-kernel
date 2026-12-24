@@ -12,7 +12,9 @@ enum class Flip { LEFT_RIGHT, TOP_BOTTOM }
  * An arc through three points, drawn [width] wide. The points are what is stored; the centre and radius follow from
  * them. An arc whose start and end are one point is a full circle, and one whose points are in line is a straight line.
  */
-class Arc private constructor(val start: Point, val mid: Point, val end: Point, override val width: Int, known: Arc?) : Shape() {
+class Arc private constructor(val start: Point, val mid: Point, val end: Point, override val width: Int, known: Arc?) :
+    Shape(),
+    Curve {
     constructor(start: Point, mid: Point, end: Point, width: Int = 0) : this(start, mid, end, width, null)
 
     override val center: Point = known?.center ?: arcCenter(start, mid, end)
