@@ -799,3 +799,9 @@ dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/
 dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/WireTidyingTest.kt	qa/tests/eeschema/test_junction_place.cpp
 dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/WireTidyingTest.kt	qa/tests/eeschema/test_issue18346_junction_fixup.cpp
 dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/FieldPlacingTest.kt	qa/tests/eeschema/test_autoplace_fields.cpp
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/WirePulls.kt	eeschema/tools/sch_move_tool.cpp
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Moving.kt	eeschema/tools/sch_move_tool.cpp
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/GridAligning.kt	eeschema/sch_item_alignment.cpp
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Editing.kt	eeschema/tools/sch_edit_tool.cpp
+dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/MovingTest.kt	-
+dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/EditingTest.kt	qa/tests/eeschema/test_issue22864_align_sheet_pins.cpp

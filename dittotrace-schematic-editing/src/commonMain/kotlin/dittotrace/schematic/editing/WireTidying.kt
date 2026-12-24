@@ -175,15 +175,16 @@ internal fun SheetDraft.cutWire(a: Point, b: Point): Boolean {
 
 /**
  * Cuts wires that run across what is at [handles], as one through both pins of a resistor. An item that a wire passes at
- * more than two points does not cut it.
+ * more than two points does not cut it, nor does one of the lines in [kept] get cut.
  */
-internal fun SheetDraft.cutWiresUnder(handles: Collection<Int>) {
+internal fun SheetDraft.cutWiresUnder(handles: Collection<Int>, kept: Set<Int> = emptySet()) {
     for (handle in handles) {
         val item = find(handle) ?: continue
         if (item is Line) continue
         val points = file.connectionPoints(item)
         if (points.size < 2) continue
         for (lineHandle in linesNear(points.fold(Box.EMPTY) { box, p -> box.merged(p) })) {
+            if (lineHandle in kept) continue
             val line = find(lineHandle) as? Line ?: continue
             val on = points.filter { it in line }
             if (on.size == 2) cutWire(on[0], on[1])

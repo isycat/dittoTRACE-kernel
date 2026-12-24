@@ -68,6 +68,7 @@ class SheetViewTest {
     fun viewFollowsTheSchematicByWhatChanged() {
         val first = kicadSchematic("issue12814_1")
         val view = viewOf(first)
+        assertTrue(!view.extent.isEmpty)
         val worked = view.worked
         val moved = view.symbol("U1")
         val symbol = view.file.items[moved]
@@ -77,6 +78,7 @@ class SheetViewTest {
             add(wire(0, 0, WIDE, 0))
         }
         view.update(second)
+        assertTrue(view.worked > worked)
         assertTrue(view.worked - worked < worked / 4, "worked out ${view.worked - worked} boxes after $worked")
         assertEquals(viewOf(second).boxes, view.boxes)
         val far = Box(-WIDE, -WIDE, 2 * WIDE, WIDE)

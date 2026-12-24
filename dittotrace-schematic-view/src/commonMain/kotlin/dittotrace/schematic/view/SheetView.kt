@@ -42,6 +42,9 @@ class SheetView(
         private set
 
     private var isStarted = false
+
+    /** Whether the boxes of the items are known. They are worked out when first asked for. */
+    private var isMeasured = false
     private val boxes = HashMap<Int, Box>()
     private var tree = BoxTree.EMPTY
 
@@ -65,8 +68,10 @@ class SheetView(
         place = next
         file = nextFile
         isStarted = true
+        pens = Pens(schematic.settings.style, schematic.settings.netClasses.default)
+        if (!isMeasured) return true
         if (last == null || before == null || !before.isDrawnLike(schematic) || last.symbols != nextFile.symbols) {
-            showAll()
+            isMeasured = false
             return true
         }
         val old = dependent.toList()
@@ -80,10 +85,11 @@ class SheetView(
     private fun boxOf(item: SchematicItem): Box =
         if (item is Symbol) SymbolDrawing(this, PlacedSymbol(place, item)).box() else texts.box(item, place, pens)
 
-    private fun showAll() {
+    private fun measure() {
+        if (isMeasured) return
+        isMeasured = true
         boxes.clear()
         dependent.clear()
-        pens = Pens(schematic.settings.style, schematic.settings.netClasses.default)
         file.items.forEach { handle, item ->
             val box = boxOf(item)
             worked++
@@ -115,13 +121,20 @@ class SheetView(
     }
 
     /** The box that the item of [handle] is drawn in, empty for a group. */
-    fun box(handle: Int): Box = boxes[handle] ?: Box.EMPTY
+    fun box(handle: Int): Box {
+        measure()
+        return boxes[handle] ?: Box.EMPTY
+    }
 
     /** The box of all that is drawn. */
-    val extent: Box get() = boxes.values.fold(Box.EMPTY) { sum, box -> sum.merged(box) }
+    val extent: Box get() {
+        measure()
+        return boxes.values.fold(Box.EMPTY) { sum, box -> sum.merged(box) }
+    }
 
     /** The items whose boxes meet [area], in the order they came to the sheet. */
     fun near(area: Box): List<Int> {
+        measure()
         val found = ArrayList<Int>()
         tree.forEach(area) { found += it }
         found.sort()

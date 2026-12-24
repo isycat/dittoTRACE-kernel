@@ -19,7 +19,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
 | `dittotrace-schematic-connectivity` | The nets and buses of a schematic, kept up to date through edits |
 | `dittotrace-schematic-checks` | The electrical and other checks of a schematic; after an edit only what it can change is checked again |
-| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart, tidying wires and junctions, placing fields |
+| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart, tidying wires and junctions, placing fields, and moving things with the wires at them |
 | `dittotrace-netlist` | The parts of a schematic with the nets between their pads, for lists of parts and for boards |
 | `dittotrace-netlist-files` | Netlists as KiCad, PADS, Cadstar, OrCAD PCB II and Allegro read them, and as XML |
 | `dittotrace-simulation` | Simulation models of parts, and the SPICE libraries that hold them. It does not simulate |

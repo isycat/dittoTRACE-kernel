@@ -350,3 +350,7 @@ PinNumberDisplay/NetNamesPreserveAuthoringOrder	Net names are taken from the num
 PinNumberDisplay/SchematicPinInheritsFromItsLibraryPin	A pin of a symbol has no display setting of its own, it is read from the library's
 PinNumberDisplay/PainterAndPlotterDrawTheSameIcons	There is one drawing for all renderers
 PinNumberDisplay/ApiRoundTripKeepsTheDisplayMode	KiCad's remote interface is not ported
+Issue24335GroupMoveAncestor/SymbolInsideSelectedGroupReportsAncestor	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+Issue24335GroupMoveAncestor/NestedGroupAncestorIsDetected	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+Issue24335GroupMoveAncestor/SymbolFieldInheritsAncestorGroupViaParent	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+Issue24335GroupMoveAncestor/WireInsideSelectedGroupReportsAncestor	Selection is up to the program around the kernel; a command takes all that is in the groups it is given

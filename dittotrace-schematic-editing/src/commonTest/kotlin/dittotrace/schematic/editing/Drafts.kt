@@ -8,7 +8,10 @@ import dittotrace.schematic.Junction
 import dittotrace.schematic.Label
 import dittotrace.schematic.Line
 import dittotrace.schematic.SchematicItem
+import dittotrace.schematic.Sheet
 import dittotrace.schematic.SheetFile
+import dittotrace.schematic.SheetPin
+import dittotrace.schematic.SheetSide
 
 /** The parts of small sheets drawn by hand. */
 internal const val ENTRY = 25400
@@ -32,6 +35,15 @@ internal fun SheetFile.edited(change: SheetDraft.() -> Unit): SheetFile = SheetD
 
 internal val SheetDraft.all: List<SchematicItem> get() = done().items.items
 internal val SheetDraft.handles: List<Int> get() = done().items.handles.asList()
+
+/** A sheet with a pin at each of [pins], on the sides they are at. */
+internal fun part(x: Int, y: Int, width: Int, height: Int, vararg pins: Pair<Point, SheetSide>) = Sheet(
+    Uuid.random(),
+    Point(x, y),
+    Point(width, height),
+    fields = emptyList(),
+    pins = pins.map { (at, side) -> SheetPin(Uuid.random(), styled("P"), at, side) },
+)
 
 /** The lines of a sheet as pairs of ends, the lesser first, in order. */
 internal val SheetFile.lines: List<Pair<Point, Point>>

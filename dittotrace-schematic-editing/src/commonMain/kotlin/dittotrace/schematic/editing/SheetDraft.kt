@@ -65,9 +65,14 @@ class SheetDraft(val file: SheetFile, seed: Uuid) {
             groups -= handle
         }
         items.remove(handle)
-        val inside = groupOf.remove(item.id) ?: return
+        leaveGroup(item.id)
+    }
+
+    /** Takes [item] out of its group, and the group away where nothing else is in it. */
+    fun leaveGroup(item: Uuid) {
+        val inside = groupOf.remove(item) ?: return
         val group = items.find(inside) as Group? ?: return
-        if (group.members.size > 1) items[inside] = group.copy(members = group.members - item.id) else remove(inside)
+        if (group.members.size > 1) items[inside] = group.copy(members = group.members - item) else remove(inside)
     }
 
     /** Puts [item] into the group of [other], where that is in one. */

@@ -185,3 +185,21 @@ data class Group(
     override val isLocked: Boolean = false,
     override val properties: Map<String, String> = emptyMap(),
 ) : SchematicItem
+
+/** The same item with another [id], locked or not. */
+fun SchematicItem.renamed(id: Uuid, isLocked: Boolean = this.isLocked): SchematicItem = when (this) {
+    is Junction -> copy(id = id, isLocked = isLocked)
+    is NoConnect -> copy(id = id, isLocked = isLocked)
+    is BusEntry -> copy(id = id, isLocked = isLocked)
+    is Line -> copy(id = id, isLocked = isLocked)
+    is Drawing -> copy(id = id, isLocked = isLocked)
+    is RuleArea -> copy(id = id, isLocked = isLocked)
+    is Picture -> copy(id = id, isLocked = isLocked)
+    is Note -> copy(id = id, isLocked = isLocked)
+    is TextBox -> copy(id = id, isLocked = isLocked)
+    is TextTable -> copy(id = id, isLocked = isLocked)
+    is Label -> copy(id = id, isLocked = isLocked)
+    is Sheet -> copy(id = id, isLocked = isLocked)
+    is Group -> copy(id = id, isLocked = isLocked)
+    is Symbol -> copy(id = id, isLocked = isLocked)
+}

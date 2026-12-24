@@ -37,3 +37,8 @@ Something wrong in a library of models is shown at each symbol that uses it	KiCa
 Lines that go almost the same way from a point are counted apart	KiCad rounds their angles to a degree, so two become one and a junction is missed	JointTest
 Wires are tidied only where something changed	KiCad goes over the whole sheet after each edit	WireTidyingTest
 The box of a pin's texts lies as the pin is drawn	KiCad lays texts out for the pin in its library and turns the box with the symbol	PinLayoutTest
+A symbol that is dragged away stays joined to all it was joined to, whatever wires run between its own pins	KiCad cuts such a wire where the symbol comes to lie on it after the move	EditingTest
+Wires side by side turn one after the other when they are pulled aside	KiCad staggers them in the order it meets them, so they can cross	MovingTest
+A wire that is pulled aside keeps its length and gets a new wire at each end that a pin holds	KiCad moves it along itself too	MovingTest
+An entry slides along its bus when its wire is pulled along the bus	KiCad draws a new piece of bus for it	MovingTest
+Whatever is aligned to the grid, wires stay straight	KiCad keeps pins that are off the grid where a wire at them would come to lie askew	EditingTest
