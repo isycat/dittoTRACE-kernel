@@ -181,12 +181,6 @@ class BoardTexts(
         return answer ?: "<Unresolved: ${named?.reference ?: target}:$question>"
     }
 
-    private fun Footprint.variant(name: String) = if (name.isEmpty()) {
-        null
-    } else {
-        variants[name] ?: variants.entries.find { it.key.equals(name, ignoreCase = true) }?.value
-    }
-
     private companion object {
         const val DEEPEST = 10
         val PAD_QUESTIONS = setOf("SHORT_NET_NAME", "NET_NAME", "NET_CLASS", "PIN_NAME")

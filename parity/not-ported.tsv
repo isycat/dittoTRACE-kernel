@@ -480,3 +480,21 @@ CreepageEngineParity/CreepageMalformedEdge	It compares two of KiCad's own ways t
 CreepageEngineParity/CreepageSlots	It compares two of KiCad's own ways to find creepage
 FootprintCourtyardIndex/MatchesBruteForceScan	An index inside KiCad for its own checks
 /ZoneConnectivityWithBackdrill	It checks nothing
+NetChainTerminalPadAssignment/OnTrunkPredicateRequiresNetcodeMatch	It checks a function written inside the test
+BoardNetlistUpdaterNestedGroups/DryRunDoesNotCreateTheMissingParent	An update gives a new board and leaves the old one, so there is no dry run
+Variant/FootprintVariantCopyAssignment	Copies of C++ objects, and a list for a menu
+Variant/GetVariantNamesForUIFormat	Copies of C++ objects, and a list for a menu
+Variant/PosExportVariantValue	Position files are a fabrication output
+FootprintImportReconciler/EagleBoardResolvesToGeneratedCache	Boards of other programs are not read
+FootprintImportReconciler/AltiumBoardResolvesToGeneratedCache	Boards of other programs are not read
+FootprintImportReconciler/CachedFootprintsMatchPlacedFootprints	Boards of other programs are not read
+FootprintImportReconciler/CachedFootprintsMatchPlacedFootprintsWithoutDefinitions	Boards of other programs are not read
+FootprintImportReconciler/SourceLibraryMissingAFootprintStillReconciles	Boards of other programs are not read
+FootprintImportReconciler/BackSideFootprintsMatchTheirCachedCopy	Boards of other programs are not read
+FootprintImportReconciler/BackSideCustomPadMatchesCachedCopy	Boards of other programs are not read
+FootprintImportReconciler/CachedCustomPadstackKeepsDefinedLayers	Boards of other programs are not read
+FootprintImportReconciler/EasyEdaProV3BoardResolvesToGeneratedCache	Boards of other programs are not read
+FootprintImportReconciler/CollidingNicknameDoesNotStealTheLink	Boards of other programs are not read
+FootprintImportReconciler/SameNameFromDifferentLibrariesKeepsBothDefinitions	Boards of other programs are not read
+FootprintImportReconciler/ExistingUserRowIsNotRepurposed	Boards of other programs are not read
+FootprintImportReconciler/ReconciledFootprintsResolveViaNetlistUpdater	Boards of other programs are not read

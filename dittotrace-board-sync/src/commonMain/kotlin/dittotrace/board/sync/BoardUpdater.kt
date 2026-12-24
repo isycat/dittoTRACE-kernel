@@ -1,0 +1,326 @@
+package dittotrace.board.sync
+
+import dittotrace.board.Board
+import dittotrace.board.BoardShape
+import dittotrace.board.Footprint
+import dittotrace.board.NetItem
+import dittotrace.board.Nets
+import dittotrace.board.Pad
+import dittotrace.board.Via
+import dittotrace.board.Zone
+import dittotrace.board.checks.FootprintLibraries
+import dittotrace.board.connectivity.Connectivity
+import dittotrace.board.connectivity.Node
+import dittotrace.board.editing.exchangedFor
+import dittotrace.board.renewed
+import dittotrace.drawing.box
+import dittotrace.geometry.Box
+import dittotrace.geometry.Point
+import dittotrace.model.Layer
+import dittotrace.model.LayerSet
+import dittotrace.model.LibraryId
+import dittotrace.model.Lookup
+import dittotrace.model.Uuid
+import dittotrace.model.UuidPath
+import kotlin.random.Random
+
+/** Whether a footprint from [board] is the one that a symbol asks for with [wanted], which can leave out the library. */
+internal fun isSameFootprint(board: LibraryId, wanted: LibraryId): Boolean =
+    if (wanted.isLegacy) board.name == wanted.name else board == wanted
+
+internal class BoardUpdater(
+    private val board: Board,
+    private val design: Design,
+    private val libraries: FootprintLibraries,
+    private val options: BoardUpdateOptions,
+    private val random: Random,
+) {
+    private val log = UpdateLog(board, design)
+    private val connectivity by lazy { Connectivity.of(board) }
+    private val slots = ArrayList<Slot>().also { list ->
+        board.items.forEach { handle, item -> if (item is Footprint) list += Slot(handle, item) }
+    }
+    private val byReference: Map<String, List<Slot>> = slots.groupBy { it.footprint.reference.uppercase() }
+    private val byPath: Map<UuidPath, List<Slot>> = slots.groupBy { it.footprint.origin.path }
+    private val used = HashSet<Slot>()
+    private val added = ArrayList<Slot>()
+    private val updates = FootprintUpdates(log, options)
+    private val groups = GroupUpdates(board, log)
+    private val newPlace: Point by lazy { placeForNew() }
+
+    fun run(): BoardUpdate {
+        val placed = ArrayList<Pair<DesignPart, Slot>>()
+        for (part in design.parts) {
+            if (part.part.attributes.isExcludedFromBoard) continue
+            update(part)?.let { placed += part to it }
+        }
+        val removed = unused()
+        val others = connected()
+        if (options.updatesGroups) groups.nest()
+        for ((part, slot) in placed) checkPins(part, slot.footprint)
+        var updated = board.copy(nets = log.nets).edited {
+            for (slot in slots) {
+                when {
+                    slot.handle == null -> add(slot.footprint)
+                    slot in removed -> remove(slot.handle)
+                    slot.footprint !== board.items[slot.handle] -> set(slot.handle, slot.footprint)
+                }
+            }
+            for ((handle, item) in others) set(handle, item)
+            groups.forEachChange { handle, group ->
+                when {
+                    handle == null -> group?.let { add(it) }
+                    group == null -> remove(handle)
+                    else -> set(handle, group)
+                }
+            }
+        }
+        updated = connectivity.after(updated).settled().board
+        updated = updated.withoutUnusedNets().withChains(log).copy(variants = variants())
+        return BoardUpdate(updated, log.notes, added.map { it.footprint.id })
+    }
+
+    /** Brings the footprints of [part] up to date, and gives the one that is not only for a variant. */
+    private fun update(part: DesignPart): Slot? {
+        if (part.footprint.isLegacy) {
+            log.warn(
+                "Warning: ${part.reference} footprint '${part.footprint}' is missing a library name. Use the full " +
+                    "'Library:Footprint' format to avoid repeated update notifications.",
+            )
+        }
+        val candidates = candidates(part)
+        val wanted = wantedFootprints(part)
+        fun take(id: LibraryId) = candidates.find { it !in used && isSameFootprint(it.footprint.source, id) }
+        fun leftOver() = candidates.find { slot -> slot !in used && wanted.none { isSameFootprint(slot.footprint.source, it) } }
+        val base = (if (part.footprint.isEmpty) candidates.firstOrNull() else take(part.footprint))
+            ?: leftOver()?.also { if (options.exchangesFootprints) exchange(it, part) }
+            ?: if (!part.footprint.isEmpty || wanted.isEmpty()) add(part, part.footprint) else null
+        base?.let(used::add)
+        val ofPart = listOfNotNull(base) + wanted.mapNotNull { id ->
+            if (isSameFootprint(id, part.footprint) || isSameFootprint(part.footprint, id)) return@mapNotNull null
+            (take(id) ?: add(part, id))?.also(used::add)
+        }
+        for (slot in ofPart) {
+            slot.footprint = updates.updated(slot.footprint, part)
+            if (options.updatesGroups) groups.put(slot.footprint, design.groupOf(part))
+        }
+        if (!part.footprint.isEmpty) VariantUpdate(part, ofPart, base, options, log).run()
+        return base
+    }
+
+    private fun candidates(part: DesignPart): List<Slot> {
+        val named = if (options.matchesBySymbol) {
+            part.paths.flatMap { byPath[it].orEmpty() }.distinct().sortedBy { it.handle }
+        } else {
+            byReference[part.reference.uppercase()].orEmpty()
+        }
+        val (onBoard, ofSchematic) = named.partition { Footprint.Attribute.BOARD_ONLY in it.footprint }
+        for (slot in onBoard) {
+            log.warn(
+                "Found a footprint matching ${slot.footprint.reference}, but the footprint's 'Not in schematic' flag indicates " +
+                    "there should be no matching symbol.",
+            )
+        }
+        return ofSchematic
+    }
+
+    /** The footprint of the part, and those that take its place in variants. */
+    private fun wantedFootprints(part: DesignPart): List<LibraryId> {
+        val wanted = LinkedHashSet<LibraryId>()
+        if (!part.footprint.isEmpty) wanted += part.footprint
+        for (variant in part.part.variants) {
+            val name = variant.text(FOOTPRINT_FIELD)
+            if (name.isNullOrEmpty()) continue
+            val id = variant.footprint
+            if (id == null) {
+                log.fail("Invalid footprint ID '$name' for variant '${variant.name}' on ${part.reference}.")
+            } else {
+                wanted += id
+            }
+        }
+        return wanted.toList()
+    }
+
+    private fun load(id: LibraryId): Footprint? = (libraries.find(id) as? Lookup.Found)?.item?.copy(source = id)
+
+    private fun add(part: DesignPart, id: LibraryId): Slot? {
+        if (id.isEmpty) {
+            log.fail("Cannot add ${part.reference} (no footprint assigned).")
+            return null
+        }
+        val footprint = load(id)
+        if (footprint == null) {
+            log.fail("Cannot add ${part.reference} (footprint '$id' not found).")
+            return null
+        }
+        log.did("Added ${part.reference} (footprint '$id').")
+        val ids = HashMap<Uuid, Uuid>()
+        val placed = footprint.copy(transform = footprint.transform.copy(offset = newPlace), componentClasses = emptyList())
+            .renewed { ids.getOrPut(it) { Uuid.random(random) } }
+        return Slot(null, placed.onBoard()).also {
+            slots += it
+            added += it
+        }
+    }
+
+    private fun exchange(slot: Slot, part: DesignPart) {
+        val footprint = slot.footprint
+        if (part.footprint.isEmpty) return log.fail("Cannot update ${part.reference} (no footprint assigned).")
+        val new = load(part.footprint) ?: return log.fail("Cannot update ${part.reference} (footprint '${part.footprint}' not found).")
+        val change = "${footprint.reference} footprint from '${footprint.source}' to '${part.footprint}'"
+        if (footprint.isLocked && !options.changesLockedFootprints) return log.warn("Could not change $change (footprint is locked).")
+        slot.footprint = footprint.exchangedFor(new.onBoard(), options.exchange, board.layers.enabled.copper.size, random)
+        added += slot
+        log.did("Changed $change.")
+    }
+
+    /** The footprint with its holes through all layers of this board, unless it is made for boards of a certain number. */
+    private fun Footprint.onBoard(): Footprint = if (stackup != null) {
+        this
+    } else {
+        copy(pads = pads.map { if (it.kind == Pad.Kind.PLATED_HOLE) it.copy(layers = it.layers or board.layers.enabled.copper) else it })
+    }
+
+    /** Below the board where it has an edge, and else in the middle of the page of an empty one. */
+    private fun placeForNew(): Point {
+        if (board.items.size == 0) return board.paper.run { Point((width / 2 * NM_PER_MIL).toInt(), (height / 2 * NM_PER_MIL).toInt()) }
+        var edge = Box.EMPTY
+        board.items.forEach { _, item ->
+            val drawings = if (item is Footprint) item.placed.drawings else listOf(item)
+            for (it in drawings) if (it is BoardShape && it.layer == Layer.EDGE_CUTS) edge = edge.merged(it.graphic.box)
+        }
+        return if (edge.width > 0 || edge.height > 0) Point(edge.center.x, edge.bottom + BELOW) else Point.ZERO
+    }
+
+    /** The footprints that no part needs and that go away. The path of those that stay leads to nothing, so they lose it. */
+    private fun unused(): Set<Slot> {
+        val removed = HashSet<Slot>()
+        for (slot in slots) {
+            if (slot in used) continue
+            val footprint = slot.footprint
+            val part = if (options.matchesBySymbol) design.part(footprint.origin.path) else design.part(footprint.reference)
+            val isOfPart = part != null && !part.part.attributes.isExcludedFromBoard
+            // A footprint that no variant asks for any longer is not needed, though its part is still there.
+            val isStale = isOfPart && options.exchangesFootprints && part.part.variants.isNotEmpty()
+            if (isOfPart && !isStale) continue
+            val isRemoved = (options.removesUnusedFootprints || isStale) && Footprint.Attribute.BOARD_ONLY !in footprint
+            if (isRemoved && footprint.isLocked && !options.changesLockedFootprints) {
+                log.warn("Could not remove unused footprint ${footprint.reference} (footprint is locked).")
+            } else if (isRemoved) {
+                log.did("Removed unused footprint ${footprint.reference}.")
+                removed += slot
+                continue
+            }
+            if (footprint.origin.path.steps.isNotEmpty()) {
+                slot.footprint = footprint.copy(origin = footprint.origin.copy(path = UuidPath()))
+            }
+        }
+        return removed
+    }
+
+    /** The vias and zones whose net is not one of the schematic, by handle, on the net that what they are joined to went to. */
+    private fun connected(): Map<Int, NetItem> {
+        val changed = HashMap<Int, NetItem>()
+        board.items.forEach { handle, item ->
+            when (item) {
+                is Via -> via(item)?.let { changed[handle] = it }
+                is Zone -> if (item.isOnCopper && item.rule == null) zone(handle, item)?.let { changed[handle] = it }
+                else -> {}
+            }
+        }
+        return changed
+    }
+
+    private fun via(via: Via): Via? {
+        val name = board.nets.name(via.net)
+        if (name in design.nets) return null
+        val new = log.renamed[name].orEmpty()
+        if (new.isEmpty()) {
+            log.warn("Via connected to unknown net ($name).")
+            return null
+        }
+        log.did("Reconnected via from $name to $new.")
+        return via.copy(net = log.net(new))
+    }
+
+    private fun zone(handle: Int, zone: Zone): Zone? {
+        val name = board.nets.name(zone.net)
+        if (name in design.nets || design.nets.any(name::startsWith)) return null
+        val title = if (zone.name.isEmpty()) "copper zone" else "copper zone '${zone.name}'"
+        val new = netOfPads(handle, name) ?: log.renamed[name].orEmpty()
+        if (new.isNotEmpty()) {
+            log.did("Reconnected $title from $name to $new.")
+            return zone.copy(net = log.net(new))
+        }
+        val layers = zone.layers.joinToString { board.layers.name(it) }
+        log.warn(
+            if (zone.name.isEmpty()) {
+                "Copper zone on $layers has no pads connected to net \"$name\"."
+            } else {
+                "C${title.drop(
+                    1,
+                )} has no pads connected."
+            },
+        )
+        return null
+    }
+
+    /** The net that the pads in the zone under [handle] are on now, if that is another than [name]. */
+    private fun netOfPads(handle: Int, name: String): String? {
+        for (island in connectivity.nodesOfItem(handle)) {
+            for (node in connectivity.neighbours(island)) {
+                if (node !is Node.PadNode || node.net != island.net) continue
+                val slot = slotOf.getValue(node.key.handle)
+                val net = slot.footprint.pads.find { it.id == node.pad.pad.id }?.let { log.nets.name(it.net) } ?: continue
+                if (net.isNotEmpty() && net != name) return net
+            }
+        }
+        return null
+    }
+
+    private val slotOf: Map<Int, Slot> by lazy { slots.filter { it.handle != null }.associateBy { checkNotNull(it.handle) } }
+
+    private fun checkPins(part: DesignPart, footprint: Footprint) {
+        val numbers = footprint.pads.mapTo(HashSet()) { it.number }
+        for (pin in part.pins) {
+            if (pin.number.isEmpty()) {
+                val symbol = "Symbol ${part.reference} has pins with no number."
+                log.fail("$symbol These pins can not be matched to pads in ${footprint.source}.")
+            } else if (pin.number !in numbers) {
+                log.fail("${part.reference} pad ${pin.number} not found in ${footprint.source}.")
+            }
+        }
+    }
+
+    private fun Board.withoutUnusedNets(): Board {
+        val used = hashSetOf(Nets.NONE)
+        items.forEach { _, item ->
+            if (item is NetItem) used += item.net
+            if (item is Footprint) item.pads.mapTo(used) { it.net }
+        }
+        val unused = nets.table.handles.filter { it !in used }
+        if (unused.isEmpty()) return this
+        for (net in unused) log.did("Removed unused net ${nets.name(net)}.")
+        return copy(nets = nets.edited { unused.forEach(::remove) })
+    }
+
+    /** The variants of the design, by the names that the board has for them already. */
+    private fun variants(): Map<String, String> {
+        val names = board.variants.keys
+        val wanted = LinkedHashMap<String, String>()
+        for ((name, description) in design.netlist.variants) {
+            val known = names.find { it.equals(name, ignoreCase = true) }
+            if (known == null) log.did("Added variant '$name'.")
+            if (known != null && board.variants[known] != description) log.did("Updated description for variant '$known'.")
+            wanted[known ?: name] = description
+        }
+        for (name in names) if (name !in wanted) log.did("Removed variant '$name'.")
+        return wanted
+    }
+
+    private companion object {
+        /** How far below the edge of the board new footprints are put. */
+        const val BELOW = 10_000_000
+        const val NM_PER_MIL = 25_400
+    }
+}

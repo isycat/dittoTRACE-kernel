@@ -91,3 +91,7 @@ Where creepage is measured from	Where several ways are equally short, KiCad pick
 A round pad that is turned in its footprint	KiCad reports it as different from the library's, though it covers the same copper	-
 A via turned over	The kernel turns its layers and finishes over as well, KiCad leaves them	-
 A picture turned over	It is moved and changes sides, but its pixels stay as they are	-
+Two parts of one reference in a schematic	Each keeps its own pins, KiCad gives the nets of both to the first	-
+A symbol field called "DESCRIPTION"	It keeps its name on the board, KiCad makes it "DESCRIPTION_1"	-
+Pads of an exchanged footprint	A pad takes the net and id only of a pad of the same number, KiCad also of one that is alike	FootprintExchangeTest
+Nets that only tracks are on	An update from the schematic keeps them	-
