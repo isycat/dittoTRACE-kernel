@@ -28,8 +28,10 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic-simulation` | The circuit that a schematic describes, written for SPICE, and fields for simulation from older versions of KiCad |
 | `dittotrace-nets` | Net classes, and the nets that bus names spell out |
 | `dittotrace-packing` | Zstandard packing, and the checksums of embedded files |
+| `dittotrace-board` | The board: footprints, pads, tracks, vias, zones, drawings, tables, layers and what they are made of |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
+| `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
 
 ## Working on it

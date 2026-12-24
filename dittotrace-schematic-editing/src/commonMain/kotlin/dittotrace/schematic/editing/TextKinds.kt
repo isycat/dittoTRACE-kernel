@@ -1,6 +1,7 @@
 package dittotrace.schematic.editing
 
 import dittotrace.drawing.HorizontalAlign
+import dittotrace.drawing.Margins
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.VerticalAlign
 import dittotrace.geometry.Angle
@@ -16,7 +17,6 @@ import dittotrace.schematic.Field
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
 import dittotrace.schematic.LabelShape
-import dittotrace.schematic.Margins
 import dittotrace.schematic.Note
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicItem

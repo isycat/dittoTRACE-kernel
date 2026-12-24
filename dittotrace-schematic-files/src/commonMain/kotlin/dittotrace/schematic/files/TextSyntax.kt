@@ -1,6 +1,7 @@
 package dittotrace.schematic.files
 
 import dittotrace.drawing.Fill
+import dittotrace.drawing.Margins
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
 import dittotrace.files.KicadReader
@@ -11,7 +12,6 @@ import dittotrace.files.stroke
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.maths.rounded
-import dittotrace.schematic.Margins
 import dittotrace.schematic.TextBoxContent
 import dittotrace.syntax.SyntaxWriter
 

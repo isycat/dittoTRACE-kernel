@@ -396,3 +396,13 @@ SchGroup/Default	Default values are in the declarations of the types
 PinMap/EntrySetGetClear	Default values are in the declarations of the types
 PinMap/SetAddOrReplaceAndFind	Default values are in the declarations of the types
 LabelBoundingBox/BoundingBoxRefreshedAfterFontResolve	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
+KiCadSexprIO/CoincidentCustomPadsSurviveSave	KiCad keeps items in a set while it saves and loses those that compare equal. The kernel sorts a list, which loses none
+KiCadSexprIO/CustomPadOrderIsStrict	KiCad keeps items in a set while it saves and loses those that compare equal. The kernel sorts a list, which loses none
+KiCadSexprIO/MissingLibraryThrowsOnEveryEnumerate	About folders and their cache. The kernel reads and writes single files that the host gives it
+KiCadSexprIO/ParseWarningDoesNotFailTheLibrary	About folders and their cache. The kernel reads and writes single files that the host gives it
+KiCadSexprIO/HeadlessSaveToMissingLibraryThrows	About folders and their cache. The kernel reads and writes single files that the host gives it
+KiCadSexprIO/Issue24911_CancelledAppendLeavesBoardUntouched	Boards are values: a load that is stopped leaves nothing behind
+/BoardLoaderWithInit	About KiCad's projects and folders. The host gives the kernel the files
+/BoardLoaderWithoutInit	About KiCad's projects and folders. The host gives the kernel the files
+/FpLibLoadSave	About KiCad's projects and folders. The host gives the kernel the files
+/FpLibIsWritableWithUnreadableFootprint	About KiCad's projects and folders. The host gives the kernel the files

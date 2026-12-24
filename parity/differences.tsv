@@ -49,3 +49,8 @@ Pin numbers with leading zeros stay as they are in a stacked pin	KiCad makes the
 A text that is made another kind of label keeps its id and its group	KiCad makes a new item	TextKindsTest
 Outlines of letters are drawn as the font has them	KiCad lets FreeType move them to whole pixels of a coarse grid, by up to 4 µm for usual text	FontFaceTest
 Accents that a font keeps apart from their letters stand where the font puts them	KiCad draws them where the next letter goes	FontFaceTest
+Items on layers that KiCad no longer knows	KiCad keeps them on a layer called Rescue in footprints, and asks for boards. The kernel puts them on User.Comments and says so in a warning	SaveBoardTest
+The places of what is in turned footprints, by a nanometre	KiCad turns them back and forth while it reads and writes, and rounds each time. The kernel keeps what the file says	SaveItemsTest.partsOfTurnedFootprints
+Fields that old files name without a place	KiCad puts them at twice the place of the footprint. The kernel puts them at the footprint	SaveItemsTest.fieldsOfOldFiles
+Checksums of embedded files, which KiCad works out anew when it reads a board	The kernel leaves the files packed and keeps the checksum of the file, which KiCad accepts	SaveBoardTest
+The spoke angle of pads whose shape differs per layer, where the file has none	KiCad takes 45 degrees for all shapes when it reads them again. The kernel takes the usual one of the shape	SaveBoardTest

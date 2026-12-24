@@ -1,0 +1,52 @@
+package dittotrace.board
+
+import dittotrace.model.Table
+import dittotrace.model.Uuid
+
+/** A net, with the net [chain] it is part of and the pads that chain ends at, where the design says so. */
+data class Net(val name: String, val chain: String = "", val firstEnd: Uuid? = null, val lastEnd: Uuid? = null)
+
+/** The nets of a board. Items name them by handle, and [NONE] is what is not connected. */
+class Nets private constructor(val table: Table<Net>, private val byName: Map<String, Int>) {
+    constructor() : this(Table.of(listOf(Net(""))), mapOf("" to NONE))
+
+    operator fun get(handle: Int): Net = table[handle]
+
+    fun name(handle: Int): String = table.find(handle)?.name.orEmpty()
+
+    fun find(name: String): Int? = byName[name]
+
+    val size: Int get() = table.size
+
+    fun edited(change: Editor.() -> Unit): Nets = Editor(table.edit(), HashMap(byName)).apply(change).nets()
+
+    /** Changes to the nets under way. */
+    class Editor internal constructor(private val table: Table.Editor<Net>, private val byName: HashMap<String, Int>) {
+        /** The handle of the net called [name], which is made where there is none. */
+        fun named(name: String): Int = byName.getOrPut(name) { table.add(Net(name)) }
+
+        operator fun get(handle: Int): Net = table[handle]
+
+        operator fun set(handle: Int, net: Net) {
+            val old = table[handle].name
+            if (old != net.name) {
+                byName.remove(old)
+                byName[net.name] = handle
+            }
+            table[handle] = net
+        }
+
+        fun remove(handle: Int) {
+            if (handle == NONE) return
+            byName.remove(table[handle].name)
+            table.remove(handle)
+        }
+
+        fun nets(): Nets = Nets(table.table(), byName)
+    }
+
+    companion object {
+        /** The handle of what is not connected. */
+        const val NONE: Int = 0
+    }
+}
