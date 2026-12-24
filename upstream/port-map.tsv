@@ -1,4 +1,4 @@
-# Kotlin file	the file it was ported from: KiCad's at upstream/PIN, or glibc 2.39's; - where it is new
+# Kotlin file	the file it was ported from: KiCad's at upstream/PIN, glibc 2.39's or zint 2.13.0's; - where it is new
 dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt	libs/kimath/include/geometry/eda_angle.h
 dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt	libs/kimath/src/geometry/eda_angle.cpp
 dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Approximation.kt	libs/kimath/include/geometry/geometry_utils.h
@@ -998,3 +998,13 @@ dittotrace-board-connectivity/src/commonTest/kotlin/dittotrace/board/connectivit
 dittotrace-board-connectivity/src/commonTest/kotlin/dittotrace/board/connectivity/RingTest.kt	qa/tests/pcbnew/test_pad_flashing.cpp
 dittotrace-board-connectivity/src/commonTest/kotlin/dittotrace/board/connectivity/RingTest.kt	qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp
 dittotrace-board-connectivity/src/commonTest/kotlin/dittotrace/board/connectivity/ConnectivityTest.kt	qa/tests/pcbnew/test_connectivity_clusters.cpp
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/BarCodes.kt	zint:backend/code.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/BarCodes.kt	zint:backend/code128.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/QrText.kt	zint:backend/qr.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/QrGrid.kt	zint:backend/qr.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/QrCode.kt	zint:backend/qr.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/MicroQrCode.kt	zint:backend/qr.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/DataMatrixCode.kt	zint:backend/dmatrix.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/MatrixText.kt	zint:backend/dmatrix.c
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/ReedSolomon.kt	-
+dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/Code.kt	-

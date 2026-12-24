@@ -8,6 +8,41 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/BarCodes.kt",
+]
+SPDX-FileCopyrightText = [
+    "2004-2020 Terry Burton (MIT/X-Consortium license)",
+    "2008-2023 Robin Stuart <rstuart114@gmail.com>",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+    "dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/DataMatrixCode.kt",
+    "dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/MatrixText.kt",
+]
+SPDX-FileCopyrightText = [
+    "2009-2023 Robin Stuart <rstuart114@gmail.com>",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+    "dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/MicroQrCode.kt",
+    "dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/QrCode.kt",
+    "dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/QrGrid.kt",
+    "dittotrace-barcode/src/commonMain/kotlin/dittotrace/barcode/QrText.kt",
+]
+SPDX-FileCopyrightText = [
+    "2009-2023 Robin Stuart <rstuart114@gmail.com>",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "BSD-3-Clause AND MIT"
+
+[[annotations]]
+path = [
     "dittotrace-board-connectivity/src/commonMain/kotlin/dittotrace/board/connectivity/Connectivity.kt",
     "dittotrace-board-connectivity/src/commonMain/kotlin/dittotrace/board/connectivity/NetWiring.kt",
 ]

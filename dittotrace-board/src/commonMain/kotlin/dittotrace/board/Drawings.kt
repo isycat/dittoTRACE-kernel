@@ -1,5 +1,6 @@
 package dittotrace.board
 
+import dittotrace.barcode.Redundancy
 import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Graphic
@@ -151,9 +152,6 @@ data class Barcode(
 ) : LayerItem,
     BoardDrawing {
     enum class Kind { CODE_39, CODE_128, DATA_MATRIX, QR, MICRO_QR }
-
-    /** How much of a code of squares can be lost before it cannot be read. */
-    enum class Redundancy { LOW, MEDIUM, QUARTER, HIGH }
 
     private companion object {
         const val DEFAULT_SIZE = 40_000_000

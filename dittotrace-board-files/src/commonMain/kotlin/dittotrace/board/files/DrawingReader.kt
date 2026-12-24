@@ -1,5 +1,6 @@
 package dittotrace.board.files
 
+import dittotrace.barcode.Redundancy
 import dittotrace.board.AlignmentTarget
 import dittotrace.board.Barcode
 import dittotrace.board.BoardDrawing
@@ -446,7 +447,7 @@ internal fun KicadReader.barcode(frame: ReadFrame): Barcode {
             Word.TYPE -> code = code.copy(kind = BARCODE_WORDS[onlyText()] ?: unexpected())
             Word.ECC_LEVEL -> {
                 val level = onlyText().uppercase()
-                code = code.copy(redundancy = Barcode.Redundancy.entries.find { value -> value.name.take(1) == level } ?: unexpected())
+                code = code.copy(redundancy = Redundancy.entries.find { value -> value.name.take(1) == level } ?: unexpected())
             }
             Word.HIDE -> code = code.copy(showsText = !onlyFlag())
             Word.KNOCKOUT -> code = code.copy(isKnockout = onlyFlag())

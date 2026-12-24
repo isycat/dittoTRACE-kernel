@@ -1,5 +1,6 @@
 package dittotrace.board.files
 
+import dittotrace.barcode.Redundancy
 import dittotrace.board.AlignmentTarget
 import dittotrace.board.Barcode
 import dittotrace.board.BoardItem
@@ -129,7 +130,7 @@ class SaveItemsTest {
             Layer.FRONT_SILK,
             "12345",
             size = Point(3 * MM, 3 * MM),
-            redundancy = Barcode.Redundancy.MEDIUM,
+            redundancy = Redundancy.MEDIUM,
         )
         checkKept(barcode)
         assertEquals(listOf(barcode), saved(footprint().copy(drawings = listOf(barcode))).drawings)
