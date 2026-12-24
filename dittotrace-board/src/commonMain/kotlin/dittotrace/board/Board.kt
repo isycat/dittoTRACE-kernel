@@ -27,6 +27,9 @@ class Board(
         HashMap<Uuid, Int>().also { map -> items.forEach { handle, item -> map[item.id] = handle } }
     }
 
+    /** What the board is made of, as the setup says it or as usual for its layers. */
+    val stackup: Stackup by lazy(LazyThreadSafetyMode.PUBLICATION) { setup.stackup ?: Stackup.usual(layers.enabled, setup.thickness) }
+
     inline fun <reified T : BoardItem> all(): List<T> =
         ArrayList<T>().also { list -> items.forEach { _, item -> if (item is T) list += item } }
 

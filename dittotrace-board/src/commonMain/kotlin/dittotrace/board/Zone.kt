@@ -35,7 +35,10 @@ data class Zone(
 }
 
 /** The copper of a zone on one layer. The polygons numbered in [islands] join nothing. */
-class ZoneFill(val polygons: PolygonSet, val islands: Set<Int> = emptySet())
+class ZoneFill(val polygons: PolygonSet, val islands: Set<Int> = emptySet()) {
+    /** Each polygon on its own. */
+    val pieces: List<PolygonSet> by lazy(LazyThreadSafetyMode.PUBLICATION) { polygons.polygons.map { PolygonSet(mutableListOf(it)) } }
+}
 
 /** How a zone is filled. */
 data class ZoneStyle(

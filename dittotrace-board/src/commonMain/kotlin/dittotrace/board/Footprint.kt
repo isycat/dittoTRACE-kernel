@@ -73,6 +73,9 @@ data class Footprint(
 
     val isNetTie: Boolean get() = netTies.isNotEmpty()
 
+    /** Its parts where they are on the board. */
+    val placed: PlacedFootprint by lazy(LazyThreadSafetyMode.PUBLICATION) { PlacedFootprint(this) }
+
     /** Everything in the footprint. */
     val items: List<BoardItem> get() = fields.map { it.text } + pads + drawings + points + zones + groups + constraints
 }

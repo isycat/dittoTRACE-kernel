@@ -29,8 +29,8 @@ data class Pad(
     val clearance: Int? = null,
     /** Whether zones keep off the hull of a custom shape, and not off the shape itself. */
     val isHullInZones: Boolean = false,
-    /** Layers where a zone needs the ring of the pad though nothing else there does. */
-    val zoneLayers: LayerSet = LayerSet.NONE,
+    /** Layers where a zone needs the ring of the pad though nothing else there does. Null where no zone was filled yet. */
+    val zoneLayers: LayerSet? = null,
     val teardrops: TeardropStyle = TeardropStyle.DEFAULT,
     override val isLocked: Boolean = false,
     override val properties: Map<String, String> = emptyMap(),

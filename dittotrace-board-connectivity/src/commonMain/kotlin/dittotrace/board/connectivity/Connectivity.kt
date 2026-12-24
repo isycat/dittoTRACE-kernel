@@ -1,0 +1,314 @@
+package dittotrace.board.connectivity
+
+import dittotrace.board.Board
+import dittotrace.board.BoardItem
+import dittotrace.board.BoardShape
+import dittotrace.board.Footprint
+import dittotrace.board.ItemKey
+import dittotrace.board.Nets
+import dittotrace.board.Track
+import dittotrace.board.TrackArc
+import dittotrace.board.TrackSegment
+import dittotrace.board.UnusedRings
+import dittotrace.board.Via
+import dittotrace.board.Zone
+import dittotrace.geometry.BoxTree
+import dittotrace.geometry.IntList
+import dittotrace.model.Layer
+import dittotrace.model.Table
+
+/**
+ * What the copper of [board] joins. It does not change: [after] makes that of an edited board from it, for which only what
+ * changed is looked at again. All it tells is the same as if it had been made anew.
+ */
+class Connectivity private constructor(
+    val board: Board,
+    private val nodes: Table<Node>,
+    private val links: Table<IntArray>,
+    private val tree: BoxTree,
+    /** The nodes of an item of the board, by its handle. */
+    private val byItem: Table<IntArray>,
+    private val byNet: Table<IntArray>,
+    private val wirings: Table<NetWiring>,
+    /** Nodes whose nets may not suit what they are joined to. */
+    private val unsettled: IntArray,
+) {
+    /** What is joined on [net], and the shortest lines that would join the rest. */
+    fun wiring(net: Int): NetWiring = wirings.find(net) ?: NetWiring.NONE
+
+    /** How many lines are still to be routed. */
+    val gapCount: Int get() = wirings.items.sumOf { it.gaps.size }
+
+    fun nodes(key: ItemKey): List<Node> = ids(key).map(nodes::get)
+
+    /** The nodes of the item of the board under [handle]: those of all pads of a footprint. */
+    fun nodesOfItem(handle: Int): List<Node> = byItem.find(handle)?.map(nodes::get).orEmpty()
+
+    private fun ids(key: ItemKey): List<Int> = byItem.find(key.handle)?.filter { nodes[it].key == key }.orEmpty()
+
+    /** The nodes whose copper meets [node]'s, whatever their nets. */
+    fun neighbours(node: Node): List<Node> {
+        val id = byItem.find(node.key.handle)?.firstOrNull { nodes[it].compareTo(node) == 0 } ?: return emptyList()
+        return links.find(id)?.map(nodes::get).orEmpty().sorted()
+    }
+
+    /** The items whose copper meets that of [key], whatever their nets. */
+    fun joinedTo(key: ItemKey): List<ItemKey> = nodes(key).flatMap(::neighbours).map { it.key }.distinct()
+
+    /** Whether the hole at [key] has a ring on [layer], where that can depend on what is joined there. */
+    fun hasRing(key: ItemKey, layer: Layer): Boolean {
+        val node = nodes(key).singleOrNull() as? Node.Through ?: return true
+        val stack = if (node is Node.ViaNode) node.via.stack else (node as Node.PadNode).pad.pad.stack
+        if (layer !in node.layers || !stack.isRingOptional(layer)) return layer in node.layers
+        val zoneLayers = if (node is Node.ViaNode) node.via.zoneLayers else (node as Node.PadNode).pad.pad.zoneLayers
+        return when {
+            stack.unusedRings == UnusedRings.ONLY_ENDS -> false
+            zoneLayers != null && layer in zoneLayers -> true
+            else -> isJoined(key, layer) { it !is Node.Island && it !is Node.ShapeNode }
+        }
+    }
+
+    /**
+     * Whether something of its net joins the item [key] on [layer], other than what is in the same footprint and what depends
+     * on the item itself. Only nodes that are [wanted] count.
+     */
+    fun isJoined(key: ItemKey, layer: Layer, wanted: (Node) -> Boolean = { true }): Boolean {
+        val footprint = if (key.part == ItemKey.Part.WHOLE) null else key.handle
+        return nodes(key).any { node ->
+            neighbours(node).any { other ->
+                layer in other.layers && other.net == node.net && other.key.handle != footprint && wanted(other) &&
+                    holdsRing(node, other, layer)
+            }
+        }
+    }
+
+    private fun holdsRing(node: Node, other: Node, layer: Layer): Boolean = when (other) {
+        is Node.Through -> {
+            val bothDepend = node is Node.PadNode && other is Node.PadNode && losesInnerRings(node) && losesInnerRings(other)
+            !bothDepend && meet(node, other, layer)
+        }
+        is Node.Island -> node !is Node.Through || other.area.outline(0).points.toList().any { !node.ringed(layer).contains(it) }
+        else -> true
+    }
+
+    private fun losesInnerRings(node: Node.PadNode) = node.pad.pad.stack.unusedRings.let {
+        it == UnusedRings.REMOVE || it == UnusedRings.KEEP_ENDS
+    }
+
+    /** This for [board], an edited version of the board it was made for. */
+    fun after(board: Board): Connectivity {
+        if (board.layers.enabled != this.board.layers.enabled || board.setup.stackup != this.board.setup.stackup) return of(board)
+        val changed = IntList()
+        board.items.changesSince(this.board.items) { handle, before, after ->
+            if (!hasSameCopper(before, after)) changed.add(handle)
+        }
+        return Update(board).run {
+            changed.forEach(::replace)
+            result()
+        }
+    }
+
+    /** This with each track, via and shape on the net of the pads or zones it is joined to. */
+    fun settled(): Connectivity {
+        if (unsettled.isEmpty()) return this
+        val update = Update(board)
+        unsettled.forEach(update::followZones)
+        update.followPads(unsettled)
+        return update.result(isSettled = true)
+    }
+
+    /** Changes to the nodes under way. */
+    private inner class Update(private var board: Board) {
+        private val nodes = this@Connectivity.nodes.edit()
+        private val links = this@Connectivity.links.edit()
+        private var tree = this@Connectivity.tree
+        private val byItem = this@Connectivity.byItem.edit()
+        private val items = board.items.edit()
+        private var isBoardEdited = false
+
+        /** Nodes that are new or have other links or another net. */
+        private val touched = HashSet<Int>()
+        private val nets = HashMap<Int, HashSet<Int>>()
+
+        /** The nodes of the nets that change. */
+        private fun idsOf(net: Int) = nets.getOrPut(net) { HashSet(byNet.find(net)?.asList().orEmpty()) }
+
+        fun replace(handle: Int) {
+            byItem.find(handle)?.forEach(::remove)
+            byItem.remove(handle)
+            val added = nodesOf(board, handle)
+            if (added.isEmpty()) return
+            val ids = IntArray(added.size) { nodes.add(added[it]) }
+            byItem.put(handle, ids)
+            for (id in ids) add(id)
+            (board.items.find(handle) as? Footprint)?.let { linkJumpers(it, ids) }
+        }
+
+        private fun remove(id: Int) {
+            val node = nodes[id]
+            links.find(id)?.forEach { other ->
+                links[other] = links[other].without(id)
+                touched += other
+            }
+            links.remove(id)
+            tree = tree.without(id, node.box)
+            idsOf(node.net) -= id
+            nodes.remove(id)
+            touched -= id
+        }
+
+        private fun add(id: Int) {
+            val node = nodes[id]
+            links.put(id, NO_LINKS)
+            tree.forEach(node.box) { other -> if (meet(node, nodes[other])) link(id, other) }
+            tree = tree.with(id, node.box)
+            idsOf(node.net) += id
+            touched += id
+        }
+
+        private fun link(a: Int, b: Int) {
+            if (a == b || b in links[a]) return
+            links[a] = links[a] + b
+            links[b] = links[b] + a
+        }
+
+        private fun linkJumpers(footprint: Footprint, ids: IntArray) = forEachJumper(footprint, ids, nodes::get, ::link)
+
+        private fun setNet(id: Int, net: Int) {
+            val node = nodes[id]
+            isBoardEdited = true
+            idsOf(node.net) -= id
+            idsOf(net) += id
+            nodes[id] = node.withNet(net)
+            val item = items[node.key.handle]
+            items[node.key.handle] = when (item) {
+                is TrackSegment -> item.copy(net = net)
+                is TrackArc -> item.copy(net = net)
+                is Via -> item.copy(net = net)
+                is BoardShape -> item.copy(net = net)
+                else -> error("the net of $node is its own")
+            }
+        }
+
+        /** Gives a via that only zones join the net of one of them, unless it has that of any. */
+        fun followZones(id: Int) {
+            val via = nodes.find(id) as? Node.ViaNode ?: return
+            if (!via.followsNet) return
+            val joined = links[id].map(nodes::get)
+            if (joined.any { it !is Node.Island }) return
+            val zones = joined.filterNot { (it as Node.Island).isThieving }.map { it.net }
+            if (zones.isNotEmpty() && via.net !in zones) setNet(id, zones.min())
+        }
+
+        /** Spreads the nets of pads over all that is joined to them other than by zones, around each of [ids]. */
+        fun followPads(ids: IntArray) {
+            val seen = HashSet<Int>()
+            for (id in ids) {
+                if (nodes.find(id).let { it == null || it is Node.Island } || !seen.add(id)) continue
+                val group = IntList().apply { add(id) }
+                var next = 0
+                while (next < group.size) {
+                    for (other in links[group[next++]]) if (nodes[other] !is Node.Island && seen.add(other)) group.add(other)
+                }
+                val members = group.toIntArray()
+                val net = Cluster(members.map(nodes::get).sorted()).takeUnless { it.isConflicting }?.net ?: continue
+                if (net == Nets.NONE) continue
+                for (member in members) if (nodes[member].let { it.followsNet && it.net != net }) setNet(member, net)
+            }
+        }
+
+        fun result(isSettled: Boolean = false): Connectivity {
+            val newNodes = nodes.table()
+            val newLinks = links.table()
+            val byNet = this@Connectivity.byNet.edited {
+                for ((net, ids) in nets) if (ids.isEmpty()) remove(net) else put(net, ids.toIntArray().also { it.sort() })
+            }
+            // A net is only worked out again where a node of it, or what that is joined to, is another.
+            val changedNets = HashSet(nets.keys)
+            for (id in touched) newNodes.find(id)?.let { changedNets += it.net }
+            val wirings = this@Connectivity.wirings.edited {
+                for (net in changedNets) {
+                    val ids = byNet.find(net)
+                    if (ids == null || net == Nets.NONE) remove(net) else put(net, NetWiring(net, ids, newNodes, newLinks))
+                }
+            }
+            val newBoard = if (isBoardEdited) board.copy(items = items.table()) else board
+            val rest = if (isSettled) NO_LINKS else (touched + unsettled.filter { it in newNodes }).toIntArray().also { it.sort() }
+            return Connectivity(newBoard, newNodes, newLinks, tree, byItem.table(), byNet, wirings, rest)
+        }
+    }
+
+    companion object {
+        internal val NO_LINKS = IntArray(0)
+
+        fun of(board: Board): Connectivity {
+            val all = ArrayList<Node>()
+            val byItem = Table<IntArray>().edited {
+                board.items.forEach { handle, _ ->
+                    val from = all.size
+                    all += nodesOf(board, handle)
+                    if (all.size > from) put(handle, IntArray(all.size - from) { from + it })
+                }
+            }
+            val nodes = Table.of(all)
+            val tree = BoxTree.of(all.map { it.box })
+            val found = Array(all.size) { IntList(2) }
+            for ((id, node) in all.withIndex()) {
+                tree.forEach(node.box) { other ->
+                    if (other < id && meet(node, all[other])) {
+                        found[id].add(other)
+                        found[other].add(id)
+                    }
+                }
+            }
+            byItem.forEach { handle, ids ->
+                (board.items[handle] as? Footprint)?.let { footprint ->
+                    forEachJumper(footprint, ids, all::get) { a, b ->
+                        if (a != b && !found[a].contains(b)) {
+                            found[a].add(b)
+                            found[b].add(a)
+                        }
+                    }
+                }
+            }
+            val links = Table.of(found.map { it.toIntArray() })
+            val byNet = Table<IntArray>().edited {
+                all.indices.groupBy { all[it].net }.forEach { (net, ids) -> put(net, ids.toIntArray()) }
+            }
+            val wirings = Table<NetWiring>().edited {
+                byNet.forEach { net, ids -> if (net != Nets.NONE) put(net, NetWiring(net, ids, nodes, links)) }
+            }
+            return Connectivity(board, nodes, links, tree, byItem, byNet, wirings, IntArray(all.size) { it })
+        }
+
+        /** Calls [link] with each two pads that a jumper joins, or that are joined inside the part. */
+        private inline fun forEachJumper(footprint: Footprint, ids: IntArray, node: (Int) -> Node, link: (Int, Int) -> Unit) {
+            if (!footprint.sameNumbersAreJoined && footprint.jumpers.isEmpty()) return
+            val byNumber = ids.groupBy { footprint.pads[node(it).key.index].number }
+            val groups = footprint.jumpers.map { numbers -> numbers.flatMap { byNumber[it].orEmpty() } } +
+                if (footprint.sameNumbersAreJoined) byNumber.values else emptyList()
+            for (group in groups) for (i in group.indices) for (k in 0 until i) link(group[i], group[k])
+        }
+
+        private fun hasSameCopper(before: BoardItem?, after: BoardItem?): Boolean = when {
+            before is Footprint && after is Footprint ->
+                before.pads === after.pads && before.transform == after.transform &&
+                    before.sameNumbersAreJoined == after.sameNumbersAreJoined && before.jumpers == after.jumpers
+            before is Zone && after is Zone ->
+                before.net == after.net && before.layers == after.layers &&
+                    before.style.mode == after.style.mode && before.fills == after.fills
+            else -> !(before.hasCopper() || after.hasCopper())
+        }
+
+        private fun BoardItem?.hasCopper() = this is Track || this is Via || this is Footprint || this is Zone || this is BoardShape
+    }
+}
+
+private fun IntArray.without(value: Int): IntArray = indexOf(value).let { at ->
+    if (at < 0) this else IntArray(size - 1) { if (it < at) this[it] else this[it + 1] }
+}
+
+private fun IntList.contains(value: Int): Boolean {
+    for (i in indices) if (this[i] == value) return true
+    return false
+}

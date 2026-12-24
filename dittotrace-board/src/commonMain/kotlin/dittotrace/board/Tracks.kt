@@ -62,8 +62,8 @@ data class Via(
     override val net: Int = Nets.NONE,
     /** Whether the via keeps its net whatever it touches. */
     val isFree: Boolean = false,
-    /** Layers where a zone needs the ring of the via though nothing else there does. */
-    val zoneLayers: LayerSet = LayerSet.NONE,
+    /** Layers where a zone needs the ring of the via though nothing else there does. Null where no zone was filled yet. */
+    val zoneLayers: LayerSet? = null,
     val teardrops: TeardropStyle = TeardropStyle.DEFAULT,
     override val isLocked: Boolean = false,
     override val properties: Map<String, String> = emptyMap(),

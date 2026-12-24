@@ -78,7 +78,7 @@ internal class HoleParts(private val reader: KicadReader, private val frame: Rea
     private var onlyEnds = false
 
     /** The layers where a zone needs the ring; null where the file does not say. */
-    var zoneLayers = LayerSet.NONE
+    var zoneLayers: LayerSet? = null
         private set
 
     init {
@@ -101,12 +101,13 @@ internal class HoleParts(private val reader: KicadReader, private val frame: Rea
             Word.REMOVE_UNUSED_LAYERS -> removesRings = reader.flagOr(true)
             Word.KEEP_END_LAYERS -> keepsEnds = reader.flagOr(true)
             Word.ZONE_LAYER_CONNECTIONS -> {
-                zoneLayers = LayerSet.NONE
+                var needed = LayerSet.NONE
                 while (reader.next() != Token.CLOSE) {
                     val layer = frame.layer(reader.currentText())
                     if (!layer.isCopper) reader.fail("a copper layer is needed here")
-                    zoneLayers += layer
+                    needed += layer
                 }
+                zoneLayers = needed
             }
             else -> return false
         }

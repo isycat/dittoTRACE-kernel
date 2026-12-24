@@ -92,8 +92,8 @@ internal fun SyntaxWriter.sides(name: String, front: Boolean?, back: Boolean?) {
     }
 }
 
-internal fun SyntaxWriter.zoneLayers(layers: LayerSet, frame: WriteFrame) = list("zone_layer_connections") {
-    for (layer in frame.copperStack) if (layer in layers) string(layer.fileName)
+internal fun SyntaxWriter.zoneLayers(layers: LayerSet?, frame: WriteFrame) = list("zone_layer_connections") {
+    for (layer in frame.copperStack) if (layers != null && layer in layers) string(layer.fileName)
 }
 
 internal fun SyntaxWriter.extraDrills(stack: PadStack) {

@@ -801,14 +801,14 @@ qa/tests/common/test_filename_resolver.cpp	FilenameResolver/ShortenPathRoundTrip
 qa/tests/common/test_filename_resolver.cpp	FilenameResolver/ShortenPathIgnoresVolumeCase	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_filename_resolver.cpp	FilenameResolver/ResolveBackCompatColonAlias	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_filename_resolver.cpp	SearchStack/RelativePathResolution	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/MatchesPlainKruskal	waiting
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/AllWeightsEqual	waiting
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/FewDistinctWeights	waiting
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/DisconnectedGraphYieldsForest	waiting
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/HonoursPreSeededForest	waiting
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/SelectionIsReproducible	waiting
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/SelectionIgnoresInputOrderAndOrientation	waiting
-qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/DegenerateInputs	waiting
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/MatchesPlainKruskal	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/AllWeightsEqual	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/FewDistinctWeights	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/DisconnectedGraphYieldsForest	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/HonoursPreSeededForest	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/SelectionIsReproducible	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/SelectionIgnoresInputOrderAndOrientation	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
+qa/tests/common/test_filter_kruskal.cpp	FilterKruskal/DegenerateInputs	ported	JoinedSetsTest.choosesWhatSortingAllEdgesChooses
 qa/tests/common/test_format_units.cpp	UnitConversion/VECTOR2IUnitFormat	ported	NumbersTest.vector2IUnitFormat
 qa/tests/common/test_frame_close_block.cpp	FrameCloseBlock/TruthTable	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_gal_cursor.cpp	GalCursor/HiddenOutsideCanvas	not ported	Drawing on screen and windows belong to the frontend
@@ -6444,17 +6444,17 @@ qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RegeneratingAViaStackDoesNotDo
 qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/UpdateOutsideAnEditIsInert	waiting
 qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertedCommitStagesTheSameItemAgain	waiting
 qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertToCheckpointKeepsEarlierItemsStaged	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedItems_IncludesFootprintShapes	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedItems_IncludesFootprintZones	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MapNets_RemapsFootprintShapes	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MapNets_FootprintShapeSurvivesSourceBoardDeletion	waiting
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedItems_IncludesFootprintShapes	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedItems_IncludesFootprintZones	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MapNets_RemapsFootprintShapes	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MapNets_FootprintShapeSurvivesSourceBoardDeletion	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_RejectsNetCodeViaBasePointer	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_RejectsSetNetViaBasePointer	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_DropsNetWhenFillModeBecomesThieving	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_ReducesToSingleLayerWhenFillModeBecomesThieving	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_SetLayerSetClampsToOneLayer	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/SolidCopperZone_AcceptsNetCodeViaBasePointer	waiting
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MissingNetCodeFallsBackToUnconnected	waiting
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MissingNetCodeFallsBackToUnconnected	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/NegativeSilkClearanceRoundTrip	waiting
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/BiggestClearanceIncludesPhysicalHoleClearance	waiting
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/PredefinedTrackWidthCyclingMonotonic	waiting
@@ -6703,9 +6703,9 @@ qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/HairlineCo
 qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/LargeCollinearGapSurvives	waiting
 qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/RealCornerExtendsToIntersection	waiting
 qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/WeldCapBoundary	waiting
-qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ClustersAndRatsnestMatchTheBoard	waiting
-qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneUpdateKeepsViaOnItsOwnZone	waiting
-qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneMovedOffViaTakesRemainingZoneNet	waiting
+qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ClustersAndRatsnestMatchTheBoard	ported	ConnectivityTest.clustersAreWhatIsJoinedAndGapsJoinThem
+qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneUpdateKeepsViaOnItsOwnZone	ported	ConnectivityTest.viaKeepsItsNetWhereAZoneOfAnotherComesOverIt
+qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneMovedOffViaTakesRemainingZoneNet	ported	ConnectivityTest.viaTakesTheNetOfTheZoneThatIsLeft
 qa/tests/pcbnew/test_convert_tool.cpp	ConvertTool/CreatePolygonFromSplineOutline	waiting
 qa/tests/pcbnew/test_creepage_groove_order.cpp	/CreepageCrossingOrderUsesCorrectAxis	waiting
 qa/tests/pcbnew/test_cross_probe_selection.cpp	CrossProbeSelection/SheetSelectionFindsItsFootprints	not ported	Drawing on screen and windows belong to the frontend
@@ -7212,8 +7212,8 @@ qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDashedLin
 qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDottedLineIsEvenlySpaced	waiting
 qa/tests/pcbnew/test_issue25474.cpp	Issue25474/PadsCopperShapeConnectsPad	waiting
 qa/tests/pcbnew/test_issue25521.cpp	Issue25521/ZoneManagerKeepsZoneNames	waiting
-qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp	ViaFlashingContactLayer/ViaTouchingPadOnFrontOnlyHasNoInnerRings	waiting
-qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp	ViaFlashingContactLayer/ViaKeepsTheRingOnTheLayerItsTrackIsOn	waiting
+qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp	ViaFlashingContactLayer/ViaTouchingPadOnFrontOnlyHasNoInnerRings	ported	RingTest.viaOnTheWideFrontOfAPadHasNoInnerRings
+qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp	ViaFlashingContactLayer/ViaKeepsTheRingOnTheLayerItsTrackIsOn	ported	RingTest.viaKeepsTheRingWhereItsTrackIs
 qa/tests/pcbnew/test_issue25650_collinear_arc.cpp	Issue25650/CollinearArcLoadsAsSegment	waiting
 qa/tests/pcbnew/test_issue25650_collinear_arc.cpp	Issue25650/ShallowArcIsNotStraight	waiting
 qa/tests/pcbnew/test_issue25880.cpp	Issue25880/SaveKeepsFootprintTextLibrarySize	waiting
@@ -7351,9 +7351,9 @@ qa/tests/pcbnew/test_odb_soldermask_shape_export.cpp	/OdbSolderMaskShapeExport	n
 qa/tests/pcbnew/test_pad_check.cpp	PadCheck/PadCheckCases	waiting
 qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyPadWithHole	waiting
 qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyInnerPadNeedsCustomStackup	waiting
-qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/PadsInSameFootprintDoNotForceInnerLayerFlashing	waiting
-qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/PadsInDifferentFootprintsDoNotForceInnerLayerFlashing	waiting
-qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/TechLayersPullFromAppropriateSide	waiting
+qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/PadsInSameFootprintDoNotForceInnerLayerFlashing	ported	RingTest.padsOfOneFootprintNeedNoInnerRingsForEachOther
+qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/PadsInDifferentFootprintsDoNotForceInnerLayerFlashing	ported	RingTest.padsOfTwoFootprintsNeedNoInnerRingsForEachOther
+qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/TechLayersPullFromAppropriateSide	ported	PlacedTest.mouthsOfTheMaskAreAsTheCopperOfTheirSide
 qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/CanNumber	waiting
 qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/TestPadCounting	waiting
 qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/TestUSBcPadCounting	waiting

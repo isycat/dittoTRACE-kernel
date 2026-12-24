@@ -54,3 +54,7 @@ The places of what is in turned footprints, by a nanometre	KiCad turns them back
 Fields that old files name without a place	KiCad puts them at twice the place of the footprint. The kernel puts them at the footprint	SaveItemsTest.fieldsOfOldFiles
 Checksums of embedded files, which KiCad works out anew when it reads a board	The kernel leaves the files packed and keeps the checksum of the file, which KiCad accepts	SaveBoardTest
 The spoke angle of pads whose shape differs per layer, where the file has none	KiCad takes 45 degrees for all shapes when it reads them again. The kernel takes the usual one of the shape	SaveBoardTest
+Pads that are only on some copper layers	KiCad looks for what meets a surface pad, an edge connector or a bare hole on its first copper layer only. The kernel looks on all that the pad is on	ConnectivityTest.clustersAreWhatIsJoinedAndGapsJoinThem
+Footprints with a scale	KiCad scales the size of pads and not their corners, slanted sides and custom parts, and makes ellipses into polygons. The kernel scales all of the pad and keeps the ellipse	PlacedTest.partsOfFootprintsTurnAndGrowWithThem
+Lines still to be routed between zones	KiCad takes the nearest corners it finds first. The kernel takes the nearest points of the two outlines	ConnectivityTest.clustersAreWhatIsJoinedAndGapsJoinThem
+Which of several lines of one length is shown	KiCad goes by the order in which its workers found the items. The kernel goes by their place and their order in the board	ConnectivityTest.clustersAreWhatIsJoinedAndGapsJoinThem

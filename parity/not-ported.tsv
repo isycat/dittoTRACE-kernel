@@ -406,3 +406,8 @@ KiCadSexprIO/Issue24911_CancelledAppendLeavesBoardUntouched	Boards are values: a
 /BoardLoaderWithoutInit	About KiCad's projects and folders. The host gives the kernel the files
 /FpLibLoadSave	About KiCad's projects and folders. The host gives the kernel the files
 /FpLibIsWritableWithUnreadableFootprint	About KiCad's projects and folders. The host gives the kernel the files
+BoardConnectedItems/AllConnectedItems_IncludesFootprintShapes	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+BoardConnectedItems/AllConnectedItems_IncludesFootprintZones	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+BoardConnectedItems/MapNets_RemapsFootprintShapes	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+BoardConnectedItems/MapNets_FootprintShapeSurvivesSourceBoardDeletion	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
+BoardConnectedItems/MissingNetCodeFallsBackToUnconnected	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle

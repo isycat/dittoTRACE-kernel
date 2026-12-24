@@ -91,6 +91,13 @@ data class PadStack(
 
     val main: PadShape get() = shapes.getValue(Layer.FRONT_COPPER)
 
+    /** The width of the widest hole, whichever side it is drilled from. */
+    val widestHole: Int get() = maxOf(
+        maxOf(drill?.size?.x ?: 0, secondDrill?.size?.x ?: 0, thirdDrill?.size?.x ?: 0),
+        front.mouth?.size ?: 0,
+        back.mouth?.size ?: 0,
+    )
+
     /** The layer whose shape stands for that on [layer]. */
     fun shapeLayer(layer: Layer): Layer = when (mode) {
         Mode.SAME -> Layer.FRONT_COPPER
@@ -109,6 +116,16 @@ data class PadStack(
     }
 
     fun shape(layer: Layer): PadShape = shapes[shapeLayer(layer)] ?: main
+
+    /** Whether the ring on [layer] depends on what is joined there. */
+    fun isRingOptional(layer: Layer): Boolean = when (unusedRings) {
+        UnusedRings.KEEP -> false
+        UnusedRings.REMOVE -> true
+        UnusedRings.KEEP_ENDS, UnusedRings.ONLY_ENDS -> !isEnd(layer)
+    }
+
+    /** Whether the hole starts or ends at [layer]. */
+    fun isEnd(layer: Layer): Boolean = layer == (drill?.first ?: Layer.FRONT_COPPER) || layer == (drill?.last ?: Layer.BACK_COPPER)
 
     fun withShapes(change: (PadShape) -> PadShape): PadStack = copy(shapes = shapes.mapValues { change(it.value) })
 
