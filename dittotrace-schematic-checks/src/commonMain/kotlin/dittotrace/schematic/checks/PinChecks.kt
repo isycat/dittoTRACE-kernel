@@ -126,23 +126,55 @@ internal fun Design.checkPins(net: Net, findings: Findings) {
     checkDriver(net, pins, findings)
 }
 
-/**
- * Pairs of pins that may not be on one net. A pin that is in many such pairs is reported once, with the nearest of the
- * others: the pins whose types are the least usual come first, as they are the ones most likely wrong.
- */
-private class PinConflicts(private val design: Design, private val pins: List<NetPin>, private val findings: Findings) {
+/** The rules for pairs of pins, for the checks that are on. */
+private class PinRulesInUse(design: Design, private val findings: Findings) {
     private val rules = design.settings.pinRules
-    private val left: Map<PinType, LinkedHashSet<Int>> = pins.indices.groupByTo(LinkedHashMap()) { pins[it].type }
-        .mapValues { LinkedHashSet(it.value) }
 
-    private fun conflict(a: PinType, b: PinType): Check? = when (rules[a, b]) {
+    fun conflict(a: PinType, b: PinType): Check? = when (rules[a, b]) {
         Severity.ERROR -> Check.PIN_CONFLICT
         Severity.WARNING -> Check.PIN_CONFLICT_WARNING
         Severity.IGNORED -> null
     }?.takeIf(findings::isOn)
+}
+
+private fun conflictOf(check: Check, pin: NetPin, other: NetPin, by: String = "") = Violation(
+    check,
+    pin.place.path,
+    pin.item.at,
+    listOf(pin.item.id, other.item.id),
+    "Pins of type ${pin.type.label} and ${other.type.label} are connected$by",
+    listOf(pin.place.path, other.place.path),
+)
+
+/** Checks what pins do to each other that are on different [nets] of the chain [name]. */
+internal fun Design.checkChain(name: String, nets: List<Net>, findings: Findings) {
+    val rules = PinRulesInUse(this, findings)
+    val pins = nets.flatMap { net -> pinsOf(net).map { it to net } }
+    val types = pins.mapTo(LinkedHashSet()) { it.first.type }
+    val partners = types.associateWith { type -> types.filterTo(HashSet()) { rules.conflict(type, it) != null } }
+    val open = pins.filter { partners.getValue(it.first.type).isNotEmpty() }.sortedWith(compareBy { it.first })
+    for ((i, first) in open.withIndex()) {
+        val (pin, net) = first
+        val others = partners.getValue(pin.type)
+        for ((other, otherNet) in open.subList(i + 1, open.size)) {
+            if (net === otherNet || other.type !in others) continue
+            findings.add(conflictOf(rules.conflict(pin.type, other.type) ?: continue, pin, other, " via net chain $name"))
+        }
+    }
+}
+
+/**
+ * Pairs of pins that may not be on one net. A pin that is in many such pairs is reported once, with the nearest of the
+ * others: the pins whose types are the least usual come first, as they are the ones most likely wrong.
+ */
+private class PinConflicts(design: Design, private val pins: List<NetPin>, private val findings: Findings) {
+    private val left: Map<PinType, LinkedHashSet<Int>> = pins.indices.groupByTo(LinkedHashMap()) { pins[it].type }
+        .mapValues { LinkedHashSet(it.value) }
+
+    private val rules = PinRulesInUse(design, findings)
 
     fun report() {
-        val conflicting = left.keys.associateWith { type -> left.keys.filter { conflict(type, it) != null } }
+        val conflicting = left.keys.associateWith { type -> left.keys.filter { rules.conflict(type, it) != null } }
             .filterValues { it.isNotEmpty() }
         val types = conflicting.keys.sortedByDescending { WEIGHTS.indexOf(it) }
         for (type in types) {
@@ -172,17 +204,8 @@ private class PinConflicts(private val design: Design, private val pins: List<Ne
         }
         if (nearest < 0) return
         val other = pins[nearest]
-        val check = conflict(pin.type, other.type) ?: return
-        findings.add(
-            Violation(
-                check,
-                pin.place.path,
-                pin.item.at,
-                listOf(pin.item.id, other.item.id),
-                "Pins of type ${pin.type.label} and ${other.type.label} are connected",
-                listOf(pin.place.path, other.place.path),
-            ),
-        )
+        val check = rules.conflict(pin.type, other.type) ?: return
+        findings.add(conflictOf(check, pin, other))
     }
 
     private companion object {
@@ -205,12 +228,17 @@ private class PinConflicts(private val design: Design, private val pins: List<Ne
 
 private val DRIVERS = setOf(PinType.OUTPUT, PinType.POWER_OUTPUT, PinType.PASSIVE, PinType.TRI_STATE, PinType.BIDIRECTIONAL)
 
+/** Whether another net of the chain that [net] is in gives it power. */
+private fun Design.isDrivenThroughChain(net: Net): Boolean = chains.of(net)?.nets.orEmpty().any { id ->
+    id != net.id && nets[id].subnets.any { subnet -> subnet.members.any { it.pin?.type == PinType.POWER_OUTPUT } }
+}
+
 private fun Design.checkDriver(net: Net, pins: List<NetPin>, findings: Findings) {
     val isPower = pins.any { it.type == PinType.POWER_INPUT }
     val check = if (isPower) Check.POWER_NOT_DRIVEN else Check.PIN_NOT_DRIVEN
     if (!findings.isOn(check)) return
     if (pins.any { it.type == PinType.POWER_OUTPUT || (!isPower && it.type in DRIVERS) || it.type == PinType.NO_CONNECT }) return
-    if (totalsOf(net).hasNoConnect) return
+    if (totalsOf(net).hasNoConnect || (isPower && isDrivenThroughChain(net))) return
     val driven = if (isPower) {
         pins.first { it.type == PinType.POWER_INPUT }
     } else {

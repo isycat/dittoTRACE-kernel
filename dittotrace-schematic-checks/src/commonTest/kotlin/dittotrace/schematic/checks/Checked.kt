@@ -21,6 +21,7 @@ import dittotrace.schematic.Symbol
 import dittotrace.schematic.SymbolInstance
 import dittotrace.schematic.TopSheet
 import dittotrace.schematic.connectivity.Connectivity
+import dittotrace.schematic.connectivity.Nets
 import dittotrace.schematic.files.checkSettings
 import dittotrace.schematic.files.loadSchematicProject
 import dittotrace.testkit.kicadFile
@@ -53,9 +54,11 @@ internal class Checked(var schematic: Schematic, var settings: CheckSettings = C
     val checks = SchematicChecks(StoppedClock, libraries)
     var variant = ""
 
+    val nets: Nets get() = connectivity.update(schematic, variant)
+
     fun find(vararg wanted: Check): List<Violation> {
         if (wanted.isNotEmpty()) settings = only(*wanted).copy(exclusions = settings.exclusions, grid = settings.grid)
-        return checks.check(schematic, connectivity.update(schematic, variant), settings, variant)
+        return checks.check(schematic, nets, settings, variant)
     }
 
     /** What a new start finds. */
@@ -99,10 +102,10 @@ internal class Checked(var schematic: Schematic, var settings: CheckSettings = C
 }
 
 /** One of the schematics that KiCad's tests use, with the settings of its project. */
-internal fun kicadProject(name: String, libraries: Libraries? = null): Checked {
+internal fun kicadProject(name: String, libraries: Libraries? = null, folder: String = DATA): Checked {
     fun read(path: String) = runCatching { kicadFile(path) }.getOrNull()
-    val path = "$DATA/$name.kicad_sch"
-    val project = read("$DATA/$name.kicad_pro")?.let { Json.parse(it.decodeToString()) as? Json.Object }
+    val path = "$folder/$name.kicad_sch"
+    val project = read("$folder/$name.kicad_pro")?.let { Json.parse(it.decodeToString()) as? Json.Object }
     return Checked(
         checkNotNull(loadSchematicProject(path, ::read)).schematic,
         project?.let(::checkSettings) ?: CheckSettings(),

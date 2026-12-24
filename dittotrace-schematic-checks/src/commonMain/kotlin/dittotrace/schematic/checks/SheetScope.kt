@@ -17,12 +17,14 @@ import dittotrace.schematic.TextOwner
 import dittotrace.schematic.connectivity.Claim
 import dittotrace.schematic.connectivity.Connectable
 import dittotrace.schematic.connectivity.Net
+import dittotrace.schematic.connectivity.NetChains
 import dittotrace.schematic.connectivity.Nets
 import dittotrace.schematic.connectivity.SheetNets
 
 /** The schematic as it is checked. */
 internal class Design(
     val nets: Nets,
+    val chains: NetChains,
     val settings: CheckSettings,
     val symbols: PlacedSymbols,
     val texts: SchematicTexts,

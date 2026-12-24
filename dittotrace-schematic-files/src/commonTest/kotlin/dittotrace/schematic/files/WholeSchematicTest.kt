@@ -221,10 +221,10 @@ class WholeSchematicTest {
         )
         for (name in names) {
             val first = loadKicad(name)
-            val saved = saveSchematic(first.schematic, first.netChains)
+            val saved = saveSchematic(first.schematic)
             val second = reload(saved, first.schematic)
             assertEquals(emptyList(), second.problems, name)
-            val again = saveSchematic(second.schematic, second.netChains)
+            val again = saveSchematic(second.schematic)
             for ((path, bytes) in saved) assertContentEquals(bytes, again[path], path)
         }
     }

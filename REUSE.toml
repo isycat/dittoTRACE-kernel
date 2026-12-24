@@ -216,6 +216,7 @@ path = [
     "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/KicadChecksTest.kt",
     "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/SharedSheetChecksTest.kt",
     "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ConnectivityTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadNetChainTest.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.TXT for contributors",
@@ -264,6 +265,7 @@ path = [
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/StackedPinsTest.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/UuidTest.kt",
     "dittotrace-nets/src/commonTest/kotlin/dittotrace/nets/NetClassTest.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BridgeGraph.kt",
     "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusBinding.kt",
     "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusSchema.kt",
     "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Claim.kt",
@@ -903,6 +905,26 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/NetChainChecksTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetChains.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 KiCad Developers",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/FieldSyntax.kt",
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/InstanceSyntax.kt",
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/ItemReader.kt",
@@ -1073,6 +1095,16 @@ SPDX-FileCopyrightText = [
     "2008 Wayne Stambaugh <stambaughw@gmail.com>",
     "2022 CERN",
     "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/NetChain.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 KiCad Developers",
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"

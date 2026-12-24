@@ -4,12 +4,14 @@ import dittotrace.drawing.DrawingSheet
 import dittotrace.expressions.Surroundings
 import dittotrace.model.UuidPath
 import dittotrace.nets.NetClassFinder
+import dittotrace.nets.NetPattern
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicTexts
 import dittotrace.schematic.SheetFile
 import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.connectivity.Net
+import dittotrace.schematic.connectivity.NetChainFinder
 import dittotrace.schematic.connectivity.Nets
 
 /**
@@ -32,7 +34,16 @@ class SchematicChecks(
     }
 
     /** What the last check was of. */
-    private class Checked(val schematic: Schematic, val nets: Nets, val settings: CheckSettings, val variant: String)
+    private class Checked(
+        val schematic: Schematic,
+        val nets: Nets,
+        val settings: CheckSettings,
+        val variant: String,
+        val chainClasses: List<NetPattern>,
+    )
+
+    /** What was found on a chain with these nets. */
+    private class OnChain(val nets: List<Net>, val violations: List<Violation>)
 
     val work: Work = Work()
 
@@ -41,6 +52,8 @@ class SchematicChecks(
     private val totals = HashMap<Int, NetTotals>()
     private val ofSheets = HashMap<UuidPath, List<Violation>>()
     private val ofNets = HashMap<Int, List<Violation>>()
+    private val ofChains = HashMap<String, OnChain>()
+    private val chainFinder = NetChainFinder()
     private val groups = GroupCheck.ALL.map { Groups(it) }
     private val readingElsewhere = HashMap<String, Pair<SheetFile, Boolean>>()
 
@@ -53,24 +66,22 @@ class SchematicChecks(
     /** What is wrong with [schematic], whose [nets] are given, by the pages it is on. */
     fun check(schematic: Schematic, nets: Nets, settings: CheckSettings = CheckSettings(), variant: String = ""): List<Violation> {
         val symbols = PlacedSymbols(schematic, variant)
-        val texts = SchematicTexts(
-            symbols,
-            surroundings,
-            nets.facts(NetClassFinder(nets.withLabelClasses(schematic.settings.netClasses))),
-        )
-        val design = Design(nets, settings, symbols, texts, known, totals)
+        val chains = chainFinder.find(symbols, nets)
+        val chainClasses = chains.patterns(schematic.settings.netClasses)
+        val classes = NetClassFinder(nets.withLabelClasses(schematic.settings.netClasses), chainClasses)
+        val design = Design(nets, chains, settings, symbols, SchematicTexts(symbols, surroundings, nets.facts(classes)), known, totals)
         val places = schematic.hierarchy.places.filter { schematic.fileAt(it) != null }
         val before = last?.takeIf {
             it.schematic.hierarchy === schematic.hierarchy && it.schematic.settings === schematic.settings && it.settings == settings &&
-                it.variant == variant && !hasSharedSuffixes(schematic)
+                it.variant == variant && it.chainClasses == chainClasses && !hasSharedSuffixes(schematic)
         }
         if (before == null) forget()
         val changedNets = netsSince(before?.nets, nets)
         val sheets = if (before == null) places else sheetsToCheck(places, before, design, changedNets)
         for (place in sheets) checkSheet(design, place)
-        for (net in changedNets + sheets.flatMap { netsOn(nets, it) }) checkNet(design, net)
+        for (net in changedNets + sheets.flatMap { netsOn(nets, it) } + netsOfChangedChains(design)) checkNet(design, net)
         for (group in groups) work.checkedGroups += group.judge(design)
-        last = Checked(schematic, nets, settings, variant)
+        last = Checked(schematic, nets, settings, variant, chainClasses)
         return result(schematic, settings)
     }
 
@@ -78,6 +89,7 @@ class SchematicChecks(
         totals.clear()
         ofSheets.clear()
         ofNets.clear()
+        ofChains.clear()
         groups.forEach { it.clear() }
     }
 
@@ -158,8 +170,28 @@ class SchematicChecks(
         if (findings.violations.isEmpty()) ofNets -= id else ofNets[id] = findings.violations
     }
 
+    /** Checks the chains that are not what they were, and gives the nets that are or were in them. */
+    private fun netsOfChangedChains(design: Design): Set<Int> {
+        val touched = LinkedHashSet<Int>()
+        val present = design.chains.chosen.associateBy { it.name }
+        for (name in ofChains.keys - present.keys) ofChains.remove(name)?.nets?.mapTo(touched) { it.id }
+        for ((name, chain) in present) {
+            val nets = chain.nets.map(design.nets::get)
+            val before = ofChains[name]
+            if (before != null && before.nets.size == nets.size && nets.indices.all { nets[it] === before.nets[it] }) continue
+            before?.nets?.mapTo(touched) { it.id }
+            touched += chain.nets
+            val findings = Findings(design.settings)
+            design.checkChain(name, nets, findings)
+            ofChains[name] = OnChain(nets, findings.violations)
+        }
+        return touched
+    }
+
     private fun result(schematic: Schematic, settings: CheckSettings): List<Violation> {
-        val all = ofSheets.values.flatten() + ofNets.values.flatten() + groups.flatMap { it.violations }
+        val all =
+            ofSheets.values.flatten() + ofNets.values.flatten() + ofChains.values.flatMap { it.violations } +
+                groups.flatMap { it.violations }
         fun page(path: UuidPath) = schematic.hierarchy[path]?.number ?: Int.MAX_VALUE
         val order = compareBy<Violation>({ page(it.sheet) }, { it.check }, { it.at.y }, { it.at.x }, { it.text })
             .then { a, b -> compareAll(a.items, b.items) }

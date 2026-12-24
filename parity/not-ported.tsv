@@ -315,3 +315,12 @@ qa/tests/eeschema/erc/test_erc_lib_part_not_released.cpp	Reads the databases of 
 /ERCPinContextOrderUsesInstanceAndPinIdentity	Pins are not kept in sets ordered by their address
 ERCLibSymbolMismatch/Issue22371LegacyLibrary	The library formats from before KiCad 6 are left out
 /Test1243	Counts the faults of one pass by itself; KiCad's whole check finds the same six as the kernel
+NetChainRestoreResolveBothTerminals/ResolvesWhenOneEndpointIsUnnamedSyntheticName	Nets without a name are told apart by numbers and never get a made-up name
+/NetChain_RebuildFailureDiscardsCandidate	Chains are found anew and not changed in place, so there is nothing to take back
+/NetChain_RebuildFailureLeavesResetGraphUnbuilt	Chains are found anew and not changed in place, so there is nothing to take back
+/NetChain_FailedRefreshPreservesCommittedPayload	Chains are found anew and not changed in place, so there is nothing to take back
+/NetChainSyntheticNamesAreFilteredFromOutputs	Nets without a name are told apart by numbers and never get a made-up name
+/NetChain_AppendAdoptionKeepsCommittedChains	Chains are part of the schematic, so no graph hands them on
+/NetChain_TemporaryGraphPreservesProjectAssignments	Finding chains changes nothing in the project
+/NetChain_NoOverrideStaysDefault	A chain holds its class itself; there is no other place to take it from
+/NetChain_SyntheticMemberNetSkipped	Nets without a name are told apart by numbers and never get a made-up name

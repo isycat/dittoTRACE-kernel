@@ -55,25 +55,21 @@ class Schematic private constructor(
     val tops: List<TopSheet>,
     val settings: SchematicSettings,
     val embedded: EmbeddedFiles,
-    knownHierarchy: Hierarchy?,
+    val netChains: List<NetChain>,
+    knownHierarchy: Lazy<Hierarchy>?,
 ) {
     constructor(
         files: Map<String, SheetFile>,
         tops: List<TopSheet>,
         settings: SchematicSettings = SchematicSettings(),
         embedded: EmbeddedFiles = EmbeddedFiles.NONE,
-    ) : this(files, tops, settings, embedded, null)
-
-    private val lazyHierarchy = if (knownHierarchy !=
-        null
-    ) {
-        lazyOf(knownHierarchy)
-    } else {
-        lazy(LazyThreadSafetyMode.PUBLICATION) { Hierarchy.of(this) }
-    }
+        netChains: List<NetChain> = emptyList(),
+    ) : this(files, tops, settings, embedded, netChains, null)
 
     /** The sheets in their places. An edit that changes no sheet keeps the one there is. */
-    val hierarchy: Hierarchy by lazyHierarchy
+    val hierarchy: Hierarchy get() = sheets.value
+
+    private val sheets = knownHierarchy ?: lazy(LazyThreadSafetyMode.PUBLICATION) { Hierarchy.of(this) }
 
     fun fileAt(place: SheetPlace): SheetFile? = place.file?.let(files::get)
 
@@ -82,25 +78,19 @@ class Schematic private constructor(
         val before = files[path]
         var isSame = before != null
         if (before != null) file.items.changesSince(before.items) { _, old, new -> if (old is Sheet || new is Sheet) isSame = false }
-        val known = if (isSame && lazyHierarchy.isInitialized()) hierarchy else null
-        return Schematic(files + (path to file), tops, settings, embedded, known)
+        val known = if (isSame && sheets.isInitialized()) sheets else null
+        return Schematic(files + (path to file), tops, settings, embedded, netChains, known)
     }
 
-    fun withFiles(files: Map<String, SheetFile>): Schematic = Schematic(files, tops, settings, embedded)
+    fun withFiles(files: Map<String, SheetFile>): Schematic = Schematic(files, tops, settings, embedded, netChains)
 
-    fun withTops(tops: List<TopSheet>): Schematic = Schematic(files, tops, settings, embedded)
+    fun withTops(tops: List<TopSheet>): Schematic = Schematic(files, tops, settings, embedded, netChains)
 
-    fun withSettings(settings: SchematicSettings): Schematic = Schematic(files, tops, settings, embedded)
+    fun withSettings(settings: SchematicSettings): Schematic = Schematic(files, tops, settings, embedded, netChains)
 
-    fun withEmbedded(embedded: EmbeddedFiles): Schematic = Schematic(
-        files,
-        tops,
-        settings,
-        embedded,
-        lazyHierarchy.takeIf {
-            it.isInitialized()
-        }?.value,
-    )
+    fun withEmbedded(embedded: EmbeddedFiles): Schematic = Schematic(files, tops, settings, embedded, netChains, sheets)
+
+    fun withNetChains(chains: List<NetChain>): Schematic = Schematic(files, tops, settings, embedded, chains, sheets)
 
     /** This with the sheet at [place] numbered [page]. */
     fun withPage(place: SheetPlace, page: String): Schematic = withPages(mapOf(place to page))
@@ -123,7 +113,7 @@ class Schematic private constructor(
                 }
             }
         }
-        return Schematic(changed, tops.map { top -> ofTops[top.id]?.let { top.copy(page = it) } ?: top }, settings, embedded)
+        return Schematic(changed, tops.map { top -> ofTops[top.id]?.let { top.copy(page = it) } ?: top }, settings, embedded, netChains)
     }
 
     private fun Sheet.withPage(path: UuidPath, page: String): Sheet {

@@ -32,8 +32,8 @@ sealed interface FileProblem {
     data class Warning(override val path: String, val text: String) : FileProblem
 }
 
-/** A schematic from its files, with the [netChains] its first sheet keeps. [version] is that of the first file. */
-class LoadedSchematic(val schematic: Schematic, val netChains: List<SavedNetChain>, val version: Int, val problems: List<FileProblem>)
+/** A schematic from its files. [version] is that of the first file. */
+class LoadedSchematic(val schematic: Schematic, val version: Int, val problems: List<FileProblem>)
 
 /** A sheet at the top as a project names it. Without an [id] it has the one that its file gives. */
 data class TopSheetFile(val file: String, val id: Uuid? = null, val name: String = "")
@@ -69,10 +69,10 @@ fun loadSchematic(tops: List<TopSheetFile>, settings: SchematicSettings, read: (
             file.page.orEmpty(),
         )
     }
-    val plain = Schematic(found.files.mapValues { it.value.sheet }, sheets, settings.copy(project = project), first.files)
+    val plain = Schematic(found.files.mapValues { it.value.sheet }, sheets, settings.copy(project = project), first.files, first.netChains)
     val schematic = SchematicUpdate(plain, first).updated()
     val loops = schematic.hierarchy.loops.map { FileProblem.Loop(settings.pathOf(it.sheet?.fileName.orEmpty(), it.parent?.file)) }
-    return LoadedSchematic(schematic, first.netChains, first.version, found.problems + loops.distinct())
+    return LoadedSchematic(schematic, first.version, found.problems + loops.distinct())
 }
 
 private class FileCollector(private val settings: SchematicSettings, private val read: (String) -> ByteArray?) {
@@ -292,11 +292,10 @@ private class SuffixRemoval(private val schematic: Schematic) {
 }
 
 /** The bytes of every file of [schematic], by path. */
-fun saveSchematic(schematic: Schematic, netChains: List<SavedNetChain> = emptyList()): Map<String, ByteArray> =
-    schematic.files.keys.associateWith { saveSheet(schematic, it, netChains) }
+fun saveSchematic(schematic: Schematic): Map<String, ByteArray> = schematic.files.mapValues { saveSheet(schematic, it.key) }
 
-/** The bytes of the file at [path]. The first sheet at the top also holds the [netChains] and the embedded files. */
-fun saveSheet(schematic: Schematic, path: String, netChains: List<SavedNetChain> = emptyList()): ByteArray {
+/** The bytes of the file at [path]. The first sheet at the top also holds the chains of nets and the embedded files. */
+fun saveSheet(schematic: Schematic, path: String): ByteArray {
     val hierarchy = schematic.hierarchy
     val speaker = hierarchy.first(path)?.path
     val valid = hierarchy.showing(path).mapTo(HashSet()) { it.path }
@@ -345,7 +344,7 @@ fun saveSheet(schematic: Schematic, path: String, netChains: List<SavedNetChain>
             sheet,
             page = top?.page,
             files = if (isFirst) schematic.embedded else EmbeddedFiles.NONE,
-            netChains = if (isFirst) netChains else emptyList(),
+            netChains = if (isFirst) schematic.netChains else emptyList(),
         ),
         hasEmbeddedFiles = isFirst,
     )

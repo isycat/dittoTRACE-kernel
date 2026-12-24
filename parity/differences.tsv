@@ -20,3 +20,5 @@ Every symbol without a number and every unit too many is a fault of its own	KiCa
 Symbols without a number are not faulted for having the same reference	KiCad may fault "R?" and "R?"	KicadChecksTest
 A fault of annotation is shown on the sheet of its first symbol	KiCad shows it on the sheet that is open	KicadChecksTest
 The footprint filters in a fault are written as the symbol has them	KiCad writes them in lower case	KicadChecksTest
+Where two wires meet at a pin, either of them can put its part in line with the wire at its other pin	KiCad looks at the first wire it comes upon	KicadNetChainTest
+A chain of nets whose ends are gone stays in the schematic without nets	KiCad loses it with the next save	KicadNetChainTest

@@ -20,25 +20,13 @@ import dittotrace.model.withBracedOverbars
 import dittotrace.schematic.BusAlias
 import dittotrace.schematic.Group
 import dittotrace.schematic.LibrarySymbol
+import dittotrace.schematic.NetChain
 import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.SheetFile
 import dittotrace.schematic.SheetInstance
 import dittotrace.schematic.SymbolInstance
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
-
-/** A chain of nets that one signal goes through, as the first sheet of a schematic keeps it. */
-data class SavedNetChain(
-    val name: String,
-    val from: PinName? = null,
-    val to: PinName? = null,
-    val netClass: String = "",
-    val color: Color = Color.UNSPECIFIED,
-    val nets: Set<String> = emptySet(),
-) {
-    /** A pin by the reference of its symbol and its number. */
-    data class PinName(val reference: String, val number: String)
-}
 
 /** What files before version 7 of KiCad kept of a symbol's place in the hierarchy, all in the outermost file. */
 data class OldSymbolInstance(val instance: SymbolInstance, val value: String, val footprint: String)
@@ -52,7 +40,7 @@ data class SchematicFile(
     /** The number of the outermost sheet's page; null where this is not that sheet. */
     val page: String? = null,
     val files: EmbeddedFiles = EmbeddedFiles.NONE,
-    val netChains: List<SavedNetChain> = emptyList(),
+    val netChains: List<NetChain> = emptyList(),
     val sheetInstances: List<SheetInstance> = emptyList(),
     val symbolInstances: List<OldSymbolInstance> = emptyList(),
     val warnings: List<String> = emptyList(),
@@ -70,7 +58,7 @@ private class SchematicFileReader(private val reader: KicadReader) {
     private val aliases = mutableListOf<BusAlias>()
     private var files = EmbeddedFiles.NONE
     private var page: String? = null
-    private val netChains = mutableListOf<SavedNetChain>()
+    private val netChains = mutableListOf<NetChain>()
     private val sheetInstances = mutableListOf<SheetInstance>()
     private val symbolInstances = mutableListOf<OldSymbolInstance>()
 
@@ -193,7 +181,7 @@ private class SchematicFileReader(private val reader: KicadReader) {
     private fun aliasText(text: String) = if (reader.version < Versions.BRACED_OVERBARS_IN_ALIASES) withBracedOverbars(text) else text
 
     private fun netChain() {
-        var chain = SavedNetChain(reader.text())
+        var chain = NetChain(reader.text())
         reader.lists {
             when (it) {
                 Word.FROM -> chain = chain.copy(from = pinName())
@@ -204,11 +192,11 @@ private class SchematicFileReader(private val reader: KicadReader) {
                 else -> reader.skip()
             }
         }
-        netChains += chain
+        if (chain.from != null && chain.to != null) netChains += chain
     }
 
-    private fun pinName(): SavedNetChain.PinName? {
-        val pin = SavedNetChain.PinName(reader.anyText(), reader.anyText())
+    private fun pinName(): NetChain.End? {
+        val pin = NetChain.End(reader.anyText(), reader.anyText())
         reader.close()
         return pin.takeIf { it.reference.isNotEmpty() }
     }
@@ -257,7 +245,7 @@ fun writeSchematicFile(file: SchematicFile, hasEmbeddedFiles: Boolean = file.pag
     return writer.finish()
 }
 
-private fun SyntaxWriter.netChain(chain: SavedNetChain) {
+private fun SyntaxWriter.netChain(chain: NetChain) {
     val from = chain.from ?: return
     val to = chain.to ?: return
     list("net_chain") {
