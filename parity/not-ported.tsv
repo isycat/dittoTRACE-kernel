@@ -509,3 +509,20 @@ MeanderCornerRadius/MinCornerRadiusThreshold	It checks sums that it does itself,
 MeanderCornerRadius/GeometricConstraints	It checks sums that it does itself, and calls no code of the program
 /PNSShoveOwnsRootLineHistory	Who frees memory is not a question in Kotlin
 /PNSNodeFreesHolesOfItsViasAndSolids	Who frees memory is not a question in Kotlin
+ViaStackSaveLoad/FactoryRegistered	A generator is plain data, there is no registry of types and properties
+ViaStackSaveLoad/StackPropertiesAreRegisteredAndReadOnly	A generator is plain data, there is no registry of types and properties
+ViaStackSaveLoad/CoaxialHopsConnect	Connectivity of vias that share a layer is tested with the connectivity
+ViaStackSaveLoad/ViewLayersCoverTheWholeSpan	What the screen draws and a click finds is the matter of the app
+ViaStackSaveLoad/PlacedStackClickCollection	What the screen draws and a click finds is the matter of the app
+ViaStackSaveLoad/PlacedStackCommitState	Boards do not change, so there are no commits with flags, pointers or memory to keep right
+ViaStackSaveLoad/RegenerateFreesMembersAddedEarlierInTheCommit	Boards do not change, so there are no commits with flags, pointers or memory to keep right
+ViaStackSaveLoad/DetachedStackCanBeFlipped	Boards do not change, so there are no commits with flags, pointers or memory to keep right
+ViaStackSaveLoad/PendingStackExpansionMatcher	The caller names the vias that become stacks
+ViaStackSaveLoad/DuplicatePresetNamesAreDropped	Presets are settings of the app
+ViaStackSaveLoad/OutOfRangePresetDimensionsFallBackToDefaults	Presets are settings of the app
+ViaStackSaveLoad/ViaStackPresetsRoundTripThroughSettings	Presets are settings of the app
+ViaStackSaveLoad/MalformedPresetEntriesAreRejected	Presets are settings of the app
+ViaStackSaveLoad/ConnectingTraceWidthSurvivesAnEdit	The kernel has no width that is chosen in a toolbar
+ViaStackSelection/ExpansionSelectsTheStackItCrosses	Selecting is the matter of the app
+ViaStackSelection/ExpansionCrossesAMultiHopStackedStack	Selecting is the matter of the app
+ViaStackSelection/ExpansionStillLeavesAPlainGroupAlone	Selecting is the matter of the app

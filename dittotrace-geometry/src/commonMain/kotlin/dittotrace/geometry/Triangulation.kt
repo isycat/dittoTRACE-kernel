@@ -9,7 +9,30 @@ internal fun triangulate(set: PolygonSet): List<TriangleMesh> {
     set.polygons.mapIndexed { i, polygon ->
         triangulateFractured(PolygonSet(mutableListOf(polygon.copy())), i)
     }.allOrNull()?.let { return it }
-    return triangulateFractured(set.copy(), -1).orEmpty()
+    return triangulateFractured(set.copy(), -1)
+        ?: set.polygons.flatMapIndexed { i, polygon -> triangulateInHalves(PolygonSet(mutableListOf(polygon.copy())), i) }
+}
+
+/**
+ * Triangles of [set], which is cut in two until each part can be done. A part that can not and is narrower than [SPACING] has next
+ * to no area and gives none.
+ */
+private fun triangulateInHalves(set: PolygonSet, source: Int): List<TriangleMesh> {
+    if (set.polygons.isEmpty()) return emptyList()
+    triangulateFractured(set.copy(), source)?.let { return it }
+    val box = set.box
+    if (maxOf(box.width, box.height) <= SPACING) return emptyList()
+    val middle = box.center
+    val halves = if (box.width >= box.height) {
+        listOf(Box(box.left, box.top, middle.x, box.bottom), Box(middle.x, box.top, box.right, box.bottom))
+    } else {
+        listOf(Box(box.left, box.top, box.right, middle.y), Box(box.left, middle.y, box.right, box.bottom))
+    }
+    return halves.flatMap { half ->
+        val part = set.copy()
+        part.intersect(PolygonSet(Polyline(half.corners().toList(), closed = true)))
+        triangulateInHalves(part, source)
+    }
 }
 
 private fun List<List<TriangleMesh>?>.allOrNull(): List<TriangleMesh>? {

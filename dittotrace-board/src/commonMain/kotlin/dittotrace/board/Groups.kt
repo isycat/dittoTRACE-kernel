@@ -32,6 +32,15 @@ data class Generator(
     override val isLocked: Boolean = false,
     override val properties: Map<String, String> = emptyMap(),
 ) : LayerItem {
+    /** The generator with the nets that it is about called what [newName] says. */
+    fun withNets(newName: (String) -> String): Generator {
+        val changed = NET_NAMES.mapNotNull { key ->
+            val old = (values[key] as? Text)?.text?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            newName(old).takeIf { it != old }?.let { key to Text(it) }
+        }
+        return if (changed.isEmpty()) this else copy(values = values + changed)
+    }
+
     data class Template(val name: String, val item: BoardItem)
 
     sealed interface Value
@@ -47,6 +56,22 @@ data class Generator(
     data class Cells(val cells: List<Point>) : Value
 
     data class Text(val text: String) : Value
+
+    companion object {
+        /** The value that names the net of the vias. */
+        const val NET: String = "net_name"
+
+        /** The value that names the net that the vias stand around. */
+        const val GUARDED_NET: String = "guarded_net_name"
+
+        /** The value that names the layer that a stack of vias starts on. */
+        const val FIRST_LAYER: String = "start_layer"
+
+        /** The value that names the layer that a stack of vias ends on. */
+        const val LAST_LAYER: String = "end_layer"
+        internal val LAYERS = setOf(FIRST_LAYER, LAST_LAYER)
+        private val NET_NAMES = listOf(NET, GUARDED_NET)
+    }
 }
 
 /** What the geometry of some items has to fulfil. */

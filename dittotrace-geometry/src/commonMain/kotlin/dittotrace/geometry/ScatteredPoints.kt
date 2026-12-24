@@ -91,7 +91,7 @@ private class Scatter(private val distance: Double, private val random: Mersenne
 }
 
 /** The random numbers of Matsumoto and Nishimura's MT19937, and the ranges Boost makes of them. */
-private class MersenneTwister(seed: Int) {
+class MersenneTwister(seed: Int) {
     private val state = IntArray(SIZE)
     private var next = SIZE
 
@@ -118,12 +118,7 @@ private class MersenneTwister(seed: Int) {
     }
 
     /** At least 0 and less than 1. */
-    fun nextReal(): Double {
-        while (true) {
-            val value = nextBits().toDouble() / MOST
-            if (value < 1.0) return value
-        }
-    }
+    fun nextReal(): Double = nextBits() / (MOST + 1.0)
 
     /** At least 0 and less than [count]. */
     fun nextInt(count: Int): Int {

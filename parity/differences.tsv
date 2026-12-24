@@ -110,3 +110,7 @@ Corners between the turns of a tuned track stay exactly on the track, and the st
 The lengths of the tracks of a tuned pair are worked out for each track, and a track without corners left stays while the other gets longer	KiCad takes the largest from the largest, and jumps back or loses an arc	TunerTest.pairsStayTogether
 Tuning by delay without a stackup that gives one is refused	KiCad tunes to a wrong length	TunerTest.delaysAreTuned
 Tracks that are spread and find no place keep their last good one	KiCad loses those it had not come to	TrackSpreaderTest.whatCanNotMoveStays
+Stitching vias are checked exactly against each thing near them	KiCad joins outlines that may be 5 µm too large, and leaves out vias that just fit	ViaStitchTest.viasKeepOffPadsOfTheirOwnNet
+The first via of a fence may be elsewhere on its outline	Where an outline starts has no meaning	ViaStitchTest.aGuardedNetIsFencedByVias
+Stitching vias keep off teardrops of other nets	KiCad lets them in, as if a teardrop made room	ViaStitchTest.viasKeepOffPadsOfTheirOwnNet
+Areas that can not be cut into triangles are cut in two until they can	KiCad has no triangles for them	ViaStitchTest.aPlaneWithThousandsOfCornersIsStitched

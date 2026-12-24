@@ -4,8 +4,12 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.Footprint.Attribute
 import dittotrace.board.FootprintVariant
+import dittotrace.board.Generator
 import dittotrace.board.Group
+import dittotrace.board.Net
+import dittotrace.board.Via
 import dittotrace.board.editing.variantName
+import dittotrace.expressions.Value
 import dittotrace.model.LibraryId
 import dittotrace.model.UuidPath
 import kotlin.test.Test
@@ -33,6 +37,18 @@ class BoardUpdateTest {
         assertEquals(UuidPath.parse("/${id(2)}"), placed.origin.path)
         assertEquals(emptyList(), update.board.differencesFrom(divider))
         assertEquals(emptyList(), update.board.updatedBy(divider).notes)
+    }
+
+    @Test
+    fun viaStitchingFollowsItsNet() {
+        val stitching = """(generated (uuid "${id(
+            9,
+        )}") (type via_stitch) (name "a") (layer "F.Cu") (net_name "OLD") (members "${id(8)}"))"""
+        val via = """(via (at 5 5) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (free yes) (net "OLD") (uuid "${id(8)}"))"""
+        val old = board(resistor("R1", "1" to "OLD", "2" to "OUT", symbol = 1) + via + stitching)
+        val now = old.updatedBy(divider).board
+        assertEquals("VIN", now.nets.name(now.all<Via>().single().net))
+        assertEquals("VIN", (now.all<Generator>().single().values[Generator.NET] as Generator.Text).text)
     }
 
     @Test

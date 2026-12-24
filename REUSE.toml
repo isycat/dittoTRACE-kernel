@@ -115,6 +115,14 @@ path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintExchange.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/VariantsTest.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PlotSettings.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/Generators.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/StackBuilder.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/StitchPlacer.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/ViaStack.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/ViaStitch.kt",
+    "dittotrace-board-generators/src/commonTest/kotlin/dittotrace/board/generators/TuningPatternTest.kt",
+    "dittotrace-board-generators/src/commonTest/kotlin/dittotrace/board/generators/ViaStackTest.kt",
+    "dittotrace-board-generators/src/commonTest/kotlin/dittotrace/board/generators/ViaStitchTest.kt",
     "dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/ChainBridge.kt",
     "dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/ChainRoute.kt",
     "dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/RouteJoiner.kt",
@@ -583,6 +591,18 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/PatternEdit.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/TuningPattern.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 Alex Shvartzkop <dudesuchamazing@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/ExclusionFile.kt",
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/PadProperties.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Pad.kt",
@@ -681,6 +701,19 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/LargestClearance.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BoardRoutingRules.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteCommit.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2016 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [
@@ -2077,18 +2110,6 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2013-2014 CERN",
-    "2013-2016 CERN",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-3.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BoardRoutingRules.kt",
-    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteCommit.kt",
-]
-SPDX-FileCopyrightText = [
     "2013-2016 CERN",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
