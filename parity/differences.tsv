@@ -25,3 +25,7 @@ A chain of nets whose ends are gone stays in the schematic without nets	KiCad lo
 A reference that is only digits stays as it is when symbols are numbered	KiCad adds a question mark to it	KicadNumberingTest
 Of symbols that have one reference by mistake, the first in its file keeps it	KiCad keeps the one that its search tree gives first	SuffixNumberingTest
 The name of an Allegro device has an underscore for each character it cannot have, such as µ	KiCad leaves out the whole name where the system's locale lacks the character	BoardNetlistsTest
+A SPICE library may have lines that are only a comment	KiCad stops reading the library at a line that starts with ; or $ or //	SpiceLibraryTest
+SPICE libraries that include each other are each read once	KiCad reads them over and over until it fails	SpiceLibraryTest
+The level and version of a SPICE model are found in capital letters too	KiCad takes the default level then	SpiceLibraryTest
+A SPICE model may be based on one that the library defines further down	KiCad does not find it	SpiceLibraryTest

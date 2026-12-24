@@ -22,6 +22,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart |
 | `dittotrace-netlist` | The parts of a schematic with the nets between their pads, for lists of parts and for boards |
 | `dittotrace-netlist-files` | Netlists as KiCad, PADS, Cadstar, OrCAD PCB II and Allegro read them, and as XML |
+| `dittotrace-simulation` | Simulation models of parts, and the SPICE libraries that hold them. It does not simulate |
 | `dittotrace-nets` | Net classes, and the nets that bus names spell out |
 | `dittotrace-packing` | Zstandard packing, and the checksums of embedded files |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |

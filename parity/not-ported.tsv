@@ -337,3 +337,10 @@ qa/tests/eeschema/test_sch_rule_area_destruction.cpp	A schematic does not change
 qa/tests/eeschema/test_sch_rule_area_directive_visibility.cpp	How areas are shown is up to what draws them
 Issue25223RuleAreaNetclass/SavedProjectDropsStaleAssignment	The kernel does not write the classes that labels give into the project
 qa/tests/eeschema/test_issue25978_operating_point_voltages.cpp	Showing what a simulator finds is up to the program that runs it
+qa/tests/spice/test_spice_value.cpp	How values are shown on plots is up to the program that draws them
+SimLibrarySpice/LocaleIoConcurrency	The kernel reads and writes numbers without the locale of the system
+/IBISSim	IBIS models are left for later
+/IbisModelSuppliesCacheInclude	IBIS models are left for later
+/FFTCommandNotBareInNetlist	Running a simulator is up to another program
+/SimulatorOptionsPrecedeSchematicOptions	Running a simulator is up to another program
+/NormalizeSimulatorOption	Running a simulator is up to another program

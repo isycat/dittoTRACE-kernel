@@ -7854,13 +7854,13 @@ qa/tests/spice/test_kibis.cpp	Kibis/Dialog_Series_PinMap_v4_1	not ported	KiCad's
 qa/tests/spice/test_kibis.cpp	Kibis/Dialog_Series_Switch_Params_v4_1	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_kibis.cpp	Kibis/Run_Series_Schematic_Ngspice	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_kibis.cpp	Kibis/RectangularDriver_TwoWaveformPairs_NoSpuriousWarning	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
-qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Subckts	waiting
-qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Diodes	waiting
-qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Bjts	waiting
-qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Fets	waiting
-qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/InvalidBinaryFile	waiting
-qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/LocaleIoConcurrency	waiting
-qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/CplModels	waiting
+qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Subckts	ported	SpiceLibraryTest.readsSubcircuits
+qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Diodes	ported	DeviceLibraryTest.readsDiodes
+qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Bjts	ported	DeviceLibraryTest.readsEveryParameterOfBipolarTransistors
+qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/Fets	ported	DeviceLibraryTest.readsEveryParameterOfFieldEffectTransistors
+qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/InvalidBinaryFile	ported	SpiceLibraryTest.findsNothingInBinaryFile
+qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/LocaleIoConcurrency	not ported	The kernel reads and writes numbers without the locale of the system
+qa/tests/spice/test_library_spice.cpp	SimLibrarySpice/CplModels	ported	SpiceLibraryTest.keepsCoupledLinesAsCode
 qa/tests/spice/test_netlist_exporter_spice.cpp	NetlistExporterSpice/Rectifier	waiting
 qa/tests/spice/test_netlist_exporter_spice.cpp	NetlistExporterSpice/Opamp	waiting
 qa/tests/spice/test_netlist_exporter_spice.cpp	NetlistExporterSpice/NpnCeAmp	waiting
@@ -7889,58 +7889,58 @@ qa/tests/spice/test_netlist_exporter_spice.cpp	NetlistExporterSpice/NameGenerato
 qa/tests/spice/test_ngspice_helpers.cpp	NgspiceCircuitModel/CommandToSimType	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_ngspice_helpers.cpp	NgspiceCircuitModel/VectorToSignal	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_ngspice_helpers.cpp	NgspiceCircuitModel/TypeToName	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
-qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/ParseRepeatWithShared	waiting
-qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/FormatRepeatWithShared	waiting
-qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/RoundTrip	waiting
-qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/RepeatWithoutShared	waiting
-qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/EmptyIsWholeDevice	waiting
-qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/UnknownModeIsWholeDevice	waiting
-qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/ExplicitWholeDeviceFormatsEmpty	waiting
-qa/tests/spice/test_sim_model_inference.cpp	SimModelInference/InferPassiveValues	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsPreservesOrder	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsAllowsSharedModelPinAcrossSymbolPins	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsDuplicateIdenticalIsDeduped	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsMalformedMissingValue	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsMalformedMissingNumber	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsMalformedNoEquals	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsConflictThrows	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperSyntheticPinList	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperModelLine	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperDedupSignatureStable	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperCurrentNames	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperUnknownSharedPinThrows	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperUnassignedBasePinThrows	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperSharedPinMissingNetThrows	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperSharedPinMultipleNetsThrows	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperFourInstancesSharedRails	waiting
-qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperPrivatePerInstancePinIsNotConnected	waiting
-qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/ParamDuplicates	waiting
-qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/HfetInstanceParamDefaults	waiting
-qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/FetInstanceParamDefaults	waiting
-qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/ParamCount	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlPlainNumbers	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMicroPrefix	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMilliPrefix	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMegaPrefix	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlParameterReference	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMixedParamsAndPrefixes	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/IpwlPrefixesAndParams	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBraceExpressionWithSpaces	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlNestedBraces	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBraceMegaPrefix	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBracePreservesIdentifiersAndOperators	waiting
-qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBraceLeavesExistingMegSpelling	waiting
+qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/ParseRepeatWithShared	ported	DecompositionTest.readsSharedPins
+qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/FormatRepeatWithShared	ported	DecompositionTest.writesSharedPins
+qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/RoundTrip	ported	DecompositionTest.writesWhatItReads
+qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/RepeatWithoutShared	ported	DecompositionTest.repeatsWithoutSharedPins
+qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/EmptyIsWholeDevice	ported	DecompositionTest.takesNoTextForOneDevice
+qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/UnknownModeIsWholeDevice	ported	DecompositionTest.takesUnknownModeForOneDevice
+qa/tests/spice/test_sim_decomposition.cpp	SimDecomposition/ExplicitWholeDeviceFormatsEmpty	ported	DecompositionTest.writesNothingForOneDevice
+qa/tests/spice/test_sim_model_inference.cpp	SimModelInference/InferPassiveValues	ported	InferredModelTest.readsValuesOfPassiveParts
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsPreservesOrder	ported	RepeatedModelTest.readsPinsInOrder
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsAllowsSharedModelPinAcrossSymbolPins	ported	RepeatedModelTest.joinsTwoPinsToOnePinOfModel
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsDuplicateIdenticalIsDeduped	ported	RepeatedModelTest.readsRepeatedPinOnce
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsMalformedMissingValue	ported	RepeatedModelTest.refusesPinWithoutModelPin
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsMalformedMissingNumber	ported	RepeatedModelTest.refusesPinWithoutNumber
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsMalformedNoEquals	ported	RepeatedModelTest.refusesWordWithoutEqualsSign
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/ParsePinsConflictThrows	ported	RepeatedModelTest.refusesPinJoinedTwice
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperSyntheticPinList	ported	RepeatedModelTest.joinsEveryPinOfSymbol
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperModelLine	ported	RepeatedModelTest.definesSubcircuitWithCopies
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperDedupSignatureStable	ported	RepeatedModelTest.sharesNameBetweenEqualModels
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperCurrentNames	ported	RepeatedModelTest.namesCurrents
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperUnknownSharedPinThrows	ported	RepeatedModelTest.refusesUnknownSharedPin
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperUnassignedBasePinThrows	ported	RepeatedModelTest.refusesPinOfModelInNoUnit
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperSharedPinMissingNetThrows	ported	RepeatedModelTest.refusesSharedPinInNoUnit
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperSharedPinMultipleNetsThrows	ported	RepeatedModelTest.refusesSharedPinOnTwoNets
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperFourInstancesSharedRails	ported	RepeatedModelTest.joinsSharedPinsOfFourCopies
+qa/tests/spice/test_sim_model_multiunit.cpp	SimModelMultiunit/WrapperPrivatePerInstancePinIsNotConnected	ported	RepeatedModelTest.leavesMissingPinOfCopyOpen
+qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/ParamDuplicates	ported	DeviceFamilyTest.givesEachParameterAName
+qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/HfetInstanceParamDefaults	ported	DeviceFamilyTest.knowsDefaultsOfFirstHeterostructureTransistor
+qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/FetInstanceParamDefaults	ported	DeviceFamilyTest.knowsDefaultsOfFieldEffectTransistors
+qa/tests/spice/test_sim_model_ngspice.cpp	SimModelNgspice/ParamCount	ported	DeviceFamilyTest.holdsEveryParameter
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlPlainNumbers	ported	SourceLineTest.writesPlainPoints
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMicroPrefix	ported	SourceLineTest.keepsMicroPrefix
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMilliPrefix	ported	SourceLineTest.keepsMilliPrefix
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMegaPrefix	ported	SourceLineTest.writesMegaAsSpiceDoes
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlParameterReference	ported	SourceLineTest.keepsParameterNames
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlMixedParamsAndPrefixes	ported	SourceLineTest.mixesNamesAndPrefixes
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/IpwlPrefixesAndParams	ported	SourceLineTest.writesCurrentPoints
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBraceExpressionWithSpaces	ported	SourceLineTest.keepsSpacesInExpression
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlNestedBraces	ported	SourceLineTest.keepsBracesInBraces
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBraceMegaPrefix	ported	SourceLineTest.writesMegaInExpression
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBracePreservesIdentifiersAndOperators	ported	SourceLineTest.keepsNamesAndOperatorsInExpression
+qa/tests/spice/test_sim_model_source_pwl.cpp	SimModelSourcePwl/PwlBraceLeavesExistingMegSpelling	ported	SourceLineTest.keepsSpiceNotationInExpression
 qa/tests/spice/test_sim_regressions.cpp	/WindowsPaths	waiting
 qa/tests/spice/test_sim_regressions.cpp	/ImmediateSBCKT	waiting
 qa/tests/spice/test_sim_regressions.cpp	/LegacyFixups	waiting
 qa/tests/spice/test_sim_regressions.cpp	/DualNMOSAmp	waiting
 qa/tests/spice/test_sim_regressions.cpp	/VariableSubstitutions	waiting
-qa/tests/spice/test_sim_regressions.cpp	/IBISSim	waiting
-qa/tests/spice/test_sim_regressions.cpp	/IbisModelSuppliesCacheInclude	waiting
-qa/tests/spice/test_sim_regressions.cpp	/FFTCommandNotBareInNetlist	waiting
-qa/tests/spice/test_sim_regressions.cpp	/SimulatorOptionsPrecedeSchematicOptions	waiting
-qa/tests/spice/test_sim_regressions.cpp	/NormalizeSimulatorOption	waiting
-qa/tests/spice/test_sim_regressions.cpp	/RawSpiceModelSuppliesLibraryInclude	waiting
+qa/tests/spice/test_sim_regressions.cpp	/IBISSim	not ported	IBIS models are left for later
+qa/tests/spice/test_sim_regressions.cpp	/IbisModelSuppliesCacheInclude	not ported	IBIS models are left for later
+qa/tests/spice/test_sim_regressions.cpp	/FFTCommandNotBareInNetlist	not ported	Running a simulator is up to another program
+qa/tests/spice/test_sim_regressions.cpp	/SimulatorOptionsPrecedeSchematicOptions	not ported	Running a simulator is up to another program
+qa/tests/spice/test_sim_regressions.cpp	/NormalizeSimulatorOption	not ported	Running a simulator is up to another program
+qa/tests/spice/test_sim_regressions.cpp	/RawSpiceModelSuppliesLibraryInclude	ported	ModelReaderTest.includesLibraryOfRawModel
 qa/tests/spice/test_sim_signal_utils.cpp	SimSignalUtils/SplitMeasurementKeepsComparisons	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_sim_signal_utils.cpp	SimSignalUtils/MeasurableSignalMatchesPlot	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_sim_signal_utils.cpp	SimSignalUtils/ExpandDeviceVoltagesSinglePass	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
@@ -7948,6 +7948,6 @@ qa/tests/spice/test_sim_signal_utils.cpp	SimSignalUtils/QuoteNetNamesIgnoresCase
 qa/tests/spice/test_sim_signal_utils.cpp	SimSignalUtils/ExtractSignalRefsOnlyNamesSignals	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_sim_signal_utils.cpp	SimSignalUtils/DeviceVoltageFollowsModelPinOrder	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
 qa/tests/spice/test_sim_signal_utils.cpp	SimSignalUtils/DerivedVectorsAreExactNames	not ported	KiCad's simulator runs a circuit solver, which kotl's work may replace
-qa/tests/spice/test_spice_value.cpp	SpiceValue/AutoRangeBelowFemtoDropsPrefix	waiting
-qa/tests/spice/test_spice_value.cpp	SpiceValue/NegativeKeepsPrefixAndPrecision	waiting
-qa/tests/spice/test_spice_value.cpp	SpiceValue/RoundingUpPicksNextPrefix	waiting
+qa/tests/spice/test_spice_value.cpp	SpiceValue/AutoRangeBelowFemtoDropsPrefix	not ported	How values are shown on plots is up to the program that draws them
+qa/tests/spice/test_spice_value.cpp	SpiceValue/NegativeKeepsPrefixAndPrecision	not ported	How values are shown on plots is up to the program that draws them
+qa/tests/spice/test_spice_value.cpp	SpiceValue/RoundingUpPicksNextPrefix	not ported	How values are shown on plots is up to the program that draws them

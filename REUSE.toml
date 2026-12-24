@@ -202,6 +202,14 @@ path = [
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SpreadingTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TestTools.kt",
     "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/DecompositionTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/DeviceFamilyTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/DeviceLibraryTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/InferredModelTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/ModelReaderTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/RepeatedModelTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/SourceLineTest.kt",
+    "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/SpiceLibraryTest.kt",
     "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/NumbersTest.kt",
     "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxReaderTest.kt",
     "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxWriterTest.kt",
@@ -290,6 +298,7 @@ path = [
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SymbolLibraryFileTest.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/PinMaps.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/UsedReferences.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/RepeatedModel.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.txt for contributors",
@@ -1435,6 +1444,53 @@ SPDX-FileCopyrightText = [
     "2010 Wayne Stambaugh <stambaughw@gmail.com>",
     "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
     "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/BuiltInParameters.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/DeviceFamily.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/ModelLibraries.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/Quantity.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SourceLine.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceItem.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceLibrary.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceScanner.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceUnits.kt",
+]
+SPDX-FileCopyrightText = [
+    "2022 Mikolaj Wielgus",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/InferredModel.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/Model.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/ModelFields.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/ModelReader.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/ModelType.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/Parameter.kt",
+]
+SPDX-FileCopyrightText = [
+    "2022 CERN",
+    "2022 Mikolaj Wielgus",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-simulation/src/devices/parameters.tsv",
+]
+SPDX-FileCopyrightText = [
+    "2022 Mikolaj Wielgus",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
