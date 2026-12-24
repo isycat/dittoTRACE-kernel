@@ -55,6 +55,11 @@ class BoardTexts(
     fun shown(text: String, layer: Layer, footprint: Footprint? = null): String =
         VariableText.withoutMarks(filled(unescaped(text), layer, footprint, variant, 0))
 
+    /** This [text] of a file about the board with its variables filled in, and those that stand for nothing left as they are. */
+    fun filled(text: String): String = VariableText(evaluator) { name ->
+        boardVariable(name, variant, 0)?.takeIf { !it.startsWith("<Unresolved") }
+    }.resolved(text)
+
     /** What the field [name] of [footprint] reads. */
     fun shown(footprint: Footprint, field: FootprintField): String = VariableText.withoutMarks(fieldText(footprint, field, variant, 0))
 

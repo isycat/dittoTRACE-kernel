@@ -12,6 +12,15 @@ data class Color(val red: Double, val green: Double, val blue: Double, val alpha
         (it * FULL).rounded().toString(HEX).uppercase().padStart(2, '0')
     }
 
+    /** The colour as `rgb(…)`, or as `rgba(…)` where it lets something through. */
+    fun toCss(): String {
+        val parts = listOf(red, green, blue).joinToString(", ") { (it * FULL).rounded().toString() }
+        val byte = (alpha * FULL).rounded()
+        if (byte == FULL.toInt()) return "rgb($parts)"
+        val thousandths = (byte * THOUSAND / FULL).rounded()
+        return "rgba($parts, 0.${thousandths.toString().padStart(3, '0')})"
+    }
+
     companion object {
         /** The colour of what is drawn in the colour of its layer. */
         val UNSPECIFIED: Color = Color(0.0, 0.0, 0.0, 0.0)
@@ -40,6 +49,7 @@ data class Color(val red: Double, val green: Double, val blue: Double, val alpha
 
         private const val FULL = 255.0
         private const val HEX = 16
+        private const val THOUSAND = 1000
         private const val RGB_DIGITS = 6
         private const val BYTE_BITS = 8
         private const val BYTE = 0xFFL

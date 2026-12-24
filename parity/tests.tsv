@@ -430,7 +430,7 @@ qa/tests/common/io/pads/test_pads_unit_converter.cpp	PadsUnitConverter/OverrideD
 qa/tests/common/io/test_csv.cpp	CsvTests/BasicRoundTrips	waiting
 qa/tests/common/io/test_csv.cpp	CsvTests/BasicDecode	waiting
 qa/tests/common/io/test_csv.cpp	CsvTests/QuotedLinebreaks	waiting
-qa/tests/common/libeval/test_libeval_string_literal.cpp	LibevalStringLiteral/EscapedTextCompilesBackUnchanged	waiting
+qa/tests/common/libeval/test_libeval_string_literal.cpp	LibevalStringLiteral/EscapedTextCompilesBackUnchanged	not ported	KiCad writes the names of net classes into expressions. The kernel compares classes without text
 qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/Basic	waiting
 qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/SetVar	waiting
 qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/Results	waiting
@@ -611,10 +611,10 @@ qa/tests/common/test_compatibility_report.cpp	CompatibilityReport/DropOnlyTextRe
 qa/tests/common/test_compatibility_report.cpp	CompatibilityReport/TextReportRetainsUntranslatedFeatureText	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_compatibility_report.cpp	CompatibilityReport/TextReportCanBeSavedAndReplacedAsUtf8	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_compatibility_report.cpp	CompatibilityReport/ReviewedSchemasMatchTheLiveOnes	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/DefaultsCompareEqual	waiting
-qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/SheetComponentClassFlagAffectsEquality	waiting
-qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/AssignmentAffectsEquality	waiting
-qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/AssignmentConditionDataAffectsEquality	waiting
+qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/DefaultsCompareEqual	not ported	Settings are compared to know if a project file has to be written, which the kernel does not do
+qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/SheetComponentClassFlagAffectsEquality	not ported	Settings are compared to know if a project file has to be written, which the kernel does not do
+qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/AssignmentAffectsEquality	not ported	Settings are compared to know if a project file has to be written, which the kernel does not do
+qa/tests/common/test_component_class_settings.cpp	ComponentClassSettingsTests/AssignmentConditionDataAffectsEquality	not ported	Settings are compared to know if a project file has to be written, which the kernel does not do
 qa/tests/common/test_construction_geom.cpp	ConstructionGeom/HorizontalDimensionBracketHasPerpendicularEndTicks	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_construction_geom.cpp	ConstructionGeom/VerticalDimensionBracketHasPerpendicularEndTicks	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_construction_geom.cpp	ConstructionGeom/DimensionBracketOffsetsOutsideObjectEdge	not ported	Drawing on screen and windows belong to the frontend
@@ -6455,19 +6455,19 @@ qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_SetLayerSetClampsToOneLayer	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/SolidCopperZone_AcceptsNetCodeViaBasePointer	waiting
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MissingNetCodeFallsBackToUnconnected	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/NegativeSilkClearanceRoundTrip	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/BiggestClearanceIncludesPhysicalHoleClearance	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/PredefinedTrackWidthCyclingMonotonic	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/PredefinedViaSizeCyclingMonotonic	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/PredefinedDiffPairCyclingMonotonic	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/TrackWidthSwitchAdvancesFromConnectedWidth	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/SeededBoardValueSurvivesRoundTrip	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/OneMalformedPresetDoesNotDropTheRest	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/AnAbsurdPresetPitchIsClampedOnLoad	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/MigratedSaveDropsRenamedKeys	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LoadTimeConvertedKeysDropOnSave	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LaterBoardReadsOldHoleSeverity	waiting
-qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LegacyProjectImportKeepsCourtyardRulesAndFillets	waiting
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/NegativeSilkClearanceRoundTrip	ported	RuleSettingsReaderTest.sizesAreReadInMillimetres
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/BiggestClearanceIncludesPhysicalHoleClearance	ported	JudgeTest.theBookKnowsItsWidestValue
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/PredefinedTrackWidthCyclingMonotonic	not ported	Which size a key press picks next is up to the frontend
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/PredefinedViaSizeCyclingMonotonic	not ported	Which size a key press picks next is up to the frontend
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/PredefinedDiffPairCyclingMonotonic	not ported	Which size a key press picks next is up to the frontend
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/TrackWidthSwitchAdvancesFromConnectedWidth	not ported	Which size a key press picks next is up to the frontend
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/SeededBoardValueSurvivesRoundTrip	ported	RuleSettingsReaderTest.sizesAreReadInMillimetres
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/OneMalformedPresetDoesNotDropTheRest	not ported	Lists of sizes to pick from belong to the frontend
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/AnAbsurdPresetPitchIsClampedOnLoad	not ported	Lists of sizes to pick from belong to the frontend
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/MigratedSaveDropsRenamedKeys	not ported	The kernel does not write project files
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LoadTimeConvertedKeysDropOnSave	ported	RuleSettingsReaderTest.oldSwitchesForCourtyardsBecomeSeverities
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LaterBoardReadsOldHoleSeverity	ported	RuleSettingsReaderTest.namesOfOlderFilesStillCount
+qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LegacyProjectImportKeepsCourtyardRulesAndFillets	not ported	Projects from before version 6 are left out
 qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EmptyBoardIsClean	waiting
 qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseIsLoweredForKicad10	waiting
 qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseKeptForNewerTarget	waiting
@@ -6696,9 +6696,9 @@ qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/GencadEmi
 qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/SpecctraEmitsShapePerLayer	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/HyperlynxEmitsShapePerLayer	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/HyperlynxOmitsDrillOnSmdPadstacks	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_component_classes.cpp	/ComponentClasses	waiting
-qa/tests/pcbnew/test_component_classes.cpp	/FinishNetlistUpdateClearsDeletedClassPointers	waiting
-qa/tests/pcbnew/test_component_classes.cpp	/FinishNetlistUpdatePreservesActiveClassPointers	waiting
+qa/tests/pcbnew/test_component_classes.cpp	/ComponentClasses	ported	BoardOpeningTest.footprintsGetTheClassesTheProjectAssigns
+qa/tests/pcbnew/test_component_classes.cpp	/FinishNetlistUpdateClearsDeletedClassPointers	not ported	About pointers to classes. A footprint of the kernel holds the names of its classes
+qa/tests/pcbnew/test_component_classes.cpp	/FinishNetlistUpdatePreservesActiveClassPointers	not ported	About pointers to classes. A footprint of the kernel holds the names of its classes
 qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/HairlineCollinearGapWelds	waiting
 qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/LargeCollinearGapSurvives	waiting
 qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/RealCornerExtendsToIntersection	waiting
@@ -7225,33 +7225,33 @@ qa/tests/pcbnew/test_lib_table_diff_merge.cpp	LibTableDiffMerge/OursAddsSymLibTa
 qa/tests/pcbnew/test_lib_table_diff_merge.cpp	LibTableDiffMerge/DivergentFpLibTableEmitsDelta	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_lib_table_diff_merge.cpp	LibTableDiffMerge/ApplierStagesOursFpLibTable	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_lib_table_diff_merge.cpp	LibTableDiffMerge/ApplierStagesOursSymLibTable	not ported	Comparing and merging versions of a design is application code
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/SimpleExpressions	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedProperties	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedExtendedNumericProperties	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/UnitlessStringProperties	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/RenamedProperties	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedColorProperties	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ExpressionPropertyTypesAreSupported	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedPropertyAvailability	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/InNetChainClassWildcard	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/StackedMicroviaExpression	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ParentNavigation	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/PropertyParentFallback	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/BoolPropertyEvaluation	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/VariantAwareEvaluation	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/FieldAliasNormalization	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/RenamedLayerMatchesEitherName	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ReceiverValidation	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/LayerReceiverLayerField	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/DynamicCourtyardArgument	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/FunctionArgumentValidation	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ExpressionStackCapacity	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ExpressionStackOverflow	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/MalformedConditionSwappedItemRetry	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/SingleItemRulePreflight	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/PairConditionsInSingleItemRules	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/AssertionExpressionFailsRuleFile	waiting
-qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/PairItemDependency	waiting
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/SimpleExpressions	ported	RuleConditionTest.calculates
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedProperties	ported	RuleConditionTest.readsNumbersOfItems
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedExtendedNumericProperties	ported	RuleConditionTest.readsNumbersOfItems
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/UnitlessStringProperties	ported	RuleConditionTest.readsTexts
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/RenamedProperties	ported	RuleConditionTest.knowsOlderNamesOfProperties
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedColorProperties	ported	RuleConditionTest.readsColours
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ExpressionPropertyTypesAreSupported	ported	RuleConditionTest.knowsWhatCanBeAsked
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/IntrospectedPropertyAvailability	ported	RuleConditionTest.knowsWhatCanBeAsked
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/InNetChainClassWildcard	ported	RuleConditionTest.knowsClassesOfNetChains
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/StackedMicroviaExpression	ported	RuleConditionTest.findsStackedMicrovias
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ParentNavigation	ported	RuleConditionTest.asksParents
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/PropertyParentFallback	ported	RuleConditionTest.asksParents
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/BoolPropertyEvaluation	ported	RuleConditionTest.readsWhatItemsAre
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/VariantAwareEvaluation	ported	RuleConditionTest.knowsVariants
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/FieldAliasNormalization	not ported	About names that KiCad's rule editor offers
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/RenamedLayerMatchesEitherName	ported	RuleConditionTest.knowsBothNamesOfLayers
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ReceiverValidation	ported	RuleConditionTest.knowsWhatCanBeAsked
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/LayerReceiverLayerField	ported	RuleConditionTest.knowsWhatCanBeAsked
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/DynamicCourtyardArgument	ported	RuleConditionTest.takesArgumentsFromItems
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/FunctionArgumentValidation	ported	RuleConditionTest.checksArgumentsOfFunctions
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ExpressionStackCapacity	not ported	KiCad runs expressions on a stack of fixed size. The kernel's have none
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/ExpressionStackOverflow	not ported	KiCad runs expressions on a stack of fixed size. The kernel's have none
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/MalformedConditionSwappedItemRetry	ported	RuleConditionTest.holdsInEitherOrder
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/SingleItemRulePreflight	ported	RuleFileTest.refusesSecondItemsWhereThereIsOne
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/PairConditionsInSingleItemRules	ported	RuleFileTest.knowsWhichRulesNeedPairs
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/AssertionExpressionFailsRuleFile	ported	RuleFileTest.refusesBrokenAssertions
+qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/PairItemDependency	ported	RuleConditionTest.knowsWhenItNeedsPairs
 qa/tests/pcbnew/test_line_ending_load_save.cpp	PcbLineEndingIo/FootprintLineEndingsRoundTrip	ported	SaveItemsTest.lineEndings
 qa/tests/pcbnew/test_line_ending_load_save.cpp	PcbLineEndingIo/FootprintLineEndingEqualLengthWidthRoundTrip	ported	SaveItemsTest.lineEndings
 qa/tests/pcbnew/test_lset.cpp	LSet/FmtHex	waiting

@@ -1,5 +1,6 @@
 package dittotrace.schematic.checks
 
+import dittotrace.model.Severity
 import dittotrace.schematic.PinType
 import dittotrace.schematic.SymbolParity
 

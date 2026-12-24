@@ -167,26 +167,8 @@ class BoardView private constructor(
             is Zone -> ZoneItem(key, item)
             is BoardDrawing -> form(item)?.let { DrawnItem(key, item, it) }
             is ReferencePoint -> DrawnItem(key, item, formOf(item))
-            is Footprint -> placeFootprint(key, item)
+            is Footprint -> FootprintItem(key, item, FootprintForm(item, this))
             is Pad, is Group, is Constraint, is Generator -> null
-        }
-
-        private fun BoardTexts.placeFootprint(key: ItemKey, footprint: Footprint): FootprintItem {
-            val form = FootprintForm(footprint, this)
-            val placed = form.placed
-            fun key(part: ItemKey.Part, index: Int) = ItemKey(key.handle, part, index)
-            val parts = buildList {
-                placed.pads.forEachIndexed { i, pad -> add(PadItem(key(ItemKey.Part.PAD, i), footprint, pad)) }
-                placed.fields.forEachIndexed { i, text ->
-                    add(DrawnItem(key(ItemKey.Part.FIELD, i), text, form.fields[i], footprint, footprint.fields[i].isVisible))
-                }
-                placed.drawings.forEachIndexed { i, drawing ->
-                    form.drawings[i]?.let { add(DrawnItem(key(ItemKey.Part.DRAWING, i), drawing, it, footprint)) }
-                }
-                placed.zones.forEachIndexed { i, zone -> add(ZoneItem(key(ItemKey.Part.ZONE, i), zone, footprint)) }
-                placed.points.forEachIndexed { i, point -> add(DrawnItem(key(ItemKey.Part.POINT, i), point, formOf(point), footprint)) }
-            }
-            return FootprintItem(key, footprint, form, parts)
         }
     }
 }

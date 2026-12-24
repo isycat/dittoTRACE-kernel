@@ -2,6 +2,7 @@ package dittotrace.schematic.files
 
 import dittotrace.files.Json
 import dittotrace.geometry.Point
+import dittotrace.model.Severity
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.schematic.PinType
@@ -10,7 +11,6 @@ import dittotrace.schematic.checks.Check
 import dittotrace.schematic.checks.CheckSettings
 import dittotrace.schematic.checks.Exclusion
 import dittotrace.schematic.checks.PinRules
-import dittotrace.schematic.checks.Severity
 
 /** Reads the parts of a `.kicad_pro` [file] that are about the checks of its schematic. */
 fun checkSettings(file: Json.Object): CheckSettings {

@@ -1,7 +1,6 @@
 package dittotrace.schematic.checks
 
-/** How much a fault matters. */
-enum class Severity { IGNORED, WARNING, ERROR }
+import dittotrace.model.Severity
 
 /** What a schematic is checked for. [key] names a check in project files, and [title] says what is wrong where it fails. */
 enum class Check(val key: String, val title: String, val usual: Severity = Severity.ERROR) {

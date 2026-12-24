@@ -2,6 +2,7 @@ package dittotrace.schematic.checks
 
 import dittotrace.geometry.Point
 import dittotrace.model.LibraryId
+import dittotrace.model.Severity
 import dittotrace.model.Uuid
 import dittotrace.schematic.Field
 import dittotrace.schematic.FieldKind

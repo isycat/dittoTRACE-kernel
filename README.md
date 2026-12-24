@@ -32,6 +32,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board` | The board: footprints, pads, tracks, vias, zones, drawings, tables, layers and what they are made of |
 | `dittotrace-board-connectivity` | What the copper of a board joins, the shortest lines still to be routed, loose ends and islands, kept up to date through edits |
 | `dittotrace-board-view` | What everything on a board covers, layer by layer: shapes, texts, courtyards, the outline, and what is at a point or in an area |
+| `dittotrace-board-rules` | Design rules: conditions and rule files, the rules that follow from settings and net classes, and what they come to for two items |
+| `dittotrace-board-project` | A board opened with its project: net classes, rule settings, component classes and the rule file |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |

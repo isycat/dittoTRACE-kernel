@@ -64,3 +64,5 @@ Lines of dimensions	KiCad takes them as having no width when it looks for distan
 Widest hole of a slot	KiCad takes a horizontal slot for a round hole as wide as the slot is long. The kernel takes the slot	PlacedTest.aSlotIsAsWideAsItsNarrowSide
 Crossings of the lines of an outline	KiCad stops its search too soon on some outlines and misses crossings. The kernel finds all	FormsTest.outlinesThatCrossAreFound
 Arrows and other endings of copper lines	KiCad leaves them out of the area that zones keep clear of. The kernel counts them	PickingTest.endingsOfLinesArePicked
+Two net classes ask for the same clearance	The class that comes first by priority names it. In KiCad the sort leaves it open	JudgeTest.theWiderClearanceOfTwoClassesHolds
+An item is asked about twice with `insideArea`, for silkscreen and for another constraint	Each answer is right for its question. KiCad keeps the first answer for both	-

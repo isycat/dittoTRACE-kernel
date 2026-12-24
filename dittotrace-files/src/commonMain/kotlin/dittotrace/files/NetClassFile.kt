@@ -107,7 +107,7 @@ fun NetClasses.toJson(): Json.Object {
         mapOf(
             "classes" to Json.Array((listOf(default) + classes.entries.sortedBy { it.key }.map { it.value }).map(::toJson)),
             "meta" to Json.Object(mapOf("version" to Json.of(NEWEST))),
-            "net_colors" to Json.Object(netColors.mapValues { Json.Text(css(it.value)) }),
+            "net_colors" to Json.Object(netColors.mapValues { Json.Text(it.value.toCss()) }),
             "net_chain_classes" to texts(chainClasses),
             "net_chain_netclasses" to texts(chainNetClasses),
             "netclass_assignments" to Json.Object(labels.mapValues { (_, names) -> Json.Array(names.sorted().map(Json::Text)) }),
@@ -134,8 +134,8 @@ private fun toJson(netClass: NetClass): Json.Object = with(netClass) {
     val members = linkedMapOf<String, Json>(
         "name" to Json.Text(name),
         "priority" to Json.of(priority),
-        "schematic_color" to Json.Text(css(schematicColor)),
-        "pcb_color" to Json.Text(css(boardColor)),
+        "schematic_color" to Json.Text(schematicColor.toCss()),
+        "pcb_color" to Json.Text(boardColor.toCss()),
         "tuning_profile" to Json.Text(tuningProfile),
     )
     for ((key, value) in onBoard) if (value != null) members[key] = decimal(value / NANOMETRES)
@@ -147,19 +147,9 @@ private fun toJson(netClass: NetClass): Json.Object = with(netClass) {
 
 private fun decimal(value: Double): Json.Number = Json.Number(formatNumber(value).let { if ('.' in it || 'e' in it) it else "$it.0" })
 
-private fun css(color: Color): String {
-    fun byte(part: Double) = (part * FULL).roundToInt()
-    val parts = "${byte(color.red)}, ${byte(color.green)}, ${byte(color.blue)}"
-    val alpha = byte(color.alpha)
-    if (alpha == FULL) return "rgb($parts)"
-    val thousandths = (alpha * 1000.0 / FULL).roundToInt()
-    return "rgba($parts, 0.${thousandths.toString().padStart(3, '0')})"
-}
-
 private const val WITH_BRACED_OVERBARS = 1
 private const val WITH_PATTERNS = 3
 private const val WITH_PRIORITIES = 4
 private const val NEWEST = 5
 private const val NANOMETRES = 1e6
 private const val MIL = 254
-private const val FULL = 255

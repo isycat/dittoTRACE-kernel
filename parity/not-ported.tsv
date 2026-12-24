@@ -418,3 +418,21 @@ BoardTextVarReactive/SpiceOPTokensAreNotRegistered	About the register of texts t
 BoardTextVarReactive/RemoveAllNetInfoDoesNotUseDeletedPointers	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
 BoardTextVarReactive/BarcodeIsRegisteredOnAdd	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
 BoardTextVarReactive/VariantSwitchFiresCrossRefInvalidation	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+Libeval_Compiler/ExpressionStackCapacity	KiCad runs expressions on a stack of fixed size. The kernel's have none
+Libeval_Compiler/ExpressionStackOverflow	KiCad runs expressions on a stack of fixed size. The kernel's have none
+Libeval_Compiler/FieldAliasNormalization	About names that KiCad's rule editor offers
+LibevalStringLiteral/EscapedTextCompilesBackUnchanged	KiCad writes the names of net classes into expressions. The kernel compares classes without text
+/FinishNetlistUpdateClearsDeletedClassPointers	About pointers to classes. A footprint of the kernel holds the names of its classes
+/FinishNetlistUpdatePreservesActiveClassPointers	About pointers to classes. A footprint of the kernel holds the names of its classes
+ComponentClassSettingsTests/DefaultsCompareEqual	Settings are compared to know if a project file has to be written, which the kernel does not do
+ComponentClassSettingsTests/SheetComponentClassFlagAffectsEquality	Settings are compared to know if a project file has to be written, which the kernel does not do
+ComponentClassSettingsTests/AssignmentAffectsEquality	Settings are compared to know if a project file has to be written, which the kernel does not do
+ComponentClassSettingsTests/AssignmentConditionDataAffectsEquality	Settings are compared to know if a project file has to be written, which the kernel does not do
+BoardDesignSettings/PredefinedTrackWidthCyclingMonotonic	Which size a key press picks next is up to the frontend
+BoardDesignSettings/PredefinedViaSizeCyclingMonotonic	Which size a key press picks next is up to the frontend
+BoardDesignSettings/PredefinedDiffPairCyclingMonotonic	Which size a key press picks next is up to the frontend
+BoardDesignSettings/TrackWidthSwitchAdvancesFromConnectedWidth	Which size a key press picks next is up to the frontend
+BoardDesignSettings/OneMalformedPresetDoesNotDropTheRest	Lists of sizes to pick from belong to the frontend
+BoardDesignSettings/AnAbsurdPresetPitchIsClampedOnLoad	Lists of sizes to pick from belong to the frontend
+BoardDesignSettings/MigratedSaveDropsRenamedKeys	The kernel does not write project files
+BoardDesignSettings/LegacyProjectImportKeepsCourtyardRulesAndFillets	Projects from before version 6 are left out

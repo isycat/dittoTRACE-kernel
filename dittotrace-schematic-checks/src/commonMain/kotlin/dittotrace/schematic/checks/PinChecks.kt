@@ -1,5 +1,6 @@
 package dittotrace.schematic.checks
 
+import dittotrace.model.Severity
 import dittotrace.model.StackedPins
 import dittotrace.model.Uuid
 import dittotrace.model.compareNatural
@@ -133,7 +134,7 @@ private class PinRulesInUse(design: Design, private val findings: Findings) {
     fun conflict(a: PinType, b: PinType): Check? = when (rules[a, b]) {
         Severity.ERROR -> Check.PIN_CONFLICT
         Severity.WARNING -> Check.PIN_CONFLICT_WARNING
-        Severity.IGNORED -> null
+        Severity.IGNORED, Severity.EXCLUDED -> null
     }?.takeIf(findings::isOn)
 }
 
