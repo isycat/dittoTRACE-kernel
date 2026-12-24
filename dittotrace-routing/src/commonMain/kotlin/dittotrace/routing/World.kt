@@ -1,6 +1,6 @@
 package dittotrace.routing
 
-import dittotrace.board.BoardItem
+import dittotrace.board.view.PlacedItem
 import dittotrace.geometry.Box
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.CornerMode
@@ -40,8 +40,12 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
 
     /** Of the root alone: its things by net and by what they stand for. */
     private val byNet = HashMap<Int, LinkedHashSet<RoutedItem>>()
-    private var byParent: HashMap<BoardItem, MutableList<RoutedItem>>? = null
+    private var byParent: HashMap<PlacedItem, MutableList<RoutedItem>>? = null
     private val edgeOpenings = ArrayList<Shape>()
+
+    /** Clusters of things of the root that are too large, until the root changes. */
+    private val ownCrowds = HashSet<CrowdKey>()
+    internal val crowds: MutableSet<CrowdKey> get() = root.ownCrowds
 
     /** No clearance is larger than this. */
     var largestClearance: Int = parent?.largestClearance ?: DEFAULT_LARGEST
@@ -111,8 +115,8 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
     }
 
     /** The things of the root that stand for [item]. */
-    fun itemsOf(item: BoardItem): List<RoutedItem> {
-        val map = root.byParent ?: HashMap<BoardItem, MutableList<RoutedItem>>().also { made ->
+    fun itemsOf(item: PlacedItem): List<RoutedItem> {
+        val map = root.byParent ?: HashMap<PlacedItem, MutableList<RoutedItem>>().also { made ->
             for (it in root.own) it?.parent?.let { parent -> made.getOrPut(parent) { ArrayList() } += it }
             root.byParent = made
         }
@@ -275,12 +279,14 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
         }
         item.home = this
         if (!isRoot) return
+        ownCrowds.clear()
         if (item.net != NoNet.NEVER) byNet.getOrPut(item.net) { LinkedHashSet() } += item
         val parent = item.parent
         if (parent != null) byParent?.getOrPut(parent) { ArrayList() }?.add(item)
     }
 
     private fun unregister(item: RoutedItem) {
+        ownCrowds.clear()
         freeSlots += item.slot
         byNet[item.net]?.remove(item)
         val parent = item.parent

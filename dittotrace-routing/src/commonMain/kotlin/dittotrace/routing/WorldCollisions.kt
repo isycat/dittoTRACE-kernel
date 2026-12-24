@@ -123,7 +123,7 @@ fun World.firstObstacle(head: RoutedItem, kinds: Int = Kinds.ANY): Obstacle? = f
 internal fun World.hull(item: RoutedItem, clearance: Int, layer: Int): Polyline =
     item.hull(clearance, layer, item !is RoutedVia || rules.hasCopper(item, LayerRange.of(layer)))
 
-private fun boxHull(hull: Polyline): Polyline {
+internal fun boxHull(hull: Polyline): Polyline {
     val box = hull.box
     return Polyline(closed = true).also { made -> for (corner in box.corners()) made.add(corner) }
 }

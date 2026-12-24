@@ -144,7 +144,8 @@ fun World.addVirtualVias(joints: Collection<Joint>) {
 
 /** Whether the pieces are not all of one width and one finish. */
 private fun changesForm(pieces: List<RoutedSegment>): Boolean {
-    fun finish(piece: RoutedSegment) = (piece.parent as? Track).let { Triple(piece.width, it?.hasMaskOpening ?: false, it?.maskMargin) }
+    fun finish(piece: RoutedSegment) =
+        (piece.parent?.item as? Track).let { Triple(piece.width, it?.hasMaskOpening ?: false, it?.maskMargin) }
     return pieces.size > 1 && pieces.any { finish(it) != finish(pieces[0]) }
 }
 

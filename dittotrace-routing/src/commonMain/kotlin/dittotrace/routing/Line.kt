@@ -1,6 +1,6 @@
 package dittotrace.routing
 
-import dittotrace.board.BoardItem
+import dittotrace.board.view.PlacedItem
 import dittotrace.geometry.Box
 import dittotrace.geometry.Corner
 import dittotrace.geometry.Direction
@@ -13,7 +13,7 @@ import dittotrace.geometry.Shape
  * A track from one joint to another, as the router works on it: a path of one width, perhaps with a via at its end. It may be
  * linked to the pieces in a world that it was made of. Unlike them it can be changed.
  */
-class Line(path: Polyline, width: Int, override var layers: LayerRange, override var net: Int, override var source: BoardItem? = null) :
+class Line(path: Polyline, width: Int, override var layers: LayerRange, override var net: Int, override var source: PlacedItem? = null) :
     RoutedItem() {
     var path: Polyline = path
         set(value) {

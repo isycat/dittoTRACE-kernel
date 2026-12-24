@@ -1,7 +1,7 @@
 package dittotrace.routing
 
-import dittotrace.board.BoardItem
 import dittotrace.board.Via
+import dittotrace.board.view.PlacedItem
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Circle
@@ -52,10 +52,10 @@ sealed class RoutedItem {
     abstract val layers: LayerRange
 
     /** The thing on the board that this stands for, if it is as it is there. */
-    open val parent: BoardItem? get() = null
+    open val parent: PlacedItem? get() = null
 
     /** The thing on the board that this came from, though it may have changed since. */
-    open val source: BoardItem? get() = parent
+    open val source: PlacedItem? get() = parent
 
     /** The world this was put into, or null where it is in none or was taken out of it. */
     var home: World? = null
@@ -153,8 +153,8 @@ class RoutedSegment(
     override val width: Int,
     override val layers: LayerRange,
     override val net: Int,
-    override val source: BoardItem? = null,
-    override val parent: BoardItem? = null,
+    override val source: PlacedItem? = null,
+    override val parent: PlacedItem? = null,
     override val lineage: Lineage = Lineage(),
 ) : LinkedItem() {
     private val shape = ThickSegment(segment, width)
@@ -184,8 +184,8 @@ class RoutedArc(
     val arc: Arc,
     override val layers: LayerRange,
     override val net: Int,
-    override val source: BoardItem? = null,
-    override val parent: BoardItem? = null,
+    override val source: PlacedItem? = null,
+    override val parent: PlacedItem? = null,
     override val lineage: Lineage = Lineage(),
 ) : LinkedItem() {
     override val kind: Int get() = Kinds.ARC
@@ -252,8 +252,8 @@ class RoutedVia(
     val at: Point,
     val form: ViaForm,
     override val net: Int,
-    override val source: BoardItem? = null,
-    override val parent: BoardItem? = null,
+    override val source: PlacedItem? = null,
+    override val parent: PlacedItem? = null,
     override val lineage: Lineage = Lineage(),
     override val isVirtual: Boolean = false,
 ) : LinkedItem() {
@@ -281,7 +281,7 @@ class RoutedVia(
         form: ViaForm = this.form,
         net: Int = this.net,
         lineage: Lineage = this.lineage,
-        parent: BoardItem? = this.parent,
+        parent: PlacedItem? = this.parent,
     ): RoutedVia = RoutedVia(at, form, net, source, parent, lineage, isVirtual).also {
         it.marks = marks
         it.rank = rank
@@ -311,7 +311,7 @@ class Solid(
     private val shape: Shape?,
     override val layers: LayerRange,
     override val net: Int,
-    override val parent: BoardItem? = null,
+    override val parent: PlacedItem? = null,
     val anchors: List<Point> = emptyList(),
     val offset: Point = Point.ZERO,
     val rotation: Angle = Angle.ZERO,
@@ -355,7 +355,7 @@ class Hole(
 ) : RoutedItem() {
     override val kind: Int get() = Kinds.HOLE
     override val net: Int get() = owner?.net ?: NoNet.NEVER
-    override val parent: BoardItem? get() = owner?.parent
+    override val parent: PlacedItem? get() = owner?.parent
     override val isFreePad: Boolean get() = owner?.isFreePad == true
     override val isVirtual: Boolean get() = false
     override val owningWorld: World? get() = owner?.home ?: home

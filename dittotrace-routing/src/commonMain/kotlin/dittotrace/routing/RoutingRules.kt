@@ -1,6 +1,7 @@
 package dittotrace.routing
 
 import dittotrace.geometry.Point
+import dittotrace.model.Layer
 
 /** What a rule can say about routed things. */
 enum class RoutingConstraint {
@@ -74,6 +75,9 @@ interface RoutingRules {
     fun hasCopper(item: RoutedItem, layers: LayerRange): Boolean = true
 
     fun limits(constraint: RoutingConstraint, a: RoutedItem?, b: RoutedItem?, layer: Int): RoutingLimits? = null
+
+    /** The layer of the board that is the copper layer [layer], counted from 0 at the front. */
+    fun boardLayer(layer: Int): Layer = if (layer == 0) Layer.FRONT_COPPER else Layer.BACK_COPPER
 
     /** How much less than the clearance [clearance] gives where it is lenient. */
     val leniency: Int get() = 0
