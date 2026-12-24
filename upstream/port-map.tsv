@@ -1,4 +1,22 @@
 # Kotlin file	the file it was ported from: KiCad's at upstream/PIN, or glibc 2.39's
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt	libs/kimath/include/geometry/eda_angle.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt	libs/kimath/src/geometry/eda_angle.cpp
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Approximation.kt	libs/kimath/include/geometry/geometry_utils.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Approximation.kt	libs/kimath/src/geometry/geometry_utils.cpp
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcCenter.kt	libs/kimath/include/trigo.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcCenter.kt	libs/kimath/src/trigo.cpp
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Box.kt	libs/kimath/include/math/box2.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Circle.kt	libs/kimath/include/geometry/circle.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Circle.kt	libs/kimath/src/geometry/circle.cpp
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Point.kt	libs/kimath/include/math/vector2d.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Predicates.kt	libs/kimath/include/geometry/geometry_predicates.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Rotation.kt	libs/kimath/include/trigo.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Rotation.kt	libs/kimath/src/trigo.cpp
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Segment.kt	libs/kimath/include/geometry/seg.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Segment.kt	libs/kimath/src/geometry/seg.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/AngleTest.kt	qa/tests/libs/kimath/geometry/test_eda_angle.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxTest.kt	qa/tests/libs/kimath/math/test_box2.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SegmentTest.kt	qa/tests/libs/kimath/geometry/test_segment.cpp
 dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Hypotenuse.kt	glibc:sysdeps/ieee754/dbl-64/e_hypot.c
 dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Int128.kt	libs/kimath/include/math/wide_int.h
 dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/InverseTrigonometry.kt	glibc:sysdeps/ieee754/dbl-64/e_asin.c
