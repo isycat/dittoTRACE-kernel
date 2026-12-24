@@ -34,7 +34,9 @@ enum class NameSource {
     /** Whether a person chose the name. */
     val isStrong: Boolean get() = this >= HIERARCHICAL_LABEL
 
-    internal val isOfWholeDesign: Boolean get() = this == PIN || this >= GLOBAL_POWER
+    /** Whether the name is that of one net wherever it is found. */
+    internal val isGlobal: Boolean get() = this >= GLOBAL_POWER
+    internal val isOfWholeDesign: Boolean get() = this == PIN || isGlobal
 }
 
 /** A name that an item wants for its net. */
@@ -49,7 +51,7 @@ data class Claim(
     /** The name of the net where only this pin is on it. */
     val nameAlone: String = name,
 
-    /** How many sheets lead to that of the name, or 0 for a name of the whole design. */
+    /** How many sheets lead to that of the name. */
     val depth: Int = 0,
     val isOfGlobalPower: Boolean = false,
     val isOfLocalPower: Boolean = false,
@@ -80,6 +82,21 @@ data class Claim(
     internal companion object {
         val BEST_FIRST: Comparator<Claim> = Comparator { a, b -> b.compareStrength(a) }
 
+        /**
+         * The global names that some of [subnets] have beside a better one. Their net is not called by them, even where they
+         * stand on a sheet higher up.
+         */
+        fun outranked(subnets: List<Subnet>): Set<String> {
+            var names: HashSet<String>? = null
+            for (subnet in subnets) {
+                val best = subnet.claims.firstOrNull()?.takeIf { it.source.isGlobal } ?: continue
+                for (claim in subnet.claims) {
+                    if (claim.source.isGlobal && claim.name != best.name) names = (names ?: HashSet()).also { it += claim.name }
+                }
+            }
+            return names ?: emptySet()
+        }
+
         /** The place in [claims] of the one that names the net: the best, or a bus as good that holds all of its nets and more. */
         fun <T> strongest(claims: List<T>, claimOf: (T) -> Claim): Int {
             if (claims.isEmpty()) return -1
@@ -104,7 +121,13 @@ data class Claim(
 internal fun compareNames(a: String, b: String): Int {
     for (i in 0 until minOf(a.length, b.length)) {
         if (a[i] == b[i]) continue
-        return if (a[i].isSurrogate() == b[i].isSurrogate()) a[i].compareTo(b[i]) else if (a[i].isSurrogate()) 1 else -1
+        return if (a[i].isSurrogate() == b[i].isSurrogate()) {
+            a[i].compareTo(b[i])
+        } else if (a[i].isSurrogate()) {
+            1
+        } else {
+            -1
+        }
     }
     return a.length.compareTo(b.length)
 }

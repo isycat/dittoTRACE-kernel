@@ -293,3 +293,21 @@ DrawingSheetReactive/DetachUnregistersProxy	It is about when the program's windo
 DrawingSheetReactive/DestructorAutoUnregisters	It is about when the program's window draws the sheet again
 TemplateFieldNames/TemplateRejectsMandatoryCaseVariant	The application keeps the templates of field names
 TemplateFieldNames/TemplateKeepsUserCaseVariantsDistinct	The application keeps the templates of field names
+BusParsing/PrintBusForUIUnescapesBackslashSpaces	The kernel does not make text for menus
+BusParsing/PrintBusForUIHandlesMixedFormatting	The kernel does not make text for menus
+BusParsing/PrintBusForUIUnescapesNetNameTokens	The kernel does not make text for menus
+ConnectivityText/ConnectionPanelPreservesBusAliasDetails	The kernel has no panels
+ConnectivityNavigation/StaleRootPreservesLiveChildMembership	A schematic and its nets do not change once they are made, so nothing can point at what is gone
+ConnectivityNavigation/DisplayingSharedScreenReferencesPreservesPublishedConnectivity	No sheet is the current one in the kernel
+ConnectivityRevision/ScreenIndexTracksSymbolPinReplacementAndUndo	A schematic and its nets do not change once they are made, so nothing can point at what is gone
+/DestroyingAnotherSchematicPreservesPinCleanup	A schematic and its nets do not change once they are made, so nothing can point at what is gone
+/PinCleanupHandlesMultipleGraphsAndExpiredOwners	A schematic and its nets do not change once they are made, so nothing can point at what is gone
+/SharedSheetUpdatePinsNoDanglingDriver	A schematic and its nets do not change once they are made, so nothing can point at what is gone
+ConnectivityDump/LegacyAndEngineDumpsMatch	The kernel has one way to find nets
+ConnectivityDump/ShadowDumpResolvesClassesWithoutLegacyAssignments	The kernel has one way to find nets
+ConnectivityDump/HeadlessCommitPublishesCompletedCleanup	The kernel has one way to find nets
+ConnectivityFacade/FailedUpdateClearsRetainedViews	A schematic and its nets do not change once they are made, so nothing can point at what is gone
+ConnectivityFacade/RecalculationRestoresNativeDirectiveAttachments	Items do not hold what is found out about them
+ConnectivityFacade/RecalculationRestoresNativeEndpointFlags	Items do not hold what is found out about them
+ConnectivityFacade/RecalculationUsesCurrentInstanceForSharedPinFlags	Items do not hold what is found out about them
+Netlists/FindPlugin	The kernel has no exporters to look up

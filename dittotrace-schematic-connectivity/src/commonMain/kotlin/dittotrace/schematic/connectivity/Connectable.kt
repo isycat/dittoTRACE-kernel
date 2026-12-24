@@ -21,12 +21,7 @@ import dittotrace.schematic.SheetPin
 import dittotrace.schematic.Symbol
 
 /** A pin of a symbol on a sheet: what the library says of it, with the use that was chosen for it. */
-class SymbolPin internal constructor(
-    val symbol: Symbol,
-    val library: LibraryPin,
-    val placed: PlacedPin,
-    private val scope: PowerScope?,
-) {
+class SymbolPin internal constructor(val symbol: Symbol, val library: LibraryPin, val placed: PlacedPin, private val scope: PowerScope?) {
     val number: String get() = library.number
 
     /** The name of the pin, or of the use chosen for it. */
@@ -138,11 +133,10 @@ class Connectable private constructor(
             val matched = drawn.map { byNumber[it.number]?.removeFirstOrNull() }
             val taken = matched.filterNotNullTo(HashSet())
             val left = symbol.pins.filterTo(ArrayDeque()) { it !in taken }
-            var made = symbol.id
+            var made = 0
             val pins = drawn.mapIndexed { i, pin ->
                 val placed = matched[i] ?: left.removeFirstOrNull()?.copy(number = pin.number) ?: run {
-                    made = made.next()
-                    PlacedPin(pin.number, made)
+                    PlacedPin(pin.number, Uuid.ofName("${symbol.id}/${made++}"))
                 }
                 SymbolPin(symbol, pin, placed, library.power)
             }.filter { unit == 0 || it.library.unit == 0 || it.library.unit == unit }

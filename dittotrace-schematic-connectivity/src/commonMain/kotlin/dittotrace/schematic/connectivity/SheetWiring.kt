@@ -193,7 +193,7 @@ class SheetWiring private constructor(
                 Connectable.Kind.BUS_BUS_ENTRY -> (BOTH_ENDS and bus.inv()).toByte()
                 // One end has to be at a wire and the other at a bus.
                 Connectable.Kind.BUS_WIRE_ENTRY -> when {
-                    wire and 1 != 0 && bus and 2 != 0 || wire and 2 != 0 && bus and 1 != 0 -> 0
+                    (wire and 1 != 0 && bus and 2 != 0) || (wire and 2 != 0 && bus and 1 != 0) -> 0
                     (wire or bus) and 1 != 0 -> 2
                     (wire or bus) and 2 != 0 -> 1
                     else -> BOTH_ENDS.toByte()
@@ -271,14 +271,24 @@ class SheetWiring private constructor(
             for (i in members.indices) meeting.roles[i].ordinal.let { if (first[it] < 0) first[it] = members[i] }
             for (i in members.indices) {
                 val role = meeting.roles[i]
-                for (other in Meeting.Role.entries) if (first[other.ordinal] >= 0 && role.joins(other)) sets.join(members[i], first[other.ordinal])
+                for (other in Meeting.Role.entries) {
+                    if (first[other.ordinal] >= 0 &&
+                        role.joins(other)
+                    ) {
+                        sets.join(members[i], first[other.ordinal])
+                    }
+                }
                 val end = meeting.ends[i].toInt()
                 if (end == 0) continue
                 val item = items[members[i]]
                 if (item.kind.isEntry) {
                     for (k in members.indices) {
                         if (members[k] == members[i]) continue
-                        if (meeting.roles[k] == Meeting.Role.WIRE) entryAtWire[members[i]] = (entryAtWire[members[i]].toInt() or end).toByte()
+                        if (meeting.roles[k] ==
+                            Meeting.Role.WIRE
+                        ) {
+                            entryAtWire[members[i]] = (entryAtWire[members[i]].toInt() or end).toByte()
+                        }
                         if (meeting.roles[k] == Meeting.Role.BUS || meeting.roles[k] == Meeting.Role.BUS_ENTRY) {
                             entryAtBus[members[i]] = (entryAtBus[members[i]].toInt() or end).toByte()
                         }
@@ -298,8 +308,9 @@ class SheetWiring private constructor(
             }
             item.kind == Connectable.Kind.WIRE -> other.kind != Connectable.Kind.BUS_BUS_ENTRY && other.kind != Connectable.Kind.BUS
             item.kind == Connectable.Kind.BUS -> other.kind != Connectable.Kind.PIN && other.kind != Connectable.Kind.WIRE
-            item.kind.isLabel -> other.kind.isLabel || other.kind.isLine ||
-                other.kind == Connectable.Kind.PIN || other.kind == Connectable.Kind.NO_CONNECT
+            item.kind.isLabel ->
+                other.kind.isLabel || other.kind.isLine ||
+                    other.kind == Connectable.Kind.PIN || other.kind == Connectable.Kind.NO_CONNECT
             else -> false
         }
 

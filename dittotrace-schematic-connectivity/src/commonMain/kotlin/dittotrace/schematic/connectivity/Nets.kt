@@ -4,6 +4,7 @@ import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.nets.NetClassFinder
+import dittotrace.nets.NetClasses
 import dittotrace.schematic.NetFacts
 import dittotrace.schematic.NetName
 import dittotrace.schematic.SheetPlace
@@ -58,18 +59,19 @@ class Net internal constructor(
         winners
     }
 
-    /** What the net is called on the sheet of [subnet], without the sheet. The [item] that names the subnet keeps its own name. */
-    fun localName(subnet: Subnet, item: Uuid? = null): String {
-        val own = subnet.claims.firstOrNull() ?: return numbered(memberName ?: claim?.name.orEmpty(), claim?.bus)
-        if (own.source == NameSource.PIN && claim?.source == NameSource.PIN) return numbered(baseName, null)
-        val winner = winners[subnet]?.takeIf { own.item.id != item } ?: own
-        return numbered(winner.name, winner.bus)
-    }
-
-    private fun numbered(name: String, bus: BusSchema?) = when {
-        number == 0 || name.isEmpty() -> name
-        bus != null -> bus.numbered(name, number)
-        else -> "${name}_$number"
+    /**
+     * What the net is called on the sheet of [subnet], without the sheet. The [item] that names the subnet keeps its own name.
+     * With [hasNumber] the number that tells the net from others is in it as well.
+     */
+    fun localName(subnet: Subnet, item: Uuid? = null, hasNumber: Boolean = false): String {
+        val own = subnet.claims.firstOrNull()
+        val winner = winners[subnet]?.takeIf { own?.item?.id != item } ?: own ?: claim
+        val name = when {
+            own == null -> memberName ?: claim?.name.orEmpty()
+            own.source == NameSource.PIN && claim?.source == NameSource.PIN -> baseName
+            else -> winner?.name.orEmpty()
+        }
+        return if (!hasNumber || number == 0 || name.isEmpty()) name else winner?.bus?.numbered(name, number) ?: "${name}_$number"
     }
 
     override fun toString(): String = name.ifEmpty { "net $id" }
@@ -136,12 +138,16 @@ class Nets internal constructor(
     /** The net of an [item], or of a pin, on the sheet at [path]. */
     fun netOf(path: UuidPath, item: Uuid): Net? = sheets[path]?.netOf(item)?.let(all::find)
 
-    /** The name on its sheet of the net that [item] is on. */
-    fun localName(path: UuidPath, item: Uuid): String? {
+    /** The name on its sheet of the net that [item] is on, as [Net.localName] has it. */
+    fun localName(path: UuidPath, item: Uuid, hasNumber: Boolean = false): String? {
         val sheet = sheets[path] ?: return null
         val at = sheet.subnetOf(item)
-        return if (at < 0) null else all[sheet.netOf(at)].localName(sheet.subnets[at], item)
+        return if (at < 0) null else all[sheet.netOf(at)].localName(sheet.subnets[at], item, hasNumber)
     }
+
+    /** [classes] with those in it that labels and areas give to nets. */
+    fun withLabelClasses(classes: NetClasses): NetClasses =
+        classes.copy(labels = all.items.filter { it.netClasses.isNotEmpty() }.associate { it.name to it.netClasses.toSet() })
 
     /** The names of other buses on the same sheet that hold the same nets as [bus]. */
     fun sameBuses(bus: Net): List<String> =

@@ -21,7 +21,7 @@ internal fun netNameOf(pin: SymbolPin, owner: PinOwner, isAlone: Boolean): Strin
 }
 
 /** Eight digits that tell the id from others, the same that KiCad has in the names of nets. */
-private fun Uuid.hash32(): String {
+internal fun Uuid.hash32(): String {
     var hash = 0L
     for (word in longArrayOf(high, low)) {
         for (shift in LAST_BYTE downTo 0 step Byte.SIZE_BITS) {

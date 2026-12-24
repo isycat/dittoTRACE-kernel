@@ -16,8 +16,7 @@ import dittotrace.schematic.Symbol
 import dittotrace.schematic.TextOwner
 
 /** What joins parts of nets that do not touch: they have the same key. */
-internal data class NetKey(val scope: Scope, val place: NetPlace?, val name: String, val isBus: Boolean = false) :
-    Comparable<NetKey> {
+internal data class NetKey(val scope: Scope, val place: NetPlace?, val name: String, val isBus: Boolean = false) : Comparable<NetKey> {
     enum class Scope { SHEET, DESIGN, SHEET_PIN }
 
     override fun compareTo(other: NetKey): Int {
@@ -50,8 +49,7 @@ class Subnet internal constructor(
 
     val hasNoConnect: Boolean get() = members.any { it.kind == Connectable.Kind.NO_CONNECT }
 
-    override fun compareTo(other: Subnet): Int =
-        place.compareTo(other.place).let { if (it != 0) it else id.id.compareTo(other.id.id) }
+    override fun compareTo(other: Subnet): Int = place.compareTo(other.place).let { if (it != 0) it else id.id.compareTo(other.id.id) }
 
     /** Whether nothing about this is other than in [other], where only the items may have been read again. */
     internal fun isSame(other: Subnet): Boolean = place === other.place && isBus == other.isBus && partPinCount == other.partPinCount &&
@@ -100,7 +98,7 @@ internal class SubnetBuilder(
     private fun keysOf(claims: List<Claim>, isBus: Boolean): List<NetKey> {
         val keys = LinkedHashSet<NetKey>()
         for (claim in claims) {
-            if (claim.source >= NameSource.GLOBAL_POWER) keys += NetKey(NetKey.Scope.DESIGN, null, claim.name)
+            if (claim.source.isGlobal) keys += NetKey(NetKey.Scope.DESIGN, null, claim.name)
             if (claim.source.isStrong) keys += NetKey(NetKey.Scope.SHEET, place, claim.name)
             val port = if (claim.source == NameSource.HIERARCHICAL_LABEL) place else claim.inside
             if (port != null) keys += NetKey(NetKey.Scope.SHEET_PIN, port, claim.name, isBus)
@@ -122,7 +120,7 @@ internal class SubnetBuilder(
         item,
         if (source.isOfWholeDesign) "" else path,
         name,
-        depth = if (source.isOfWholeDesign) 0 else place.path.steps.size,
+        depth = place.path.steps.size,
         bus = buses.parse(name),
     )
 

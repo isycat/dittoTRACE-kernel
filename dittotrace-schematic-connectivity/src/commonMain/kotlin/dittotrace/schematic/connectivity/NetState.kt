@@ -63,8 +63,11 @@ internal class NetState(val isBus: Boolean, val best: Claim?, val netClasses: Li
         }
 
         fun ofNet(group: PartGroup): NetState {
+            val outranked = Claim.outranked(group.parts.mapNotNull { it.subnet })
             val claims = group.parts.mapNotNull { it.slot?.claim ?: it.subnet?.claims?.firstOrNull() }
-            val best = claims.maxWithOrNull(Claim::compareStrength)
+            val best = claims.filter {
+                it.name !in outranked || !it.source.isGlobal
+            }.ifEmpty { claims }.maxWithOrNull(Claim::compareStrength)
             val classes = group.parts.flatMap { it.slot?.netClasses ?: it.subnet?.netClasses.orEmpty() }
             val isAlone = best?.source == NameSource.PIN &&
                 (group.parts.sumOf { it.subnet?.partPinCount ?: 0 } < 2 || group.parts.any { it.subnet?.hasNoConnect == true })

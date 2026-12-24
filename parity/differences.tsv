@@ -13,3 +13,6 @@ A point in a hole is not in a polygon set	KiCad's PointInside looks at outlines 
 A collision is found or not found whether or not its place is asked for	KiCad compares the rounded distance once more when it is, and may then say no	DifferencesTest
 The middle of an arc made from its ends and its angle, by one unit in about one of a hundred	KiCad cuts off the fraction of the centre, the kernel rounds it	DifferencesTest
 Bezier curves with two inflection points, in rare cases one corner more or less	KiCad looks for the second one anew in what is left of the curve and may find the first again	BezierTest
+Among the other nets of a bus alias its own name is that of a net	KiCad takes the bus for no bus at all, so what its sheets share comes apart	BusSchemaTest
+Of two global names on different sheets of a net the one higher in the hierarchy wins, unless both are on one sheet somewhere	KiCad's connectivity engine goes by their letters alone, against KiCad's own test	KicadConnectivityTest
+The name of a net that is named after a pin is no bus, whatever the pin is called	KiCad may read it as one	PinNetNameTest

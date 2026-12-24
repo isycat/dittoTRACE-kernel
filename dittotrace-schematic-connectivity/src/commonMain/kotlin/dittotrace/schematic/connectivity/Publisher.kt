@@ -46,10 +46,9 @@ internal class Publisher(
         }
     }
 
-    private fun mostOf(weights: Map<PartGroup, Int>): PartGroup? =
-        weights.keys.maxWithOrNull { a, b ->
-            weights.getValue(a).compareTo(weights.getValue(b)).let { if (it != 0) it else b.parts[0].compareTo(a.parts[0]) }
-        }
+    private fun mostOf(weights: Map<PartGroup, Int>): PartGroup? = weights.keys.maxWithOrNull { a, b ->
+        weights.getValue(a).compareTo(weights.getValue(b)).let { if (it != 0) it else b.parts[0].compareTo(a.parts[0]) }
+    }
 
     /** The table of all nets, with the new ones and those [renamed] put into it. */
     fun publish(renamed: Collection<PartGroup>): Table<Net> {
@@ -68,7 +67,13 @@ internal class Publisher(
         stale += renamed
         for (group in stale) editor[group.state.id] = netOf(group)
         for (group in formed) {
-            for (part in group.parts) if (part.subnet != null && part.before?.state?.id != group.state.id) changedSheets += part.subnet.place.path
+            for (part in group.parts) {
+                if (part.subnet != null &&
+                    part.before?.state?.id != group.state.id
+                ) {
+                    changedSheets += part.subnet.place.path
+                }
+            }
         }
         changes = describe(renamed, stale.mapTo(HashSet()) { it.state.id }, removedIds)
         return editor.table()
@@ -136,7 +141,17 @@ internal class Publisher(
             val from = old.all[group.state.id].name
             if (from != group.state.name) names[from] = group.state.name.orEmpty()
         }
-        return NetChanges(added.sorted(), gone.sorted(), names, merged.sortedBy { it.second }, split.sortedBy { it.first }, changed, removedIds)
+        return NetChanges(
+            added.sorted(),
+            gone.sorted(),
+            names,
+            merged.sortedBy {
+                it.second
+            },
+            split.sortedBy { it.first },
+            changed,
+            removedIds,
+        )
     }
 
     private companion object {

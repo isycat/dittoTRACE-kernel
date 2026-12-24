@@ -15,9 +15,13 @@ internal class BusBinding(val best: Claim?, val netClasses: List<String>, val sl
             val sources = subnets.flatMap { subnet ->
                 subnet.claims.mapIndexedNotNull { i, claim -> if (claim.bus == null) null else Source(subnet.place, claim, i == 0) }
             }
-            val best = sources.getOrNull(Claim.strongest(sources) { it.claim }) ?: return BusBinding(null, netClasses, emptyList(), 0)
+            val outranked = Claim.outranked(subnets)
+            val names = sources.filter { it.claim.name !in outranked || !it.claim.source.isGlobal }.ifEmpty { sources }
+            val best = names.getOrNull(Claim.strongest(names) { it.claim }) ?: return BusBinding(null, netClasses, emptyList(), 0)
             val drafts = drafts(best, sources)
-            val slots = drafts.map { BusSlot(it.item, it.index, it.claim, it.nameInBus, it.keys.sorted(), it.looseKeys.sorted(), netClasses) }
+            val slots = drafts.map {
+                BusSlot(it.item, it.index, it.claim, it.nameInBus, it.keys.sorted(), it.looseKeys.sorted(), netClasses)
+            }
             return BusBinding(best.claim, netClasses, slots, best.claim.members.size)
         }
 

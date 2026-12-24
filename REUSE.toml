@@ -125,6 +125,7 @@ path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxIndex.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Ellipse.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Line.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/PinNetNameTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SchematicFileTest.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -211,6 +212,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 path = [
     "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/GraphicTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangulationTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ConnectivityTest.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.TXT for contributors",
@@ -259,6 +261,23 @@ path = [
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/StackedPinsTest.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/UuidTest.kt",
     "dittotrace-nets/src/commonTest/kotlin/dittotrace/nets/NetClassTest.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusBinding.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusSchema.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Claim.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Connectable.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Connectivity.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Grouping.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetNames.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetPaths.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetState.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Nets.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/PinNetName.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Publisher.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/SheetWiring.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Subnet.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/BusSchemaTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ClaimTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadNetlistTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SymbolLibraryFileTest.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/PinMaps.kt",
 ]
@@ -778,6 +797,8 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/NamesTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadConnectivityTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/WiringTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SchematicTextsTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/WholeSchematicTest.kt",
 ]

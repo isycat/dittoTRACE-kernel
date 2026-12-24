@@ -50,7 +50,7 @@ class BusSchema(val isVector: Boolean, val name: String, val nameEnd: Int, val m
     fun numberedName(number: Int): String = if (number == 0) name else "${name}_$number"
 
     override fun equals(other: Any?): Boolean =
-        this === other || other is BusSchema && isVector == other.isVector && name == other.name && members == other.members
+        this === other || (other is BusSchema && isVector == other.isVector && name == other.name && members == other.members)
 
     override fun hashCode(): Int = name.hashCode() * HASH_FACTOR + members.size
 
@@ -100,19 +100,32 @@ class BusSchemas(aliases: List<BusAlias>) {
             return if (group.members.all { add(it, inner, groups, parts) }) parts else null
         }
 
-        /** Adds what [text] stands for to [parts]; false where an alias would hold itself. */
+        /**
+         * Adds what [text] stands for to [parts]; false where an alias would hold itself. Among the other members of an alias
+         * its own name is that of a net.
+         */
         private fun add(text: String, prefix: String, groups: List<String>, parts: MutableList<BusPart>): Boolean {
-            val key = unescaped(text).replace("\\ ", " ").trim()
+            val key = keyOf(text)
             val alias = aliases[key]
             if (alias == null) {
                 parts += part(text, prefix, groups) ?: return false
                 return true
             }
             if (!open.add(key)) return false
-            val isWhole = alias.all { member -> member.isBlank() || add(forNet(member.trim()), prefix, groups, parts) }
+            val inside = alias.filter { it.isNotBlank() }.map { forNet(it.trim()) }
+            val hasOthers = inside.any { keyOf(it) != key }
+            val isWhole = inside.all { member ->
+                if (hasOthers && keyOf(member) == key) {
+                    part(member, prefix, groups)?.let(parts::add) == true
+                } else {
+                    add(member, prefix, groups, parts)
+                }
+            }
             open -= key
             return isWhole
         }
+
+        private fun keyOf(text: String) = unescaped(text).replace("\\ ", " ").trim()
 
         private fun part(text: String, prefix: String, groups: List<String>): BusPart? {
             val plain = unescaped(text)
