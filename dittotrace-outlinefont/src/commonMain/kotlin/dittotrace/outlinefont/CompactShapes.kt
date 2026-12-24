@@ -73,7 +73,13 @@ internal class CompactShapes private constructor(
             return Ended.YES
         }
 
-        private fun bias(index: Index) = if (index.count < 1240) 107 else if (index.count < 33900) 1131 else 32768
+        private fun bias(index: Index) = if (index.count < 1240) {
+            107
+        } else if (index.count < 33900) {
+            1131
+        } else {
+            32768
+        }
 
         /** Reads the number that starts with the byte [first], and returns how many bytes more it takes. */
         private fun push(code: FontTable, first: Int, at: Int): Int {
@@ -158,8 +164,11 @@ internal class CompactShapes private constructor(
                     var isLevel = command == 31
                     while (i + 4 <= size) {
                         val last = if (size - i == 5) s[i + 4] else 0.0
-                        if (isLevel) curveBy(s[i], 0.0, s[i + 1], s[i + 2], last, s[i + 3])
-                        else curveBy(0.0, s[i], s[i + 1], s[i + 2], s[i + 3], last)
+                        if (isLevel) {
+                            curveBy(s[i], 0.0, s[i + 1], s[i + 2], last, s[i + 3])
+                        } else {
+                            curveBy(0.0, s[i], s[i + 1], s[i + 2], s[i + 3], last)
+                        }
                         isLevel = !isLevel
                         i += 4
                     }
@@ -190,7 +199,13 @@ internal class CompactShapes private constructor(
                     val byX = s[0] + s[2] + s[4] + s[6] + s[8]
                     val byY = s[1] + s[3] + s[5] + s[7] + s[9]
                     curveBy(s[0], s[1], s[2], s[3], s[4], s[5])
-                    if (byX * byX > byY * byY) curveBy(s[6], s[7], s[8], s[9], s[10], -byY) else curveBy(s[6], s[7], s[8], s[9], -byX, s[10])
+                    if (byX * byX >
+                        byY * byY
+                    ) {
+                        curveBy(s[6], s[7], s[8], s[9], s[10], -byY)
+                    } else {
+                        curveBy(s[6], s[7], s[8], s[9], -byX, s[10])
+                    }
                 }
                 else -> return false
             }
@@ -233,7 +248,15 @@ internal class CompactShapes private constructor(
         private fun part(table: FontTable, at: Int, glyph: Int): Int {
             if (table.u8(at) == 0) return table.u8(at + 1 + glyph)
             fun first(i: Int) = table.u16(at + 3 + 3 * i)
-            val i = search(table.u16(at + 1)) { if (first(it + 1) <= glyph) -1 else if (first(it) > glyph) 1 else 0 }
+            val i = search(table.u16(at + 1)) {
+                if (first(it + 1) <= glyph) {
+                    -1
+                } else if (first(it) > glyph) {
+                    1
+                } else {
+                    0
+                }
+            }
             return table.u8(at + 5 + 3 * i)
         }
 

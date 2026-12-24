@@ -1,5 +1,6 @@
 package dittotrace.schematic
 
+import dittotrace.drawing.FontSource
 import dittotrace.drawing.TitleBlock
 import dittotrace.expressions.CellVariables
 import dittotrace.expressions.Dates
@@ -57,6 +58,7 @@ sealed interface TextOwner {
  * empty, as they must be while nets are still worked out from the texts.
  */
 class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surroundings, private val nets: NetFacts? = null) {
+    val fonts: FontSource get() = symbols.fonts
     private val schematic = symbols.schematic
     private val settings = schematic.settings
     private val evaluator = Evaluator(surroundings)

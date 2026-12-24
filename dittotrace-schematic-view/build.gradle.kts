@@ -6,6 +6,7 @@ kotlin {
             implementation(project(":dittotrace-maths"))
         }
         commonTest.dependencies {
+            implementation(project(":dittotrace-outlinefont"))
             implementation(project(":dittotrace-schematic-files"))
             implementation(project(":dittotrace-testkit"))
         }

@@ -1,5 +1,6 @@
 package dittotrace.schematic
 
+import dittotrace.drawing.FontSource
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.model.referencePrefix
@@ -27,7 +28,7 @@ data class PlacedSymbol(val place: SheetPlace, val symbol: Symbol) {
  * What the symbols of a [schematic] are on each of its sheets: their references and units, and what a [variant] of the design
  * makes of them. An empty variant is the design itself.
  */
-class PlacedSymbols(val schematic: Schematic, val variant: String = "") {
+class PlacedSymbols(val schematic: Schematic, val variant: String = "", val fonts: FontSource = FontSource.NONE) {
     /** All symbols, sheet by sheet. */
     val all: List<PlacedSymbol> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val symbols = HashMap<String, List<Symbol>>()

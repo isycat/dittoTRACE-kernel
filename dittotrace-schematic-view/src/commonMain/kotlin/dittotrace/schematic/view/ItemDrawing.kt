@@ -18,6 +18,7 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.rotated
 import dittotrace.maths.rounded
 import dittotrace.model.LibraryId
 import dittotrace.model.StackedPins
@@ -91,7 +92,7 @@ private fun Sketch.draw(item: SchematicItem, handle: Int, view: SheetView) {
         is Picture -> parts += Drawn.Picture(item, item.size)
         is Note -> {
             val shown = view.texts.shown(item.content.text, TextOwner.OfSheet(view.place))
-            text(Layer.NOTE, shown, item.at + NOTE_SHIFT, item.content.format.inked(pens))
+            text(Layer.NOTE, shown, item.at + noteShift(shown, item.content.format, view.texts.fonts), item.content.format.inked(pens))
         }
         is TextBox -> drawBox(item.box, view)
         is TextTable -> drawTable(item, view)
@@ -100,8 +101,15 @@ private fun Sketch.draw(item: SchematicItem, handle: Int, view: SheetView) {
     }
 }
 
-/** Notes stand a little above their point, so that they do not touch a line there. */
+/** Notes stand a little above their point, so that they do not touch a line there, and those with outlines level with the others. */
+private fun noteShift(shown: String, format: TextFormat, fonts: FontSource): Point {
+    if (format.font(fonts).isStroke) return NOTE_SHIFT
+    val excess = textBox(shown, Point.ZERO, format, fonts, line = 0).height - format.size.y
+    return NOTE_SHIFT + Point(0, -(excess * OUTLINE_LIFT).rounded()).rotated(format.angle)
+}
+
 private val NOTE_SHIFT = Point(0, -2500)
+private const val OUTLINE_LIFT = 0.4
 
 private fun TextFormat.inked(pens: Pens) = copy(thickness = penWidth(pens.style.lineWidth))
 
@@ -152,25 +160,25 @@ private fun Sketch.drawBox(
     val frame = Figure.Rectangle(box.box.origin, box.box.end)
     if (box.fill.kind != Fill.Kind.NONE) add(below, frame, Stroke(width = -1), box.fill)
     val text = view.texts.shown(box.content.text, owner)
-    text(layer, box.wrapped(text), box.textPlace, box.content.format.inked(view.pens))
+    text(layer, box.wrapped(text, view.texts.fonts), box.textPlace, box.content.format.inked(view.pens))
     if (hasFrame && box.stroke.width >= 0) add(layer, frame, box.stroke.copy(width = view.pens.of(box.stroke)))
 }
 
 /** The [text] broken into the lines that it is written in to stay in the box. */
-fun TextBoxContent.wrapped(text: String): String {
+fun TextBoxContent.wrapped(text: String, fonts: FontSource = FontSource.NONE): String {
     val format = content.format
     val width = if (format.isUpright) {
         box.height.toInt() - margins.top - margins.bottom
     } else {
         box.width.toInt() - margins.left - margins.right
     }
-    return format.font(FontSource.NONE).wrapped(text, width, format.size, format.penWidth(), format.isBold, format.isItalic)
+    return format.font(fonts).wrapped(text, width, format.size, format.penWidth(), format.isBold, format.isItalic)
 }
 
 /** The height that a box needs for its text, or the width where that stands. A box without a text needs none. */
-fun TextBoxContent.leastSize(shown: String): Point {
+fun TextBoxContent.leastSize(shown: String, fonts: FontSource = FontSource.NONE): Point {
     if (content.text.isEmpty()) return Point.ZERO
-    val height = textBox(wrapped(shown), Point.ZERO, content.format).height.toInt()
+    val height = textBox(wrapped(shown, fonts), Point.ZERO, content.format, fonts).height.toInt()
     return if (content.format.isUpright) {
         Point(height + margins.left + margins.right, 0)
     } else {
@@ -263,7 +271,7 @@ private fun Sketch.drawLabel(label: Label, view: SheetView) {
     for (field in label.fields) {
         if (!field.isVisible || field.text.isEmpty()) continue
         val on = if (field.kind == FieldKind.INTERSHEET_REFERENCES) Layer.PAGE_REFERENCES else Layer.FIELD
-        drawField(on, field, view.texts.shown(field.text, owner), SymbolOrientation.TURN_0, view.pens, shift)
+        drawField(on, field, view.texts.shown(field.text, owner), SymbolOrientation.TURN_0, view, shift)
     }
 }
 
@@ -272,7 +280,7 @@ private fun Sketch.drawText(layer: Layer, label: Label, shown: String, view: She
 
 private fun Sketch.drawFlag(layer: Layer, label: Label, shown: String, view: SheetView) {
     val pen = Stroke(label.content.format.penWidth(view.pens.style.lineWidth))
-    val width = textBox(shown, Point.ZERO, label.content.format).width.toInt()
+    val width = textBox(shown, Point.ZERO, label.content.format, view.texts.fonts).width.toInt()
     val corners = label.outline(view.pens.style, width)
     if (corners.isEmpty()) return
     if (label.kind == Label.Kind.DIRECTIVE && (label.shape == LabelShape.DOT || label.shape == LabelShape.ROUND)) {
@@ -285,12 +293,19 @@ private fun Sketch.drawFlag(layer: Layer, label: Label, shown: String, view: She
 }
 
 /** Draws a field that shows [shown] about the middle of its box. */
-private fun Sketch.drawField(layer: Layer, field: Field, shown: String, by: SymbolOrientation, pens: Pens, shift: Point = Point.ZERO) {
-    val box = fieldExtent(field, shown, by)
+private fun Sketch.drawField(
+    layer: Layer,
+    field: Field,
+    shown: String,
+    by: SymbolOrientation,
+    view: SheetView,
+    shift: Point = Point.ZERO,
+) {
+    val box = fieldExtent(field, shown, by, view.texts.fonts)
     if (box.isEmpty) return
     val format = field.content.format
     val isUpright = format.isUpright != by.isSideways
-    val shownFormat = format.inked(pens).copy(
+    val shownFormat = format.inked(view.pens).copy(
         angle = if (isUpright) Angle.QUARTER else Angle.ZERO,
         horizontal = HorizontalAlign.CENTER,
         vertical = VerticalAlign.CENTER,
@@ -314,7 +329,7 @@ private fun SheetView.drawnSheet(sheet: Sheet): List<Drawn> {
             FieldKind.SHEET_FILE -> Layer.SHEET_FILE
             else -> Layer.SHEET_FIELD
         }
-        sketch.drawField(layer, field, texts.shown(inner, field), SymbolOrientation.TURN_0, pens)
+        sketch.drawField(layer, field, texts.shown(inner, field), SymbolOrientation.TURN_0, this)
     }
     for (pin in sheet.pins) sketch.drawPin(pin, inner, this)
     sketch.drawMarks(attributes, sheet.box, boxOf(sheet), pens.style.marksNotFitted)
@@ -453,7 +468,7 @@ internal class SymbolDrawing(private val view: SheetView, private val symbol: Pl
     private fun drawBox(box: TextBoxContent) {
         val frame = Figure.Rectangle(box.box.origin, box.box.end)
         if (box.fill.kind != Fill.Kind.NONE) sketch.add(Layer.SYMBOL_BACKGROUND, frame, Stroke(width = -1), box.fill)
-        drawText(box.content.copy(text = box.wrapped(view.texts.shown(box.content.text, owner))), box.textPlace)
+        drawText(box.content.copy(text = box.wrapped(view.texts.shown(box.content.text, owner), view.texts.fonts)), box.textPlace)
         if (box.stroke.width >= 0) sketch.add(Layer.SYMBOL, frame, box.stroke.copy(width = pens.of(box.stroke)))
     }
 
@@ -481,9 +496,9 @@ internal class SymbolDrawing(private val view: SheetView, private val symbol: Pl
             else -> Layer.FIELD
         }
         val shown = view.texts.shown(owner, field)
-        sketch.drawField(layer, field, shown, placed.orientation, pens)
+        sketch.drawField(layer, field, shown, placed.orientation, view)
         if (field.kind == FieldKind.VALUE && library?.power == PowerScope.LOCAL) {
-            val box = fieldExtent(field, shown, placed.orientation)
+            val box = fieldExtent(field, shown, placed.orientation, view.texts.fonts)
             if (!box.isEmpty) drawLocalPowerIcon(box, field.content.format.isUpright != placed.orientation.isSideways)
         }
     }

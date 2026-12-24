@@ -395,3 +395,4 @@ SchPin/DefaultProperties	Default values are in the declarations of the types
 SchGroup/Default	Default values are in the declarations of the types
 PinMap/EntrySetGetClear	Default values are in the declarations of the types
 PinMap/SetAddOrReplaceAndFind	Default values are in the declarations of the types
+LabelBoundingBox/BoundingBoxRefreshedAfterFontResolve	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes

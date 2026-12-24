@@ -1,5 +1,6 @@
 package dittotrace.schematic.view
 
+import dittotrace.drawing.FontSource
 import dittotrace.expressions.Surroundings
 import dittotrace.expressions.VariableText
 import dittotrace.geometry.Box
@@ -30,6 +31,7 @@ class SheetView(
     private val surroundings: Surroundings,
     private val variant: String = "",
     private val nets: NetFacts? = null,
+    internal val fonts: FontSource = FontSource.NONE,
 ) {
     /** What is shown now. */
     lateinit var texts: SchematicTexts
@@ -64,7 +66,7 @@ class SheetView(
         val nextFile = schematic.fileAt(next) ?: return false
         val before = if (isStarted) this.schematic else null
         val last = if (isStarted) file else null
-        texts = SchematicTexts(PlacedSymbols(schematic, variant), surroundings, nets)
+        texts = SchematicTexts(PlacedSymbols(schematic, variant, fonts), surroundings, nets)
         place = next
         file = nextFile
         isStarted = true

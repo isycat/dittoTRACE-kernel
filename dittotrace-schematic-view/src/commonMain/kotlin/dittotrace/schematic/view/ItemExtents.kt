@@ -104,7 +104,7 @@ internal fun SchematicTexts.box(item: SchematicItem, place: SheetPlace, pens: Pe
     is Note -> extent(item, place)
     is TextBox -> item.box.box.inflated(pens.of(item.box.stroke) / 2)
     is TextTable -> item.cells.fold(Box.EMPTY) { box, cell -> box.merged(cell.box.box) }.inflated(pens.of(item.border) / 2)
-    is Sheet -> item.pins.fold(frameWithFields(item, place)) { box, pin -> box.merged(extent(pin, pens.style)) }
+    is Sheet -> item.pins.fold(frameWithFields(item, place)) { box, pin -> box.merged(extent(pin, pens.style, fonts)) }
     is Group -> Box.EMPTY
 }
 

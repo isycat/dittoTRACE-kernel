@@ -16,7 +16,7 @@ internal class CharacterMap(private val table: FontTable) {
     }.filter { table.u16(it.third) in KNOWN_FORMATS }
 
     private val unicode = maps.filter { (platform, encoding) -> isUnicode(platform, encoding) }
-        .maxByOrNull { (platform, encoding) -> if (platform == WINDOWS && encoding == FULL || platform == UNICODE && encoding >= 4) 1 else 0 }
+        .maxByOrNull { if (table.u16(it.third) == REACHING_FAR) 1 else 0 }
         ?.third
     private val symbols = maps.find { (platform, encoding) -> platform == WINDOWS && encoding == SYMBOLS }?.third
 
@@ -50,7 +50,15 @@ internal class CharacterMap(private val table: FontTable) {
         val count = table.u16(at + 6) / 2
         val ends = at + 14
         val starts = ends + 2 * count + 2
-        val i = search(count) { if (table.u16(ends + 2 * it) < code) -1 else if (table.u16(starts + 2 * it) > code) 1 else 0 }
+        val i = search(count) {
+            if (table.u16(ends + 2 * it) < code) {
+                -1
+            } else if (table.u16(starts + 2 * it) > code) {
+                1
+            } else {
+                0
+            }
+        }
         if (i < 0) return 0
         val offsetAt = starts + 4 * count + 2 * i
         val change = table.u16(starts + 2 * count + 2 * i)
@@ -61,12 +69,21 @@ internal class CharacterMap(private val table: FontTable) {
 
     private fun inGroups(at: Int, code: Int): Int {
         fun group(i: Int) = at + 16 + 12 * i
-        val i = search(table.u32(at + 12)) { if (table.u32(group(it) + 4) < code) -1 else if (table.u32(group(it)) > code) 1 else 0 }
+        val i = search(table.u32(at + 12)) {
+            if (table.u32(group(it) + 4) < code) {
+                -1
+            } else if (table.u32(group(it)) > code) {
+                1
+            } else {
+                0
+            }
+        }
         return if (i < 0) 0 else table.u32(group(i) + 8) + code - table.u32(group(i))
     }
 
     private companion object {
         const val HEADER = 4
+        const val REACHING_FAR = 12
         const val RECORD = 8
         const val LAST_LATIN = 0xff
         const val PROBES = "Aa0 "

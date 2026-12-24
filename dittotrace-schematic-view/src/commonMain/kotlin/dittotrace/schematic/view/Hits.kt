@@ -79,17 +79,20 @@ fun SheetView.partsAt(handle: Int, p: Point, tolerance: Int = 0): List<Part> {
     fun SchematicTexts.fields(item: SchematicItem): List<Pair<Int, Box>> = when (item) {
         is Symbol -> PlacedSymbol(place, item).let { placed ->
             item.fields.withIndex().filter { it.value.isVisible }.map { (i, field) ->
-                i to fieldExtent(field, shown(TextOwner.OfSymbol(placed), field), item.orientation)
+                i to fieldExtent(field, shown(TextOwner.OfSymbol(placed), field), item.orientation, fonts)
             }
         }
         is Sheet -> schematic.hierarchy[place.path + item.id]?.let { on ->
-            item.fields.withIndex().filter { it.value.isVisible }.map { (i, field) -> i to fieldExtent(field, shown(on, field)) }
+            item.fields.withIndex().filter { it.value.isVisible }.map { (i, field) ->
+                i to
+                    fieldExtent(field, shown(on, field), fonts = fonts)
+            }
         }.orEmpty()
         is Label -> fieldBoxes(item, place)
         else -> emptyList()
     }
     val item = file.items[handle]
-    val pins = if (item is Sheet) item.pins.map { extent(it, pens.style) } else emptyList()
+    val pins = if (item is Sheet) item.pins.map { extent(it, pens.style, fonts) } else emptyList()
     return texts.fields(item).filter { (_, box) -> p in box.inflated(tolerance) }.map { (i, _) -> Part.OfField(i) } +
         pins.indices.filter { p in pins[it].inflated(tolerance) }.map { Part.OfPin(it) }
 }

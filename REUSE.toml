@@ -325,6 +325,7 @@ path = [
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Joint.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/LibraryEditing.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SymbolLibraryFileTest.kt",
+    "dittotrace-schematic-view/src/commonTest/kotlin/dittotrace/schematic/view/OutlineTextTest.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/PinMaps.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/UsedReferences.kt",
     "dittotrace-schematic/src/commonTest/kotlin/dittotrace/schematic/PinMapsTest.kt",
@@ -975,6 +976,30 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2015-2017 Chris Pavlina <pavlina.chris@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/FontLibrary.kt",
+]
+SPDX-FileCopyrightText = [
+    "2021 Ola Rinta-Koski",
+    "2023 CERN (www.cern.ch)",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/OutlineFont.kt",
+]
+SPDX-FileCopyrightText = [
+    "2021 Ola Rinta-Koski",
+    "2021 Ola Rinta-Koski <gitlab@rinta-koski.net>",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
