@@ -50,3 +50,17 @@ class Nets private constructor(val table: Table<Net>, private val byName: Map<St
         const val NONE: Int = 0
     }
 }
+
+/** This item on the net [net] of its board. */
+fun NetItem.onNet(net: Int): NetItem = if (net == this.net) {
+    this
+} else {
+    when (this) {
+        is TrackSegment -> copy(net = net)
+        is TrackArc -> copy(net = net)
+        is Via -> copy(net = net)
+        is Pad -> copy(net = net)
+        is Zone -> copy(net = net)
+        is BoardShape -> copy(net = net)
+    }
+}

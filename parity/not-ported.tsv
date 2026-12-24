@@ -595,3 +595,5 @@ ConstraintSolverProtobuf/RoundTripEveryType	KiCad's remote interface is not port
 ConstraintSolverProtobuf/RoundTripVertexIndex	KiCad's remote interface is not ported
 ConstraintSolverProtobuf/DeserializeIgnoresIndexOnNonVertexAnchor	KiCad's remote interface is not ported
 ConstraintSolverProtobuf/DeserializeVertexWithoutIndexGetsSentinel	KiCad's remote interface is not ported
+GroupSaveLoad/DeepCloneGroupMembership	items are values here and name their members by id, so a clone shares nothing that can change
+GroupSaveLoad/DeepCloneNestedGeneratorMembership	items are values here and name their members by id, so a clone shares nothing that can change

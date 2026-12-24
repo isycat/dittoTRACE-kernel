@@ -82,7 +82,7 @@ private fun PadStack.flipped(turn: TurnOver): PadStack = copy(
 
 private fun Drill.flipped(turn: TurnOver) = copy(first = turn.of(first), last = turn.of(last))
 
-private fun PadShape.mirrored(flip: Flip): PadShape = copy(
+internal fun PadShape.mirrored(flip: Flip): PadShape = copy(
     offset = offset.mirrored(Point.ZERO, flip),
     delta = delta.mirrored(Point.ZERO, flip),
     chamfered = chamfered.mapTo(HashSet()) { it.mirrored(flip) },
@@ -153,7 +153,7 @@ fun BoardTextBox.flipped(center: Point, turn: TurnOver): BoardTextBox = copy(
     drawn = null,
 )
 
-private fun TableBody.flipped(center: Point, turn: TurnOver): TableBody {
+internal fun TableBody.flipped(center: Point, turn: TurnOver): TableBody {
     val columns = columnWidths.size
     val turned = cells.map { it.copy(box = it.box.flipped(center, turn)) }.toMutableList()
     val before = turned.toList()

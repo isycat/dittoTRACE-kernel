@@ -129,12 +129,14 @@ path = [
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DiagnosisTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DimensionTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DragTest.kt",
+    "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/MirrorTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/SuggestionTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintExchange.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/LineCorners.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Outset.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PolygonMerging.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/LineCornersTest.kt",
+    "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/MirroringTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeAreasTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/VariantsTest.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PlotSettings.kt",
@@ -535,6 +537,46 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/BoardPieces.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2012 CERN",
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2013-2023 CERN",
+    "2014-2016 CERN",
+    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2020 Brian Piccioni brian@documenteddesigns.com",
+    "2020 Joshua Redstone redstone at gmail.com",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintContents.kt",
+]
+SPDX-FileCopyrightText = [
+    "2014-2016 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Mirroring.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2023 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Variants.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/ZoneNames.kt",
 ]
@@ -542,6 +584,18 @@ SPDX-FileCopyrightText = [
     "2011 Wayne Stambaugh <stambaughw@gmail.com>",
     "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
     "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/BoardPiecesTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2020 Joshua Redstone redstone at gmail.com",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
@@ -1247,6 +1301,27 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Mirroring.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 jean-pierre.charras",
+    "2012 Jean-Pierre Charras, jean-pierre.charras@ujf-grenoble.fr",
+    "2012 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2012 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2017 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2020 Joshua Redstone redstone at gmail.com",
+    "2022 Mike Williams",
+    "2023 Alex Shvartzkop <dudesuchamazing@gmail.com>",
+    "2023 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Moving.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -1313,6 +1388,20 @@ SPDX-FileCopyrightText = [
     "2015 Wayne Stambaugh <stambaughw@gmail.com>",
     "2017 Jean-Pierre Charras, jp.charras at wanadoo.fr",
     "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Relayering.kt",
+]
+SPDX-FileCopyrightText = [
+    "2012 CERN",
+    "2012 Jean-Pierre Charras, jean-pierre.charras@ujf-grenoble.fr",
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2014-2016 CERN",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

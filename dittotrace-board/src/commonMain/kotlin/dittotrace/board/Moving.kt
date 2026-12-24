@@ -90,7 +90,7 @@ private fun Dimension.rotated(center: Point, angle: Angle): Dimension {
 private const val QUARTER = 90.0
 private const val EIGHTH = 45.0
 
-private fun Generator.Value.changed(point: (Point) -> Point, line: (Polyline) -> Polyline): Generator.Value = when (this) {
+internal fun Generator.Value.changed(point: (Point) -> Point, line: (Polyline) -> Polyline): Generator.Value = when (this) {
     is Generator.Place -> Generator.Place(point(at))
     is Generator.Path -> Generator.Path(line(this.line))
     else -> this

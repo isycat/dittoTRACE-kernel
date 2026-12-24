@@ -139,19 +139,6 @@ fun Board.withRadiusFollowed(id: Uuid): Solution {
     return Solution(with(model, changed), isSolved = true, changed = changed)
 }
 
-/** This board with the constraints of the arcs [ids] following their ends, which have changed places as a mirror does it. */
-fun Board.withArcEndsSwapped(ids: Set<Uuid>): Board {
-    val other = mapOf(Constraint.Anchor.START to Constraint.Anchor.END, Constraint.Anchor.END to Constraint.Anchor.START)
-    return edited {
-        this@withArcEndsSwapped.items.forEach { handle, item ->
-            if (item is Constraint && item.members.any { it.id in ids && it.anchor in other }) {
-                val members = item.members.map { if (it.id in ids) it.copy(anchor = other[it.anchor] ?: it.anchor) else it }
-                set(handle, item.copy(members = members))
-            }
-        }
-    }
-}
-
 /** The places of the items [ids] that constraints fix. */
 fun Board.fixedPositions(ids: Set<Uuid>): List<Point> = all<Constraint>().filter { it.kind == Constraint.Kind.FIXED_POSITION }
     .flatMap { it.members }.filter { it.id in ids }.mapNotNull(::positionOf).distinct()

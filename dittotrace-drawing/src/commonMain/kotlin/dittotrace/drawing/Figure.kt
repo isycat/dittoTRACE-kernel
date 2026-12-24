@@ -14,6 +14,7 @@ import dittotrace.maths.rounded
 import kotlin.math.sqrt
 import dittotrace.geometry.Ellipse as EllipseCurve
 import dittotrace.geometry.Rectangle as RectangleShape
+import dittotrace.geometry.Segment as Line
 
 /** The geometry of a drawn shape. */
 sealed interface Figure {
@@ -161,6 +162,26 @@ sealed interface Figure {
             endAngle = startAngle?.let { if (flip == Flip.LEFT_RIGHT) Angle.HALF - it else -it },
         )
         is Polygon -> Polygon(line.mirrored(center, flip))
+    }
+
+    /** This mirrored in the line of [axis]. An arc's ends change places. A rectangle mirrored askew becomes a polygon, off by [error] at most. */
+    fun mirrored(axis: Line, error: Int): Figure = when (this) {
+        is Segment -> Segment(axis.reflect(start), axis.reflect(end))
+        is Rectangle -> if (axis.a.x == axis.b.x || axis.a.y == axis.b.y) {
+            copy(start = axis.reflect(start), end = axis.reflect(end))
+        } else {
+            Polygon(outline(error).mirrored(axis))
+        }
+        is Circle -> Circle(axis.reflect(center), axis.reflect(edge))
+        is Arc -> Arc.through(axis.reflect(start), axis.reflect(mid), axis.reflect(end))
+        is Bezier -> Bezier(axis.reflect(start), axis.reflect(startControl), axis.reflect(endControl), axis.reflect(end))
+        is Ellipse -> copy(
+            center = axis.reflect(center),
+            rotation = rotation.reflected(Angle.of(axis.b - axis.a)).normalized(),
+            startAngle = endAngle?.unaryMinus(),
+            endAngle = startAngle?.unaryMinus(),
+        )
+        is Polygon -> Polygon(line.mirrored(axis))
     }
 
     companion object {

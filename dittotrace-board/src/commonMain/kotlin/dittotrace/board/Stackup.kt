@@ -88,6 +88,13 @@ data class Stackup(
         }
     }
 
+    /** This stack for a board [thickness] thick with [enabled] layers: what it lacks is as usual, and what it has too much is gone. */
+    fun fittedTo(enabled: LayerSet, thickness: Int): Stackup = copy(
+        layers = usual(enabled, thickness).layers.map { wanted ->
+            layers.find { it.layer == wanted.layer && (it.layer != Layer.UNDEFINED || it.dielectric == wanted.dielectric) } ?: wanted
+        },
+    )
+
     private fun endThickness(layer: StackLayer) = if (layer.layer.isOuterCopper) layer.thickness else layer.thickness / 2
 
     companion object {
