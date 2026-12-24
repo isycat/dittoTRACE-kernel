@@ -1,19 +1,25 @@
 package dittotrace.packing
 
 /** The 128 bit MurmurHash3 of data with a [seed], in the variant for 64 bit machines, as 32 hexadecimal digits. */
-fun murmurHash(data: ByteArray, seed: Int): String = Murmur(seed).of(data, data.size % Murmur.BLOCK, 0)
+fun murmurHash(data: ByteArray, seed: Int): String = Murmur(seed).of(data, data.size % Murmur.BLOCK, 0).toString()
+
+/** The same hash as two numbers. */
+fun murmurHash128(data: ByteArray, seed: Int): Pair<Long, Long> =
+    Murmur(seed).of(data, data.size % Murmur.BLOCK, 0).let { it.first to it.second }
 
 /** The hash as KiCad worked it out at first, which pads the end of the data with up to four zeros and counts them in. */
 fun firstMurmurHash(data: ByteArray, seed: Int): String {
     val rest = data.size % Murmur.BLOCK
-    return Murmur(seed).of(data, rest, if (rest == 0) 0 else Int.SIZE_BYTES - rest % Int.SIZE_BYTES)
+    return Murmur(seed).of(data, rest, if (rest == 0) 0 else Int.SIZE_BYTES - rest % Int.SIZE_BYTES).toString()
 }
 
 private class Murmur(seed: Int) {
-    private var first = seed.toLong() and 0xFFFFFFFFL
-    private var second = first
+    var first = seed.toLong() and 0xFFFFFFFFL
+        private set
+    var second = first
+        private set
 
-    fun of(data: ByteArray, rest: Int, padding: Int): String {
+    fun of(data: ByteArray, rest: Int, padding: Int): Murmur {
         val whole = data.size - rest
         for (at in 0 until whole step BLOCK) block(long(data, at, Long.SIZE_BYTES), long(data, at + Long.SIZE_BYTES, Long.SIZE_BYTES))
         if (rest + padding < BLOCK) end(data, whole, rest, rest + padding)
@@ -26,8 +32,10 @@ private class Murmur(seed: Int) {
         second = mixed(second)
         first += second
         second += first
-        return (hex(first) + hex(second)).uppercase()
+        return this
     }
+
+    override fun toString(): String = (hex(first) + hex(second)).uppercase()
 
     private fun long(data: ByteArray, at: Int, count: Int): Long {
         var value = 0L

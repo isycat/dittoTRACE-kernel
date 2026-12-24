@@ -130,6 +130,7 @@ path = [
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DimensionTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DragTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/MirrorTest.kt",
+    "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/SnapTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/SuggestionTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintExchange.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/LineCorners.kt",
@@ -335,6 +336,15 @@ path = [
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/UsedReferences.kt",
     "dittotrace-schematic/src/commonTest/kotlin/dittotrace/schematic/PinMapsTest.kt",
     "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/RepeatedModel.kt",
+    "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapCandidate.kt",
+    "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapId.kt",
+    "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapLayout.kt",
+    "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapResolver.kt",
+    "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapScene.kt",
+    "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapSolving.kt",
+    "dittotrace-snapping/src/commonTest/kotlin/dittotrace/snapping/SnapIdTest.kt",
+    "dittotrace-snapping/src/commonTest/kotlin/dittotrace/snapping/SnapResolverTest.kt",
+    "dittotrace-snapping/src/commonTest/kotlin/dittotrace/snapping/SnapSceneTest.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.txt for contributors",

@@ -597,3 +597,5 @@ ConstraintSolverProtobuf/DeserializeIgnoresIndexOnNonVertexAnchor	KiCad's remote
 ConstraintSolverProtobuf/DeserializeVertexWithoutIndexGetsSentinel	KiCad's remote interface is not ported
 GroupSaveLoad/DeepCloneGroupMembership	items are values here and name their members by id, so a clone shares nothing that can change
 GroupSaveLoad/DeepCloneNestedGeneratorMembership	items are values here and name their members by id, so a clone shares nothing that can change
+SnapResolver/TraceCallbackReportsRankingTrialsAndResult	a log for debugging KiCad
+ConstraintSolverDrag/UnbuiltMoveSessionRejectsCandidates	a drag that cannot be built is null here, so there is no such session

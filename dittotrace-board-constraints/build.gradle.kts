@@ -3,6 +3,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":dittotrace-board"))
+            api(project(":dittotrace-snapping"))
             implementation(project(":dittotrace-solver"))
         }
         commonTest.dependencies {

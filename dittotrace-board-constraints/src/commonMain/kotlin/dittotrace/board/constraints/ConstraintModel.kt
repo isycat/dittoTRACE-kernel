@@ -8,13 +8,21 @@ import dittotrace.board.Footprint
 import dittotrace.board.moved
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Angle
+import dittotrace.geometry.Arc
+import dittotrace.geometry.Box
+import dittotrace.geometry.Circle
+import dittotrace.geometry.Ellipse
+import dittotrace.geometry.Line
 import dittotrace.geometry.Point
+import dittotrace.geometry.Ray
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.nearestOnLine
 import dittotrace.maths.atan2
 import dittotrace.maths.hypot
 import dittotrace.maths.rounded
 import dittotrace.model.Uuid
+import dittotrace.snapping.SnapPlace
 import dittotrace.solver.Apart
 import dittotrace.solver.Between
 import dittotrace.solver.CirclesTouch
@@ -535,6 +543,76 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
         return if (isSolved && isExact) BlockOutcome.DONE else BlockOutcome.REFUSED
     }
 
+    /** Brings [dragged] into all of [places] at once, as near to [from] as that lets it. */
+    fun snap(dragged: Constraint.Member, places: List<SnapPlace>, from: Point): Boolean {
+        val at = anchor(dragged) ?: return false
+        return snap(at, from) {
+            for (place in places) wish(at, place, Point.ZERO, from)
+            val body = bodies.getValue(dragged.id)
+            body.others(dragged).forEach { wish(it) }
+            if (body.keepsRadius(dragged)) wish(body.radius!!)
+            wishOthersToStay(setOf(dragged.id))
+        }
+    }
+
+    /**
+     * Moves the items [ids] as a whole so that what was at [grip] gets into all of [places] at once, as near to [from] as that lets it.
+     * Returns where it got to, or null where the constraints do not let them.
+     */
+    fun snapWhole(ids: Set<Uuid>, grip: Point, places: List<SnapPlace>, from: Point): Point? {
+        val points = pointsOf(ids)
+        val leader = points.firstOrNull() ?: return null
+        val before = points.map(numbers::pointAt)
+        val shift = before.first() - grip
+        val isSolved = snap(leader, from + shift) {
+            wishToGoTogether(points)
+            for (place in places) wish(leader, place, shift, from)
+            for (id in ids) bodies[id]?.radius?.let { wish(it) }
+            wishOthersToStay(ids)
+        }
+        val at = numbers.pointAt(leader) - shift
+        val isWhole = points.indices.all { numbers.pointAt(points[it]) == before[it] + (at - grip) }
+        return at.takeIf { isSolved && isWhole && isMetWhenRounded() }
+    }
+
+    /** Meets the wishes as near to [from] as it can. Being drawn there keeps [at] a little off, so it is then let go. */
+    private inline fun snap(at: PointAt, from: Point, addWishes: () -> Unit): Boolean {
+        val isDrawn = solve {
+            addWishes()
+            wish(at.x, numbers.x(from.x), SNAPPED_FROM)
+            wish(at.y, numbers.y(from.y), SNAPPED_FROM)
+        }
+        return isDrawn && solve(addWishes)
+    }
+
+    /** Wishes that [at], less [shift], were in [place]. */
+    private fun wish(at: PointAt, place: SnapPlace, shift: Point, from: Point) {
+        fun line(through: RealPoint, direction: RealPoint) {
+            val start = through + shift.toReal()
+            val end = start + direction * (SNAP_LINE / direction.length)
+            system.add(OnLine(at, LineAt(numbers.add(start.rounded()), numbers.add(end.rounded()))), RelationSystem.WISH)
+        }
+
+        fun line(segment: Segment) = line(segment.a.toReal(), (segment.b - segment.a).toReal())
+
+        fun circle(center: Point, radius: Double) =
+            system.add(Distance(at, numbers.add(center + shift), numbers.addLength(radius)), RelationSystem.WISH)
+        when (place) {
+            is SnapPlace.At -> wish(at, place.point + shift)
+            is SnapPlace.AtX -> wish(at.x, numbers.x(place.x + shift.x))
+            is SnapPlace.AtY -> wish(at.y, numbers.y(place.y + shift.y))
+            is SnapPlace.Along -> line(place.through.toReal(), place.direction)
+            is SnapPlace.On -> when (val curve = place.curve) {
+                is Segment -> line(curve)
+                is Line -> line(curve.through)
+                is Ray -> line(curve.segment)
+                is Circle -> circle(curve.center, curve.radius.toDouble())
+                is Arc -> circle(curve.center, curve.radius)
+                is Ellipse, is Box -> wish(at, curve.nearestOnLine(from) + shift)
+            }
+        }
+    }
+
     private fun wishUntoldToStay(body: Body, told: Set<Int>) {
         val own = body.points.flatMap { listOf(it.x, it.y) }
         for (number in own) if (number !in told) wish(number, weight = STAY)
@@ -642,6 +720,10 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
 
         /** How much smaller the wish is that what nobody touched stays where it is. */
         const val STAY = 1e-4
+
+        /** The weight of the wish to stay near the point that is snapped from. */
+        const val SNAPPED_FROM = 1e-2
+        const val SNAP_LINE = 1_000_000.0
         const val NOTHING = 1e-9
         const val NEAR_ANGLE = 1e-3
     }

@@ -5,6 +5,11 @@ import dittotrace.board.BoardShape
 import dittotrace.board.Constraint
 import dittotrace.geometry.Point
 import dittotrace.model.Uuid
+import dittotrace.snapping.SnapPlace
+import dittotrace.snapping.SnapResult
+import dittotrace.snapping.SnapTrial
+import dittotrace.snapping.isMetBy
+import dittotrace.snapping.meetingPlace
 
 /**
  * The part of a drag that all kinds have in common: a [model] that each step begins anew from where the drag began, so that no error
@@ -91,6 +96,21 @@ class AnchorDrag private constructor(private val state: DragState, private val d
         return isReached
     }
 
+    /** Tries what the place can snap to together with the constraints. */
+    val snapping: SnapTrial = SnapTrial { from, candidates ->
+        if (!isBroken && candidates.isEmpty()) SnapResult(SnapResult.Status.OK, from) else snapped(from, candidates.map { it.place })
+    }
+
+    private fun snapped(from: Point, places: List<SnapPlace>): SnapResult {
+        if (isBroken) return SnapResult(SnapResult.Status.BASE_CONFLICT, from)
+        state.rewind()
+        val model = state.model
+        val at = if (model.snap(dragged, places, from)) model.positionOf(dragged) else null
+        val isMet = at != null && places.all { it.isMetBy(at) } && model.isMetWhenRounded()
+        state.rewind()
+        return if (isMet) places.met(at) else SnapResult(SnapResult.Status.IMPOSSIBLE, from)
+    }
+
     companion object {
         /** Begins a drag, null where no constraint is about the item of [dragged]. */
         fun of(board: Board, dragged: Constraint.Member): AnchorDrag? =
@@ -119,6 +139,23 @@ class ShapesMove private constructor(private val state: DragState, private val m
         if (isBroken) return false
         state.rewind()
         return state.model.move(moved, way).also { state.rewind() }
+    }
+
+    /** Tries what the shapes, which were taken hold of at [grip], can snap to together with the constraints. */
+    fun snapping(grip: Point): SnapTrial = SnapTrial { from, candidates ->
+        val places = candidates.map { it.place }
+        if (isBroken) return@SnapTrial SnapResult(SnapResult.Status.BASE_CONFLICT, from)
+        val canStay by lazy { canMoveBy(Point.ZERO) }
+        val asItIs = meetingPlace(grip, places)?.takeIf { places.isNotEmpty() && it.at == grip && canStay }
+        asItIs ?: snapped(grip, from, places)?.let { places.met(it) }
+            ?: if (places.isEmpty() && canStay) places.met(grip) else SnapResult(SnapResult.Status.IMPOSSIBLE, from)
+    }
+
+    private fun snapped(grip: Point, from: Point, places: List<SnapPlace>): Point? {
+        state.rewind()
+        val at = state.model.snapWhole(moved, grip, places, from)
+        state.rewind()
+        return at?.takeIf { places.all { place -> place.isMetBy(at) } && canMoveBy(at - grip) }
     }
 
     companion object {
@@ -158,3 +195,5 @@ class BlockMove private constructor(private val state: DragState) {
         }
     }
 }
+
+private fun List<SnapPlace>.met(at: Point) = SnapResult(SnapResult.Status.OK, at, maxOf(0, 2 - sumOf { it.taken }))
