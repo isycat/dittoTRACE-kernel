@@ -7,6 +7,7 @@ import dittotrace.board.moved
 import dittotrace.board.project.openBoard
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
+import dittotrace.board.view.TrackItem
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.testkit.kicadFile
@@ -143,5 +144,49 @@ class RouterTest {
         assertEquals(1, footprint.pads.zip(moved.pads).count { (old, new) -> old != new })
         val (now, fresh) = router.told()
         assertEquals(fresh, now)
+    }
+
+    @Test
+    fun aRouteIsFinishedByItself() {
+        val router = router("simple", RouteMode.SHOVE)
+        val pads = ArrayList<PadItem>()
+        router.book.facts.view.forEach { if (it is PadItem && it.item.net > 0) pads += it }
+        val pad = pads.first { pad ->
+            val from = pad.placed.at
+            val item = router.itemOf(pad)
+            val sizes = router.sizes(SizeChoices(), item, Layer.FRONT_COPPER, from)
+            router.startTrack(from, item, Layer.FRONT_COPPER, sizes) == null && router.move(from + Point(300_000, 1_000_000)) &&
+                router.nextAnchor() != null
+        }
+        assertEquals(pad.item.net, router.nextAnchor()?.item?.net)
+        if (!router.finish()) assertNull(router.continueFromEnd()) else router.commit()
+        router.stop()
+        val (now, fresh) = router.told()
+        assertEquals(fresh, now)
+    }
+
+    @Test
+    fun aTrackIsCutInTwo() {
+        val router = router("simple", RouteMode.SHOVE)
+        val tracks = ArrayList<TrackItem>()
+        router.book.facts.view.forEach { if (it is TrackItem) tracks += it }
+        val track = tracks.maxBy { (it.item.end - it.item.start).length }
+        val middle = (track.item.start + track.item.end) / 2
+        val before = router.board.items.size
+        val after = router.breakTrack(track, middle)
+        assertEquals(before + 1, after.items.size)
+        assertEquals(2, after.all<Track>().count { it.start == middle || it.end == middle })
+    }
+
+    @Test
+    fun thingsNearThePointerAreFound() {
+        val router = router("simple", RouteMode.SHOVE)
+        val pads = ArrayList<PadItem>()
+        router.book.facts.view.forEach { if (it is PadItem) pads += it }
+        val solid = assertNotNull(router.itemOf(pads.first()))
+        val beside = Point(checkNotNull(solid.shape(solid.layers.start)).box.right + 10_000, solid.anchor(0).y)
+        assertFalse(solid in router.at(beside))
+        assertTrue(solid in router.near(beside, 20_000))
+        assertFalse(solid in router.near(beside, 5_000))
     }
 }

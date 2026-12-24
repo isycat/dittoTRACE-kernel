@@ -44,4 +44,16 @@ class ReplayTest {
 
     @Test
     fun aTrackDraggedAgainstTheEdge() = replays("walk_drag_seg_against_board_edge/pns", "ultrasound")
+
+    @Test
+    fun aPairWithTheGapOfItsRules() = replays("issue21343-dp-incorrect-gap/pns")
+
+    @Test
+    fun aPairThatStartsWhereTracksGetNarrow() = replays("issue23820-start-from-neckdown/pns", hasRules = true)
+
+    @Test
+    fun aPairFromPadsOnOneLine() = replays("issue25096-broken-low-aspect-connection/pns")
+
+    @Test
+    fun aPairWithTheWidthOfItsRules() = replays("issue25266-incorrect-width/pns")
 }

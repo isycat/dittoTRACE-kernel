@@ -104,6 +104,7 @@ internal class RouteLog(private val name: String, private val board: String? = n
             viaLayers = LayerRange.of(sizes.whole("layerTop") ?: 0, sizes.whole("layerBottom") ?: 2),
         )
         val on = router.numbers.layer(layer)
+        if (log.whole("mode") == 2) return router.startPair(at, item, on, router.sizes(choices, item, on, at))
         return router.startTrack(at, item, on, router.sizes(choices, item, on, at))
     }
 

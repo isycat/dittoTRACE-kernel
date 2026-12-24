@@ -40,9 +40,6 @@ interface Placement {
 
     fun flipPosture() = Unit
     fun resize(sizes: RouteSizes) = Unit
-
-    /** Where the track that is being routed can go on to. */
-    fun openEnd(): Segment? = null
 }
 
 /** The direction in which tracks start where nothing tells another. */

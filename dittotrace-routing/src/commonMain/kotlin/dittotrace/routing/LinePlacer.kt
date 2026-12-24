@@ -319,11 +319,6 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
         head.resizeVia(sizes.via.diameters.first(), sizes.via.drill)
     }
 
-    override fun openEnd(): Segment? {
-        val track = trace()
-        return world.nextAnchor(track)?.let { Segment(track.path.last(), it.at) }
-    }
-
     // The route from one place of the pointer to the next.
 
     private fun viaAt(at: Point) = RoutedVia(at, sizes.via, net)

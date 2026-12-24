@@ -10,6 +10,7 @@ import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.Segment
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import kotlin.random.Random
@@ -55,6 +56,8 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     private var drag: Drag? = null
     private var dragResult: World? = null
 
+    private var sizes = RouteSizes()
+
     /** The footprints that move as they are with their pads. */
     private var dragged: Set<PlacedItem> = emptySet()
 
@@ -76,6 +79,25 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     /** What there is at [p]. */
     fun at(p: Point): List<RoutedItem> = current.at(p)
 
+    /** What there is within [reach] of [p]. */
+    fun near(p: Point, reach: Int): List<RoutedItem> {
+        val spot = RoutedSegment(Segment(p, p), 1, LayerRange.ALL, NoNet.NEVER)
+        val search = ObstacleSearch(ignoresOwnNet = false, isLenient = false, clearance = { _, _ -> reach }, overridesExempt = true)
+        return current.findObstacles(spot, search).map { it.item }.distinct()
+    }
+
+    /** What the pair under way could end at next to [p]: first the things right there, then the nearest track or pad of a pair. */
+    fun pairTargets(p: Point, sizes: RouteSizes): List<RoutedItem> {
+        val spot = RoutedSegment(Segment(p, p), sizes.pairGap + 2 * sizes.pairWidth, LayerRange.ALL, NoNet.NEVER)
+        val near = current.findObstacles(spot, ObstacleSearch(ignoresOwnNet = false)).map { it.item }.distinct()
+            .filter { rules.pairOf(it) != null && it.shape(it.layers.start) != null }
+            .map { it to checkNotNull(it.shape(it.layers.start)).distanceTo(p) }
+        val nearest = listOf(true, false).map { sign -> near.filter { rules.polarity(it.first.net) > 0 == sign }.minByOrNull { it.second } }
+        val isBetween = nearest.all { it != null && it.second < sizes.pairGap }
+        val best = if (isBetween) nearest.filterNotNull().minByOrNull { it.second } else null
+        return (near.filter { it.second <= 0 }.map { it.first } + listOfNotNull(best?.first)).distinct()
+    }
+
     /** Everything the router keeps clear of, told by what and where it is. */
     internal fun pieces(): List<String> = world.all.filter { !it.isVirtual }.map {
         "${it.kind} ${it.parent?.item?.id} ${it.net} ${it.layers} ${it.shape(it.layers.start)?.box} ${it.marks}"
@@ -96,7 +118,23 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
         if (!settings.allowsViolations && !hasRoom(at, item, number, sizes)) return RouteRefusal.TOO_CLOSE
         val placer = LinePlacer(world, settings, sizes)
         placer.switchLayer(number)
+        this.sizes = sizes
         return begin(placer, at, item)
+    }
+
+    /** Starts a differential pair at [at] on [item], a pad, a via or a track of one of its nets. Gives why it can not, or null. */
+    fun startPair(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSizes): RouteRefusal? {
+        stop()
+        val number = numbers.number(layer)
+        if (!settings.allowsViolations) {
+            if (sizes.pairGap < sizes.leastClearance) return RouteRefusal.GAP_TOO_NARROW
+            refusal(at, number)?.let { return it }
+        }
+        if (item == null) return RouteRefusal.NOTHING_THERE
+        val placer = PairPlacer(world, settings, sizes)
+        placer.switchLayer(number)
+        this.sizes = sizes
+        return if (begin(placer, at, item) == null) null else RouteRefusal.NO_PARTNER
     }
 
     private fun begin(placer: Placement, at: Point, item: RoutedItem?): RouteRefusal? {
@@ -182,7 +220,54 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     }
 
     fun resize(sizes: RouteSizes) {
+        this.sizes = sizes
         placement?.resize(sizes)
+    }
+
+    /** Where the route under way can go on to, to complete its net: the nearest thing that is not joined to it yet. */
+    fun nextAnchor(): NextAnchor? {
+        val route = placement ?: return null
+        val track = route.traces.firstOrNull() ?: return null
+        if (track.segmentCount > 0) return route.world.nextAnchor(track)
+        val joint = route.world.joint(route.start, route.layer, route.nets.first()) ?: return null
+        return route.world.nearestUnjoined(joint)?.let { (item, anchor) -> NextAnchor(item.anchor(anchor), item.layers, item) }
+    }
+
+    /** Takes the route under way to its next anchor and fixes it there. Whether it got there. */
+    fun finish(): Boolean {
+        val route = placement ?: return false
+        val next = nextAnchor() ?: return false
+        var steps = FINISH_STEPS
+        do {
+            val before = route.end
+            route.move(next.at, next.item)
+            steps--
+        } while (steps > 0 && route.end != before)
+        return route.end == next.at && route.layer in next.layers && route.fix(next.at, next.item)
+    }
+
+    /** Commits the route under way, and starts another from its next anchor back to where it is now. Gives why it can not, or null. */
+    fun continueFromEnd(): RouteRefusal? {
+        val route = placement ?: return RouteRefusal.NOTHING_THERE
+        val next = nextAnchor() ?: return RouteRefusal.NOTHING_THERE
+        val end = route.end
+        val number = if (route.layer in next.layers) route.layer else next.layers.start
+        val isPair = route is PairPlacer
+        commit()
+        val item = world.at(next.at).firstOrNull { it.net == next.item.net && it.kind == next.item.kind && number in it.layers }
+        val layer = numbers.layer(number)
+        val refusal = if (isPair) startPair(next.at, item, layer, sizes) else startTrack(next.at, item, layer, sizes)
+        if (refusal == null) move(end)
+        return refusal
+    }
+
+    /** Cuts [track] in two at [at]. */
+    fun breakTrack(track: PlacedItem, at: Point): Board {
+        stop()
+        val branch = world.branch()
+        val isCut = world.itemsOf(track).firstOrNull()?.let { branch.split(it, at) } == true
+        if (isCut) sync(book.after(RouteCommit(board, branch, numbers, random).board()))
+        return board
     }
 
     /** What the route under way changes, or null where there is none. */
@@ -226,5 +311,9 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
             after?.let(maker::routed)?.forEach(world::add)
         }
         world.largestClearance = maxOf(world.largestClearance, BoardWorld.largestClearance(book) + BoardRoutingRules.LENIENCY)
+    }
+
+    private companion object {
+        const val FINISH_STEPS = 5
     }
 }

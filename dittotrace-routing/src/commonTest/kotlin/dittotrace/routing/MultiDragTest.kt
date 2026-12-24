@@ -8,18 +8,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MultiDragTest {
-    private val pairRules = object : MockRules() {
-        override fun coupledNet(net: Int): Int? = if (net in 1..2) 3 - net else null
-        override fun polarity(net: Int): Int = if (net == 1) {
-            1
-        } else if (net == 2) {
-            -1
-        } else {
-            0
-        }
-        override fun pairOf(item: RoutedItem): NetPair? = if (item.net in 1..2) NetPair(1, 2) else null
-    }
-
     private fun p(x: Int, y: Int) = Point(x, y)
 
     /** Tracks [pitch] apart, each between two pads. */
@@ -70,7 +58,7 @@ class MultiDragTest {
     fun aPairStaysAPair() {
         for (mode in RouteMode.entries) {
             val pair = bus(2)
-            val drag = MultiDrag(worldOf(pairRules, *pair.toTypedArray()), RoutingSettings(mode))
+            val drag = MultiDrag(worldOf(PairRules(), *pair.toTypedArray()), RoutingSettings(mode))
             assertTrue(drag.start(p(5_000_000, 0), listOf(pair.first { it is RoutedSegment })))
             assertEquals(listOf(1, 2), drag.nets.sorted())
             assertTrue(drag.move(p(5_000_000, -2_000_000)))
@@ -84,7 +72,7 @@ class MultiDragTest {
         for (mode in listOf(RouteMode.WALK_AROUND, RouteMode.SHOVE)) {
             val pair = bus(2)
             val wall = pad(5_000_000, 3_000_000, 5)
-            val drag = MultiDrag(worldOf(pairRules, wall, *pair.toTypedArray()), RoutingSettings(mode))
+            val drag = MultiDrag(worldOf(PairRules(), wall, *pair.toTypedArray()), RoutingSettings(mode))
             assertTrue(drag.start(p(5_000_000, 0), listOf(pair.first { it is RoutedSegment })))
             for (y in 1..5) drag.move(p(5_000_000, y * 1_000_000))
             assertClear(assertNotNull(drag.result(), "$mode"))

@@ -40,6 +40,19 @@ internal open class MockRules : RoutingRules {
     override val leniency: Int get() = 10
 }
 
+/** The nets 1 and 2 are a pair. */
+internal class PairRules : MockRules() {
+    override fun coupledNet(net: Int): Int? = if (net in 1..2) 3 - net else null
+    override fun polarity(net: Int): Int = if (net == 1) {
+        1
+    } else if (net == 2) {
+        -1
+    } else {
+        0
+    }
+    override fun pairOf(item: RoutedItem): NetPair? = if (item.net in 1..2) NetPair(1, 2) else null
+}
+
 internal val FRONT = LayerRange.of(0)
 internal val BOTH = LayerRange.of(0, 1)
 
