@@ -1,6 +1,7 @@
 package dittotrace.schematic.files
 
 import dittotrace.drawing.TitleBlock
+import dittotrace.expressions.TextUse
 import dittotrace.model.LibraryId
 import dittotrace.model.Uuid
 import dittotrace.schematic.Attributes
@@ -244,5 +245,16 @@ class SchematicTextsTest {
         )
         assertEquals("2023-11-14", texts.shown("\${CURRENT_DATE}", place))
         assertEquals("/", texts.shown("\${SHEETPATH}", place))
+    }
+
+    @Test
+    fun escapedTextVariableReachesTheSheetAsALiteral() {
+        val schematic = kicadSchematic("variant_field_resolution/variant_field_resolution")
+        val texts = texts(schematic)
+        val place = schematic.hierarchy.places.first()
+        fun frame(text: String, use: TextUse = TextUse.SHOWN) = texts.onFrame(text, place, "dittoTRACE 1", use)
+        assertEquals("\${SOMEVAR}", frame("\\\${SOMEVAR}"))
+        assertEquals("\\\${SOMEVAR}", frame("\\\${SOMEVAR}", TextUse.CHECKED))
+        assertEquals("dittoTRACE 1, A4, variant_field_resolution.kicad_sch", frame("\${KICAD_VERSION}, \${PAPER}, \${FILENAME}"))
     }
 }

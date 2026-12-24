@@ -649,16 +649,16 @@ qa/tests/common/test_dialog_kicad_merge_3way.cpp	MergeDialog/SelectingAnotherCon
 qa/tests/common/test_dialog_kicad_merge_3way.cpp	MergeDialog/ApplyRequiresAChoiceForEveryConflict	not ported	Comparing and merging versions of a design is application code
 qa/tests/common/test_dialog_shim.cpp	DialogShimControlPersistence/OptOutControlNotRestored	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_dialog_shim.cpp	DialogShimControlPersistence/OptOutControlNotSaved	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/CollectKeysFindsTitleBlockSources	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/AttachRegistersProxyAsDependent	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/InvalidationReachesProxyViaListener	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/DetachUnregistersProxy	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/DestructorAutoUnregisters	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedTextKeepsAllInstancesWithNegativeStep	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedTextAnchoredInPageMarginKeepsItsRepeats	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLabelStepsLettersAndNumbersCleanly	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLabelStepsPastNonAsciiCharacters	waiting
-qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/EscapedTextVariableReachesTheSheetAsALiteral	waiting
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/CollectKeysFindsTitleBlockSources	not ported	It is about when the program's window draws the sheet again
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/AttachRegistersProxyAsDependent	not ported	It is about when the program's window draws the sheet again
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/InvalidationReachesProxyViaListener	not ported	It is about when the program's window draws the sheet again
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/DetachUnregistersProxy	not ported	It is about when the program's window draws the sheet again
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/DestructorAutoUnregisters	not ported	It is about when the program's window draws the sheet again
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedTextKeepsAllInstancesWithNegativeStep	ported	DrawingSheetTest.repeatedTextKeepsAllInstancesWithNegativeStep
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedTextAnchoredInPageMarginKeepsItsRepeats	ported	DrawingSheetTest.repeatedTextAnchoredInPageMarginKeepsItsRepeats
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLabelStepsLettersAndNumbersCleanly	ported	DrawingSheetTest.repeatedLabelStepsLettersAndNumbersCleanly
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLabelStepsPastNonAsciiCharacters	ported	DrawingSheetTest.repeatedLabelStepsPastNonAsciiCharacters
+qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/EscapedTextVariableReachesTheSheetAsALiteral	ported	SchematicTextsTest.escapedTextVariableReachesTheSheetAsALiteral
 qa/tests/common/test_dxf_plotter.cpp	DxfPlotter/R2000HandlesAndTableSkeleton	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/common/test_eda_item.cpp	EdaItem/RemovedCustomPropertyKeepsItsDescriptor	waiting
 qa/tests/common/test_eda_shape.cpp	EdaShape/SetAngleAndEnd	ported	GraphicTest.setAngleAndEnd
@@ -738,18 +738,18 @@ qa/tests/common/test_editor_tabs_panel.cpp	EditorTabsPanel/PermanentOpenDoesNotR
 qa/tests/common/test_editor_tabs_panel.cpp	EditorTabsPanel/ModifiedPreviewBecomesPermanentForReuse	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_editor_tabs_panel.cpp	EditorTabsPanel/CloseRemovesEntryAndClearsPreviewIndex	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/CompressAndEncode_OK	ported	EmbeddedFilePackingTest.decompressAndDecode_OK
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_OK	waiting
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_OK	ported	EmbeddedFilePackingTest.decompressAndDecode_OK
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_ChecksumError	ported	EmbeddedFilePackingTest.decompressAndDecode_OK
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_MatchesEmbeddedHash	not ported	The host reads files and keeps temporary ones
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_DifferentContent	not ported	The host reads files and keeps temporary ones
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/ComputeFileHash_NonExistentFile	not ported	The host reads files and keeps temporary ones
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_V1HashFallback	waiting
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DecompressAndDecode_V1HashFallback	ported	EmbeddedFilePackingTest.decompressAndDecode_V1HashFallback
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/CopySharesEmbeddedFilePayloads	not ported	Embedded files are values, so there is nothing to copy or share
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/DeepCopyAllocatesIndependentPayloads	not ported	Embedded files are values, so there is nothing to copy or share
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AssignSharedFromIsIdempotent	not ported	Embedded files are values, so there is nothing to copy or share
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFileReturnsTheStoredEntry	ported	EmbeddedFilePackingTest.addFile_OverwriteWithSameName
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/TemporaryFileKeepsCompressedModelExtension	not ported	The host reads files and keeps temporary ones
-qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwriteWithSameName	waiting
+qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwriteWithSameName	ported	EmbeddedFilePackingTest.addFile_OverwriteWithSameName
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwritePreservesOnFailure	not ported	The host reads files and keeps temporary ones
 qa/tests/common/test_embedded_si_literals.cpp	/EmbeddedSiPrefixesAndUppercaseExponents	waiting
 qa/tests/common/test_env_paths.cpp	EnvPaths/MakeRelativePathToProject	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -1114,7 +1114,7 @@ qa/tests/common/test_layer_range.cpp	LayerRangeTests/PartialRangeReverse	ported	
 qa/tests/common/test_layer_range.cpp	LayerRangeTests/FromBackToInner	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
 qa/tests/common/test_layer_range.cpp	LayerRangeTests/FromBackToInnerSixLayer	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
 qa/tests/common/test_layer_range.cpp	LayerRangeTests/SizeMatchesIteration	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
-qa/tests/common/test_layer_range.cpp	LayerRangeTests/InvalidLayerThrowsException	waiting
+qa/tests/common/test_layer_range.cpp	LayerRangeTests/InvalidLayerThrowsException	ported	LayersBetweenTest.invalidLayerThrowsException
 qa/tests/common/test_layer_range.cpp	LayerRangeTests/SingleLayerRange	ported	LayersBetweenTest.layersFollowEachOtherAsTheyLie
 qa/tests/common/test_layer_range.cpp	LayerRangeTests/ZeroLayerCountClampedToTwo	ported	LayersBetweenTest.fewerThanTwoLayersCountAsTwo
 qa/tests/common/test_layer_range.cpp	LayerRangeTests/OneLayerCountClampedToTwo	ported	LayersBetweenTest.fewerThanTwoLayersCountAsTwo
@@ -1134,13 +1134,13 @@ qa/tests/common/test_lib_tree_model_adapter.cpp	LibTreeModelAdapter/RecentAndPla
 qa/tests/common/test_lib_tree_model_adapter.cpp	LibTreeModelAdapter/LifecycleFitsAgainUnlessTheUserSizedIt	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_lib_tree_model_adapter.cpp	LibTreeModelAdapter/LifecycleFitTakesTheRoomItemCanSpare	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_library_tables.cpp	LibraryTables/Grammar	not ported	It checks the grammar tool that KiCad's parser is made with
-qa/tests/common/test_library_tables.cpp	LibraryTables/EmptyString	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/EmptyString	ported	LibraryTableTest.emptyString
 qa/tests/common/test_library_tables.cpp	LibraryTables/ParseFromFile	ported	LibraryTableTest.parseAndConstruct
-qa/tests/common/test_library_tables.cpp	LibraryTables/ParseAndConstruct	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/ParseAndConstruct	ported	LibraryTableTest.parseAndConstruct
 qa/tests/common/test_library_tables.cpp	LibraryTables/Manager	not ported	The application keeps the users' tables and loads libraries in the background
 qa/tests/common/test_library_tables.cpp	LibraryTables/PcmScanWithoutDesignBlockTable	not ported	The application keeps the users' tables and loads libraries in the background
 qa/tests/common/test_library_tables.cpp	LibraryTables/ManagerTableReturnsNulloptForUnloadedType	not ported	The application keeps the users' tables and loads libraries in the background
-qa/tests/common/test_library_tables.cpp	LibraryTables/NestedTablesDisabledHidden	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/NestedTablesDisabledHidden	ported	LibraryTableTest.nestedTablesDisabledHidden
 qa/tests/common/test_library_tables.cpp	LibraryTables/InsertRowPreservesExistingRowPointers	not ported	Library tables are values
 qa/tests/common/test_library_tables.cpp	LibraryTables/RepeatedTableTypeLoadsOnce	not ported	The application keeps the users' tables and loads libraries in the background
 qa/tests/common/test_library_tables.cpp	LibraryTables/ColdRowLookupsListRowsOnce	not ported	The application keeps the users' tables and loads libraries in the background
@@ -1156,7 +1156,7 @@ qa/tests/common/test_library_tables.cpp	LibraryTables/StockTableReferenceURIHono
 qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_NoStockRefsAddsNothing	not ported	The application keeps the users' tables and loads libraries in the background
 qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_DirectStockRowsBecomeChained	not ported	The application keeps the users' tables and loads libraries in the background
 qa/tests/common/test_library_tables.cpp	LibraryTables/MigrateBuiltInLibraries_ChainedRowMigratedInPlace	not ported	The application keeps the users' tables and loads libraries in the background
-qa/tests/common/test_library_tables.cpp	LibraryTables/QuotedTextRoundTripsEscapes	waiting
+qa/tests/common/test_library_tables.cpp	LibraryTables/QuotedTextRoundTripsEscapes	ported	LibraryTableTest.quotedTextRoundTripsEscapes
 qa/tests/common/test_line_ending.cpp	LineEnding/FormatDoesNotWriteFill	ported	ShapeFileTest.symbolLibraryLineEndingsRoundTrip
 qa/tests/common/test_line_ending.cpp	LineEnding/FormatPreservesExplicitEqualLengthWidth	ported	ShapeFileTest.symbolLibraryLineEndingsRoundTrip
 qa/tests/common/test_line_ending.cpp	LineEnding/GetEffectiveSizeUsesConfiguredAndAutoAxes	ported	LineEndingTest.getEffectiveSizeUsesConfiguredAndAutoAxes
@@ -1622,16 +1622,16 @@ qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FitToBoardUsesViewBox	not ported
 qa/tests/common/test_svg_plotter.cpp	SvgPlotter/MirroredFitToBoardUsesMirroredViewBox	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/common/test_target3001_arc.cpp	Target3001Arc/SweepStaysWithinOneTurn	not ported	Importing other programs' files is a later plan
 qa/tests/common/test_target3001_fonts.cpp	Target3001Fonts/DinGlyphsFollowVendorAdvance	not ported	Importing other programs' files is a later plan
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/MandatoryFieldsAreCaseInsensitive	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/UserFieldsAreCaseSensitive	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/IdenticalNamesMatch	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/DifferentUserNamesDoNotMatch	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/MandatoryNameDoesNotPullInUnrelatedNames	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/SheetMandatoryFieldsAreCaseInsensitive	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/GlobalLabelMandatoryFieldsAreCaseInsensitive	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/EmptyMandatorySetIsAlwaysCaseSensitive	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/TemplateRejectsMandatoryCaseVariant	waiting
-qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/TemplateKeepsUserCaseVariantsDistinct	waiting
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/MandatoryFieldsAreCaseInsensitive	ported	FieldNamesTest.fixedNamesAreTheSameInCapitals
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/UserFieldsAreCaseSensitive	ported	FieldNamesTest.otherNamesAreTheSameOnlyIfTheyAreEqual
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/IdenticalNamesMatch	ported	FieldNamesTest.otherNamesAreTheSameOnlyIfTheyAreEqual
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/DifferentUserNamesDoNotMatch	ported	FieldNamesTest.otherNamesAreTheSameOnlyIfTheyAreEqual
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/MandatoryNameDoesNotPullInUnrelatedNames	ported	FieldNamesTest.otherNamesAreTheSameOnlyIfTheyAreEqual
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/SheetMandatoryFieldsAreCaseInsensitive	ported	FieldNamesTest.fixedNamesAreTheSameInCapitals
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/GlobalLabelMandatoryFieldsAreCaseInsensitive	ported	FieldNamesTest.fixedNamesAreTheSameInCapitals
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/EmptyMandatorySetIsAlwaysCaseSensitive	ported	FieldNamesTest.fixedNamesAreTheSameInCapitals
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/TemplateRejectsMandatoryCaseVariant	not ported	The application keeps the templates of field names
+qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/TemplateKeepsUserCaseVariantsDistinct	not ported	The application keeps the templates of field names
 qa/tests/common/test_text_attributes.cpp	TextAttributes/Compare	ported	TextFormatTest.compare
 qa/tests/common/test_text_var_dependency.cpp	TextVarDependency/KeyFromToken_Plain	ported	VariableUseTest.keyFromToken
 qa/tests/common/test_text_var_dependency.cpp	TextVarDependency/KeyFromToken_CrossRef	ported	VariableUseTest.keyFromToken

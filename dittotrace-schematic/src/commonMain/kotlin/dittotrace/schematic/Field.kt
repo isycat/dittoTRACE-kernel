@@ -45,3 +45,10 @@ fun List<Field>.named(name: String): Field? = find { it.name == name }
 
 /** These with those of fixed names first, in the order of [FieldKind]. */
 fun List<Field>.fixedFirst(): List<Field> = sortedBy { it.kind }
+
+/**
+ * Whether one item cannot have fields of both names. Names that its fields of the [fixed] kinds have are the same in capitals
+ * and in small letters, any other names are not.
+ */
+fun areSameField(first: String, second: String, fixed: Set<FieldKind>): Boolean =
+    first == second || (first.equals(second, ignoreCase = true) && fixed.any { it.fixedName.equals(first, ignoreCase = true) })

@@ -19,6 +19,19 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/DrawingSheet.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2013 Jean-Pierre Charras <jp.charras at wanadoo.fr>",
+    "1992-2018 Jean-Pierre Charras <jp.charras at wanadoo.fr>",
+    "2013-2019 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/Figure.kt",
     "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/Graphic.kt",
     "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/GraphicArea.kt",
@@ -72,6 +85,7 @@ path = [
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/TextBox.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/TextTable.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/VariantSymbols.kt",
+    "dittotrace-schematic/src/commonTest/kotlin/dittotrace/schematic/FieldNamesTest.kt",
     "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -220,6 +234,9 @@ path = [
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFilePacking.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFileSyntax.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/LibraryTable.kt",
+    "dittotrace-files/src/commonTest/kotlin/dittotrace/files/DrawingSheetTest.kt",
+    "dittotrace-files/src/commonTest/kotlin/dittotrace/files/EmbeddedFilePackingTest.kt",
+    "dittotrace-files/src/commonTest/kotlin/dittotrace/files/LibraryTableTest.kt",
     "dittotrace-files/src/commonTest/kotlin/dittotrace/files/NetClassFileTest.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxTree.kt",
@@ -238,6 +255,7 @@ path = [
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RowIndexTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TransformTest.kt",
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/EmbeddedFile.kt",
+    "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LayersBetweenTest.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/StackedPinsTest.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/UuidTest.kt",
     "dittotrace-nets/src/commonTest/kotlin/dittotrace/nets/NetClassTest.kt",
@@ -269,6 +287,18 @@ path = [
 SPDX-FileCopyrightText = [
     "2008 Wayne Stambaugh <stambaughw@gmail.com>",
     "2014-2020 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/DrawingSheetFile.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2013 Jean-Pierre Charras <jp.charras at wanadoo.fr>",
+    "2013-2016 CERN",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

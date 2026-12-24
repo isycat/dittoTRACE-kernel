@@ -96,6 +96,26 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
 
     fun shown(place: SheetPlace, field: Field): String = VariableText.withoutMarks(sheetField(place, field, 0))
 
+    /**
+     * The [text] of a drawing sheet about the page of [place], where [program] names what draws it. Where rule checks read it,
+     * what is kept from being filled in keeps its backslash.
+     */
+    fun onFrame(text: String, place: SheetPlace, program: String, use: TextUse = TextUse.SHOWN): String {
+        val source = VariableSource { name ->
+            when (name) {
+                "KICAD_VERSION" -> program
+                "PAPER" -> schematic.fileAt(place)?.paper?.size?.label.orEmpty()
+                "LAYER" -> ""
+                "FILENAME" -> place.file.orEmpty().substringAfterLast('/')
+                "FILEPATH" -> place.file.orEmpty()
+                "SHEETNAME" -> place.name
+                else -> variable(name, TextOwner.OfSheet(place))
+            }
+        }
+        val filled = VariableText(evaluator, source).resolved(text, use)
+        return VariableText.withoutMarks(filled, withBackslash = use == TextUse.CHECKED)
+    }
+
     /** The names of the sheets down to [place], after a slash each. With [forNet] they are written as in the names of nets. */
     fun pathName(place: SheetPlace, forNet: Boolean = false): String {
         val names = place.upward.toList().asReversed().mapNotNull { up ->
