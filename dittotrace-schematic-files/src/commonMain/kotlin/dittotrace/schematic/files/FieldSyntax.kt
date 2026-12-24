@@ -56,7 +56,8 @@ internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
     val isOnLabel = owner == FieldOwner.LABEL || owner == FieldOwner.GLOBAL_LABEL
     if (isOnLabel && name in NET_CLASS_NAMES) name = NET_CLASS_NAME
     val kind = kindOf(owner, name)?.takeUnless { found -> taken.any { it.kind == found } }
-    val plain = StyledText(tildeText(), PLAIN_TEXT)
+    val text = tildeText().let { if (kind == null) it else it.trim { c -> c <= ' ' } }
+    val plain = StyledText(text, PLAIN_TEXT)
     var field = Field(kind ?: FieldKind.USER, kind?.fixedName ?: freeName(name, taken), plain, isPrivate = isPrivate && kind == null)
     val properties = mutableMapOf<String, String>()
     val isInLibrary = owner == FieldOwner.LIBRARY_SYMBOL

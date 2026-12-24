@@ -24,3 +24,4 @@ Where two wires meet at a pin, either of them can put its part in line with the 
 A chain of nets whose ends are gone stays in the schematic without nets	KiCad loses it with the next save	KicadNetChainTest
 A reference that is only digits stays as it is when symbols are numbered	KiCad adds a question mark to it	KicadNumberingTest
 Of symbols that have one reference by mistake, the first in its file keeps it	KiCad keeps the one that its search tree gives first	SuffixNumberingTest
+The name of an Allegro device has an underscore for each character it cannot have, such as µ	KiCad leaves out the whole name where the system's locale lacks the character	BoardNetlistsTest

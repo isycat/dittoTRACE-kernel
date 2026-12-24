@@ -85,6 +85,7 @@ path = [
     "dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/SuffixNumberingTest.kt",
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SymbolWriter.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/ReferenceSuffixTest.kt",
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/RuleAreas.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/TextBox.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/TextTable.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/VariantSymbols.kt",
@@ -821,6 +822,98 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-netlist-files/src/commonMain/kotlin/dittotrace/netlist/files/AllegroNetlist.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2013 jp.charras at wanadoo.fr",
+    "2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-netlist-files/src/commonMain/kotlin/dittotrace/netlist/files/BoardNetlists.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2013 jp.charras at wanadoo.fr",
+    "1992-2018 jp.charras at wanadoo.fr",
+    "2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-netlist-files/src/commonMain/kotlin/dittotrace/netlist/files/KicadNetlist.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2013 jp.charras at wanadoo.fr",
+    "2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2013-2017 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-netlist-files/src/commonTest/kotlin/dittotrace/netlist/files/KicadNetlistFilesTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-netlist/src/commonMain/kotlin/dittotrace/netlist/Netlist.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "1992-2011 jean-pierre Charras <jean-pierre.charras@gipsa-lab.inpg.fr>",
+    "1992-2013 jp.charras at wanadoo.fr",
+    "2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-netlist/src/commonMain/kotlin/dittotrace/netlist/NetlistBuilder.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2013 jp.charras at wanadoo.fr",
+    "2013-2017 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-netlist/src/commonMain/kotlin/dittotrace/netlist/NetlistSource.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2013 jp.charras at wanadoo.fr",
+    "1992-2017 jp.charras at wanadoo.fr",
+    "2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2013-2017 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-nets/src/commonMain/kotlin/dittotrace/nets/NetClass.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -1117,6 +1210,20 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2004 Jean-Pierre Charras, jaen-pierre.charras@gipsa-lab.inpg.com",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/Extents.kt",
+]
+SPDX-FileCopyrightText = [
+    "2004-2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2008 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2022 CERN",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

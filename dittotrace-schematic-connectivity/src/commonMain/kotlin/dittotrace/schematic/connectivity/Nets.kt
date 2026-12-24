@@ -174,7 +174,7 @@ class Nets internal constructor(
 
         private fun nameOf(place: SheetPlace, item: Uuid): NetName? {
             val net = netOf(place.path, item) ?: return null
-            return NetName(net.name, localName(place.path, item).orEmpty(), classes[net.name].values.name)
+            return NetName(net.name, localName(place.path, item).orEmpty(), classes[net.name].name)
         }
     }
 }

@@ -330,3 +330,10 @@ Issue22651SheetAnnotation/TestSheetFoundInHierarchyAfterRefresh	The hierarchy be
 Issue22651SheetAnnotation/TestSymbolsFoundInNewSheetAfterRefresh	The hierarchy belongs to an unchanging schematic, so it is never stale
 Issue22651SheetAnnotation/TestSymbolsNotFoundWithoutRefresh	The hierarchy belongs to an unchanging schematic, so it is never stale
 SchReferenceList/ReferenceListDoesNotMutateEmptyValue	Listing symbols cannot change them
+ConnectivityExport/UsesPublishedNetsWithoutLegacyGraph	The kernel has one engine for nets
+ConnectivityExport/PcbFormattingAndFileExportRebuildUnnotifiedSourceChanges	A schematic does not change once it is made
+ConnectivityExport/FormattingFailureAllowsExporterReuse	Netlists are values that keep nothing between uses
+qa/tests/eeschema/test_sch_rule_area_destruction.cpp	A schematic does not change once it is made
+qa/tests/eeschema/test_sch_rule_area_directive_visibility.cpp	How areas are shown is up to what draws them
+Issue25223RuleAreaNetclass/SavedProjectDropsStaleAssignment	The kernel does not write the classes that labels give into the project
+qa/tests/eeschema/test_issue25978_operating_point_voltages.cpp	Showing what a simulator finds is up to the program that runs it
