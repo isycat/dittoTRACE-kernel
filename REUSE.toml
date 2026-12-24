@@ -112,6 +112,17 @@ path = [
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/ViaStackTest.kt",
     "dittotrace-board-connectivity/src/commonTest/kotlin/dittotrace/board/connectivity/ConnectivityTest.kt",
     "dittotrace-board-connectivity/src/commonTest/kotlin/dittotrace/board/connectivity/RingTest.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/AnchorPoints.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/Body.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintDiagnosis.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintDrags.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintGraph.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintModel.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintSolving.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/FootprintDrawing.kt",
+    "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/BlockMoveTest.kt",
+    "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DiagnosisTest.kt",
+    "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DragTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintExchange.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/LineCorners.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Outset.kt",
@@ -487,6 +498,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/RelationsTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadChanges.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/AlignmentTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/FootprintExchangeTest.kt",
@@ -504,6 +516,7 @@ path = [
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SymbolContentTest.kt",
     "dittotrace-schematic/src/commonTest/kotlin/dittotrace/schematic/SymbolInheritanceTest.kt",
     "dittotrace-schematic/src/commonTest/kotlin/dittotrace/schematic/SymbolParityTest.kt",
+    "dittotrace-solver/src/commonTest/kotlin/dittotrace/solver/RelationSystemTest.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.txt for contributors",
@@ -3108,6 +3121,42 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/CurveRelations.kt",
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Relation.kt",
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Relations.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Konstantinos Poulios <logari81@gmail.com>",
+    "2014 Victor Titov (DeepSOIC) <vv.titov@gmail.com>",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Descent.kt",
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Matrix.kt",
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Part.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Konstantinos Poulios <logari81@gmail.com>",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/RelationSystem.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Konstantinos Poulios <logari81@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [

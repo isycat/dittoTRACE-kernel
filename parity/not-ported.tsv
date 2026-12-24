@@ -550,3 +550,6 @@ Footprint/FootprintBoundingBoxWithoutMandatoryFields	The box of a footprint is t
 PcbItem/Issue23234_CustomPadstackFlip	A pad stack always has a shape for each of its layers, there is no lookup that could fail
 PcbItem/Issue24696_SwapItemDataKeepsGroupMembership	Items do not know their group, only groups know their items
 PcbItem/RecordDRCExclusionsSkipsMarkerWithoutRCItem	Violations are results of a check and no items of the board
+ConstraintSystem2D/ParameterAddressesRemainStable	numbers are named by index here, not by address
+ConstraintSolverAdapter/PolyWithHoleStaysUnmapped	a polygon is one line without holes here
+ConstraintSolverAdapter/PolyTwoOutlinesStaysUnmapped	a polygon is one line without holes here
