@@ -7288,9 +7288,9 @@ qa/tests/pcbnew/test_match_properties.cpp	MatchProperties/EveryFamilyAdvertisesS
 qa/tests/pcbnew/test_match_properties.cpp	MatchProperties/ZoneAndRuleAreaKeysDoNotOverlap	waiting
 qa/tests/pcbnew/test_match_properties.cpp	MatchProperties/CopyableFlagExcludesIdentityGeometryAndConnectivity	waiting
 qa/tests/pcbnew/test_match_properties.cpp	MatchProperties/RelatedItemsAreNotCompatible	waiting
-qa/tests/pcbnew/test_meander_corner_radius.cpp	MeanderCornerRadius/DefaultSettings	waiting
-qa/tests/pcbnew/test_meander_corner_radius.cpp	MeanderCornerRadius/MinCornerRadiusThreshold	waiting
-qa/tests/pcbnew/test_meander_corner_radius.cpp	MeanderCornerRadius/GeometricConstraints	waiting
+qa/tests/pcbnew/test_meander_corner_radius.cpp	MeanderCornerRadius/DefaultSettings	ported	TunerTest.usualSettings
+qa/tests/pcbnew/test_meander_corner_radius.cpp	MeanderCornerRadius/MinCornerRadiusThreshold	not ported	It checks sums that it does itself, and calls no code of the program
+qa/tests/pcbnew/test_meander_corner_radius.cpp	MeanderCornerRadius/GeometricConstraints	not ported	It checks sums that it does itself, and calls no code of the program
 qa/tests/pcbnew/test_multichannel.cpp	MultichannelTool/MultichannelToolRegressions	waiting
 qa/tests/pcbnew/test_multichannel.cpp	MultichannelTool/RepeatLayoutCopiesFootprintProperties	waiting
 qa/tests/pcbnew/test_multichannel.cpp	MultichannelTool/RepeatLayoutDoesNotRemoveReferenceVias	waiting
@@ -7486,59 +7486,59 @@ qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/RoundRectMaskMatchesInflatedO
 qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/RoundRectGerberMaskApertureHasCorrectRadius	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/PthPadKeepsMaskOpeningWhenCopperRemoved	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/CustomPadstackCustomPadMaskCoversAggregate	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSShoveOwnsRootLineHistory	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaStackHopIsRoutableButLocked	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaStackHopIsAnObstacle	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSHoleCollisions	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaBackdrillRetention	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PCBViaBackdrillCloneRetainsData	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSLayerRangeSwapBehavior	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSSegmentSplitPreservesLockedState	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSInheritTrackWidthCursorProximity	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PCBExprGeometryDependentFunctionDetection	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/DRCGeometryDependentRulesArePerConstraint	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSCollideSimpleNullShapeGuard	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesSelectedCopper	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerFollowsTrackEndingOffThePadAnchor	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerPinsSelectedTrackInsideUnselectedPad	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesJunctionInsideSelectedPad	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesSelectedArc	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerReroutesSelectedArcHeldAtOneEnd	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesTrackBetweenSelectedPads	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerStretchesTrackHeldAtOneEnd	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerReroutesUnselectedCopper	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerStopsAtTheSelectedCopper	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesCopperBetweenSelectedSegments	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesViaAndPinsOnUnselectedVia	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerLeavesLockedCopperBehind	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerReportsArcsHeldAtBothEnds	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesCopperAcrossAWidthChange	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSComponentDraggerBasicDrag	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSLineDragArcResize	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSLineDragArcCollapse	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSDragArcRejectsNear180	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSFinishAnchorNoDanglingBranchItem	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSFinishAnchorCrossesArcInConnectivity	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSCrossNetViaViaElectricalClearanceBaseline	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetNoPhysicalRulesFastPathNoCollision	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetWithPhysicalRuleCollides	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSFreePadNoPhysicalRulesFastPath	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSFreePadSafetyNet	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSFreePadPhysicalRuleEnforced	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetPhysicalHoleClearance	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetSafetyNetOnOverlap	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSBothPhysicalConstraintsMaxWins	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSDiffPairViaGapCopperToHoleClearance	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSMarkViolationsKeepsPadstackViaShape	waiting
-qa/tests/pcbnew/test_pns_basics.cpp	/PNSNodeFreesHolesOfItsViasAndSolids	waiting
-qa/tests/pcbnew/test_pns_diff_pair_tuning_width.cpp	/DiffPairTuningStopsAtTrackWidthChanges	not ported	Comparing and merging versions of a design is application code
-qa/tests/pcbnew/test_pns_diff_pair_tuning_width.cpp	/DiffPairThroughViaSpansFullStack	not ported	Comparing and merging versions of a design is application code
-qa/tests/pcbnew/test_pns_rule_sizes.cpp	/RuleSizesFollowTheLayer	waiting
-qa/tests/pcbnew/test_pns_rule_sizes.cpp	/DpViaGapFollowsClearanceRule	waiting
-qa/tests/pcbnew/test_pns_rule_sizes.cpp	/MicroviaDiameterFollowsTheViaType	waiting
-qa/tests/pcbnew/test_pns_tuning_path_through_pad.cpp	/TuningPathWalksThroughInlinePad	waiting
-qa/tests/pcbnew/test_pns_via_layer_span.cpp	/DiffPairThroughViaSpansWholeBoard	waiting
-qa/tests/pcbnew/test_pns_via_layer_span.cpp	/SyncedViaHoleLayersMatchCopperLayers	waiting
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSShoveOwnsRootLineHistory	not ported	Who frees memory is not a question in Kotlin
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaStackHopIsRoutableButLocked	ported	BoardWorldTest.viasOfAStackTakeRoutesButStay
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaStackHopIsAnObstacle	ported	BoardWorldTest.viasOfAStackAreInTheWayOfOtherNets
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSHoleCollisions	ported	WorldTest.holesCollide
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaBackdrillRetention	ported	BoardWorldTest.aDraggedViaKeepsItsWiderHoles
+qa/tests/pcbnew/test_pns_basics.cpp	/PCBViaBackdrillCloneRetainsData	ported	BoardWorldTest.aDraggedViaKeepsItsWiderHoles
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSLayerRangeSwapBehavior	ported	WorldTest.layerRangesTurnRound
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSSegmentSplitPreservesLockedState	ported	WorldTest.splitPiecesStayAsTheyWere
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSInheritTrackWidthCursorProximity	ported	BoardWorldTest.aRouteIsAsWideAsTheTrackThatThePointerIsNextTo
+qa/tests/pcbnew/test_pns_basics.cpp	/PCBExprGeometryDependentFunctionDetection	ported	BoardWorldTest.conditionsThatAskWhereThingsAreAreKnown
+qa/tests/pcbnew/test_pns_basics.cpp	/DRCGeometryDependentRulesArePerConstraint	ported	BoardWorldTest.onlyTheRulesOfAConstraintMakeItAskForPlaces
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSCollideSimpleNullShapeGuard	ported	WorldTest.solidsWithoutShapeDoNotCollide
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesSelectedCopper	ported	BlockDragTest.aPadTakesItsTrackAlong
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerFollowsTrackEndingOffThePadAnchor	ported	BlockDragTest.aTrackThatEndsOffTheMiddleOfAPadFollows
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerPinsSelectedTrackInsideUnselectedPad	ported	BlockDragTest.aPadThatStaysHoldsATrack
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesJunctionInsideSelectedPad	ported	BlockDragTest.aJointInsideAPadMovesWithIt
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesSelectedArc	ported	BlockDragTest.aFreeArcMovesAsItIs
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerReroutesSelectedArcHeldAtOneEnd	ported	BlockDragTest.anArcHeldAtOneEndStaysAnArc
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesTrackBetweenSelectedPads	ported	BlockDragTest.aTrackBetweenTwoPadsMovesWithThem
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerStretchesTrackHeldAtOneEnd	ported	BlockDragTest.aTrackToAPadThatStaysIsStretched
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerReroutesUnselectedCopper	ported	BlockDragTest.tracksThatWereNotChosenAreBent
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerStopsAtTheSelectedCopper	ported	BlockDragTest.onlyWhatIsChosenMovesWhole
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesCopperBetweenSelectedSegments	ported	BlockDragTest.whatLiesBetweenChosenTracksMovesToo
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesViaAndPinsOnUnselectedVia	ported	BlockDragTest.aViaThatStaysHoldsATrack
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerLeavesLockedCopperBehind	ported	BlockDragTest.lockedTracksStay
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerReportsArcsHeldAtBothEnds	ported	BlockDragTest.anArcHeldAtBothEndsStays
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBlockDraggerCarriesCopperAcrossAWidthChange	ported	BlockDragTest.whereTheWidthChangesTracksStayTogether
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSComponentDraggerBasicDrag	ported	RouterTest.aFootprintMovesWithItsTracks
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSLineDragArcResize	ported	WorldTest.arcsAreDraggedToAnotherRadius
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSLineDragArcCollapse	ported	WorldTest.arcsAreDraggedToACorner
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSDragArcRejectsNear180	ported	TrackDragTest.arcsOfHalfACircleAndMoreStay
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSFinishAnchorNoDanglingBranchItem	ported	WorldTest.theNextAnchorIsNotOnTheTrackItself
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSFinishAnchorCrossesArcInConnectivity	ported	WorldTest.theNextAnchorIsNotBeforeAnArcOfTheTrack
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSCrossNetViaViaElectricalClearanceBaseline	ported	WorldTest.viasOfTwoNetsKeepClear
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetNoPhysicalRulesFastPathNoCollision	ported	WorldTest.viasOfOneNetMayTouch
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetWithPhysicalRuleCollides	ported	WorldTest.physicalRulesCountWithinANet
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSFreePadNoPhysicalRulesFastPath	ported	WorldTest.freePadsMayBeTouched
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSFreePadSafetyNet	ported	WorldTest.freePadsMayBeTouchedWherePhysicalRulesDoNotMatch
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSFreePadPhysicalRuleEnforced	ported	WorldTest.physicalRulesCountForFreePads
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetPhysicalHoleClearance	ported	WorldTest.physicalHoleRulesCountWithinANet
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSSameNetSafetyNetOnOverlap	ported	WorldTest.overlapWithinANetIsAllowedWherePhysicalRulesDoNotMatch
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSBothPhysicalConstraintsMaxWins	ported	WorldTest.theLargerPhysicalRuleCounts
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSDiffPairViaGapCopperToHoleClearance	ported	BoardWorldTest.theGapOfViasKeepsHolesAndCopperApart
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSMarkViolationsKeepsPadstackViaShape	ported	BoardWorldTest.viasHaveTheShapeOfTheLayer
+qa/tests/pcbnew/test_pns_basics.cpp	/PNSNodeFreesHolesOfItsViasAndSolids	not ported	Who frees memory is not a question in Kotlin
+qa/tests/pcbnew/test_pns_diff_pair_tuning_width.cpp	/DiffPairTuningStopsAtTrackWidthChanges	ported	TunerTest.aTunedPairEndsWhereTheWidthChanges
+qa/tests/pcbnew/test_pns_diff_pair_tuning_width.cpp	/DiffPairThroughViaSpansFullStack	ported	TunerTest.throughViasOfAPairGoThroughAllLayers
+qa/tests/pcbnew/test_pns_rule_sizes.cpp	/RuleSizesFollowTheLayer	ported	BoardWorldTest.sizesOfRulesAreThoseOfTheLayer
+qa/tests/pcbnew/test_pns_rule_sizes.cpp	/DpViaGapFollowsClearanceRule	ported	BoardWorldTest.viasOfAPairAreAsFarApartAsTheRulesAsk
+qa/tests/pcbnew/test_pns_rule_sizes.cpp	/MicroviaDiameterFollowsTheViaType	ported	BoardWorldTest.sizesOfViasAreThoseOfTheirKind
+qa/tests/pcbnew/test_pns_tuning_path_through_pad.cpp	/TuningPathWalksThroughInlinePad	ported	TunerTest.aWayGoesOnThroughAPad
+qa/tests/pcbnew/test_pns_via_layer_span.cpp	/DiffPairThroughViaSpansWholeBoard	ported	TunerTest.throughViasOfAPairGoThroughAllLayers
+qa/tests/pcbnew/test_pns_via_layer_span.cpp	/SyncedViaHoleLayersMatchCopperLayers	ported	BoardWorldTest.holesOfViasGoThroughTheLayersOfTheVia
 qa/tests/pcbnew/test_poly_simplify.cpp	PolySimplify/Issue22597SimplifyPolygon	waiting
 qa/tests/pcbnew/test_prettifier.cpp	/BoardAndFootprintPrettifier	waiting
 qa/tests/pcbnew/test_project_file_implicit_save.cpp	ProjectFileImplicitSave/OpeningAndClosingAnOlderProjectLeavesItsFileUntouched	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code

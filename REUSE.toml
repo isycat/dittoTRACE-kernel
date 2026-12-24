@@ -58,6 +58,8 @@ path = [
     "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/SizeChecks.kt",
     "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/ParityCheck.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/FootprintComparison.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/ReplayTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/RouteLog.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers",
@@ -167,6 +169,12 @@ path = [
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/NaturalOrder.kt",
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/StackedPins.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LibraryIdTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/BlockDragTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/BoardWorldTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/MockRules.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/TrackDragTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/TunerTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/WorldTest.kt",
     "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/Check.kt",
     "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/ReferenceSuffixChecksTest.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/GridAligning.kt",
@@ -262,6 +270,8 @@ path = [
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/StackedPinsTest.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/UuidTest.kt",
     "dittotrace-nets/src/commonTest/kotlin/dittotrace/nets/NetClassTest.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MultiDrag.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/TrackSpreader.kt",
     "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BridgeGraph.kt",
     "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusBinding.kt",
     "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusSchema.kt",
@@ -1605,6 +1615,11 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Directions.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Clusters.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/DiffPair.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairGates.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairMemo.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Topology.kt",
 ]
 SPDX-FileCopyrightText = [
     "2013-2015 CERN",
@@ -2042,6 +2057,260 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BlockDrag.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PointerTrail.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2020 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BoardLayerNumbers.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BoardWorld.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "2013-2016 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BoardRoutingRules.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteCommit.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2016 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Breakouts.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LayerRange.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LineShover.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Optimizer.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairCorners.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairOptimizer.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Placement.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RoutingSettings.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Shove.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/ShoveRun.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Strands.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/TrackDrag.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Walkaround.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Drag.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "2013-2020 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/InsideTest.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PushOut.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RoutingHulls.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014  CERN",
+    "2013-2014 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Items.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013  CERN",
+    "2013-2014 CERN",
+    "2013-2017 CERN",
+    "2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Joint.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Line.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2017 CERN",
+    "2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LineDrag.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LinePlacer.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LineWalk.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PlacementCleanup.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2017 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MeanderSettings.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MeanderShape.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MeanderedLine.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairPlacer.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Tuner.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "2013-2015 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Obstacles.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "2013-2017 CERN",
+    "2013-2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PathMeter.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2015 CERN",
+    "2013-2016 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteSizes.kt",
+]
+SPDX-FileCopyrightText = [
+    "2014 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Router.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013  CERN",
+    "2013-2014 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RoutingRules.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/World.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "2013-2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/SizeChoices.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2016 CERN",
+    "2014 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldCollisions.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014  CERN",
+    "2013-2014 CERN",
+    "2013-2017 CERN",
+    "2013-2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldLines.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013-2014 CERN",
+    "2013-2015 CERN",
+    "2013-2019 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [

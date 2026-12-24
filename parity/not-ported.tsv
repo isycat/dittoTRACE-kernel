@@ -505,3 +505,7 @@ ImportedNetNames/InvalidMappingsLeaveEveryNetUnchanged	Importing other programs'
 ImportedNetNames/SimultaneousNameSwapPreservesNetIdentity	Importing other programs' files is a later plan
 ImportedNetNames/ExactNetclassAssignmentsFollowRenamedNets	Importing other programs' files is a later plan
 ImportedNetNames/NetColorAssignmentsFollowRenamedNets	Importing other programs' files is a later plan
+MeanderCornerRadius/MinCornerRadiusThreshold	It checks sums that it does itself, and calls no code of the program
+MeanderCornerRadius/GeometricConstraints	It checks sums that it does itself, and calls no code of the program
+/PNSShoveOwnsRootLineHistory	Who frees memory is not a question in Kotlin
+/PNSNodeFreesHolesOfItsViasAndSolids	Who frees memory is not a question in Kotlin
