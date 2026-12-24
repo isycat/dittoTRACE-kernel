@@ -155,7 +155,8 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
         }
     }
 
-    private fun cornerRadius(own: PadShape, size: Point) = (minOf(size.x, size.y) * own.cornerRatio).rounded()
+    /** The radius of the round corners of a shape of this pad that is of a [size]. */
+    fun cornerRadius(own: PadShape, size: Point) = (minOf(size.x, size.y) * own.cornerRatio).rounded()
 
     private fun PolygonSet.addRectangle(own: PadShape, size: Point, middle: Point, clearance: Int, error: Int, side: ErrorSide) {
         val isCut = own.kind == PadShape.Kind.CHAMFERED_RECTANGLE

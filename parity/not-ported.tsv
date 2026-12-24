@@ -448,3 +448,4 @@ Zone/RuleAreaOutlineDrawnAboveCopper	Which outline is painted over which is up t
 Zone/SaveOrderKeepsCopyWithLongerLayerSet	All sets of layers have one length
 /SameNetBorderIdenticalAcrossFillModes	Zones are always refilled until they settle, so there is one mode
 /FillRefreshNotifiesRatsnest	A fill gives a new board, and nothing is told to listeners
+/DrcMarkerLeavesTeardropsAlone	What a check finds is not an item of the board, so it cannot touch teardrops

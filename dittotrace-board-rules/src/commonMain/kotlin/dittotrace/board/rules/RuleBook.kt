@@ -1,5 +1,6 @@
 package dittotrace.board.rules
 
+import dittotrace.board.Board
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.BoxTree
 import dittotrace.model.Layer
@@ -41,6 +42,9 @@ class RuleBook(val facts: BoardFacts, val settings: RuleSettings = RuleSettings(
             }
         }.groupBy { it.constraint.kind }
     }
+
+    /** The same rules for [board], a later state of this one. */
+    fun after(board: Board): RuleBook = RuleBook(facts.after(board), settings, userRules)
 
     val rules: List<Rule> get() = byKind.values.flatten().map { it.rule }.distinct()
 

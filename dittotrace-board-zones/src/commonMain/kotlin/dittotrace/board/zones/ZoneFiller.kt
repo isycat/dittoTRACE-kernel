@@ -41,6 +41,16 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
         return Run(frame, zones, holes, connectivity).result()
     }
 
+    /** The board without the pieces of fills on [nets] that joined something before the last edit and now join nothing. */
+    internal fun withoutIslands(nets: Set<Int>): Board {
+        val holes = ArrayList<PlacedItem>()
+        book.facts.view.forEach { item -> if ((item is PadItem && item.hole != null) || item is ViaItem) holes += item }
+        val connectivity = book.facts.connectivity.value
+        val zones = book.facts.zones.filter { it.parent == null && !it.isRuleArea && it.net in nets && it.item.isFilled }
+        val rings = ZoneRings.of(board, connectivity, holes, book.facts.zones.filter { it.parent == null })
+        return Run(ZoneFrame(book, rings, emptySet()), zones, holes, connectivity).trimmed()
+    }
+
     /** The filled [board]. The fills [settled] where zones that make room for each other came to rest. */
     class Result(val board: Board, val settled: Boolean)
 
@@ -65,6 +75,13 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
             val settled = refit(changed, lonely)
             removeOutside()
             return Result(filledBoard(withRings = true), settled)
+        }
+
+        /** The board with its zones as they are filled, but for the pieces that join nothing. */
+        fun trimmed(): Board {
+            for (zone in frame.zones) for ((layer, fill) in zone.item.fills) fills[zone to layer] = fill.polygons
+            removeIslands(places.filter { it in fills })
+            return filledBoard(withRings = true)
         }
 
         /** Fills each zone after those that it keeps off, on each layer for itself. */

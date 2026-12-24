@@ -123,7 +123,10 @@ class ViaItem(key: ItemKey, override val item: Via) : PlacedItem(key, null) {
     override fun addTo(target: PolygonSet, layer: Layer, clearance: Int, error: Int, side: ErrorSide) =
         target.addCircle(item.at, item.width(layer) / 2 + clearance, error, side)
 
-    override fun covers(p: Point, accuracy: Int): Boolean = shapes().any { it.collides(p, accuracy) }
+    override fun covers(p: Point, accuracy: Int): Boolean = item.stack.shapes.keys.any { layer ->
+        val reach = (item.width(layer) / 2 + accuracy).toLong()
+        (p - item.at).squaredLength <= reach * reach
+    }
 
     override fun shapes(): List<Shape> = item.stack.shapes.keys.map(item::ring)
 }

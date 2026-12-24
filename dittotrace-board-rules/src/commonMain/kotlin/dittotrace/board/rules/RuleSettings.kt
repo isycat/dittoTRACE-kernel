@@ -1,5 +1,6 @@
 package dittotrace.board.rules
 
+import dittotrace.board.TeardropStyle
 import dittotrace.model.Layer
 import dittotrace.model.Severity
 
@@ -68,6 +69,8 @@ data class RuleSettings(
     /** Whether the length of a net counts the height of vias. */
     val countsViaHeight: Boolean = true,
     val tuningProfiles: List<TuningProfile> = emptyList(),
+    /** The teardrops where a track goes on in a wider one. */
+    val trackTeardrops: TeardropStyle = TeardropStyle.DEFAULT,
 ) {
     fun severity(check: BoardCheck): Severity = severities[check] ?: check.usual
 

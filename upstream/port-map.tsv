@@ -1130,3 +1130,13 @@ dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/ZonePrioriti
 dittotrace-board/src/commonMain/kotlin/dittotrace/board/ZoneNames.kt	pcbnew/board.cpp
 dittotrace-board/src/commonTest/kotlin/dittotrace/board/ZoneNamesTest.kt	qa/tests/pcbnew/test_zone.cpp
 dittotrace-board/src/commonTest/kotlin/dittotrace/board/ZoneTest.kt	qa/tests/pcbnew/test_board_connected_items.cpp
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/StaleTeardrops.kt	pcbnew/teardrop/teardrop.cpp
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/Teardrops.kt	pcbnew/teardrop/teardrop.cpp
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/Teardrops.kt	pcbnew/teardrop/teardrop_utils.cpp
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/TeardropFitter.kt	pcbnew/teardrop/teardrop.cpp
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/TeardropFitter.kt	pcbnew/teardrop/teardrop_utils.cpp
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/TeardropOutlines.kt	pcbnew/teardrop/teardrop_utils.cpp
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/TeardropEnd.kt	pcbnew/teardrop/teardrop_utils.cpp
+dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/teardrops/TeardropsTest.kt	qa/tests/pcbnew/test_zone_filler.cpp
+dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/teardrops/TeardropsTest.kt	qa/tests/pcbnew/test_teardrop_shorts.cpp
+dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/teardrops/MadeTeardropsTest.kt	qa/tests/pcbnew/test_zone_filler.cpp

@@ -7593,18 +7593,18 @@ qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/Modi
 qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/UnmodifiedBoardStagesOnDiskFile	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/UnsavedBoardIsRejected	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_step_model_color_transfer.cpp	StepModelColorTransfer/TO252_2_ColorsPreserved	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_teardrop_marker_commit.cpp	/DrcMarkerLeavesTeardropsAlone	waiting
-qa/tests/pcbnew/test_teardrop_shorts.cpp	/NoTeardropOnZoneConnectedThermalPad	waiting
-qa/tests/pcbnew/test_teardrop_shorts.cpp	/TeardropsIgnorePreviousFill	waiting
-qa/tests/pcbnew/test_teardrop_shorts.cpp	/TeardropsIgnoreTrackOrder	waiting
-qa/tests/pcbnew/test_teardrop_shorts.cpp	/CommitReportsTeardropSideEffects	waiting
-qa/tests/pcbnew/test_teardrop_shorts.cpp	/TeardropsIgnoreReferenceImageOnCopperLayer	waiting
-qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/CombineTrackAndPadUuids	waiting
-qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/MaskUuidIsIncrementedFromTeardropUuid	waiting
-qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/DifferentTracksProduceDifferentTeardropUuids	waiting
-qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/StableAcrossRegenerations	waiting
-qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/LoadedTeardropsKeepTheirUuids	waiting
-qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/TeardropSaveOrderIgnoresUuids	waiting
+qa/tests/pcbnew/test_teardrop_marker_commit.cpp	/DrcMarkerLeavesTeardropsAlone	not ported	What a check finds is not an item of the board, so it cannot touch teardrops
+qa/tests/pcbnew/test_teardrop_shorts.cpp	/NoTeardropOnZoneConnectedThermalPad	ported	TeardropsTest.aPadThatAZoneJoinsHasNoTeardrops
+qa/tests/pcbnew/test_teardrop_shorts.cpp	/TeardropsIgnorePreviousFill	ported	TeardropsTest.teardropsDoNotDependOnAnEarlierFill
+qa/tests/pcbnew/test_teardrop_shorts.cpp	/TeardropsIgnoreTrackOrder	ported	TeardropsTest.teardropsDoNotDependOnTheOrderOfTheTracks
+qa/tests/pcbnew/test_teardrop_shorts.cpp	/CommitReportsTeardropSideEffects	ported	TeardropsTest.anEditThatTouchesATrackKeepsTeardropsAndOneOfABoardWithoutThemMakesNone
+qa/tests/pcbnew/test_teardrop_shorts.cpp	/TeardropsIgnoreReferenceImageOnCopperLayer	ported	TeardropsTest.aPictureOnCopperIsNoObstacle
+qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/CombineTrackAndPadUuids	ported	UuidTest.combineDeterministic
+qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/MaskUuidIsIncrementedFromTeardropUuid	ported	UuidTest.theNextIdCarries
+qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/DifferentTracksProduceDifferentTeardropUuids	ported	UuidTest.combineDeterministic
+qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/StableAcrossRegenerations	ported	UuidTest.combineDeterministic
+qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/LoadedTeardropsKeepTheirUuids	ported	SaveBoardTest.teardropsHaveTheSameIdsEachTimeTheyAreRead
+qa/tests/pcbnew/test_teardrop_uuid.cpp	TeardropUUID/TeardropSaveOrderIgnoresUuids	ported	SaveBoardTest.theOrderOfTeardropsInAFileDoesNotDependOnTheirIds
 qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/AdapterIsInstalledOnConstruction	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
 qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/AddingTextItemRegistersDependencies	not ported	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
 qa/tests/pcbnew/test_text_var_reactive.cpp	BoardTextVarReactive/FootprintChangeFiresInvalidation	ported	BoardTextsTest.aTextFollowsTheFootprintItNames
@@ -7780,7 +7780,7 @@ qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillTests	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/ZoneFillClearsLineEndings	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneClearanceWithIterativeRefill	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSliverZoneFillTests	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropFill	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropFill	ported	TeardropsTest.aBoardWithArcsKeepsItsTeardropsWhenZonesAreFilled
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionNetTie	ported	ZoneFillerTest.zonesOfOtherNetsNeverTouchPads
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZonePriorityIsolatedIslands	ported	ZoneFillerTest.aZoneTakesTheSpaceOfIslandsThatWereRemoved
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionViaFlashingUnreachableZone	ported	ZoneFillerTest.viasKeepRingsOnlyWhereAZoneReachesThem
@@ -7790,12 +7790,12 @@ qa/tests/pcbnew/test_zone_filler.cpp	/RegressionShallowArcZoneFill	ported	ZoneFi
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionIterativeRefillRespectsKeepouts	ported	ZoneFillerTest.noFillGetsIntoAreasThatForbidThem
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTHPadInnerLayerFlashing	ported	ZoneFillerTest.padsInAZoneOfTheirNetKeepTheirRings
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionThermalReliefAnnularRing45	ported	ZoneFillerTest.padsInAZoneOfTheirNetKeepTheirRings
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionRoundRectTeardropGeometry	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropSpike	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropCustomPadAnchor	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropArcAnchor	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/OvalPadTeardropGeometry	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/LargeCircleTeardropGeometry	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionRoundRectTeardropGeometry	ported	TeardropsTest.curvesDoNotCutThroughRoundedCorners
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropSpike	ported	TeardropsTest.aTeardropFollowsItsTrack
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropCustomPadAnchor	ported	TeardropsTest.aCustomPadIsJoinedWhereTheTrackEntersIt
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropArcAnchor	ported	TeardropsTest.theWideEndOfATeardropOnAnArcIsOnTheTrack
+qa/tests/pcbnew/test_zone_filler.cpp	/OvalPadTeardropGeometry	ported	TeardropsTest.curvesDoNotCutThroughRoundedCorners
+qa/tests/pcbnew/test_zone_filler.cpp	/LargeCircleTeardropGeometry	ported	TeardropsTest.theCornersAtALargeCircleAreOnItsEdge
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionCoincidentPadClearance	ported	ZoneFillerTest.zonesOfOtherNetsNeverTouchPads
 qa/tests/pcbnew/test_zone_filler.cpp	/ZoneViaNetClearance	waiting
 qa/tests/pcbnew/test_zone_filler.cpp	/ZoneLayerSpecificRules	ported	ZoneFillerTest.rulesCanAskForOtherGapsOnEachLayer
@@ -7805,14 +7805,14 @@ qa/tests/pcbnew/test_zone_filler.cpp	/RegressionDiffNetOverlappingZones	ported	Z
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionThermalReliefsToNowhere	ported	ZoneFillerTest.spokesEndInCopper
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSpokesRecoveredAfterIslandRemoval	ported	ZoneFillerTest.spokesComeBackWhereAnIslandWasRemoved
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionOvalPadDiagonalSpokes	ported	MadeBoardsTest.anOvalPadGetsFourSlantedSpokes
-qa/tests/pcbnew/test_zone_filler.cpp	/OffCenterTeardropSymmetry	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CrossingTrackTeardropOnViaStaysOnTrack	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CrossingTrackTeardropOnPadStaysOnTrack	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/ElongatedPadTeardropContainment	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/TwoSegmentAngledTeardropNoSelfIntersection	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/OffCenterTwoSegmentTeardropNoSpike	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/MultiTrackSharedInsideJunctionNoSelfIntersection	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/CloseViaShortRadialTrackTeardrop	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/OffCenterTeardropSymmetry	ported	TeardropsTest.aTrackBesideTheMiddleOfAPadHasATeardropToBothSides
+qa/tests/pcbnew/test_zone_filler.cpp	/CrossingTrackTeardropOnViaStaysOnTrack	ported	MadeTeardropsTest.aTrackThatCrossesAnItemHasATeardropFromEitherSide
+qa/tests/pcbnew/test_zone_filler.cpp	/CrossingTrackTeardropOnPadStaysOnTrack	ported	MadeTeardropsTest.aTrackThatCrossesAnItemHasATeardropFromEitherSide
+qa/tests/pcbnew/test_zone_filler.cpp	/ElongatedPadTeardropContainment	ported	TeardropsTest.aTeardropOnALongPadStaysInIt
+qa/tests/pcbnew/test_zone_filler.cpp	/TwoSegmentAngledTeardropNoSelfIntersection	ported	TeardropsTest.aTeardropAlongTwoTracksDoesNotCrossItself
+qa/tests/pcbnew/test_zone_filler.cpp	/OffCenterTwoSegmentTeardropNoSpike	ported	TeardropsTest.aTrackThatOnlyGrazesAViaHasNoTeardrop
+qa/tests/pcbnew/test_zone_filler.cpp	/MultiTrackSharedInsideJunctionNoSelfIntersection	ported	TeardropsTest.aTeardropAlongTwoTracksDoesNotCrossItself
+qa/tests/pcbnew/test_zone_filler.cpp	/CloseViaShortRadialTrackTeardrop	ported	TeardropsTest.aShortTrackBetweenAPadAndAViaWidensAtThePad
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionKeepoutBoundaryMissingFill	ported	ZoneFillerTest.aFillGetsAsCloseToAnAreaAsItDidBefore
 qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneViaConnectionRespectsSetting	ported	MadeBoardsTest.aHatchHasARingOnlyAroundViasWithSpokes
 qa/tests/pcbnew/test_zone_filler.cpp	/HatchZoneFullViaStaysConnected	ported	MadeBoardsTest.aSmallViaIsJoinedWhereverItIsInAHatch

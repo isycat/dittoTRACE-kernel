@@ -36,7 +36,7 @@ internal class ZoneRings(private val board: Board, private val connectivity: Con
     fun isCleared(item: PlacedItem, layer: Layer): Boolean = item.stack.clearedWidth(layer, board) > 0
 
     /** Whether there can be a ring on [layer], if something joins it. */
-    fun canHaveRing(pad: PadItem, layer: Layer): Boolean = hasRing(pad, layer) { true }
+    fun canHaveRing(item: PlacedItem, layer: Layer): Boolean = hasRing(item, layer) { true }
 
     fun hasRing(item: PlacedItem, layer: Layer): Boolean = hasRing(item, layer) {
         joined[item.key]?.contains(layer) == true || connectivity.isJoined(item.key, layer) { it !is Node.Island && it !is Node.ShapeNode }

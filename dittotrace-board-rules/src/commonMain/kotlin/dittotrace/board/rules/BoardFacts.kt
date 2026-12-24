@@ -35,6 +35,9 @@ class BoardFacts(
 ) {
     val board: Board get() = view.board
 
+    /** The facts of [board], a later state of this one. */
+    fun after(board: Board): BoardFacts = BoardFacts(view.of(board), netClasses, componentRules, lazy { connectivity.value.after(board) })
+
     val variant: String get() = view.texts.variant
 
     val connectivity: Lazy<Connectivity> = connectivity ?: lazy { Connectivity.of(board) }

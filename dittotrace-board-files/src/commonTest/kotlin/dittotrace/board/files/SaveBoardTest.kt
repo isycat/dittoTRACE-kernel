@@ -49,6 +49,38 @@ class SaveBoardTest {
     }
 
     @Test
+    fun teardropsHaveTheSameIdsEachTimeTheyAreRead() {
+        fun ids() = kicadBoard("issue25580").all<Zone>().filter { it.teardrop != null }.map { it.id }
+        assertTrue(ids().isNotEmpty())
+        assertEquals(ids().size, ids().toSet().size)
+        assertEquals(ids(), ids())
+    }
+
+    @Test
+    fun theOrderOfTeardropsInAFileDoesNotDependOnTheirIds() {
+        val board = kicadBoard("issue25580")
+        val teardrops = ArrayList<Pair<Int, Zone>>()
+        board.items.forEach { handle, item -> if (item is Zone && item.teardrop != null) teardrops += handle to item }
+        assertTrue(teardrops.size > 1)
+        teardrops.sortBy { it.second.id }
+        val renamed = board.edited {
+            teardrops.forEachIndexed { i, (handle, zone) ->
+                set(
+                    handle,
+                    zone.copy(
+                        id = Uuid(
+                            0,
+                            teardrops.size - i.toLong(),
+                        ),
+                    ),
+                )
+            }
+        }
+        // A file leaves the ids of teardrops out.
+        assertContentEquals(writeBoard(board), writeBoard(renamed))
+    }
+
+    @Test
     fun itemsAtOnePlaceAreAllKept() {
         val graphic = Graphic(Figure.Segment(Point.ZERO, Point(5 * MM, 0)), Stroke(MM / 10))
         val lines = List(2) { BoardShape(Uuid.random(), graphic, Layer.FRONT_SILK) }

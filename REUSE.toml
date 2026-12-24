@@ -146,6 +146,8 @@ path = [
     "dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/MadeBoardsTest.kt",
     "dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/ZoneFillerTest.kt",
     "dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/ZonePrioritiesTest.kt",
+    "dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/teardrops/MadeTeardropsTest.kt",
+    "dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/teardrops/TeardropsTest.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/BoardSetup.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/DrillSymbols.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/GeneratedTable.kt",
@@ -765,6 +767,21 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/StaleTeardrops.kt",
+    "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/TeardropEnd.kt",
+    "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/TeardropFitter.kt",
+    "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/TeardropOutlines.kt",
+    "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/teardrops/Teardrops.kt",
+]
+SPDX-FileCopyrightText = [
+    "2021 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [

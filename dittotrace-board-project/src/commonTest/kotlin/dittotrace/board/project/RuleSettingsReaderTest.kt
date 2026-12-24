@@ -1,5 +1,6 @@
 package dittotrace.board.project
 
+import dittotrace.board.TeardropStyle
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.RuleSettings
 import dittotrace.files.Json
@@ -44,6 +45,17 @@ class RuleSettingsReaderTest {
         val settings = board(""""rule_severities": {"legacy_no_courtyard_defined": true, "legacy_courtyards_overlap": false}""")
         assertEquals(Severity.ERROR, settings.severity(BoardCheck.MISSING_COURTYARD))
         assertEquals(Severity.IGNORED, settings.severity(BoardCheck.COURTYARDS_OVERLAP))
+    }
+
+    @Test
+    fun theStyleOfTeardropsBetweenTracksIsRead() {
+        val old = """"teardrop_options": [{"td_maxlen": 0.8, "td_curve_segcount": 5}]"""
+        val entry = """{"td_target_name": "td_track_end", "td_enabled": true, "td_maxheight": 1.5, "td_length_ratio": 0.4}"""
+        val style = board(
+            """$old, "teardrop_parameters": [{"td_target_name": "td_round_shape", "td_maxlen": 3.0}, $entry]""",
+        ).trackTeardrops
+        assertEquals(TeardropStyle(isOn = true, longest = 800_000, widest = 1_500_000, lengthRatio = 0.4, isCurved = true), style)
+        assertEquals(false, board(old).trackTeardrops.isOn)
     }
 
     @Test

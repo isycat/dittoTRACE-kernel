@@ -70,3 +70,7 @@ The edge of a board has arcs whose middle, as given, is not halfway	KiCad's arc 
 Spokes to round pads and vias	A circle ends in a side of no length in KiCad, which makes one of the four spokes 4 to 9 µm longer. The kernel makes them alike	-
 Zones that keep off slivers a nanometre wide	Corners a nanometre apart are joined in another order, so fills can differ by about as much	-
 A net class that no net uses asks for a wide clearance	KiCad looks further around each zone for it and prunes its fill once more. The kernel looks at the classes in use	-
+A diagonal track that only cuts a corner of a pad or via	KiCad skips such a track only where it is horizontal or vertical, since it multiplies with a direction that was rounded to whole numbers. The kernel skips all of them	aTrackThatOnlyGrazesAViaHasNoTeardrop
+Two teardrops of different nets want the same place	KiCad goes by the ids of the tracks, the kernel by those of the teardrops. The one made second gets what is left	afterAnEditOnlyWhatItTouchesIsMadeAnew
+A teardrop after an edit nearby	KiCad can keep a teardrop narrow that has room again, or leave it out. The kernel gives what it would give for the whole board made anew	afterAnEditOnlyWhatItTouchesIsMadeAnew
+A teardrop on a track that runs against its arc	The middle of the arc is rounded in KiCad before it is turned round, so corners can differ by a nanometre or two	-

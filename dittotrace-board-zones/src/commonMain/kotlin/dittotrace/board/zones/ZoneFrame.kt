@@ -48,6 +48,33 @@ private fun Zone.Teardrop?.isCorner(style: ZoneStyle): Boolean = this == null &&
 
 private fun PolygonSet.withoutArcs(): PolygonSet = copy().also { it.forgetArcs() }
 
+private val CLEARANCES = listOf(
+    ConstraintKind.CLEARANCE,
+    ConstraintKind.PHYSICAL_CLEARANCE,
+    ConstraintKind.PHYSICAL_HOLE_CLEARANCE,
+    ConstraintKind.HOLE_CLEARANCE,
+    ConstraintKind.EDGE_CLEARANCE,
+    ConstraintKind.HOLE_TO_HOLE,
+)
+
+private const val WIDEST_CLEARANCE = 500_000_000
+
+/** The largest clearance that a rule or a setting asks for. */
+internal fun widestRule(book: RuleBook): Int {
+    val least = book.settings.least
+    val asked = CLEARANCES.maxOf { book.strictest(it)?.second?.limits?.least ?: 0 }
+    return min(maxOf(maxOf(least.clearance, least.holeClearance, least.holeToHole), least.edgeClearance, asked), WIDEST_CLEARANCE)
+}
+
+/** The largest clearance that anything on the board asks for. */
+internal fun widestClearance(book: RuleBook): Int {
+    var widest = maxOf(widestRule(book), book.facts.zones.maxOfOrNull { it.item.style.clearance } ?: 0)
+    book.facts.view.forEach { item ->
+        if (item is PadItem) widest = maxOf(widest, item.item.clearance ?: item.footprint?.overrides?.clearance ?: 0)
+    }
+    return widest
+}
+
 /** What the fills of the [poured] zones have in common. It does not change and serves many threads. */
 internal class ZoneFrame(val book: RuleBook, val rings: ZoneRings, val poured: Set<ZoneItem>) {
     val facts: BoardFacts = book.facts
@@ -83,9 +110,8 @@ internal class ZoneFrame(val book: RuleBook, val rings: ZoneRings, val poured: S
         this.footprints = footprints
         padTree = BoxTree.of(pads.map { it.box })
         for (zone in zones) for (layer in zone.layers) onLayer[layer] = onLayer[layer].orEmpty() + zone
-        widestRule = widestRule()
-        val own = pads.maxOfOrNull { it.item.clearance ?: it.footprint?.overrides?.clearance ?: 0 } ?: 0
-        widest = maxOf(widestRule, own, zones.maxOfOrNull { it.item.style.clearance } ?: 0)
+        widestRule = widestRule(book)
+        widest = widestClearance(book)
         val copper = zones.filter { !it.isRuleArea && it.hasArea }
         before = mapInParallel(copper.size) { i -> copper.filterTo(HashSet()) { mayMeet(copper[i], it) } }.withIndex()
             .associate { (i, others) -> copper[i] to others }
@@ -101,12 +127,6 @@ internal class ZoneFrame(val book: RuleBook, val rings: ZoneRings, val poured: S
         }
         val box = if (edges.width > 0 && edges.height > 0) edges else all
         return if (box.width == 0L || box.height == 0L) box.inflated(LEAST_REACH) else box
-    }
-
-    private fun widestRule(): Int {
-        val least = book.settings.least
-        val asked = CLEARANCES.maxOf { book.strictest(it)?.second?.limits?.least ?: 0 }
-        return min(maxOf(maxOf(least.clearance, least.holeClearance, least.holeToHole), least.edgeClearance, asked), WIDEST_CLEARANCE)
     }
 
     fun zonesOn(layer: Layer): List<ZoneItem> = onLayer[layer].orEmpty()
@@ -173,16 +193,7 @@ internal class ZoneFrame(val book: RuleBook, val rings: ZoneRings, val poured: S
     fun isUserRuled(kind: ConstraintKind): Boolean = book.hasUserRules(kind)
 
     private companion object {
-        const val WIDEST_CLEARANCE = 500_000_000
         const val REACH = 1000
         const val LEAST_REACH = 1_000_000
-        val CLEARANCES = listOf(
-            ConstraintKind.CLEARANCE,
-            ConstraintKind.PHYSICAL_CLEARANCE,
-            ConstraintKind.PHYSICAL_HOLE_CLEARANCE,
-            ConstraintKind.HOLE_CLEARANCE,
-            ConstraintKind.EDGE_CLEARANCE,
-            ConstraintKind.HOLE_TO_HOLE,
-        )
     }
 }
