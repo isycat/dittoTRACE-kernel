@@ -29,11 +29,11 @@ data class AddSheetPins(override val path: String, val item: Int, override val s
     SheetCommand {
     override val name get() = "Auto-place Sheet Pins"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(listOf(item))?.let { return it }
-        val sheet = draft[item] as? Sheet ?: return Outcome.Refused("The item is not a sheet", listOf(item))
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(listOf(item))?.let(::refuse)
+        val sheet = draft[item] as? Sheet ?: refuse("The item is not a sheet", listOf(item))
         val (right, left) = schematic.labelsWithoutPin(sheet, path).sortedBy { it.text }.partition { it.shape == LabelShape.OUTPUT }
-        if (left.isEmpty() && right.isEmpty()) return Outcome.Refused("There are no labels without a pin", listOf(item))
+        if (left.isEmpty() && right.isEmpty()) refuse("There are no labels without a pin", listOf(item))
         val pitch = (maxOf(textSize * 2, 2 * GRID) / GRID.toDouble()).rounded() * GRID
         fun lowest(side: SheetSide) =
             sheet.pins.filter { it.side == side }.maxOfOrNull { it.at.y }?.let { maxOf(it, sheet.at.y) } ?: sheet.at.y
@@ -46,7 +46,6 @@ data class AddSheetPins(override val path: String, val item: Int, override val s
         if (sized !== sheet) draft.moveSheetPins(item, sized, WireMoves())
         draft[item] = sized.copy(pins = sized.pins + added)
         draft.settle(listOf(item))
-        return null
     }
 
     private fun Sheet.grownTo(bottom: Int, schematic: Schematic): Sheet {

@@ -373,7 +373,8 @@ private fun SyntaxWriter.font(item: FrameItem.Text) {
     val hasSize = item.size != RealPoint(0.0, 0.0)
     val hasColor = item.color != Color.UNSPECIFIED
     val hasStyle = item.isBold || item.isItalic || item.face != null
-    if (hasSize || hasStyle || hasColor || item.thickness != 0.0) {
+    val hasFont = hasSize || hasStyle || hasColor || item.thickness != 0.0
+    if (hasFont) {
         list("font") {
             item.face?.let { text("face", it) }
             numberUnlessZero("linewidth", item.thickness)

@@ -247,8 +247,8 @@ private fun Sketch.drawCellLines(table: TextTable, row: Int, column: Int, border
     val b = angle.undo(cell.box.end)
     val corner = angle.apply(b)
     val isHeader = row == 0 && table.hasHeaderLine
-    val hasRight = column < table.columnCount - 1 && cell.columnSpan != 0 && column + cell.columnSpan != table.columnCount
-    val hasBelow = row < table.rowCount - 1 && cell.rowSpan != 0 && row + cell.rowSpan != table.rowCount
+    val hasRight = endsBefore(table.columnCount, column, cell.columnSpan)
+    val hasBelow = endsBefore(table.rowCount, row, cell.rowSpan)
     if (hasRight && (isHeader || table.hasColumnLines)) {
         line(Layer.NOTE, angle.apply(Point(b.x, a.y)), corner, if (isHeader) border else separator)
     }
@@ -256,6 +256,9 @@ private fun Sketch.drawCellLines(table: TextTable, row: Int, column: Int, border
         line(Layer.NOTE, corner, angle.apply(Point(a.x, b.y)), if (isHeader) border else separator)
     }
 }
+
+/** Whether a cell at [at] over [span] columns or rows is shown and has others of the [count] after it. */
+private fun endsBefore(count: Int, at: Int, span: Int): Boolean = at < count - 1 && span != 0 && at + span != count
 
 private fun Sketch.drawLabel(label: Label, view: SheetView) {
     val layer = when (label.kind) {

@@ -76,7 +76,8 @@ private class VectorParser(text: String) : NameParser(text) {
         val first = number()
         val last = if (take("..")) number() else null
         val ending = if (take("]")) ending() else null
-        if (first == null || last == null || ending == null || first == last) return null
+        val isWhole = first != null && last != null && ending != null
+        if (!isWhole || first == last) return null
         return BusVector(name.toString(), minOf(first, last), maxOf(first, last), if (isPadded) digits else 0, ending)
     }
 
@@ -87,7 +88,8 @@ private class VectorParser(text: String) : NameParser(text) {
             if (takeQuoted(name)) continue
             if (text[at] == '[') break
             val c = text[at]
-            if (c == ' ' || c == ']' || (c == '{' && !isMarkup)) return false
+            val isForbidden = c == ' ' || c == ']' || (c == '{' && !isMarkup)
+            if (isForbidden) return false
             if (c == '{') depth++
             if (c == '}') depth--
             name.append(c)

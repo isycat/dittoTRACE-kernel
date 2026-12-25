@@ -216,24 +216,22 @@ internal class EdgeWays(scope: CheckScope, private val longest: Double) {
             val own = if (bend.isCorner) listOf(bend.center) else bend.ends
             own.forEach { spotsOn[i].addOnce(spot(it)) }
         }
-        for (i in bends.indices) {
-            bendTree.forEach(bends[i].box.inflated(longest.toInt())) { j ->
-                if (j > i) {
-                    for (leg in legs(bends[i], bends[j])) {
-                        if (leg.length > longest || !isFree(leg)) continue
-                        val from = spot(leg.from)
-                        val to = spot(leg.to)
-                        join(from, to, leg.length)
-                        spotsOn[i].addOnce(from)
-                        spotsOn[j].addOnce(to)
-                    }
-                }
-            }
-        }
-        for ((i, bend) in bends.withIndex()) {
-            if (bend.isCorner) continue
-            val on = spotsOn[i].toIntArray()
-            for (a in on.indices) for (b in a + 1 until on.size) walk(bend, spots[on[a]], spots[on[b]])?.let { join(on[a], on[b], it) }
+        for (i in bends.indices) bendTree.forEach(bends[i].box.inflated(longest.toInt())) { j -> if (j > i) connect(i, j) }
+        for ((i, bend) in bends.withIndex()) if (!bend.isCorner) joinAlong(bend, spotsOn[i].toIntArray())
+    }
+
+    private fun joinAlong(bend: Bend, on: IntArray) {
+        for (a in on.indices) for (b in a + 1 until on.size) walk(bend, spots[on[a]], spots[on[b]])?.let { join(on[a], on[b], it) }
+    }
+
+    private fun connect(i: Int, j: Int) {
+        for (leg in legs(bends[i], bends[j])) {
+            if (leg.length > longest || !isFree(leg)) continue
+            val from = spot(leg.from)
+            val to = spot(leg.to)
+            join(from, to, leg.length)
+            spotsOn[i].addOnce(from)
+            spotsOn[j].addOnce(to)
         }
     }
 

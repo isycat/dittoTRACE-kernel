@@ -56,24 +56,31 @@ internal class Routes private constructor(
             val kinds = KINDS.filter(scope.book::has)
             if (kinds.isEmpty()) return Routes(scope, emptyMap(), emptyMap())
             val touched = older?.takeIf { kinds.none(scope.book::readsOthers) }?.let { touchedNets(scope, it) }
+            val itemsOf = itemsByNet(scope, touched)
+            val nets = itemsOf.keys.sorted()
+            val made =
+                mapInParallel(nets.size, { Judge(scope.book) }) { judge, i -> measured(scope, judge, kinds, itemsOf.getValue(nets[i])) }
+            val kept = if (older == null || touched == null) emptyMap() else older.routes.byNet.filterKeys { it !in touched }
+            val keptChains = if (older == null || touched == null) emptyMap() else keptChains(scope, older, touched)
+            val names = scope.board.nets.table.items.map { it.chain }.filter { it.isNotEmpty() }.distinct()
+            val chains = names.associateWith { chain -> keptChains[chain] ?: lazy { chainRoute(scope, chain) } }
+            return Routes(scope, kept + nets.indices.associate { nets[it] to made[it] }, chains)
+        }
+
+        private fun itemsByNet(scope: CheckScope, touched: Set<Int>?): Map<Int, List<PlacedItem>> {
             val itemsOf = HashMap<Int, ArrayList<PlacedItem>>()
             scope.view.forEach { item ->
                 val isPart = item is TrackItem || item is ViaItem || item is PadItem
                 val isWanted = isPart && item.layers.intersects(scope.copper) && (touched == null || item.net in touched)
                 if (isWanted) itemsOf.getOrPut(item.net) { ArrayList() } += item
             }
-            val nets = itemsOf.keys.sorted()
-            val made =
-                mapInParallel(nets.size, { Judge(scope.book) }) { judge, i -> measured(scope, judge, kinds, itemsOf.getValue(nets[i])) }
-            val kept = if (older == null || touched == null) emptyMap() else older.routes.byNet.filterKeys { it !in touched }
-            val touchedChains = touched?.mapTo(HashSet()) { scope.board.nets[it].chain }
-            val chains = scope.board.nets.table.items.mapTo(LinkedHashSet()) {
-                it.chain
-            }.filter { it.isNotEmpty() }.associateWith { chain ->
-                older?.routes?.chains?.get(chain)?.takeIf { touchedChains != null && chain !in touchedChains && it.isInitialized() }
-                    ?: lazy { chainRoute(scope, chain) }
-            }
-            return Routes(scope, kept + nets.indices.associate { nets[it] to made[it] }, chains)
+            return itemsOf
+        }
+
+        /** The chains that are known and have none of the [touched] nets. */
+        private fun keptChains(scope: CheckScope, older: CheckScope, touched: Set<Int>): Map<String, Lazy<ChainRoute>> {
+            val names = touched.mapTo(HashSet()) { scope.board.nets[it].chain }
+            return older.routes.chains.filter { (name, route) -> name !in names && route.isInitialized() }
         }
 
         /** The nets with items that are not as they were, or that are joined to such. */

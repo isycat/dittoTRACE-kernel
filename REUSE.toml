@@ -1890,6 +1890,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/DrawingSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/PaperSyntax.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/StrokeSyntax.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/StyledTextSyntax.kt",
@@ -2845,6 +2846,7 @@ path = [
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/HandleEditing.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Moving.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/PinSwapping.kt",
+    "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Refusals.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Repeating.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/TextKinds.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/WirePulls.kt",

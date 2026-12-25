@@ -49,14 +49,7 @@ data class AlignToGrid(
         }
         for (handle in all) {
             when (val item = draft[handle]) {
-                is Line -> if (item.isWired) {
-                    for (p in listOf(
-                        item.start,
-                        item.end,
-                    )) {
-                        if (!draft.staysAt(p, all)) pull(handle, p, grid.nearest(p))
-                    }
-                }
+                is Line -> item.wireEnds().filterNot { draft.staysAt(it, all) }.forEach { pull(handle, it, grid.nearest(it)) }
                 is Sheet -> {
                     val aligned = item.aligned()
                     item.pins.zip(aligned.pins) { before, after -> pull(handle, before.at, after.at) }
@@ -68,6 +61,8 @@ data class AlignToGrid(
         draft.move(moved, tugs, wires) { for ((handle, sheet) in sheets) set(handle, sheet) }
         return null
     }
+
+    private fun Line.wireEnds(): List<Point> = if (isWired) listOf(start, end) else emptyList()
 
     private fun Sheet.aligned(): Sheet {
         val start = grid.nearest(at)

@@ -10,17 +10,7 @@ internal class NetNames {
 
     /** Names the [changed] groups, and others only where they are in the way of these. Returns those whose name or number is new. */
     fun update(gone: Collection<PartGroup>, changed: Collection<PartGroup>, formerBuckets: Map<PartGroup, String?>): Set<PartGroup> {
-        val open = LinkedHashSet<String>()
-        for (group in gone) leave(group, group.state.bucket)?.let { open += it }
-        for ((group, bucket) in formerBuckets) {
-            remember(group, bucket)
-            leave(group, bucket)?.let { open += it }
-        }
-        for (group in changed) {
-            val bucket = group.state.bucket ?: continue
-            buckets.getOrPut(bucket) { LinkedHashSet() } += group
-            open += bucket
-        }
+        val open = sorted(gone, changed, formerBuckets)
         val before = LinkedHashMap<PartGroup, Pair<String?, Int>>()
         val rest = mutableListOf<PartGroup>()
         while (open.isNotEmpty()) {
@@ -37,6 +27,26 @@ internal class NetNames {
         }
         number(rest.sortedBy { it.parts[0] })
         return before.keys.filterTo(LinkedHashSet()) { before[it] != it.state.name to it.state.number }
+    }
+
+    /** Puts the groups in the buckets where they belong now, and returns those that are not as they were. */
+    private fun sorted(
+        gone: Collection<PartGroup>,
+        changed: Collection<PartGroup>,
+        formerBuckets: Map<PartGroup, String?>,
+    ): LinkedHashSet<String> {
+        val open = LinkedHashSet<String>()
+        for (group in gone) leave(group, group.state.bucket)?.let { open += it }
+        for ((group, bucket) in formerBuckets) {
+            remember(group, bucket)
+            leave(group, bucket)?.let { open += it }
+        }
+        for (group in changed) {
+            val bucket = group.state.bucket ?: continue
+            buckets.getOrPut(bucket) { LinkedHashSet() } += group
+            open += bucket
+        }
+        return open
     }
 
     /** Gives [group] its name without a number if no other has that. One with a number makes way, and its bucket is [open] again. */

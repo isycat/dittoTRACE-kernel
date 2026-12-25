@@ -158,17 +158,18 @@ class EditingTest {
         assertTrue(sheets.size == 2 && wires.isNotEmpty())
         val nets = start.sheetNets()
         val choices = listOf(sheets + wires, sheets, sheets.take(1), sheets.drop(1), wires)
-        for (step in listOf(12700, 6350, 25400, 1270)) {
-            for (choice in choices) {
-                val aligned = start.after(AlignToGrid(path, choice.toSet(), Grid(step), Uuid.NIL))
-                val after = aligned.files.getValue(path)
-                assertTrue(after.lines.all { (a, b) -> a.x == b.x || a.y == b.y })
-                assertEquals(nets, aligned.sheetNets(), "$step $choice")
-                for (handle in choice.filter(sheets::contains)) {
-                    val sheet = after.items[handle] as Sheet
-                    for (p in sheet.pins.map { it.at } + sheet.at + (sheet.at + sheet.size)) assertEquals(Grid(step).nearest(p), p)
-                }
+        val steps = listOf(12700, 6350, 25400, 1270)
+        for ((step, choice) in steps.flatMap { step -> choices.map { step to it } }) {
+            val aligned = start.after(AlignToGrid(path, choice.toSet(), Grid(step), Uuid.NIL))
+            val after = aligned.files.getValue(path)
+            assertTrue(after.lines.all { (a, b) -> a.x == b.x || a.y == b.y })
+            assertEquals(nets, aligned.sheetNets(), "$step $choice")
+            for (handle in choice.filter(sheets::contains)) {
+                val sheet = after.items[handle] as Sheet
+                for (p in sheet.pins.map { it.at } + sheet.at + (sheet.at + sheet.size)) assertEquals(Grid(step).nearest(p), p)
             }
+        }
+        for (step in steps) {
             val first = start.after(AlignToGrid(path, setOf(sheets[0]), Grid(step), Uuid.NIL))
             assertEquals(nets, first.after(AlignToGrid(path, setOf(sheets[1]), Grid(step), Uuid.NIL)).sheetNets())
         }

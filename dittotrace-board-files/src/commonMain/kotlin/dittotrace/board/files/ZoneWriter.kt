@@ -27,10 +27,11 @@ internal fun SyntaxWriter.zone(zone: Zone, frame: WriteFrame): Unit = list("zone
     val rule = zone.rule
     if (zone.isOnCopper && rule == null && frame.isOnNet(zone.net)) text("net", frame.netName(zone.net))
     lockedFlag(zone)
-    val layers = frame.board?.let { zone.layers and it.layers.enabled } ?: zone.layers
-    if (layers.size > 1) layers(layers, frame, zone.isOnCopper) else layer(zone.layers.displayOrder().firstOrNull() ?: Layer.UNDEFINED)
-    if (zone.teardrop == null) id(zone.id)
-    if (zone.name.isNotEmpty() && zone.teardrop == null) text("name", zone.name)
+    layersOf(zone, frame)
+    if (zone.teardrop == null) {
+        id(zone.id)
+        if (zone.name.isNotEmpty()) text("name", zone.name)
+    }
     style(zone)
     if (rule != null) rule(rule)
     fill(zone)
@@ -152,4 +153,9 @@ private fun SyntaxWriter.thieving(thieving: ZoneStyle.Thieving) = list("thieving
     lengths("width", thieving.lineWidth)
     flag("stagger", thieving.isStaggered)
     number("orientation", thieving.angle.degrees)
+}
+
+private fun SyntaxWriter.layersOf(zone: Zone, frame: WriteFrame) {
+    val layers = frame.board?.let { zone.layers and it.layers.enabled } ?: zone.layers
+    if (layers.size > 1) layers(layers, frame, zone.isOnCopper) else layer(zone.layers.displayOrder().firstOrNull() ?: Layer.UNDEFINED)
 }

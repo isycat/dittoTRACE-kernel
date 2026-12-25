@@ -8,6 +8,7 @@ import dittotrace.schematic.BusEntry
 import dittotrace.schematic.Junction
 import dittotrace.schematic.Label
 import dittotrace.schematic.Line
+import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.Sheet
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.isConnectedAt
@@ -118,31 +119,40 @@ private class Ways {
  * point or lines [breakWhereCrossed].
  */
 fun SheetDraft.jointAt(p: Point, breakWhereCrossed: Boolean = false, ignored: Set<Int> = emptySet()): Joint {
+    val meeting = Meeting(this, p)
+    for (handle in near(p)) if (handle !in ignored) meeting.add(get(handle))
+    val wires = meeting.wires
+    val buses = meeting.buses
+    val isOnBus = buses.ending.isNotEmpty() || buses.passing.isNotEmpty()
+    for (ways in listOf(wires, buses)) {
+        if (!meeting.hasDot && !breakWhereCrossed) ways.joinStraight()
+        ways.isBroken = ways.isBroken || breakWhereCrossed || meeting.entries > 0
+        ways.others += meeting.entries
+    }
+    return Joint(wires.count, buses.count, meeting.hasDot, isOnBus, meeting.entries, buses.ends)
+}
+
+private class Meeting(private val draft: SheetDraft, private val p: Point) {
     val wires = Ways()
     val buses = Ways()
     var entries = 0
+        private set
     var hasDot = false
-    for (handle in near(p)) {
-        if (handle in ignored) continue
-        when (val item = get(handle)) {
+        private set
+
+    fun add(item: SchematicItem) {
+        when (item) {
             is Line -> if (item.isWired) (if (item.kind == Line.Kind.BUS) buses else wires).add(item, p)
             is Junction -> hasDot = hasDot || item.at == p
-            is BusEntry -> if (!item.joinsBuses && file.isConnectedAt(item, p)) entries++
-            is Symbol, is Sheet -> if (file.isConnectedAt(item, p)) {
+            is BusEntry -> if (!item.joinsBuses && draft.file.isConnectedAt(item, p)) entries++
+            is Symbol, is Sheet -> if (draft.file.isConnectedAt(item, p)) {
                 wires.isBroken = true
                 wires.others++
             }
-            is Label -> if (item.at == p && item.kind != Label.Kind.DIRECTIVE) {
-                (if (item.kind == Label.Kind.LOCAL && isBusName(item.text)) buses else wires).isBroken = true
-            }
+            is Label -> if (item.at == p && item.kind != Label.Kind.DIRECTIVE) waysOf(item).isBroken = true
             else -> Unit
         }
     }
-    val isOnBus = buses.ending.isNotEmpty() || buses.passing.isNotEmpty()
-    for (ways in listOf(wires, buses)) {
-        if (!hasDot && !breakWhereCrossed) ways.joinStraight()
-        ways.isBroken = ways.isBroken || breakWhereCrossed || entries > 0
-        ways.others += entries
-    }
-    return Joint(wires.count, buses.count, hasDot, isOnBus, entries, buses.ends)
+
+    private fun waysOf(label: Label): Ways = if (label.kind == Label.Kind.LOCAL && isBusName(label.text)) buses else wires
 }

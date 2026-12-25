@@ -37,11 +37,11 @@ data class MoveHandle(
 ) : SheetCommand {
     override val name get() = "Move Point"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(listOf(item))?.let { return it }
-        val view = schematic.viewOf(path) ?: return Outcome.Refused("No sheet shows $path")
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(listOf(item))?.let(::refuse)
+        val view = schematic.viewOf(path) ?: refuse("No sheet shows $path")
         val handles = view.handles(item, hold)
-        if (handles == null || handles.all.none { it.id == handle }) return Outcome.Refused("The item has no such handle", listOf(item))
+        if (handles == null || handles.all.none { it.id == handle }) refuse("The item has no such handle", listOf(item))
         val before = draft[item]
         val after = handles.moved(handle, to)
         if (before is Sheet && after is Sheet) {
@@ -55,7 +55,6 @@ data class MoveHandle(
                 draft.moveDrawnEnds(view, before.end, after.end)
             }
         }
-        return null
     }
 
     private fun SheetDraft.moveDrawnEnds(view: SheetView, from: Point, to: Point) {
@@ -82,15 +81,14 @@ data class ResizeTable(
 ) : SheetCommand {
     override val name get() = "Resize Table"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(listOf(item))?.let { return it }
-        val table = draft[item] as? TextTable ?: return Outcome.Refused("The item is not a table", listOf(item))
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(listOf(item))?.let(::refuse)
+        val table = draft[item] as? TextTable ?: refuse("The item is not a table", listOf(item))
         if (columnWidths.size != table.columnCount || rowHeights.size != table.rowCount) {
-            return Outcome.Refused("The table has other columns and rows", listOf(item))
+            refuse("The table has other columns and rows", listOf(item))
         }
-        if ((columnWidths + rowHeights).any { it <= 0 }) return Outcome.Refused("A column or row has no size", listOf(item))
+        if ((columnWidths + rowHeights).any { it <= 0 }) refuse("A column or row has no size", listOf(item))
         draft[item] = table.withSizes(columnWidths, rowHeights)
-        return null
     }
 }
 
@@ -98,13 +96,12 @@ data class ResizeTable(
 data class AddCorner(override val path: String, val item: Int, val at: Point, override val seed: Uuid) : SheetCommand {
     override val name get() = "Add Corner"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(listOf(item))?.let { return it }
-        val line = draft[item].corners ?: return Outcome.Refused("The item has no corners", listOf(item))
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(listOf(item))?.let(::refuse)
+        val line = draft[item].corners ?: refuse("The item has no corners", listOf(item))
         val side = (0..<line.segmentCount).minByOrNull { line.segment(it).nearestPoint(at).squaredDistanceTo(at) }
-            ?: return Outcome.Refused("The item has no sides", listOf(item))
+            ?: refuse("The item has no sides", listOf(item))
         draft[item] = draft[item].with(line.copy().also { if (side == line.lastIndex) it.add(at) else it.insert(side + 1, at) })
-        return null
     }
 }
 
@@ -112,14 +109,13 @@ data class AddCorner(override val path: String, val item: Int, val at: Point, ov
 data class RemoveCorner(override val path: String, val item: Int, val corner: Int, override val seed: Uuid) : SheetCommand {
     override val name get() = "Remove Corner"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(listOf(item))?.let { return it }
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(listOf(item))?.let(::refuse)
         val line =
-            draft[item].corners?.takeIf { corner in it.indices } ?: return Outcome.Refused("The item has no such corner", listOf(item))
+            draft[item].corners?.takeIf { corner in it.indices } ?: refuse("The item has no such corner", listOf(item))
         val least = if (draft[item] is RuleArea) 3 else 2
-        if (line.size <= least) return Outcome.Refused("The item has no corner to spare", listOf(item))
+        if (line.size <= least) refuse("The item has no corner to spare", listOf(item))
         draft[item] = draft[item].with(line.copy().also { it.remove(corner) })
-        return null
     }
 }
 

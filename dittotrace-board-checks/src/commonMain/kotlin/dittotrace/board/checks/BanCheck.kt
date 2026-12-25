@@ -57,7 +57,8 @@ internal object BanCheck : WatchfulCheck() {
 
     private fun report(item: PlacedItem, verdict: Verdict, desk: Desk) {
         val rule = verdict.rule ?: return
-        if (verdict.constraint?.banned.isNullOrEmpty() || verdict.isIgnored || (item is TrackItem && rule.isImplicit)) return
+        val isBanned = !verdict.constraint?.banned.isNullOrEmpty() && !verdict.isIgnored && !(item is TrackItem && rule.isImplicit)
+        if (!isBanned) return
         val layer = item.layers.singleOrNull() ?: Layer.UNDEFINED
         var at = item.place
         if (rule.origin == Rule.Origin.KEEPOUT) {

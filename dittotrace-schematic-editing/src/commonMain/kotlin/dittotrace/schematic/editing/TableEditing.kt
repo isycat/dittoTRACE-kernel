@@ -48,17 +48,16 @@ sealed interface TableChange {
 data class ChangeTable(override val path: String, val item: Int, val change: TableChange, override val seed: Uuid) : SheetCommand {
     override val name get() = change.name
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(listOf(item))?.let { return it }
-        val table = draft[item] as? TextTable ?: return Outcome.Refused("The item is not a table", listOf(item))
-        if (!change.fits(table)) return Outcome.Refused("The table has no such column or row", listOf(item))
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(listOf(item))?.let(::refuse)
+        val table = draft[item] as? TextTable ?: refuse("The item is not a table", listOf(item))
+        if (!change.fits(table)) refuse("The table has no such column or row", listOf(item))
         val new = table.edited(draft::newId) { it.with(change) }
         when {
             new != null -> draft[item] = new
             change is TableChange.Remove -> draft.remove(item)
-            else -> return Outcome.Refused("The cells are part of others that are merged", listOf(item))
+            else -> refuse("The cells are part of others that are merged", listOf(item))
         }
-        return null
     }
 
     private fun TableChange.fits(table: TextTable): Boolean {

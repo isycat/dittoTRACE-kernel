@@ -50,17 +50,9 @@ private fun Line.touchPoint(other: Line): Point? = when {
  * nothing, and makes one line of those that go on in each other. Dots and lines in [kept] are not taken away.
  */
 fun SheetDraft.tidy(kept: Set<Int> = emptySet()) {
-    val lines = LinkedHashSet<Int>()
-    val points = LinkedHashSet<Int>()
-    for (box in takeChanged()) {
-        for (handle in near(box)) {
-            when (val item = find(handle)) {
-                is Line -> if (item.isWired) lines += handle
-                is Junction, is NoConnect -> points += handle
-                else -> Unit
-            }
-        }
-    }
+    val changed = takeChanged().flatMapTo(LinkedHashSet()) { near(it) }
+    val lines = changed.filter { (find(it) as? Line)?.isWired == true }
+    val points = changed.filter { handle -> find(handle).let { it is Junction || it is NoConnect } }
     for (handle in points.sorted()) {
         val at = (find(handle) as? Junction)?.at ?: continue
         if (handle !in kept && !jointAt(at, breakWhereCrossed = true).takesDot) remove(handle)
@@ -88,20 +80,20 @@ private fun SheetDraft.removeSame(handle: Int) {
 
 /** Joins the [line] of [handle] with one it goes on in or lies on, if there is one. */
 private fun SheetDraft.joinOther(handle: Int, line: Line): Boolean {
-    for (otherHandle in linesNear(line.box)) {
-        val other = get(otherHandle) as Line
-        if (otherHandle == handle || other.kind != line.kind || !looksLike(line.stroke, other.stroke)) continue
-        if (line.hasEnd(other.start) && line.hasEnd(other.end)) {
-            remove(otherHandle)
-            return true
-        }
-        if (other.start == other.end) continue
-        val joined = line.joined(other) ?: continue
-        val meeting = line.touchPoint(other)
-        if (meeting != null && jointAt(meeting).isJunction) continue
-        remove(otherHandle)
-        set(handle, joined)
+    for (other in linesNear(line.box)) {
+        val joined = (if (other == handle) null else joined(line, get(other) as Line)) ?: continue
+        remove(other)
+        if (joined != line) set(handle, joined)
         return true
     }
     return false
+}
+
+/** The one line that [line] and [other] are together, or null where they are not. */
+private fun SheetDraft.joined(line: Line, other: Line): Line? {
+    if (other.kind != line.kind || !looksLike(line.stroke, other.stroke)) return null
+    if (line.hasEnd(other.start) && line.hasEnd(other.end)) return line
+    val meeting = line.touchPoint(other)
+    val staysApart = other.start == other.end || (meeting != null && jointAt(meeting).isJunction)
+    return if (staysApart) null else line.joined(other)
 }

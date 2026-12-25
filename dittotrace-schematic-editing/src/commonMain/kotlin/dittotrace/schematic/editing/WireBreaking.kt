@@ -57,21 +57,25 @@ fun SheetDraft.addMissingJunctions(handles: Collection<Int>): Unit = missingJunc
 /** Takes the part from [a] to [b] out of a wire that goes through both. A wire that ends at both stays. */
 internal fun SheetDraft.cutWire(a: Point, b: Point): Boolean {
     if (a == b) return false
-    for (handle in linesNear(Box.ofCorners(a, b))) {
-        val line = get(handle) as Line
-        if (line.kind != Line.Kind.WIRE || a !in line || b !in line || (line.hasEnd(a) && line.hasEnd(b))) continue
-        val first = if ((a - line.start).dot(line.end - line.start) < (b - line.start).dot(line.end - line.start)) a else b
-        val second = if (first == a) b else a
-        val rest = if (second == line.end) null else line.copy(id = newId(), start = second)
-        if (first == line.start) {
-            set(handle, line.copy(start = second))
-        } else {
-            set(handle, line.copy(end = first))
-            if (rest != null) add(rest).also { joinGroup(rest.id, line.id) }
-        }
+    val handle = linesNear(Box.ofCorners(a, b)).find { (get(it) as Line).isWireThrough(a, b) } ?: return false
+    val line = get(handle) as Line
+    val way = line.end - line.start
+    val first = if ((a - line.start).dot(way) < (b - line.start).dot(way)) a else b
+    val second = if (first == a) b else a
+    if (first == line.start) {
+        set(handle, line.copy(start = second))
         return true
     }
-    return false
+    val rest = if (second == line.end) null else line.copy(id = newId(), start = second)
+    set(handle, line.copy(end = first))
+    if (rest != null) add(rest).also { joinGroup(rest.id, line.id) }
+    return true
+}
+
+/** Whether this is a wire on which both points are, and not as its two ends. */
+private fun Line.isWireThrough(a: Point, b: Point): Boolean {
+    val isOnBoth = a in this && b in this
+    return kind == Line.Kind.WIRE && isOnBoth && !(hasEnd(a) && hasEnd(b))
 }
 
 /**
@@ -80,14 +84,11 @@ internal fun SheetDraft.cutWire(a: Point, b: Point): Boolean {
  */
 internal fun SheetDraft.cutWiresUnder(handles: Collection<Int>, kept: Set<Int> = emptySet()) {
     for (handle in handles) {
-        val item = find(handle) ?: continue
-        if (item is Line) continue
-        val points = file.connectionPoints(item)
+        val points = find(handle)?.takeIf { it !is Line }?.let { file.connectionPoints(it) }.orEmpty()
         if (points.size < 2) continue
         for (lineHandle in linesNear(points.fold(Box.EMPTY) { box, p -> box.merged(p) })) {
-            if (lineHandle in kept) continue
-            val line = find(lineHandle) as? Line ?: continue
-            val on = points.filter { it in line }
+            val line = if (lineHandle in kept) null else find(lineHandle) as? Line
+            val on = points.filter { line != null && it in line }
             if (on.size == 2) cutWire(on[0], on[1])
         }
     }

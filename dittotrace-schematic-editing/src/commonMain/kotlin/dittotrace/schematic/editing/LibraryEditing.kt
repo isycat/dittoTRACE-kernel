@@ -50,17 +50,18 @@ data class PutSymbol(val symbol: LibrarySymbol, val replacing: String? = null) :
 
     override fun applyTo(design: SymbolSet): Outcome<SymbolSet> {
         val new = symbol.name
-        if (replacing != null && replacing !in design.symbols) return Outcome.Refused("There is no symbol $replacing")
-        if (new != replacing && new in design.symbols) return Outcome.Refused("There is a symbol $new")
-        val old = replacing ?: return SymbolSet(design.symbols + (new to symbol)).checked()
-        val symbols = design.symbols.values.map { own ->
-            when {
-                own.name == old -> symbol
-                own.parent == old && old != new -> own.copy(parent = new)
-                else -> own
-            }
+        return when {
+            replacing != null && replacing !in design.symbols -> Outcome.Refused("There is no symbol $replacing")
+            new != replacing && new in design.symbols -> Outcome.Refused("There is a symbol $new")
+            replacing == null -> SymbolSet(design.symbols + (new to symbol)).checked()
+            else -> SymbolSet(design.symbols.values.map { replaced(it, replacing) }.associateBy { it.name }).checked()
         }
-        return SymbolSet(symbols.associateBy { it.name }).checked()
+    }
+
+    private fun replaced(own: LibrarySymbol, old: String): LibrarySymbol = when {
+        own.name == old -> symbol
+        own.parent == old && old != symbol.name -> own.copy(parent = symbol.name)
+        else -> own
     }
 }
 

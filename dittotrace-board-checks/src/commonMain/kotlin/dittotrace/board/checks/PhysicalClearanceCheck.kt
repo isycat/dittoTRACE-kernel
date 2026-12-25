@@ -126,7 +126,8 @@ internal object PhysicalClearanceCheck : ItemCheck() {
         val box = item.box.inflated(reach(desk.scope))
         val found = LinkedHashSet<PlacedItem>()
         fun add(other: PlacedItem) {
-            if (other !== item && other.parent !== item && item.parent !== other && isMeant(other)) found += other
+            val isOwn = other === item || other.parent === item || item.parent === other
+            if (!isOwn && isMeant(other)) found += other
         }
         for (layer in all) view.forEach(layer, box, ::add)
         for (layer in all and COURTYARDS) view.forEachFootprint(layer, box, ::add)

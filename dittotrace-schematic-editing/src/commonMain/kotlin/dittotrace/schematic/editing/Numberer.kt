@@ -48,16 +48,20 @@ internal class Numberer(
         var lowest = 0
         for (symbol in sorted) {
             if (symbol in done) continue
-            if (first == null || first.prefix != symbol.prefix || (step > 0 && first.sheetNumber != symbol.sheetNumber)) {
+            if (first == null || startsOver(first, symbol, step)) {
                 first = symbol
                 lowest = lowest(symbol)
             }
-            if (startsAtOwn && step == 0) symbol.number?.takeIf { it > 0 }?.let { lowest = it }
+            if (startsAtOwn && step == 0) lowest = symbol.number?.takeIf { it > 0 } ?: lowest
             val group = if (symbol.hasUnits) groups[symbol].orEmpty() else emptyList()
             if (symbol.isNew) give(symbol, lowest, group)
             for (member in group) if (join(member, symbol)) done += member
         }
     }
+
+    /** Whether the numbers begin anew for [symbol] after those from [first] on. */
+    private fun startsOver(first: NumberedSymbol, symbol: NumberedSymbol, step: Int): Boolean =
+        first.prefix != symbol.prefix || (step > 0 && first.sheetNumber != symbol.sheetNumber)
 
     private fun lowest(symbol: NumberedSymbol) =
         if (numbering.start.step > 0) symbol.sheetNumber * numbering.start.step + 1 else numbering.first + 1

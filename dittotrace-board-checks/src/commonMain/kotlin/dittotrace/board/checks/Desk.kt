@@ -19,6 +19,7 @@ import dittotrace.geometry.nearestPoints
 import dittotrace.model.Layer
 import dittotrace.model.Severity
 import dittotrace.model.Uuid
+import kotlin.math.max
 
 /** A violation, by which check it was found, and the handles of the items, the net, or the piece of copper that it depends on. */
 internal class Found(
@@ -27,9 +28,14 @@ internal class Found(
     val second: Int,
     val net: Int,
     val violation: Violation,
-    val layer: Layer,
-    val piece: ItemKey?,
-)
+    private val copper: PieceAt?,
+) {
+    val layer: Layer get() = copper?.layer ?: Layer.UNDEFINED
+    val piece: ItemKey? get() = copper?.key
+}
+
+/** Names a piece of copper. */
+internal class PieceAt(val key: ItemKey, val layer: Layer)
 
 /** What one thread uses to check: a judge and a place for what is found. [redone] holds the handles that are being checked. */
 internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
@@ -92,7 +98,7 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
         val violation = Violation(check, severity, message, keys, ids, place.at, layer, rule, place.span)
         val own = item?.key?.handle ?: NONE
         val other = items.map { it.key.handle }.find { it != own } ?: own
-        found += Found(this.check, own, other, net, violation, piece?.layer ?: Layer.UNDEFINED, piece?.key)
+        found += Found(this.check, own, other, net, violation, piece?.let { PieceAt(it.key, it.layer) })
     }
 
     /** Where [a] and [b] are to each other, which touch at [at] where their [distance] is 0. */
@@ -113,6 +119,12 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
 
 /** The least that is asked for, which is nothing where no rule says. */
 internal val Verdict.floor: Int get() = if (hasLeast) least else 0
+
+/** Whether anything is asked for. */
+internal val Verdict.asksForRoom: Boolean get() = !isIgnored && floor > 0
+
+/** How near things can be before it counts. */
+internal val Verdict.reach: Int get() = max(0, floor - Desk.EPSILON)
 
 /** What a report says of a [limit] that [actual] does not keep. */
 internal fun Verdict.broken(what: String, limit: Int, actual: Int, rule: Rule? = this.rule): String {

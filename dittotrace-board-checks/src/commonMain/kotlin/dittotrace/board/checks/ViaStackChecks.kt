@@ -164,12 +164,8 @@ internal object GeneratorCheck : BoardWideCheck() {
 
     private fun checkFields(fields: List<Pair<Int, Generator>>, desk: Desk) {
         for ((i, one) in fields.withIndex()) {
-            val net = one.second.text("net_name")?.takeIf { it.isNotEmpty() } ?: continue
             for (two in fields.subList(i + 1, fields.size)) {
-                if (two.second.text("net_name") != net) continue
-                val common = one.second.outline() ?: break
-                common.intersect(two.second.outline() ?: continue)
-                if (common.outlineCount == 0) continue
+                val common = overlap(one.second, two.second) ?: continue
                 desk.report(
                     BoardCheck.VIA_STITCH_OVERLAP,
                     emptyList(),
@@ -180,6 +176,17 @@ internal object GeneratorCheck : BoardWideCheck() {
                 )
             }
         }
+    }
+
+    /** What two fields of one net both cover. */
+    private fun overlap(one: Generator, two: Generator): PolygonSet? {
+        val net = one.text("net_name")
+        if (net.isNullOrEmpty() || two.text("net_name") != net) return null
+        val common = one.outline()
+        val other = two.outline()
+        if (common == null || other == null) return null
+        common.intersect(other)
+        return common.takeIf { it.outlineCount > 0 }
     }
 
     private fun Generator.outline(): PolygonSet? = (values["outline"] as? Generator.Path)?.let { PolygonSet(it.line) }

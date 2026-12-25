@@ -2055,3 +2055,11 @@ dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/CompactProgr
 dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/ContextRules.kt	-
 dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/Positions.kt	-
 dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/Substitutions.kt	-
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	common/eda_text.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	common/stroke_params.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	common/title_block.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	common/page_info.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	common/line_ending.cpp
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	eeschema/sch_io/kicad_sexpr/sch_io_kicad_sexpr_parser.h
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	eeschema/sch_io/kicad_sexpr/sch_io_kicad_sexpr_parser.cpp
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Refusals.kt	eeschema/tools/sch_edit_tool.cpp

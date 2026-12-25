@@ -74,13 +74,13 @@ data class Dimension(
         X(0),
         X_X(1),
         X_XX(2),
-        X_XXX(3),
-        X_XXXX(4),
-        X_XXXXX(5),
+        X_XXX(places = 3),
+        X_XXXX(places = 4),
+        X_XXXXX(places = 5),
         V_VV(2, true),
-        V_VVV(3, true),
-        V_VVVV(4, true),
-        V_VVVVV(5, true),
+        V_VVV(places = 3, true),
+        V_VVVV(places = 4, true),
+        V_VVVVV(places = 5, true),
     }
 
     enum class TextPlace { OUTSIDE, IN_LINE, FREE }
