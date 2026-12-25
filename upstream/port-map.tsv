@@ -1738,3 +1738,13 @@ dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Property
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeJoining.kt	pcbnew/fix_board_shape.cpp
 dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/PropertyCopyingTest.kt	qa/tests/pcbnew/test_match_properties.cpp
 dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeJoiningTest.kt	qa/tests/pcbnew/test_connect_board_shapes.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Arrays.kt	common/array_axis.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Arrays.kt	common/array_options.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Arrays.kt	pcbnew/array_pad_number_provider.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Arrays.kt	pcbnew/tools/array_tool.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ItemPlaces.kt	-
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ArraysTest.kt	qa/tests/common/test_array_axis.cpp
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ArraysTest.kt	qa/tests/common/test_array_options.cpp
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ArraysTest.kt	qa/tests/pcbnew/test_array_pad_name_provider.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Conversions.kt	pcbnew/tools/convert_tool.cpp
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ConversionsTest.kt	qa/tests/pcbnew/test_convert_tool.cpp

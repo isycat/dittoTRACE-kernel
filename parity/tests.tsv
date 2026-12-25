@@ -451,11 +451,11 @@ qa/tests/common/test_action_manager.cpp	ActionManagerDispatch/Promotion_DefaultB
 qa/tests/common/test_action_manager.cpp	ActionManagerDispatch/HotkeyCondition_FallsBackToEnableWhenUnset	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_action_manager.cpp	ActionManagerDispatch/HotkeyCondition_DivergesFromEnableWhenSet	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_angle_item.cpp	AngleItem/IgnoresExpiredEditPoints	waiting
-qa/tests/common/test_array_axis.cpp	ArrayAxis/ValidOffsets	waiting
-qa/tests/common/test_array_axis.cpp	ArrayAxis/Numbering	waiting
-qa/tests/common/test_array_options.cpp	ArrayOptions/GridGeometry	waiting
-qa/tests/common/test_array_options.cpp	ArrayOptions/CircularGeometry	waiting
-qa/tests/common/test_array_options.cpp	ArrayOptions/GridNaming	waiting
+qa/tests/common/test_array_axis.cpp	ArrayAxis/ValidOffsets	ported	ArraysTest.axesBeginWithAName
+qa/tests/common/test_array_axis.cpp	ArrayAxis/Numbering	ported	ArraysTest.axesCountInSteps
+qa/tests/common/test_array_options.cpp	ArrayOptions/GridGeometry	ported	ArraysTest.gridsHaveRowsAndColumns
+qa/tests/common/test_array_options.cpp	ArrayOptions/CircularGeometry	ported	ArraysTest.circlesTurnAboutACenter
+qa/tests/common/test_array_options.cpp	ArrayOptions/GridNaming	ported	ArraysTest.gridsAreNumberedAlongOneOrTwoAxes
 qa/tests/common/test_atomic_save.cpp	AtomicSave/PrettifiedFormatter_HappyPath	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_atomic_save.cpp	AtomicSave/PrettifiedFormatter_UnwindingPreservesOriginal	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_atomic_save.cpp	AtomicSave/PrettifiedFormatter_DestructorDiscardsWithoutExplicitFinish	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -6339,7 +6339,7 @@ qa/tests/pcbnew/test_active_layer_update.cpp	DisplayOptionsRecache/GeometryChang
 qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsNullBoardIsNoop	waiting
 qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsIncludesItemsButNotChildren	waiting
 qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsIsAdditive	waiting
-qa/tests/pcbnew/test_array_pad_name_provider.cpp	ArrayPadNumberProv/FootprintCases	waiting
+qa/tests/pcbnew/test_array_pad_name_provider.cpp	ArrayPadNumberProv/FootprintCases	ported	ArraysTest.padsOfAnArrayGetFreeNumbers
 qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/TopBackdrillUsesSecondaryDrill	waiting
 qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/BottomBackdrillUsesTertiaryDrill	waiting
 qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/DialogToPanelRoundTrip	waiting
@@ -6706,7 +6706,7 @@ qa/tests/pcbnew/test_connect_board_shapes.cpp	ConnectBoardShapesTests/WeldCapBou
 qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ClustersAndRatsnestMatchTheBoard	ported	ConnectivityTest.clustersAreWhatIsJoinedAndGapsJoinThem
 qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneUpdateKeepsViaOnItsOwnZone	ported	ConnectivityTest.viaKeepsItsNetWhereAZoneOfAnotherComesOverIt
 qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneMovedOffViaTakesRemainingZoneNet	ported	ConnectivityTest.viaTakesTheNetOfTheZoneThatIsLeft
-qa/tests/pcbnew/test_convert_tool.cpp	ConvertTool/CreatePolygonFromSplineOutline	waiting
+qa/tests/pcbnew/test_convert_tool.cpp	ConvertTool/CreatePolygonFromSplineOutline	ported	ConversionsTest.curvesAndLinesCloseToOneArea
 qa/tests/pcbnew/test_creepage_groove_order.cpp	/CreepageCrossingOrderUsesCorrectAxis	waiting
 qa/tests/pcbnew/test_cross_probe_selection.cpp	CrossProbeSelection/SheetSelectionFindsItsFootprints	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/pcbnew/test_cross_probe_selection.cpp	CrossProbeSelection/SiblingSheetsDoNotOverlap	not ported	Drawing on screen and windows belong to the frontend

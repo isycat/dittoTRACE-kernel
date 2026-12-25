@@ -99,37 +99,77 @@ data class Pasting(
 /** A [board] with a piece pasted. [ids] names the new items by the old ones, and [left] is what the board has no layer for. */
 class Pasted(val board: Board, val ids: Map<Uuid, Uuid>, val left: Set<Uuid>)
 
+/** A [board] with several copies of some items, and for each copy the [ids] of the new items by the old ones. */
+class Copied(val board: Board, val ids: List<Map<Uuid, Uuid>>)
+
 /** This board with all of [piece] in it under new ids. */
 fun Board.withPasted(piece: Board, random: Random, pasting: Pasting = Pasting()): Pasted {
-    val target = if (pasting.addsLayers) withLayersOf(piece, pasting.layers) else this
-    val onBoard: LayerChange = { layer -> (pasting.layers[layer] ?: layer).takeIf { it in target.layers.enabled } }
-    val inFootprints: LayerChange = { layer -> (pasting.layers[layer] ?: layer).takeIf { it != Layer.UNDEFINED } }
-    val left = LinkedHashSet<Uuid>()
-    val fitting = ArrayList<BoardItem>()
-    piece.items.forEach { _, item ->
-        val fitted = item.relayered(if (item is Footprint) inFootprints else onBoard)
-        if (fitted == null) left += item.id else fitting += fitted
+    val paste = Paste(this, piece, random, pasting)
+    val added = paste.added(piece)
+    return Pasted(paste.boardWith(added.items), added.ids, added.left)
+}
+
+/** This board with all [copies], which are on the same nets and layers, in the groups where the originals are. */
+internal fun Board.withGroupedCopies(copies: List<Board>, random: Random, pasting: Pasting): Copied {
+    if (copies.isEmpty()) return Copied(this, emptyList())
+    val paste = Paste(this, copies.first(), random, pasting)
+    val added = copies.map(paste::added)
+    val board = paste.boardWith(added.flatMap { it.items })
+    val groups = ArrayList<Pair<Int, Group>>()
+    items.forEach { handle, item -> if (item is Group && item.id !in added.first().ids) groups += handle to item }
+    return Copied(
+        board.edited {
+            for ((handle, group) in groups) {
+                val members = added.flatMap { copy -> group.members.mapNotNull(copy.ids::get) }
+                if (members.isNotEmpty()) set(handle, group.copy(members = group.members + members))
+            }
+        },
+        added.map { it.ids },
+    )
+}
+
+/** What is pasted into [board] from pieces like [example]. */
+private class Paste(board: Board, example: Board, private val random: Random, private val pasting: Pasting) {
+    class Added(val items: List<BoardItem>, val ids: Map<Uuid, Uuid>, val left: Set<Uuid>)
+
+    private val pieceNets = example.nets
+    private val target = if (pasting.addsLayers) board.withLayersOf(example, pasting.layers) else board
+    private val nets = target.nets.edited { if (pasting.keepsNets) pieceNets.table.forEach { _, net -> named(net.name) } }
+    private val names = target.all<Zone>().mapTo(HashSet()) { it.name }
+    private val references = target.all<Footprint>().mapTo(HashSet()) { it.reference }
+
+    fun boardWith(items: List<BoardItem>): Board = target.copy(nets = nets).edited { items.forEach(::add) }
+
+    fun added(piece: Board): Added {
+        val onBoard: LayerChange = { layer -> (pasting.layers[layer] ?: layer).takeIf { it in target.layers.enabled } }
+        val inFootprints: LayerChange = { layer -> (pasting.layers[layer] ?: layer).takeIf { it != Layer.UNDEFINED } }
+        val left = LinkedHashSet<Uuid>()
+        val fitting = ArrayList<BoardItem>()
+        piece.items.forEach { _, item ->
+            val fitted = item.relayered(if (item is Footprint) inFootprints else onBoard)
+            if (fitted == null) left += item.id else fitting += fitted
+        }
+        val inside = fitting.flatMapTo(HashSet()) { it.ownIds() }
+        val kept = keptWith(fitting, inside).filter { item -> item !is Constraint || item.members.all { it.id in inside } }
+        val ids = HashMap<Uuid, Uuid>()
+        val renewed = kept.map { item -> item.renewed { id -> if (id in inside) ids.getOrPut(id) { Uuid.random(random) } else id } }
+        val finished = renewed.map(::finished)
+        val numbered = when (pasting.references) {
+            PastedReferences.KEEP -> finished
+            PastedReferences.CLEAR -> finished.map { if (it is Footprint) it.withReference(NO_REFERENCE) else it }
+            PastedReferences.RENUMBER -> renumbered(finished, references)
+        }
+        return Added(numbered, ids, left)
     }
-    val inside = fitting.flatMapTo(HashSet()) { it.ownIds() }
-    val kept = keptWith(fitting, inside).filter { item -> item !is Constraint || item.members.all { it.id in inside } }
-    val ids = HashMap<Uuid, Uuid>()
-    val renewed = kept.map { item -> item.renewed { id -> if (id in inside) ids.getOrPut(id) { Uuid.random(random) } else id } }
-    val nets = target.nets.edited { if (pasting.keepsNets) piece.nets.table.forEach { _, net -> named(net.name) } }
-    val names = target.all<Zone>().mapTo(HashSet()) { it.name }
-    val finished = renewed.map { item ->
-        val connected = item.onNets { net -> if (pasting.keepsNets) nets.find(piece.nets.name(net)) ?: Nets.NONE else Nets.NONE }
-        when (connected) {
+
+    private fun finished(item: BoardItem): BoardItem {
+        val connected = item.onNets { net -> if (pasting.keepsNets) nets.find(pieceNets.name(net)) ?: Nets.NONE else Nets.NONE }
+        return when (connected) {
             is Zone -> connected.copy(name = uniqueZoneName(connected.name, names::contains).also(names::add))
             is Footprint -> if (pasting.keepsOrigins) connected else connected.copy(origin = connected.origin.copy(path = UuidPath()))
             else -> connected
         }
     }
-    val numbered = when (pasting.references) {
-        PastedReferences.KEEP -> finished
-        PastedReferences.CLEAR -> finished.map { if (it is Footprint) it.withReference(NO_REFERENCE) else it }
-        PastedReferences.RENUMBER -> renumbered(finished, target.all<Footprint>().mapTo(HashSet()) { it.reference })
-    }
-    return Pasted(target.copy(nets = nets).edited { numbered.forEach(::add) }, ids, left)
 }
 
 private const val NO_REFERENCE = "REF**"
@@ -192,24 +232,16 @@ fun BoardLayers.matching(other: BoardLayers): Map<Layer, Layer>? {
  * the board are not copied, as a second one says nothing new.
  */
 fun Board.withCopies(ids: Collection<Uuid>, random: Random): Pasted {
-    val piece = piece(ids.filter { id -> handles[id]?.let { items[it].isCopied } == true }).let { piece ->
-        val made = HashSet<Int>()
-        piece.items.forEach { handle, item -> if (!item.isCopied) made += handle }
-        if (made.isEmpty()) piece else piece.edited { made.forEach(::remove) }
-    }
-    val pasted = withPasted(piece, random, Pasting(keepsOrigins = true))
-    val groups = ArrayList<Pair<Int, Group>>()
-    items.forEach { handle, item -> if (item is Group && item.id !in pasted.ids) groups += handle to item }
-    return Pasted(
-        pasted.board.edited {
-            for ((handle, group) in groups) {
-                val added = group.members.mapNotNull(pasted.ids::get)
-                if (added.isNotEmpty()) set(handle, group.copy(members = group.members + added))
-            }
-        },
-        pasted.ids,
-        pasted.left,
-    )
+    val copied = withGroupedCopies(listOf(copied(ids)), random, Pasting(keepsOrigins = true))
+    return Pasted(copied.board, copied.ids.single(), emptySet())
+}
+
+/** The items [ids] as [piece] gives them, but for those that are not copied. */
+internal fun Board.copied(ids: Collection<Uuid>): Board {
+    val piece = piece(ids.filter { id -> handles[id]?.let { items[it].isCopied } == true })
+    val made = HashSet<Int>()
+    piece.items.forEach { handle, item -> if (!item.isCopied) made += handle }
+    return if (made.isEmpty()) piece else piece.edited { made.forEach(::remove) }
 }
 
 private val BoardItem.isCopied: Boolean get() = this !is GeneratedTable && this !is DrillMap

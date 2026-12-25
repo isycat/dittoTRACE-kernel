@@ -130,7 +130,8 @@ class ViaItem(key: ItemKey, override val item: Via, override val layers: LayerSe
     override fun shapes(): List<Shape> = item.stack.shapes.keys.map(item::ring)
 }
 
-class PadItem(key: ItemKey, parent: FootprintItem, val placed: PlacedPad) : PlacedItem(key, parent) {
+/** A pad, of a footprint or by itself where a footprint is edited. */
+class PadItem(key: ItemKey, parent: FootprintItem?, val placed: PlacedPad) : PlacedItem(key, parent) {
     override val item: Pad get() = placed.pad
     override val layers: LayerSet get() = item.layers
     override val box: Box get() = placed.box

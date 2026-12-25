@@ -9,6 +9,7 @@ import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.board.ItemKey
 import dittotrace.board.Pad
+import dittotrace.board.PlacedPad
 import dittotrace.board.ReferencePoint
 import dittotrace.board.Track
 import dittotrace.board.Via
@@ -17,6 +18,7 @@ import dittotrace.expressions.VariableText
 import dittotrace.geometry.Box
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.Point
+import dittotrace.geometry.Transform
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Table
@@ -202,13 +204,14 @@ class BoardView private constructor(
         }
 
         fun BoardTexts.place(key: ItemKey, item: BoardItem): PlacedItem? = when (item) {
+            is Pad -> PadItem(key, null, PlacedPad(item, Transform()))
             is Track -> TrackItem(key, item)
             is Via -> ViaItem(key, item, item.layersWith(board.setup.vias))
             is Zone -> ZoneItem(key, item)
             is BoardDrawing -> form(item)?.let { DrawnItem(key, item, it) }
             is ReferencePoint -> DrawnItem(key, item, formOf(item))
             is Footprint -> FootprintItem(key, item, FootprintForm(item, this))
-            is Pad, is Group, is Constraint, is Generator -> null
+            is Group, is Constraint, is Generator -> null
         }
     }
 }
