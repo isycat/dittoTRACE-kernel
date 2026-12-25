@@ -427,15 +427,15 @@ qa/tests/common/io/pads/test_pads_unit_converter.cpp	PadsUnitConverter/PushPopUn
 qa/tests/common/io/pads/test_pads_unit_converter.cpp	PadsUnitConverter/PushInvalidUnitCode	not ported	Importing other programs' files is a later plan
 qa/tests/common/io/pads/test_pads_unit_converter.cpp	PadsUnitConverter/PopEmptyStack	not ported	Importing other programs' files is a later plan
 qa/tests/common/io/pads/test_pads_unit_converter.cpp	PadsUnitConverter/OverrideDoesNotAffectBasicMode	not ported	Importing other programs' files is a later plan
-qa/tests/common/io/test_csv.cpp	CsvTests/BasicRoundTrips	waiting
-qa/tests/common/io/test_csv.cpp	CsvTests/BasicDecode	waiting
-qa/tests/common/io/test_csv.cpp	CsvTests/QuotedLinebreaks	waiting
+qa/tests/common/io/test_csv.cpp	CsvTests/BasicRoundTrips	not ported	Only tables in dialogs are copied and pasted that way
+qa/tests/common/io/test_csv.cpp	CsvTests/BasicDecode	not ported	Only tables in dialogs are copied and pasted that way
+qa/tests/common/io/test_csv.cpp	CsvTests/QuotedLinebreaks	not ported	Only tables in dialogs are copied and pasted that way
 qa/tests/common/libeval/test_libeval_string_literal.cpp	LibevalStringLiteral/EscapedTextCompilesBackUnchanged	not ported	KiCad writes the names of net classes into expressions. The kernel compares classes without text
-qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/Basic	waiting
-qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/SetVar	waiting
-qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/Results	waiting
-qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/UnicodeDegree	waiting
-qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/ResultsInvalid	waiting
+qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/Basic	ported	NumberEntryTest.numbersAreReadInTheirUnits
+qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/SetVar	ported	NumberEntryTest.valuesCanHaveNames
+qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/Results	ported	NumberEntryTest.numbersAreReadInTheirUnits
+qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/UnicodeDegree	ported	NumberEntryTest.numbersAreReadInTheirUnits
+qa/tests/common/libeval/test_numeric_evaluator.cpp	NumericEvaluator/ResultsInvalid	ported	NumberEntryTest.whatMakesNoSenseIsNoNumber
 qa/tests/common/test_3d_model_triangle.cpp	C3dModelTriangle/InRangeTriangleAccepted	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_3d_model_triangle.cpp	C3dModelTriangle/OutOfRangeIndexRejected	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_3d_model_triangle.cpp	C3dModelTriangle/BoundaryIndexEqualsCountRejected	not ported	Drawing on screen and windows belong to the frontend
@@ -450,7 +450,7 @@ qa/tests/common/test_action_manager.cpp	ActionManagerDispatch/Promotion_OtherFra
 qa/tests/common/test_action_manager.cpp	ActionManagerDispatch/Promotion_DefaultBindingLeavesOrderUnchanged	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_action_manager.cpp	ActionManagerDispatch/HotkeyCondition_FallsBackToEnableWhenUnset	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_action_manager.cpp	ActionManagerDispatch/HotkeyCondition_DivergesFromEnableWhenSet	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_angle_item.cpp	AngleItem/IgnoresExpiredEditPoints	waiting
+qa/tests/common/test_angle_item.cpp	AngleItem/IgnoresExpiredEditPoints	not ported	It draws angles on the screen while a point is moved
 qa/tests/common/test_array_axis.cpp	ArrayAxis/ValidOffsets	ported	ArraysTest.axesBeginWithAName
 qa/tests/common/test_array_axis.cpp	ArrayAxis/Numbering	ported	ArraysTest.axesCountInSteps
 qa/tests/common/test_array_options.cpp	ArrayOptions/GridGeometry	ported	ArraysTest.gridsHaveRowsAndColumns
@@ -482,8 +482,8 @@ qa/tests/common/test_backup_settings.cpp	BackupSettings/BackupFormatLocationRoun
 qa/tests/common/test_backup_settings.cpp	BackupSettings/BackupFormatLocationDefaults	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_backup_settings.cpp	BackupSettings/SchemaFiveToSixPreservesArchiveBehavior	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_backup_settings.cpp	BackupSettings/SchemaFiveToSixRespectsExistingFormat	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/common/test_base64.cpp	Base64/DecodeKnownVectors	waiting
-qa/tests/common/test_base64.cpp	Base64/RoundTrip	waiting
+qa/tests/common/test_base64.cpp	Base64/DecodeKnownVectors	ported	Base64Test.theDigitsCanEndWithoutPadding
+qa/tests/common/test_base64.cpp	Base64/RoundTrip	ported	Base64Test.contentComesBackFromItsDigits
 qa/tests/common/test_base_set.cpp	BaseSetTests/ConstructionAndSize	not ported	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_base_set.cpp	BaseSetTests/BitSettingAndResetting	not ported	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_base_set.cpp	BaseSetTests/SetOutOfRange	not ported	KiCad's own containers and helpers; Kotlin's library is used
@@ -499,17 +499,17 @@ qa/tests/common/test_base_set.cpp	BaseSetTests/BASE_SETAndOperator	not ported	Ki
 qa/tests/common/test_base_set.cpp	BaseSetTests/BASE_SETOrOperator	not ported	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_base_set.cpp	BaseSetTests/BASE_SETXorOperator	not ported	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_base_set.cpp	BaseSetTests/BASE_SETHash	not ported	KiCad's own containers and helpers; Kotlin's library is used
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/Empty	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/EmptyCopy	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/BasicProps	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/PPIFromNonIntegerPixelsPerCm	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/BasicImage	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/RotateImageCCW	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/RotateImageCW	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/MirrorImage	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/InvertImage	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/SetImageOutputsData	waiting
-qa/tests/common/test_bitmap_base.cpp	BitmapBase/CopyChangesKeepSourceImageData	waiting
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/Empty	ported	PictureFileTest.filesCutShortOrOfAnotherKindHaveNoSize
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/EmptyCopy	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/BasicProps	ported	PictureFileTest.picturesSayHowLargeTheyAre
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/PPIFromNonIntegerPixelsPerCm	ported	PictureFileTest.picturesSayHowLargeTheyAre
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/BasicImage	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/RotateImageCCW	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/RotateImageCW	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/MirrorImage	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/InvertImage	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/SetImageOutputsData	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+qa/tests/common/test_bitmap_base.cpp	BitmapBase/CopyChangesKeepSourceImageData	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
 qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/ThresholdSplitsLightFromDark	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/InvertSwapsBlackAndWhite	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/TransparentPixelsDoNotBecomeBlack	not ported	Plotters and fabrication outputs are a later plan
@@ -599,10 +599,10 @@ qa/tests/common/test_color4d.cpp	Color4D/FromHsl	not ported	Mixing colours is th
 qa/tests/common/test_color4d.cpp	Color4D/ToWx	not ported	Mixing colours is the frontend's matter
 qa/tests/common/test_color4d.cpp	Color4D/FromWx	not ported	Mixing colours is the frontend's matter
 qa/tests/common/test_color4d.cpp	Color4D/Compare	ported	ColorTest.compare
-qa/tests/common/test_commit.cpp	Commit/StageAndStatus	waiting
-qa/tests/common/test_commit.cpp	Commit/StageContainers	waiting
-qa/tests/common/test_commit.cpp	Commit/StagePickedItemsList	waiting
-qa/tests/common/test_commit.cpp	Commit/UnstageRemovesNewItem	waiting
+qa/tests/common/test_commit.cpp	Commit/StageAndStatus	not ported	A command gives a new board or schematic and stages nothing
+qa/tests/common/test_commit.cpp	Commit/StageContainers	not ported	A command gives a new board or schematic and stages nothing
+qa/tests/common/test_commit.cpp	Commit/StagePickedItemsList	not ported	A command gives a new board or schematic and stages nothing
+qa/tests/common/test_commit.cpp	Commit/UnstageRemovesNewItem	not ported	A command gives a new board or schematic and stages nothing
 qa/tests/common/test_compatibility_report.cpp	CompatibilityReport/TextReportIncludesTargetAndAllActions	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_compatibility_report.cpp	CompatibilityReport/TextReportIncludesMergedCountsAndDetails	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_compatibility_report.cpp	CompatibilityReport/EmptyTextReportHasZeroCounts	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -620,9 +620,9 @@ qa/tests/common/test_construction_geom.cpp	ConstructionGeom/VerticalDimensionBra
 qa/tests/common/test_construction_geom.cpp	ConstructionGeom/DimensionBracketOffsetsOutsideObjectEdge	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_construction_geom.cpp	ConstructionGeom/SnapManagerOwnsDimensionBracketLifecycle	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_coroutine.cpp	Coroutine/Increment	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_dashed_line.cpp	DashedLine/NormalLength	waiting
-qa/tests/common/test_dashed_line.cpp	DashedLine/PathologicallyLongLine	waiting
-qa/tests/common/test_dashed_line.cpp	DashedLine/ZeroDashSize	waiting
+qa/tests/common/test_dashed_line.cpp	DashedLine/NormalLength	not ported	It draws helping lines on the screen
+qa/tests/common/test_dashed_line.cpp	DashedLine/PathologicallyLongLine	not ported	It draws helping lines on the screen
+qa/tests/common/test_dashed_line.cpp	DashedLine/ZeroDashSize	not ported	It draws helping lines on the screen
 qa/tests/common/test_database.cpp	Database/Connect	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/common/test_database.cpp	Database/GeneratedColumns	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/common/test_database.cpp	Database/StuckOdbcReadTimesOut	not ported	Workspaces, Git, networks and accounts are application code
@@ -634,13 +634,13 @@ qa/tests/common/test_database_lib_settings.cpp	DatabaseLibSettings/UnknownKeysSu
 qa/tests/common/test_database_value.cpp	DatabaseValue/DoublesRoundTrip	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/common/test_database_value.cpp	DatabaseValue/DecimalTextTrimmed	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/common/test_database_value.cpp	DatabaseValue/OtherTypes	not ported	Workspaces, Git, networks and accounts are application code
-qa/tests/common/test_design_block_io.cpp	DesignBlockIo/ShowTypeIsLocaleIndependent	waiting
-qa/tests/common/test_design_block_io.cpp	DesignBlockIo/EnumFromStrRoundTrips	waiting
-qa/tests/common/test_design_block_io.cpp	DesignBlockIo/EnumFromStrAcceptsLegacyTranslatedToken	waiting
-qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockIoMessages/LoadNamesTheBlockNotThePath	waiting
-qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockLibraryAdapter/LoadReportsUnreadableMetadata	waiting
-qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockLibraryAdapter/LoadReportsLibraryNotInTable	waiting
-qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockLibraryAdapter/PreloadRequestedWhileRunningLoadsNewRows	waiting
+qa/tests/common/test_design_block_io.cpp	DesignBlockIo/ShowTypeIsLocaleIndependent	not ported	the kernel has no translated names of file kinds
+qa/tests/common/test_design_block_io.cpp	DesignBlockIo/EnumFromStrRoundTrips	not ported	the kernel has no translated names of file kinds
+qa/tests/common/test_design_block_io.cpp	DesignBlockIo/EnumFromStrAcceptsLegacyTranslatedToken	not ported	the kernel has no translated names of file kinds
+qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockIoMessages/LoadNamesTheBlockNotThePath	not ported	the kernel gives failures as values, the host words them
+qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockLibraryAdapter/LoadReportsUnreadableMetadata	ported	DesignBlockInfoTest.brokenInfoIsRefused
+qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockLibraryAdapter/LoadReportsLibraryNotInTable	not ported	the host supplies the files and loads them
+qa/tests/common/test_design_block_library_adapter.cpp	DesignBlockLibraryAdapter/PreloadRequestedWhileRunningLoadsNewRows	not ported	the host supplies the files and loads them
 qa/tests/common/test_desktop_app_id.cpp	DesktopAppId/NonGuiProgramsHaveNoId	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_desktop_app_id.cpp	DesktopAppId/GuiProgramsGetDistinctIds	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_desktop_app_id.cpp	DesktopAppId/PcbCalculatorUsesFreedesktopName	not ported	Drawing on screen and windows belong to the frontend
@@ -660,7 +660,7 @@ qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLab
 qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLabelStepsPastNonAsciiCharacters	ported	DrawingSheetTest.repeatedLabelStepsPastNonAsciiCharacters
 qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/EscapedTextVariableReachesTheSheetAsALiteral	ported	SchematicTextsTest.escapedTextVariableReachesTheSheetAsALiteral
 qa/tests/common/test_dxf_plotter.cpp	DxfPlotter/R2000HandlesAndTableSkeleton	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_eda_item.cpp	EdaItem/RemovedCustomPropertyKeepsItsDescriptor	waiting
+qa/tests/common/test_eda_item.cpp	EdaItem/RemovedCustomPropertyKeepsItsDescriptor	not ported	It is about the panel that shows properties
 qa/tests/common/test_eda_shape.cpp	EdaShape/SetAngleAndEnd	ported	GraphicTest.setAngleAndEnd
 qa/tests/common/test_eda_shape.cpp	EdaShape/SetArcGeometry	ported	GraphicTest.setArcGeometry
 qa/tests/common/test_eda_shape.cpp	EdaShape/SetArcGeometryKeepsMidWhenEndsSwap	ported	GraphicTest.setArcGeometryKeepsMidWhenEndsSwap
@@ -709,17 +709,17 @@ qa/tests/common/test_eda_shape.cpp	EdaShape/HatchedBezierFillsItsChordedArea	por
 qa/tests/common/test_eda_shape.cpp	EdaShape/HatchedBezierHitTestsInsideItsChordedArea	ported	GraphicTest.hatchedBezierHitTestsInsideItsChordedArea
 qa/tests/common/test_eda_shape.cpp	EdaShape/HatchedEllipticalArcFillsItsChordedArea	ported	GraphicTest.hatchedEllipticalArcFillsItsChordedArea
 qa/tests/common/test_eda_shape.cpp	EdaShape/HatchedArcRehatchesWhenGeometryChanges	not ported	Hatching is not kept beside a shape that can change
-qa/tests/common/test_eda_text.cpp	EdaText/Compare	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/BoldFlagLeavesStoredThicknessAlone	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/EffectiveWidthAppliesBoldMultiplierForStroke	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/EffectiveWidthAutoBoldMatchesLegacy	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/MigrateLegacyBoldStrokeWidthRecoversBase	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/AutoThicknessOffFreezesBaseNotEffective	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_EmptyWhenNoVars	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_CapturedAfterSetText	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_InvalidatedOnRetext	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_StableReferenceBetweenReads	waiting
-qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_EscapedLiteralNotEdge	waiting
+qa/tests/common/test_eda_text.cpp	EdaText/Compare	ported	TextFormatTest.compare
+qa/tests/common/test_eda_text.cpp	EdaText/BoldFlagLeavesStoredThicknessAlone	ported	TextFormatTest.boldFlagLeavesStoredThicknessAlone
+qa/tests/common/test_eda_text.cpp	EdaText/EffectiveWidthAppliesBoldMultiplierForStroke	ported	TextFormatTest.effectiveWidthAppliesBoldMultiplierForStroke
+qa/tests/common/test_eda_text.cpp	EdaText/EffectiveWidthAutoBoldMatchesLegacy	ported	TextFormatTest.effectiveWidthAutoBoldMatchesLegacy
+qa/tests/common/test_eda_text.cpp	EdaText/MigrateLegacyBoldStrokeWidthRecoversBase	ported	TextFormatTest.migrateLegacyBoldStrokeWidthRecoversBase
+qa/tests/common/test_eda_text.cpp	EdaText/AutoThicknessOffFreezesBaseNotEffective	ported	TextFormatTest.autoThicknessOffFreezesBaseNotEffective
+qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_EmptyWhenNoVars	ported	VariableUseTest.extract
+qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_CapturedAfterSetText	ported	VariableUseTest.extract
+qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_InvalidatedOnRetext	not ported	Texts never change and keep no list of what they use
+qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_StableReferenceBetweenReads	not ported	Texts never change and keep no list of what they use
+qa/tests/common/test_eda_text.cpp	EdaText/TextVarReferences_EscapedLiteralNotEdge	ported	VariableUseTest.extract
 qa/tests/common/test_edit_relations.cpp	EditRelations/PointRelationsExposeTypedSemantics	not ported	what ties a handle to another is part of how the item changes, there are no relation objects
 qa/tests/common/test_edit_relations.cpp	EditRelations/PerpendicularLinePreservesDirection	ported	OutlineHandlesTest.aSideMovesOnlySquareToItself
 qa/tests/common/test_edit_relations.cpp	EditRelations/PolygonFixedLengthPreservesEndpoints	not ported	a side that keeps its length is moved by its two corners, for which shifted() is there
@@ -751,7 +751,7 @@ qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFileReturnsTheS
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/TemporaryFileKeepsCompressedModelExtension	not ported	The host reads files and keeps temporary ones
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwriteWithSameName	ported	EmbeddedFilePackingTest.addFile_OverwriteWithSameName
 qa/tests/common/test_embedded_file_compress.cpp	EmbeddedFiles/AddFile_OverwritePreservesOnFailure	not ported	The host reads files and keeps temporary ones
-qa/tests/common/test_embedded_si_literals.cpp	/EmbeddedSiPrefixesAndUppercaseExponents	waiting
+qa/tests/common/test_embedded_si_literals.cpp	/EmbeddedSiPrefixesAndUppercaseExponents	ported	NumberEntryTest.scalesAndExponentsGoWithNumbers
 qa/tests/common/test_env_paths.cpp	EnvPaths/MakeRelativePathToProject	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_env_paths.cpp	EnvPaths/NormalizePathForProjectPrecedence	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_expand_text_vars.cpp	ExpandTextVarsTests/GeneratedFieldNames	ported	VariableTextTest.generatedFieldNames
@@ -1310,12 +1310,12 @@ qa/tests/common/test_net_settings.cpp	NetSettingsTests/SharedParserExpandsLarges
 qa/tests/common/test_net_settings.cpp	NetSettingsTests/SharedParserPreservesPadding	ported	NetClassTest.sharedParserPreservesPadding
 qa/tests/common/test_net_settings.cpp	NetSettingsTests/SharedParserGroupPrefixBoundaryUsesSourceSpelling	ported	NetClassTest.sharedParserGroupPrefixBoundaryUsesSourceSpelling
 qa/tests/common/test_net_settings.cpp	NetSettingsTests/CompositeOwnsConstituents	not ported	Net classes are values, so there is nothing to copy
-qa/tests/common/test_netclass.cpp	NetclassTests/NameEqualsMatchesGetName	waiting
-qa/tests/common/test_netname_validator.cpp	NetnameValidator/DefaultValidatorAllowsSpaces	waiting
-qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorAllowsSpacesWhenConfigured	waiting
-qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorRejectsSpacesWhenConfigured	waiting
-qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorRejectsControlCharacters	waiting
-qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorRejectsTabsWhenSpacesDisallowed	waiting
+qa/tests/common/test_netclass.cpp	NetclassTests/NameEqualsMatchesGetName	not ported	Names are texts and compared as such
+qa/tests/common/test_netname_validator.cpp	NetnameValidator/DefaultValidatorAllowsSpaces	not ported	It guards a field of a dialog
+qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorAllowsSpacesWhenConfigured	not ported	It guards a field of a dialog
+qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorRejectsSpacesWhenConfigured	not ported	It guards a field of a dialog
+qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorRejectsControlCharacters	not ported	It guards a field of a dialog
+qa/tests/common/test_netname_validator.cpp	NetnameValidator/ValidatorRejectsTabsWhenSpacesDisallowed	not ported	It guards a field of a dialog
 qa/tests/common/test_notifications_manager.cpp	Notifications/CreateAndPersist	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_notifications_manager.cpp	Notifications/EventDispatch	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_oauth_loopback_server.cpp	OAuthLoopbackServerTests/RedirectUriUsesLoopback	not ported	Workspaces, Git, networks and accounts are application code
@@ -1459,8 +1459,8 @@ qa/tests/common/test_property_holder.cpp	PropertyHolderMagicValue/ClientDataHelp
 qa/tests/common/test_property_holder.cpp	PropertyHolderMagicValue/CopyMoveConstructors	not ported	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_property_holder.cpp	PropertyHolderMagicValue/AssignmentOperators	not ported	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_property_holder.cpp	PropertyHolderMagicValue/InvalidObjectBehavior	not ported	KiCad's own containers and helpers; Kotlin's library is used
-qa/tests/common/test_pth_hole_size.cpp	PthHoleSize/Ipc2222RectangularLead	waiting
-qa/tests/common/test_pth_hole_size.cpp	PthHoleSize/Ipc2222SquareLead	waiting
+qa/tests/common/test_pth_hole_size.cpp	PthHoleSize/Ipc2222RectangularLead	not ported	Calculators are a later plan
+qa/tests/common/test_pth_hole_size.cpp	PthHoleSize/Ipc2222SquareLead	not ported	Calculators are a later plan
 qa/tests/common/test_r_divider_solver.cpp	RDividerSolver/RejectsUnusableInput	not ported	Calculators are a later plan
 qa/tests/common/test_r_divider_solver.cpp	RDividerSolver/ExactRatioTieIsBrokenByImpedance	not ported	Calculators are a later plan
 qa/tests/common/test_r_divider_solver.cpp	RDividerSolver/ThreeResistorsBeatTwo	not ported	Calculators are a later plan
@@ -1596,7 +1596,7 @@ qa/tests/common/test_string_utils.cpp	StringUtilsTests/StackedPinNotation_Litera
 qa/tests/common/test_string_utils.cpp	StringUtilsTests/StackedPinNotation_EmptyIsSinglePin	ported	StackedPinsTest.stackedPinNotationEmptyIsSinglePin
 qa/tests/common/test_string_utils.cpp	StringUtilsTests/StringEscape	ported	NamesTest.stringEscape
 qa/tests/common/test_string_utils.cpp	StringUtilsTests/RegexEscapeKeepsOrdinaryCharacters	ported	NamesTest.regexEscapeKeepsOrdinaryCharacters
-qa/tests/common/test_string_utils.cpp	StringUtilsTests/SplitGraphemeClustersKeepsCharactersWhole	waiting
+qa/tests/common/test_string_utils.cpp	StringUtilsTests/SplitGraphemeClustersKeepsCharactersWhole	not ported	Only texts of dialogs are broken that way
 qa/tests/common/test_string_utils.cpp	StringUtilsTests/StackedPinNotation_SummarizeAgreesWithExpansion	ported	StackedPinsTest.stackedPinNotationSummarizeAgreesWithExpansion
 qa/tests/common/test_string_utils.cpp	StringUtilsTests/StackedPinNotation_SummarizeNeverExpandsRanges	ported	StackedPinsTest.stackedPinNotationSummarizeNeverExpandsRanges
 qa/tests/common/test_string_utils.cpp	StringUtilsTests/StackedPinNotation_RejectsCountOverflow	ported	StackedPinsTest.stackedPinNotationRejectsCountOverflow
@@ -4636,11 +4636,11 @@ qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/InCircleDelaunayLegalExact	p
 qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/WordsToDoubleBorrowAndRounding	ported	Int128Test.wordsToDoubleBorrowAndRounding
 qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/RandomAgainstLongDouble	ported	PointTest.randomAgainstLongDouble
 qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/WordsToDoubleAgainstInt128	ported	Int128Test.wordsToDoubleAgainstInt128
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestCalcArcCenter3Pts	not ported	It has no cases; ArcTest covers the function
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsPositiveX	not ported	Nothing in KiCad uses these functions
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsNegativeX	not ported	Nothing in KiCad uses these functions
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestHash128	waiting
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestMMH3Hash	waiting
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestCalcArcCenter3Pts	waiting
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsPositiveX	waiting
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsNegativeX	waiting
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestHash128	ported	PackingTest.hashesAreTheUsualOnes
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestMMH3Hash	ported	PackingTest.hashesAreTheUsualOnes
 qa/tests/libs/kinng/test_kinng.cpp	KiNNG/CreateIPCResponder	not ported	Talks to other programs
 qa/tests/libs/kinng/test_kinng.cpp	KiNNG/StopEndsPendingReceive	not ported	Talks to other programs
 qa/tests/libs/kinng/test_kinng.cpp	KiNNG/StopWhileDeadlinesExpire	not ported	Talks to other programs
@@ -5704,31 +5704,31 @@ qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/DeepCloneNestedGeneratorMembers
 qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/DeepDuplicateGeneratorMembersAreDeepCopied	ported	BoardPiecesTest.groupsAreCopiedWithTheirMembers
 qa/tests/pcbnew/net_chains/test_apply_chain_assignments_dry_run.cpp	ApplyChainAssignmentsDryRun/DryRunLeavesNetChainAndTerminalPadsUntouched	ported	ChainUpdateTest.endsBelongToTheNetsOfTheirPads
 qa/tests/pcbnew/net_chains/test_apply_chain_assignments_dry_run.cpp	ApplyChainAssignmentsDryRun/LiveRunAppliesChainAndClearsTerminals	ported	ChainUpdateTest.endsGoWithTheirChain
-qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/EmptyInputsReturnZero	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/BridgingLengthAndDelayMatchFallback	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/SingleNetFootprintContributesNothing	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/MultipleFootprintsSum	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/ChainsArePartitionedByName	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/LargeBridgingLengthDoesNotOverflowIntCast	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay_tuning_profiles.cpp	NetChainBridgingDelayTuningProfiles/ZeroBridgingDelay	waiting
+qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/EmptyInputsReturnZero	ported	ChainChecksTest.partsCountForTheChainTheyAreIn
+qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/BridgingLengthAndDelayMatchFallback	ported	ChainChecksTest.partsCountForTheChainTheyAreIn
+qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/SingleNetFootprintContributesNothing	ported	ChainChecksTest.aBridgeIsAsLongAsItsPadsAreApart
+qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/MultipleFootprintsSum	ported	ChainChecksTest.partsCountForTheChainTheyAreIn
+qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/ChainsArePartitionedByName	ported	ChainChecksTest.partsCountForTheChainTheyAreIn
+qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay.cpp	NetChainBridgingDelay/LargeBridgingLengthDoesNotOverflowIntCast	ported	ChainChecksTest.partsCountForTheChainTheyAreIn
+qa/tests/pcbnew/net_chains/test_net_chain_bridging_delay_tuning_profiles.cpp	NetChainBridgingDelayTuningProfiles/ZeroBridgingDelay	ported	ChainChecksTest.partsDelayAsTheTuningProfileOfTheChainSays
 qa/tests/pcbnew/net_chains/test_net_chain_netclass_persistence.cpp	NetChainNetclassPersistence/ChainNetclassSurvivesReload	ported	ChainUpdateTest.classesOfChainsFollowTheNetlist
 qa/tests/pcbnew/net_chains/test_net_chain_netclass_persistence.cpp	NetChainNetclassPersistence/RemovedChainNetclassIsDropped	ported	ChainUpdateTest.classesOfChainsFollowTheNetlist
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/LinearChainSplitsCleanly	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/TerminalQueryNetLeavesOneSideEmpty	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/MultiBridgePadSeedsAllNeighbors	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/CycleNotThroughQueryIsAmbiguous	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/StartPadOnDifferentNetReportsError	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/EqualStartEndPadsAreInvalid	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/QueryNetWithoutChainReportsMissing	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/ChainWithNoBridgesReportsNoBridges	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/QueryNetWithoutOwnBridgeReportsNoBridges	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/CrossBoardPadIsInvalidInput	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/PrePopulatedCallerStateIsIgnored	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/ExtraSignalLengthExcludedSet	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SkewMeanderTargetHonorsChainBudget	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SignalAggregateExcludesBothDiffPairLegs	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SkewBaselineDeltaIsZeroAfterStart	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SkewBaselineSurvivesMatchedPair	waiting
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/LinearChainSplitsCleanly	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/TerminalQueryNetLeavesOneSideEmpty	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/MultiBridgePadSeedsAllNeighbors	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/CycleNotThroughQueryIsAmbiguous	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/StartPadOnDifferentNetReportsError	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/EqualStartEndPadsAreInvalid	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/QueryNetWithoutChainReportsMissing	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/ChainWithNoBridgesReportsNoBridges	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/QueryNetWithoutOwnBridgeReportsNoBridges	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/CrossBoardPadIsInvalidInput	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_partition.cpp	NetChainPartition/PrePopulatedCallerStateIsIgnored	not ported	Nothing in KiCad but this test uses the function
+qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/ExtraSignalLengthExcludedSet	ported	TunerTest.theRestOfAChainLeavesOutBothTracksOfAPair
+qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SkewMeanderTargetHonorsChainBudget	ported	TunerTest.aChainDoesNotChangeTheSkewOfItsPairs
+qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SignalAggregateExcludesBothDiffPairLegs	ported	TunerTest.theRestOfAChainLeavesOutBothTracksOfAPair
+qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SkewBaselineDeltaIsZeroAfterStart	ported	TunerTest.aSkewStartsAsTheDifferenceToThePartner
+qa/tests/pcbnew/net_chains/test_net_chain_skew_tuning.cpp	SignalSkewTuning/SkewBaselineSurvivesMatchedPair	ported	TunerTest.aSkewStartsAsTheDifferenceToThePartner
 qa/tests/pcbnew/net_chains/test_net_chain_terminal_pad_assignment.cpp	NetChainTerminalPadAssignment/TerminalsOnlyAttachToOwningNet	ported	ChainUpdateTest.endsBelongToTheNetsOfTheirPads
 qa/tests/pcbnew/net_chains/test_net_chain_terminal_pad_assignment.cpp	NetChainTerminalPadAssignment/NullPadDoesNotClobberExisting	ported	ChainUpdateTest.anEndThatIsNotGivenStays
 qa/tests/pcbnew/net_chains/test_net_chain_terminal_pad_assignment.cpp	NetChainTerminalPadAssignment/StaleBroadcastSamePadIsCleared	ported	ChainUpdateTest.endsBelongToTheNetsOfTheirPads
@@ -5736,13 +5736,13 @@ qa/tests/pcbnew/net_chains/test_net_chain_terminal_pad_assignment.cpp	NetChainTe
 qa/tests/pcbnew/net_chains/test_net_chain_terminal_pad_stale.cpp	NetChainTerminalPadStaleness/ChainRemovalClearsTerminalPads	ported	ChainUpdateTest.endsGoWithTheirChain
 qa/tests/pcbnew/net_chains/test_net_chain_terminal_pad_stale.cpp	NetChainTerminalPadStaleness/ChainRenameClearsStaleTerminalPads	ported	ChainUpdateTest.endsGoWithTheirChain
 qa/tests/pcbnew/net_chains/test_net_chain_terminal_pad_stale.cpp	NetChainTerminalPadStaleness/UnchangedChainPreservesTerminalPads	ported	ChainUpdateTest.endsGoWithTheirChain
-qa/tests/pcbnew/net_chains/test_net_chain_terminal_pads.cpp	RegressionSaveLoadTests/SignalTerminalPadsRoundTrip	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_terminal_pads.cpp	RegressionSaveLoadTests/SingleNetSignalNamePersists	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_terminal_pads.cpp	RegressionSaveLoadTests/SignalsSurviveBuildListOfNets	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_total_length.cpp	SignalTotalLength/SignalAggregatePlusNetEqualsPadSpacing	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_total_length_sexpr.cpp	SignalTotalLengthSexpr/SignalAggregateMatchesPadSpacing	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_trunk_delay.cpp	NetChainTrunkDelay/DaisyTrunkDelayEqualsBridgeWithoutStackup	waiting
-qa/tests/pcbnew/net_chains/test_net_chain_trunk_delay.cpp	NetChainTrunkDelay/NoTerminalsFallbackUsesBridgingDelay	waiting
+qa/tests/pcbnew/net_chains/test_net_chain_terminal_pads.cpp	RegressionSaveLoadTests/SignalTerminalPadsRoundTrip	ported	SaveBoardTest.chainsKeepTheirNetsAndEnds
+qa/tests/pcbnew/net_chains/test_net_chain_terminal_pads.cpp	RegressionSaveLoadTests/SingleNetSignalNamePersists	ported	SaveBoardTest.chainsKeepTheirNetsAndEnds
+qa/tests/pcbnew/net_chains/test_net_chain_terminal_pads.cpp	RegressionSaveLoadTests/SignalsSurviveBuildListOfNets	ported	SaveBoardTest.chainsKeepTheirNetsAndEnds
+qa/tests/pcbnew/net_chains/test_net_chain_total_length.cpp	SignalTotalLength/SignalAggregatePlusNetEqualsPadSpacing	ported	TunerTest.aChainIsAsLongAsItsTracksAndParts
+qa/tests/pcbnew/net_chains/test_net_chain_total_length_sexpr.cpp	SignalTotalLengthSexpr/SignalAggregateMatchesPadSpacing	ported	TunerTest.aChainIsAsLongAsItsTracksAndParts
+qa/tests/pcbnew/net_chains/test_net_chain_trunk_delay.cpp	NetChainTrunkDelay/DaisyTrunkDelayEqualsBridgeWithoutStackup	ported	ChainChecksTest.theTrunkHasTheDelayOfItsParts
+qa/tests/pcbnew/net_chains/test_net_chain_trunk_delay.cpp	NetChainTrunkDelay/NoTerminalsFallbackUsesBridgingDelay	ported	ChainChecksTest.aRouteNeedsTwoEndsAndOneWayBetweenThem
 qa/tests/pcbnew/net_chains/test_tuning_bridging_clamp.cpp	TuningBridgingClamp/TimeDomainAttosecondsClampsToZero	ported	TuningPatternTest.partsBetweenNetsCountButNeverBelowZero
 qa/tests/pcbnew/net_chains/test_tuning_bridging_clamp.cpp	TuningBridgingClamp/LengthModeUnaffectedWithinIntRange	ported	TuningPatternTest.partsBetweenNetsCountButNeverBelowZero
 qa/tests/pcbnew/net_chains/test_tuning_bridging_clamp.cpp	TuningBridgingClamp/BridgingExceedsTargetFloorsAtZero	ported	TuningPatternTest.partsBetweenNetsCountButNeverBelowZero
@@ -6684,11 +6684,11 @@ qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleAnnulus	not ported	Fa
 qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleWithoutHole	not ported	Fabrication files are not written yet
 qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpPlatedSlotDrill	not ported	Fabrication files are not written yet
 qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportBackdrillHoleCount	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_ArcStartsAtPadCenter	waiting
-qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_TwoArcsFromPadCenter	waiting
-qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/StraightTrace_ForwardBackwardAgree	waiting
-qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/ArcAtViaCenter_ViaClipMatchesPadClip	waiting
-qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/Merge_DoesNotDropArcLength	waiting
+qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_ArcStartsAtPadCenter	ported	RouteMeterTest.curvesAreMadeStraightInTheirPad
+qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_TwoArcsFromPadCenter	ported	RouteMeterTest.curvesAreMadeStraightInTheirPad
+qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/StraightTrace_ForwardBackwardAgree	ported	RouteMeterTest.linesAreMadeStraightInTheirViaAsInAPad
+qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/ArcAtViaCenter_ViaClipMatchesPadClip	ported	RouteMeterTest.linesAreMadeStraightInTheirViaAsInAPad
+qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/Merge_DoesNotDropArcLength	ported	RouteMeterTest.joinedCurvesKeepTheirLength
 qa/tests/pcbnew/test_clipboard_group.cpp	ClipboardGroup/CopyPasteGroupPreservesMembership	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_clipboard_group.cpp	ClipboardGroup/CopyPasteNestedGroupPreservesMembership	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_clipboard_group.cpp	ClipboardFootprint/CopyPasteLoneFootprintKeepsBody	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -7774,12 +7774,12 @@ qa/tests/pcbnew/test_zone.cpp	Zone/LibraryParityPairsRuleAreasAcrossLayerCounts	
 qa/tests/pcbnew/test_zone.cpp	Zone/SimilarZoneGetsUniqueName	ported	ZoneNamesTest.aNameThatIsTakenGetsTheNextFreeNumber
 qa/tests/pcbnew/test_zone.cpp	Zone/UniqueZoneNamesAcrossABatch	ported	ZoneNamesTest.aNameThatIsTakenGetsTheNextFreeNumber
 qa/tests/pcbnew/test_zone.cpp	Zone/SaveOrderKeepsCopyWithLongerLayerSet	not ported	All sets of layers have one length
-qa/tests/pcbnew/test_zone_filler.cpp	/BasicZoneFills	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/BasicZoneFills	ported	FilledZonesTest.whatComesNearerToAFillIsAtFault
 qa/tests/pcbnew/test_zone_filler.cpp	/NotchedZones	ported	ZoneFillerTest.aNotchDoesNotPartAZone
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillTests	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/ZoneFillClearsLineEndings	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneClearanceWithIterativeRefill	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSliverZoneFillTests	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillTests	ported	FilledZonesTest.fillsKeepTheirClearance
+qa/tests/pcbnew/test_zone_filler.cpp	/ZoneFillClearsLineEndings	ported	FilledZonesTest.fillsKeepOffTheArrowsOfLines
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneClearanceWithIterativeRefill	ported	FilledZonesTest.fillsKeepOffEachOtherAndVias
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSliverZoneFillTests	ported	FilledZonesTest.fillsHaveNoSlivers
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropFill	ported	TeardropsTest.aBoardWithArcsKeepsItsTeardropsWhenZonesAreFilled
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionNetTie	ported	ZoneFillerTest.zonesOfOtherNetsNeverTouchPads
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZonePriorityIsolatedIslands	ported	ZoneFillerTest.aZoneTakesTheSpaceOfIslandsThatWereRemoved
@@ -7797,7 +7797,7 @@ qa/tests/pcbnew/test_zone_filler.cpp	/RegressionTeardropArcAnchor	ported	Teardro
 qa/tests/pcbnew/test_zone_filler.cpp	/OvalPadTeardropGeometry	ported	TeardropsTest.curvesDoNotCutThroughRoundedCorners
 qa/tests/pcbnew/test_zone_filler.cpp	/LargeCircleTeardropGeometry	ported	TeardropsTest.theCornersAtALargeCircleAreOnItsEdge
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionCoincidentPadClearance	ported	ZoneFillerTest.zonesOfOtherNetsNeverTouchPads
-qa/tests/pcbnew/test_zone_filler.cpp	/ZoneViaNetClearance	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/ZoneViaNetClearance	ported	FilledZonesTest.fillsKeepOffEachOtherAndVias
 qa/tests/pcbnew/test_zone_filler.cpp	/ZoneLayerSpecificRules	ported	ZoneFillerTest.rulesCanAskForOtherGapsOnEachLayer
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillMinWidthAfterKnockout	ported	ZoneFillerTest.nothingNarrowIsLeftBesideOtherZones
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetOverlappingZones	ported	ZoneFillerTest.nothingNarrowIsLeftBesideOtherZones
@@ -7834,8 +7834,8 @@ qa/tests/pcbnew/test_zone_filler.cpp	/RegressionHatchedZonePriorityRefill	ported
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetZoneFillScheduler	ported	ZoneFillerTest.everyRunGivesTheSame
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionHatchBorderAroundOverlap	ported	ZoneFillerTest.aHatchHasABorderAroundOtherZones
 qa/tests/pcbnew/test_zone_filler.cpp	/ZoneFillDependencyKnockoutMargin	ported	MadeBoardsTest.aZoneWaitsForOnesJustInReach
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillNarrowBridge	waiting
-qa/tests/pcbnew/test_zone_filler.cpp	/RegressionIterativeRefillFullWidthBridge	waiting
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionZoneFillNarrowBridge	ported	FilledZonesTest.fillsHaveNoNarrowPlaces
+qa/tests/pcbnew/test_zone_filler.cpp	/RegressionIterativeRefillFullWidthBridge	ported	FilledZonesTest.fillsHaveNoNarrowPlaces
 qa/tests/pcbnew/test_zone_filler.cpp	/SameNetBorderIdenticalAcrossFillModes	not ported	Zones are always refilled until they settle, so there is one mode
 qa/tests/pcbnew/test_zone_filler.cpp	/ThermalOverrideOnSolidZoneKeepsSpokes	ported	ZoneFillerTest.aPadCanAskForSpokesInAZoneWithout
 qa/tests/pcbnew/test_zone_filler.cpp	/RegressionSameNetTouchingZonesCorner	ported	ZoneFillerTest.zonesOfOneNetThatTouchLeaveNoNotch

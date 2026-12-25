@@ -27,6 +27,12 @@ class PictureFileTest {
         }
         assertEquals(72, PictureDensity.of(coarse).perInch)
         assertEquals(71, PictureDensity.of(coarse).perInchOfWholePixels)
+        val usual = png.copyOf().also {
+            it[43] = 0x0E
+            it[44] = 0xC4.toByte()
+        }
+        assertEquals(96, PictureDensity.of(usual).perInch)
+        assertEquals(94, PictureDensity.of(usual).perInchOfWholePixels)
     }
 
     @Test

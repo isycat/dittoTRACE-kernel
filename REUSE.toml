@@ -64,6 +64,7 @@ path = [
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/CreepageTest.kt",
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/EdgeFaultsTest.kt",
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/ExclusionsTest.kt",
+    "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/FilledZonesTest.kt",
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/LengthFaultsTest.kt",
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/MachinedHolesTest.kt",
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/MaskTest.kt",
@@ -187,7 +188,6 @@ path = [
     "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/BoardWorldTest.kt",
     "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/MockRules.kt",
     "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/TrackDragTest.kt",
-    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/TunerTest.kt",
     "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/WorldTest.kt",
     "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/Check.kt",
     "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/ReferenceSuffixChecksTest.kt",
@@ -318,10 +318,11 @@ path = [
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Units.kt",
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Value.kt",
     "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableTextTest.kt",
-    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableUseTest.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFilePacking.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFileSyntax.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/LibraryTable.kt",
+    "dittotrace-files/src/commonTest/kotlin/dittotrace/files/Base64Test.kt",
+    "dittotrace-files/src/commonTest/kotlin/dittotrace/files/DesignBlockInfoTest.kt",
     "dittotrace-files/src/commonTest/kotlin/dittotrace/files/DrawingSheetTest.kt",
     "dittotrace-files/src/commonTest/kotlin/dittotrace/files/EmbeddedFilePackingTest.kt",
     "dittotrace-files/src/commonTest/kotlin/dittotrace/files/LibraryTableTest.kt",
@@ -398,6 +399,7 @@ path = [
     "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/LengthChecks.kt",
     "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Routes.kt",
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/JointFaultsTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/TunerTest.kt",
     "dittotrace-schematic-view/src/commonTest/kotlin/dittotrace/schematic/view/PinLayoutTest.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -474,6 +476,7 @@ path = [
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/KnownBoardsTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Arrays.kt",
     "dittotrace-board/src/commonTest/kotlin/dittotrace/board/PinCountTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/NumberEntryTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PointTest.kt",
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/References.kt",
     "dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxWriterTest.kt",
@@ -733,6 +736,7 @@ path = [
     "dittotrace-board-rules/src/commonTest/kotlin/dittotrace/board/rules/RuleConditionTest.kt",
     "dittotrace-board-rules/src/commonTest/kotlin/dittotrace/board/rules/RuleFileTest.kt",
     "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/ColorTest.kt",
+    "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/PictureFileTest.kt",
     "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/StrokeFontTest.kt",
     "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/TitleBlockTest.kt",
     "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/DateExpressionTest.kt",
@@ -755,6 +759,7 @@ path = [
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SpreadingTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TestTools.kt",
     "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt",
+    "dittotrace-packing/src/commonTest/kotlin/dittotrace/packing/PackingTest.kt",
     "dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/EditingTest.kt",
     "dittotrace-schematic-simulation/src/commonTest/kotlin/dittotrace/schematic/simulation/SpiceNamesTest.kt",
     "dittotrace-simulation/src/commonTest/kotlin/dittotrace/simulation/DecompositionTest.kt",
@@ -1076,6 +1081,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/RuleSyntax.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/NumberEntry.kt",
 ]
 SPDX-FileCopyrightText = [
     "2017 Michael Geselbracht, mgeselbracht3@gmail.com",
@@ -1791,6 +1797,7 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/TextFormatTest.kt",
+    "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableUseTest.kt",
 ]
 SPDX-FileCopyrightText = [
     "2023 Wayne Stambaugh <stambaughw@gmail.com>",
@@ -1806,6 +1813,17 @@ path = [
 SPDX-FileCopyrightText = [
     "2008 Wayne Stambaugh <stambaughw@gmail.com>",
     "2014-2020 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/DesignBlockInfo.kt",
+]
+SPDX-FileCopyrightText = [
+    "2024 Mike Williams <mike@mikebwilliams.com>",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

@@ -1,15 +1,24 @@
 package dittotrace.board.checks
 
+import dittotrace.board.PadShape
+import dittotrace.board.PadStack
+import dittotrace.board.Via
 import dittotrace.board.length
 import dittotrace.board.lengths.RouteLength
 import dittotrace.board.lengths.RouteMeter
 import dittotrace.board.lengths.RoutePart
+import dittotrace.board.lengths.ledInto
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
+import dittotrace.geometry.Arc
+import dittotrace.geometry.Point
+import dittotrace.geometry.Polyline
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -107,5 +116,52 @@ class RouteMeterTest {
         }
         val expected = mapOf("/DDR4-PS.A3" to 17.6744, "/DDR4-PS.BA1" to 17.5062, "/DDR4-PS.A13" to 17.5885, "/DDR4-PS.A7" to 18.3494)
         for ((net, length) in expected) assertEquals(length, lengths[net] ?: 0.0, 0.003, net)
+    }
+
+    private fun line(vararg arcs: Arc) = Polyline().also { line -> arcs.forEach { line.add(it) } }
+
+    private val middle = Point(189_190_000, 46_760_000)
+
+    private fun pad(form: String) = book("(footprint \"f\" (layer \"F.Cu\") (at 189.19 46.76) (pad \"1\" smd $form (layers \"F.Cu\")))")
+        .facts.view.let { view -> buildList { view.forEach { if (it is PadItem) add(it.placed) } }.single() }
+
+    /** What [line] comes to after [change], which has to be the same for the line the other way round. */
+    private fun changed(line: Polyline, change: Polyline.() -> Polyline): Double {
+        val length = line.change().length.toDouble()
+        assertEquals(length, line.reversed().change().length.toDouble(), length / 200)
+        return length
+    }
+
+    @Test
+    fun curvesAreMadeStraightInTheirPad() {
+        val pad = pad("roundrect (size 2.54 1.27) (roundrect_rratio 0.15)")
+        val curve = line(Arc(middle, Point(190_382_763, 46_815_467), Point(189_758_445, 47_833_301)))
+        assertEquals(2.4778 * MM, changed(curve) { ledInto(pad, Layer.FRONT_COPPER) }, 0.05 * MM)
+        val turn = Point(190_430_000, 46_760_000)
+        val curves = line(
+            Arc(middle, Point(189_810_000, 46_140_000), turn),
+            Arc(turn, Point(191_310_000, 47_640_000), Point(192_190_000, 46_760_000)),
+        )
+        assertEquals(3.8246 * MM, changed(curves) { ledInto(pad, Layer.FRONT_COPPER) }, 0.08 * MM)
+    }
+
+    @Test
+    fun linesAreMadeStraightInTheirViaAsInAPad() {
+        val via = Via(Uuid.NIL, middle, PadStack(PadShape(PadShape.Kind.CIRCLE, Point(1_270_000, 1_270_000))))
+        val straight = Polyline(listOf(middle, middle + Point(5 * MM, 0)))
+        assertEquals(5.0 * MM, changed(straight) { ledInto(via, Layer.FRONT_COPPER) }, 1.0)
+        val curve = line(Arc(middle, Point(190_382_763, 46_815_467), Point(189_758_445, 47_833_301)))
+        val inPad = changed(curve) { ledInto(pad("circle (size 1.27 1.27)"), Layer.FRONT_COPPER) }
+        assertEquals(inPad, changed(curve) { ledInto(via, Layer.FRONT_COPPER) }, inPad / 200)
+    }
+
+    @Test
+    fun joinedCurvesKeepTheirLength() {
+        val book = book(
+            "(segment (start 0 0) (end 5 0) (width 0.2) (layer \"F.Cu\") (net \"a\")) " +
+                "(arc (start 5 0) (mid 6 1) (end 7 0) (width 0.2) (layer \"F.Cu\") (net \"a\"))",
+        )
+        val sum = 5.0 * MM + PI * MM
+        for (isJoined in listOf(true, false)) assertEquals(sum, book.length(book.ofNet("a"), isJoined).total, sum / 10_000)
     }
 }

@@ -135,3 +135,4 @@ Groups in each other in a circle	KiCad deletes one of the groups, the kernel tak
 Copies of tracks over the edge of a new channel	KiCad takes the area of the new channel itself for copper and leaves out what crosses its edge. The kernel copies it, unless it touches copper of another net.	ChannelSelectionTest.tracksThatStandOutOfTheAreaAreCopied
 Areas around curved tracks	KiCad adds the width of a curved track twice to its box, so that areas around channels come out larger. The kernel's boxes fit.	ChannelsTest.areasGoAroundLooseTracksOfTheChannel
 The part that a repeated layout is held by	KiCad takes the first selected part by its place in memory. The kernel takes the first by reference.	ChannelSelectionTest.selectionBecomesLinkedChannels
+A number that is typed with nothing after a semicolon	KiCad takes `1;` for a number that is none. The kernel says that it is wrong.	NumberEntryTest.whatMakesNoSenseIsNoNumber

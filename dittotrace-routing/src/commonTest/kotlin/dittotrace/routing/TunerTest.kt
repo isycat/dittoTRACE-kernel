@@ -1,8 +1,13 @@
 package dittotrace.routing
 
+import dittotrace.board.files.readBoard
+import dittotrace.board.length
+import dittotrace.board.lengths.chainBridges
+import dittotrace.board.lengths.totalLength
 import dittotrace.board.project.openBoard
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.TrackItem
+import dittotrace.files.Json
 import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
@@ -203,5 +208,74 @@ class TunerTest {
             assertEquals(router.numbers.all, via.layers)
             assertEquals(router.numbers.all, via.hole?.layers)
         }
+    }
+
+    /** A pair of straight tracks of these lengths in millimetres, and one more net. All three are in a chain where there is one. */
+    private fun pairRouter(positive: Int, negative: Int, chain: String = ""): Router {
+        fun track(net: String, y: Int, length: Int) = "(segment (start 0 $y) (end $length $y) (width 0.1) (layer \"F.Cu\") (net \"$net\"))"
+        val items = track("/D_P", 0, positive) + track("/D_N", 5, negative) + track("/AUX", 10, 2)
+        val text = "(kicad_pcb (version 20261217) (generator \"test\") (layers (0 \"F.Cu\" signal) (2 \"B.Cu\" signal)) $items)"
+        val board = readBoard(text.encodeToByteArray()).value
+        val nets = board.nets.edited {
+            board.nets.table.forEach { handle, net -> if (net.name.isNotEmpty()) set(handle, net.copy(chain = chain)) }
+        }
+        return Router(
+            openBoard(board.copy(nets = nets), "a.kicad_pcb", Json.Object(emptyMap()), null, StillWorld).rules,
+            random = Random(1),
+        )
+    }
+
+    private fun Router.startSkew(): Tuner {
+        val track = tracks().first { board.nets.name(it.item.net) == "/D_P" }
+        assertNotNull(start(track, TuneMode.SKEW, MeanderSettings()))
+        return assertNotNull(tuning)
+    }
+
+    @Test
+    fun aSkewStartsAsTheDifferenceToThePartner() {
+        assertEquals(-2_000_000, pairRouter(10, 12).startSkew().result.length)
+        assertEquals(0, pairRouter(10, 10).startSkew().result.length)
+    }
+
+    @Test
+    fun theRestOfAChainLeavesOutBothTracksOfAPair() {
+        val router = pairRouter(5, 7, "X")
+        val nets = router.board.nets
+        val meter = PathMeter(router.book, BoardLayerNumbers(2))
+        fun rest(vararg names: String) = meter.restOfChain(names.map { assertNotNull(nets.find(it)) })?.total
+        assertEquals(2e6, rest("/D_P", "/D_N"))
+        assertEquals(9e6, rest("/D_P"))
+        val other = pairRouter(5, 7)
+        assertNull(PathMeter(other.book, BoardLayerNumbers(2)).restOfChain(listOf(assertNotNull(other.board.nets.find("/AUX")))))
+    }
+
+    @Test
+    fun aChainDoesNotChangeTheSkewOfItsPairs() {
+        val skews = listOf("", "X").map { chain ->
+            val router = pairRouter(30, 34, chain)
+            val tuning = router.startSkew()
+            assertTrue(router.move(Point(27_000_000, 0)))
+            assertEquals(TuneResult.Fit.TUNED, tuning.result.fit)
+            tuning.result.length
+        }
+        assertTrue(abs(skews[0]) <= 100_000)
+        assertEquals(skews[0], skews[1])
+    }
+
+    /** A chain of four nets with resistors between them, 30 mm from end to end. */
+    @Test
+    fun aChainIsAsLongAsItsTracksAndParts() {
+        val router = router("net_chains/net_chain_total_length")
+        val board = router.board
+        val nets = board.nets.edited {
+            board.nets.table.forEach { handle, net -> if (net.name.isNotEmpty()) set(handle, net.copy(chain = "X")) }
+        }
+        val book = openBoard(board.copy(nets = nets), "a.kicad_pcb", Json.Object(emptyMap()), null, StillWorld).rules
+        val first = assertNotNull(nets.find("Net-(R1-Pad1)"))
+        val own = router.tracks().filter { it.item.net == first }.sumOf { it.item.length }
+        val tracks = own + assertNotNull(PathMeter(book, BoardLayerNumbers(board.layers.copperCount)).restOfChain(listOf(first))).total
+        assertTrue(tracks in 25e6..30e6, "$tracks")
+        val pads = buildList { book.facts.view.forEach { if (it is PadItem) add(it) } }
+        assertTrue(tracks + chainBridges(pads).totalLength() in 30e6..31e6)
     }
 }

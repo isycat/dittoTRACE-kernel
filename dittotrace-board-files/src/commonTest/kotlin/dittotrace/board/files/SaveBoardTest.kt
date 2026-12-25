@@ -4,6 +4,7 @@ import dittotrace.board.BoardPicture
 import dittotrace.board.BoardShape
 import dittotrace.board.Footprint
 import dittotrace.board.Group
+import dittotrace.board.Net
 import dittotrace.board.Pad
 import dittotrace.board.PadStack
 import dittotrace.board.StackLayer
@@ -186,6 +187,26 @@ class SaveBoardTest {
             ),
         )
         assertEquals(listOf("new", "new"), board.only<Footprint>().pads.map { board.nets.name(it.net) })
+    }
+
+    @Test
+    fun chainsKeepTheirNetsAndEnds() {
+        val plain = readText(
+            boardText(
+                """(footprint "a" (layer "F.Cu") (at 0 0) (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net "one")))
+                    (footprint "b" (layer "F.Cu") (at 9 0) (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net "two")))
+                    (segment (start 0 5) (end 1 5) (width 0.2) (layer "F.Cu") (net "clock"))""",
+            ),
+        )
+        val (first, last) = plain.all<Footprint>().map { it.pads.single().id }
+        val nets = plain.nets.edited {
+            for (name in listOf("one", "two")) set(named(name), Net(name, "SIG", first, last))
+            set(named("clock"), Net("clock", "CLK_REF"))
+        }
+        val board = saved(plain.copy(nets = nets))
+        val chains = board.nets.table.items.filter { it.name.isNotEmpty() }.associateBy { it.name }
+        assertEquals(mapOf("one" to "SIG", "two" to "SIG", "clock" to "CLK_REF"), chains.mapValues { it.value.chain })
+        for (name in listOf("one", "two")) assertEquals(first to last, chains.getValue(name).let { it.firstEnd to it.lastEnd })
     }
 
     @Test

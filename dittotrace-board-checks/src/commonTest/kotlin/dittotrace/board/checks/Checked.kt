@@ -61,9 +61,10 @@ internal fun book(
     classes: NetClasses = NetClasses(),
     rules: String = "",
     copper: Int = 4,
+    change: (Board) -> Board = { it },
 ): RuleBook {
     val text = "(kicad_pcb (version 20261217) (generator \"test\") (layers ${layers(copper)}) $items)"
-    val facts = facts(readBoard(text.encodeToByteArray()).value, classes)
+    val facts = facts(change(readBoard(text.encodeToByteArray()).value), classes)
     val user = if (rules.isEmpty()) emptyList() else RuleFile.read("(version 1) $rules", facts::layers).rules
     return RuleBook(facts, settings, user)
 }

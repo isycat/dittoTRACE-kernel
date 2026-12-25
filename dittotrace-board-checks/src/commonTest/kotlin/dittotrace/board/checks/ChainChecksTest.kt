@@ -9,6 +9,7 @@ import dittotrace.board.lengths.RouteMeter
 import dittotrace.board.lengths.chainBridges
 import dittotrace.board.lengths.totalLength
 import dittotrace.board.rules.BoardCheck
+import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.geometry.Point
@@ -183,13 +184,13 @@ class ChainChecksTest {
         return route(case, start, end)
     }
 
-    private fun route(case: KicadCase, start: Uuid?, end: Uuid?): ChainRoute {
+    private fun route(case: KicadCase, start: Uuid?, end: Uuid?, bridgeDelay: Double = 0.0): ChainRoute {
         val book = case.book(chained(case.board, "SIG", start, end, ::isNumbered))
         val items = ArrayList<PlacedItem>()
         book.facts.view.forEach { item ->
             if (item.net != Nets.NONE && book.board.nets[item.net].chain == "SIG") items += item
         }
-        return ChainRoute.of(items, start, end, RouteMeter(book.facts, book.settings))
+        return ChainRoute.of(items, start, end, RouteMeter(book.facts, book.settings), bridgeDelay)
     }
 
     @Test
@@ -217,10 +218,10 @@ class ChainChecksTest {
     }
 
     /** As [route] between the footprints that are farthest left and right. */
-    private fun wholeRoute(path: String): ChainRoute {
+    private fun wholeRoute(path: String, bridgeDelay: Double = 0.0): ChainRoute {
         val case = KicadCase("net_chains/$path")
         val parts = case.board.all<Footprint>().filter { it.pads.isNotEmpty() }.sortedBy { it.at.x }
-        return route(case, parts.first().pads.first().id, parts.last().pads.first().id)
+        return route(case, parts.first().pads.first().id, parts.last().pads.first().id, bridgeDelay)
     }
 
     @Test
@@ -229,5 +230,39 @@ class ChainChecksTest {
         val branched = wholeRoute("chain_length_branched")
         assertEquals(50.0 * MM, branched.length, 2.5 * MM)
         assertEquals(3, branched.stubs.size)
+    }
+
+    /** What the parts between the nets of the chain add, and the delay of that for each of its millimetres. */
+    private fun RuleBook.bridging(chain: String): Pair<Double, Double> =
+        Routes.of(CheckScope(this, BoardSurroundings()), null).bridging(chain)
+
+    private fun joining(from: Double, to: Double, first: String, second: String): String =
+        "(footprint \"f\" (layer \"F.Cu\") (at 0 0) " + listOf(from to first, to to second).withIndex().joinToString(" ") { (i, pad) ->
+            "(pad \"$i\" smd circle (at ${pad.first} 0) (size 0.5 0.5) (layers \"F.Cu\") (net \"${pad.second}\"))"
+        } + ")"
+
+    @Test
+    fun partsCountForTheChainTheyAreIn() {
+        val items = joining(-1.5, 1.5, "/A", "/B") + joining(10.0, 13.0, "/B", "/C") + joining(20.0, 24.0, "/D", "/E")
+        val book = book(items) { chained(chained(it, "X") { net -> net in "/A/B/C" }, "Y") { net -> net in "/D/E" } }
+        assertEquals(6.0 * MM to 0.0, book.bridging("X"))
+        assertEquals(4.0 * MM to 0.0, book.bridging("Y"))
+        assertEquals(0.0 to 0.0, book.bridging("Z"))
+        val far = book(joining(-1500.0, 1500.0, "/A", "/B")) { chained(it, "X") { true } }
+        assertEquals(3000.0 * MM, far.bridging("X").first)
+    }
+
+    @Test
+    fun partsDelayAsTheTuningProfileOfTheChainSays() {
+        val book = kicadBook("net_chain_bridging_tuning_profiles")
+        assertEquals(3.3 * MM to 0.0, book.bridging("CHAIN_1"))
+        assertEquals(3.3 * MM to 3_300_000.0, book.bridging("CHAIN_2"))
+    }
+
+    @Test
+    fun theTrunkHasTheDelayOfItsParts() {
+        val route = wholeRoute("net_chain_trunk_delay", bridgeDelay = 5_900_000.0)
+        assertEquals(50.0 * MM, route.length, 2.5 * MM)
+        assertEquals(5 * 5_900_000.0, route.delay, 1.0)
     }
 }
