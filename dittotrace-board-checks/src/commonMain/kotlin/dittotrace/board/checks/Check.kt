@@ -50,15 +50,15 @@ internal abstract class NetCheck : Check() {
     abstract fun check(net: Int, desk: Desk)
 }
 
-/** The copper of [net], or of all nets where that is [Desk.NO_NET], on [layer]. */
-internal data class Spread(val net: Int, val layer: Layer)
-
-/** Looks at the copper of a layer together. What it finds may only depend on the items there, and what is joined to them. */
-internal abstract class LayerCheck : Check() {
-    /** Whether each net is looked at by itself. Else what has no net counts as well. */
+/** Looks at one piece of copper on a layer after the other. What it finds may only depend on the items there. */
+internal abstract class CopperCheck : Check() {
+    /** Whether only things of one net make a piece. */
     abstract val isByNet: Boolean
 
-    abstract fun check(spread: Spread, items: List<PlacedItem>, desk: Desk)
+    /** How near things are to each other that belong to one piece, which is the more, the fewer and larger pieces there are. */
+    abstract fun reach(scope: CheckScope): Int
+
+    abstract fun check(piece: CopperPiece, desk: Desk)
 }
 
 /** Looks at the board as a whole. */

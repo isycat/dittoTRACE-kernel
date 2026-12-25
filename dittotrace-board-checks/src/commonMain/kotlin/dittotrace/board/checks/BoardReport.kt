@@ -44,7 +44,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             val checks = needed.filter { ALL[it] is ItemCheck }.toIntArray()
             prepare()
             return ofItems(items.map { it to checks }, null) + ofNets(scope.board.nets.table.handles.toList()) +
-                ofLayers(needed, null) + ofBoard(needed)
+                ofCopper(needed.filter { ALL[it] is CopperCheck }) + ofBoard(needed)
         }
 
         /** Makes what many threads would else wait for. */
@@ -79,37 +79,50 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             }.flatten()
         }
 
-        /** Checks layers as a whole: all, or those where one of the [touched] items is. */
-        private fun ofLayers(wanted: List<Int>, touched: Set<Spread>?): List<Found> {
-            val checks = wanted.filter { ALL[it] is LayerCheck }
+        /** What the checks of copper find in all of it. */
+        private fun ofCopper(checks: List<Int>): List<Found> {
             if (checks.isEmpty()) return emptyList()
-            val items = LinkedHashMap<Spread, ArrayList<PlacedItem>>()
-            scope.view.forEach { item ->
-                if (item is FootprintItem) return@forEach
-                for (layer in item.layers and scope.copper) {
-                    for (spread in item.spreads(layer)) {
-                        if (touched == null ||
-                            spread in touched
-                        ) {
-                            items.getOrPut(spread) { ArrayList() } += item
-                        }
-                    }
-                }
+            val items = HashMap<Layer, ArrayList<PlacedItem>>()
+            scope.view.forEach { item -> for (layer in item.layers and scope.copper) items.getOrPut(layer) { ArrayList() } += item }
+            val work = checks.flatMap { check -> scope.copper.map { check to it } }
+            val pieces = mapInParallel(work.size) { i ->
+                stop.check()
+                val (check, layer) = work[i]
+                pieces(check, layer, scope).around(items[layer].orEmpty()).map { check to it }
             }
-            val work = items.keys.flatMap { spread ->
-                checks.filter { (ALL[it] as LayerCheck).isByNet == (spread.net != Desk.NO_NET) }.map { spread to it }
-            }
-            return mapInParallel(work.size, { Desk(scope, null) }) { desk, i ->
+            return ofPieces(pieces.flatten())
+        }
+
+        private fun pieces(check: Int, layer: Layer, scope: CheckScope): CopperPieces =
+            (ALL[check] as CopperCheck).let { CopperPieces(scope, layer, it.isByNet, it.reach(scope)) }
+
+        private fun ofPieces(pieces: List<Pair<Int, CopperPiece>>): List<Found> {
+            // The largest go first, so that no thread is left with one at the end.
+            val sorted = pieces.sortedByDescending { (_, piece) -> piece.items.size }
+            return mapInParallel(sorted.size, { Desk(scope, null) }) { desk, i ->
                 stop.check()
                 val before = desk.found.size
-                val (spread, check) = work[i]
-                desk.start(check, net = spread.net, layer = spread.layer)
-                (ALL[check] as LayerCheck).check(spread, items.getValue(spread), desk)
+                val (check, piece) = sorted[i]
+                desk.start(check, piece = piece)
+                (ALL[check] as CopperCheck).check(piece, desk)
                 desk.found.subList(before, desk.found.size).toList()
             }.flatten()
         }
 
-        private fun PlacedItem.spreads(layer: Layer): List<Spread> = listOf(Spread(Desk.NO_NET, layer), Spread(net, layer))
+        /** The pieces of copper that something under [handles] is or was in, by check and layer, as they are now and as they were. */
+        private fun touchedPieces(checks: List<Int>, older: CheckScope, handles: Set<Int>): List<TouchedPieces> {
+            fun CheckScope.itemsOn(layer: Layer): List<PlacedItem> = handles.flatMap { handle ->
+                val item = view[ItemKey(handle)]
+                if (item is FootprintItem) item.parts else listOfNotNull(item)
+            }.filter { layer in it.layers }
+            val work = checks.flatMap { check -> (scope.copper or older.copper).map { check to it } }
+            return mapInParallel(work.size) { i ->
+                val (check, layer) = work[i]
+                val before = pieces(check, layer, older).around(older.itemsOn(layer))
+                val left = before.flatMap { it.items }.mapNotNull { scope.view[it.key] }
+                TouchedPieces(check, layer, before, pieces(check, layer, scope).around(left + scope.itemsOn(layer)))
+            }
+        }
 
         private fun ofBoard(wanted: List<Int>): List<Found> {
             val checks = wanted.filter { ALL[it] is BoardWideCheck }
@@ -147,21 +160,12 @@ class BoardReport private constructor(private val scope: CheckScope, private val
                 i in whole ||
                     (ALL[i] as? BoardWideCheck)?.let { check -> states.any(check::isTouchedBy) } == true
             }
-            val spreads = spreads(older, handles)
-            val kept = found.filter { it.isKept(redone, nets, wide, whole, spreads) }
-            val (all, some) = needed.partition { it in whole }
-            return kept + ofItems(work(redone, whole), redone) + ofNets(nets.sorted()) + ofLayers(all, null) + ofLayers(some, spreads) +
-                ofBoard(wide)
-        }
-
-        private fun spreads(older: CheckScope, handles: Set<Int>): Set<Spread> {
-            val spreads = HashSet<Spread>()
-            for (state in handles.flatMap { listOfNotNull(older.view[ItemKey(it)], scope.view[ItemKey(it)]) }) {
-                for (item in if (state is FootprintItem) state.parts else listOf(state)) {
-                    for (layer in item.layers and scope.copper) spreads += item.spreads(layer)
-                }
-            }
-            return spreads
+            val (all, some) = needed.filter { ALL[it] is CopperCheck }.partition { it in whole }
+            val pieces = touchedPieces(some, older, handles)
+            val gone = pieces.associate { (it.check to it.layer) to it.keys }
+            val kept = found.filter { it.isKept(redone, nets, wide, whole, gone) }
+            return kept + ofItems(work(redone, whole), redone) + ofNets(nets.sorted()) + ofCopper(all) +
+                ofPieces(pieces.flatMap { touched -> touched.after.map { touched.check to it } }) + ofBoard(wide)
         }
 
         private fun Found.isKept(
@@ -169,14 +173,14 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             nets: Set<Int>,
             wide: List<Int>,
             whole: Set<Int>,
-            spreads: Set<Spread>,
+            gone: Map<Pair<Int, Layer>, Set<ItemKey>>,
         ): Boolean = when {
             check in whole || check !in needed -> false
             // What a check of joints finds belongs to the item it started from, and that is redone where anything near by the joints changes.
             (ALL[check] as? ItemCheck)?.readsJoints == true -> first !in redone.getValue(check)
             ALL[check] is ItemCheck -> redone.getValue(check).let { first !in it && second !in it }
             ALL[check] is NetCheck -> net !in nets
-            ALL[check] is LayerCheck -> Spread(net, layer) !in spreads
+            ALL[check] is CopperCheck -> piece !in gone.getValue(check to layer)
             else -> check !in wide
         }
 
@@ -245,6 +249,12 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             }
             return all
         }
+    }
+
+    /** What a change touched on one layer: the pieces there were [before] it, and those there are [after] it. */
+    private class TouchedPieces(val check: Int, val layer: Layer, before: List<CopperPiece>, val after: List<CopperPiece>) {
+        /** The names of all pieces that are not what they were. */
+        val keys: Set<ItemKey> = (before + after).flatMap { piece -> piece.items.map { it.key } }.toSet()
     }
 
     /** A desk for each check, since each is redone for other items. */

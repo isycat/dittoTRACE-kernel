@@ -1901,3 +1901,5 @@ dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/ShapeSca
 dittotrace-bench/src/commonMain/kotlin/dittotrace/bench/Benchmarks.kt	-
 dittotrace-bench/src/commonMain/kotlin/dittotrace/bench/Designs.kt	-
 dittotrace-bench/src/nativeMain/kotlin/dittotrace/bench/NativeMain.kt	-
+dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CopperPieces.kt	-
+dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/CopperPiecesTest.kt	-

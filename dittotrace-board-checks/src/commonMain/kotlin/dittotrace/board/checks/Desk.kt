@@ -20,8 +20,16 @@ import dittotrace.model.Layer
 import dittotrace.model.Severity
 import dittotrace.model.Uuid
 
-/** A violation, by which check it was found, and the handles of the items, or the net and the layer, that it depends on. */
-internal class Found(val check: Int, val first: Int, val second: Int, val net: Int, val violation: Violation, val layer: Layer)
+/** A violation, by which check it was found, and the handles of the items, the net, or the piece of copper that it depends on. */
+internal class Found(
+    val check: Int,
+    val first: Int,
+    val second: Int,
+    val net: Int,
+    val violation: Violation,
+    val layer: Layer,
+    val piece: ItemKey?,
+)
 
 /** What one thread uses to check: a judge and a place for what is found. [redone] holds the handles that are being checked. */
 internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
@@ -34,13 +42,13 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
     private var check = 0
     private var item: PlacedItem? = null
     private var net = NO_NET
-    private var layer = Layer.UNDEFINED
+    private var piece: CopperPiece? = null
 
-    fun start(check: Int, item: PlacedItem? = null, net: Int = NO_NET, layer: Layer = Layer.UNDEFINED) {
+    fun start(check: Int, item: PlacedItem? = null, net: Int = NO_NET, piece: CopperPiece? = null) {
         this.check = check
         this.item = item
         this.net = net
-        this.layer = layer
+        this.piece = piece
     }
 
     /** Whether the pair of the item that is being checked and [other] is to be looked at now, and not when it is the turn of [other]. */
@@ -84,7 +92,7 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
         val violation = Violation(check, severity, message, keys, ids, place.at, layer, rule, place.span)
         val own = item?.key?.handle ?: NONE
         val other = items.map { it.key.handle }.find { it != own } ?: own
-        found += Found(this.check, own, other, net, violation, this.layer)
+        found += Found(this.check, own, other, net, violation, piece?.layer ?: Layer.UNDEFINED, piece?.key)
     }
 
     /** Where [a] and [b] are to each other, which touch at [at] where their [distance] is 0. */
