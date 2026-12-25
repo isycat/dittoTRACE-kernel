@@ -83,6 +83,14 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
         return if (verdict.hasLeast) verdict.least else 0
     }
 
+    /** False where no rule of [kind] asks for a distance from [item] that does not follow from what the other thing is. */
+    fun leads(kind: ConstraintKind, item: PlacedItem): Boolean {
+        val question = RuleQuestion(memo, item, null, Layer.UNDEFINED, kind)
+        return clauses(kind, Layer.UNDEFINED).others.any {
+            (it.constraint.limits.least ?: 0) > 0 && it.condition?.mayHoldFirst(question) != false
+        }
+    }
+
     /** Gives [report] the assertions that do not hold for [item], and the layer each was asked on. */
     fun forEachFailedAssertion(item: PlacedItem, report: (Rule, Constraint, Layer) -> Unit) {
         for (clause in book.clauses(ConstraintKind.ASSERTION)) {

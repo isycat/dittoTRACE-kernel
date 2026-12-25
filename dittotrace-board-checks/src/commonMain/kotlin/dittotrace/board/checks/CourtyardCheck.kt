@@ -15,7 +15,7 @@ import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 
 /** Whether each footprint has a courtyard, with nothing of others in it. */
-internal object CourtyardCheck : ItemCheck() {
+internal object CourtyardCheck : WatchfulCheck() {
     private enum class Side(val layer: Layer, val copper: Layer) {
         FRONT(Layer.FRONT_COURTYARD, Layer.FRONT_COPPER),
         BACK(Layer.BACK_COURTYARD, Layer.BACK_COPPER),

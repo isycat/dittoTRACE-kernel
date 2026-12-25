@@ -31,7 +31,9 @@ class BoardView private constructor(
     val texts: BoardTexts,
     private val placed: Table<PlacedItem>,
     private val trees: Array<Lazy<BoxTree>>,
-    private val drilled: Lazy<BoxTree> = treeOf(placed) { it.drilledBox() },
+    private val drilled: Lazy<BoxTree>,
+    /** The items whose texts have variables. */
+    private val asking: Map<Int, Asking>,
 ) {
     val board: Board get() = texts.board
 
@@ -44,6 +46,8 @@ class BoardView private constructor(
             val layer = Layer(it)
             treeOf(placed) { item -> item.boxOn(layer) }
         },
+        treeOf(placed) { it.drilledBox() },
+        HashMap<Int, Asking>().also { all -> texts.board.items.forEach { handle, item -> item.asking()?.let { all[handle] = it } } },
     )
 
     /** The box around everything. */
@@ -52,7 +56,7 @@ class BoardView private constructor(
     /** The item [key] names, or null where there is none or it has no shape. */
     operator fun get(key: ItemKey): PlacedItem? {
         val item = placed.find(key.handle) ?: return null
-        return if (key.part == ItemKey.Part.WHOLE) item else (item as? FootprintItem)?.parts?.find { it.key == key }
+        return if (key.part == ItemKey.Part.WHOLE) item else (item as? FootprintItem)?.part(key)
     }
 
     /** Calls [action] with everything on [layer] whose box touches [box], footprints part by part and not as wholes. */
@@ -62,7 +66,7 @@ class BoardView private constructor(
             if (item !is FootprintItem) {
                 action(item)
             } else {
-                for (part in item.parts) if (layer in part.layers && part.box.intersects(box)) action(part)
+                item.forEachPart(box) { part -> if (layer in part.layers) action(part) }
             }
         }
     }
@@ -76,7 +80,7 @@ class BoardView private constructor(
         drilled.value.forEach(box) { handle ->
             val item = placed[handle]
             if (item is FootprintItem) {
-                for (pad in item.pads) if (pad.hole != null && pad.box.intersects(box)) action(pad)
+                item.forEachPart(box) { part -> if (part is PadItem && part.hole != null) action(part) }
             } else {
                 action(item)
             }
@@ -107,9 +111,9 @@ class BoardView private constructor(
                 val item = placed[handle]
                 if (item is FootprintItem) {
                     if (footprints.add(handle) && test(item)) found[item.key] = item
-                    for (part in item.parts) {
+                    item.forEachPart(area) { part ->
                         val isSeen = layer in part.layers && (part as? DrawnItem)?.isVisible != false
-                        if (isSeen && part.box.intersects(area) && part.key !in found && test(part)) found[part.key] = part
+                        if (isSeen && part.key !in found && test(part)) found[part.key] = part
                     }
                 } else if (item.key !in found && test(item)) {
                     found[item.key] = item
@@ -137,20 +141,32 @@ class BoardView private constructor(
                 changed[handle] = before to after
             }
             board.items.changesSince(this@BoardView.board.items) { handle, _, after -> change(handle, after) }
-            val hasEdits = isAsked || changed.isNotEmpty() || board.nets !== this@BoardView.board.nets
             if (board.setup.vias != this@BoardView.board.setup.vias) {
                 board.items.forEach { handle, item -> if (handle !in changed && item is Via) change(handle, item) }
             }
-            if (hasEdits) {
-                board.items.forEach { handle, item -> if (handle !in changed && item.asksAboutOthers()) change(handle, item) }
+            val least = when {
+                isAsked -> Asking.BOARD
+                board.nets !== this@BoardView.board.nets -> Asking.NETS
+                else -> Asking.FOOTPRINTS
+            }
+            if (least != Asking.FOOTPRINTS || changed.isNotEmpty()) {
+                val all = if (texts.hasNestedVariables) asking.keys else asking.filterValues { it >= least }.keys
+                for (handle in all) if (handle !in changed) board.items.find(handle)?.let { change(handle, it) }
             }
         }
+        val asking = asking.changed(changed)
         val trees = Array(Layer.COUNT) { number ->
             val old = trees[number]
             val layer = Layer(number)
             old.changed(placed, changed) { it.boxOn(layer) }
         }
-        return BoardView(texts, placed, trees, drilled.changed(placed, changed) { it.drilledBox() })
+        return BoardView(texts, placed, trees, drilled.changed(placed, changed) { it.drilledBox() }, asking)
+    }
+
+    private fun Map<Int, Asking>.changed(items: Map<Int, Pair<PlacedItem?, PlacedItem?>>): Map<Int, Asking> {
+        val news = items.mapValues { (_, change) -> change.second?.item?.asking() }.filter { (handle, asking) -> get(handle) != asking }
+        if (news.isEmpty()) return this
+        return HashMap(this).also { all -> for ((handle, asking) in news) if (asking == null) all.remove(handle) else all[handle] = asking }
     }
 
     private inline fun Lazy<BoxTree>.changed(

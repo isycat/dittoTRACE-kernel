@@ -9,6 +9,7 @@ import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TextForm
+import dittotrace.geometry.Box
 import dittotrace.model.Layer
 import dittotrace.model.Severity
 import dittotrace.work.StopSign
@@ -27,8 +28,10 @@ class BoardReport private constructor(private val scope: CheckScope, private val
     /** The report for [book], which holds a later state of the same board. The zones are taken as they are filled. */
     fun after(book: RuleBook, stop: StopSign = StopSign { false }): BoardReport {
         val later = CheckScope(book, scope.surroundings, scope)
-        if (!later.hasSameRules(scope)) return BoardReport(later, Run(later, stop).all())
-        return BoardReport(later, Run(later, stop).changed(scope, found))
+        val run = Run(later, stop)
+        val all = if (later.hasSameRules(scope)) run.changed(scope, found) else run.all()
+        later.settle()
+        return BoardReport(later, all)
     }
 
     private class Run(private val scope: CheckScope, private val stop: StopSign) {
@@ -181,20 +184,24 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         private fun isAskingFarther(check: Check, states: List<PlacedItem>): Boolean =
             states.isNotEmpty() && check !is BoardWideCheck && check.kinds.any(scope.book::readsOthers)
 
+        /** The [handles] that were changed, and those that [check] watches near the [states] they had and have. */
         private fun watchers(check: ItemCheck, states: List<PlacedItem>, handles: Set<Int>): Set<Int> {
+            if (check !is WatchfulCheck) return handles
             val all = HashSet(handles)
+            val add = { item: PlacedItem -> if (check.watches(item)) all += item.key.handle }
             val reach = check.reach(scope)
+            // Footprints come before their parts, most of which are in a box that was looked at for the whole.
+            val seen = HashMap<Layer, ArrayList<Box>>()
             for (state in states) {
+                val near = state.box.inflated(reach)
                 for (layer in check.layersTouched(state, scope)) {
-                    val near = state.box.inflated(reach)
-                    scope.view.forEach(layer, near) { if (check.watches(it)) all += it.key.handle }
-                    scope.view.forEachFootprint(layer, near) { if (check.watches(it)) all += it.key.handle }
+                    val boxes = seen.getOrPut(layer) { ArrayList() }
+                    if (boxes.any { near in it }) continue
+                    boxes += near
+                    scope.view.forEach(layer, near, add)
+                    scope.view.forEachFootprint(layer, near, add)
                 }
-                if (state.hole != null) {
-                    scope.view.forEachDrilled(
-                        state.box.inflated(reach),
-                    ) { if (check.watches(it)) all += it.key.handle }
-                }
+                if (state.hole != null) scope.view.forEachDrilled(near, add)
             }
             return all
         }

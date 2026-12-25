@@ -52,6 +52,12 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
         return item.key < other.key
     }
 
+    /** Whether [item] is not looked at again, though something else is. */
+    fun isKept(item: PlacedItem): Boolean = redone != null && item.key.handle !in redone
+
+    /** Whether only what was changed is looked at. */
+    val isPartial: Boolean get() = redone != null
+
     fun verdict(kind: ConstraintKind, a: PlacedItem, b: PlacedItem? = null, layer: Layer = Layer.UNDEFINED): Verdict =
         judge.verdict(kind, a, b, layer)
 

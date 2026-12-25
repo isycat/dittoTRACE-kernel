@@ -18,6 +18,7 @@ import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.find
 import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.ConstraintKind
+import dittotrace.board.rules.Judge
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleSettings
 import dittotrace.board.view.BoardOutline
@@ -43,7 +44,7 @@ import dittotrace.nets.NetClass
 import kotlin.math.max
 
 /** What all checks of one state of a board share. It does not change, and serves all threads. */
-internal class CheckScope(val book: RuleBook, val surroundings: BoardSurroundings, older: CheckScope? = null) {
+internal class CheckScope(val book: RuleBook, val surroundings: BoardSurroundings, private var older: CheckScope? = null) {
     val frame: DrawingSheet? get() = surroundings.frame
     val facts: BoardFacts get() = book.facts
     val settings: RuleSettings get() = book.settings
@@ -55,7 +56,12 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     val copper: LayerSet = board.layers.enabled.copper
 
     /** The area of the board, or null where its edge does not close. */
-    val outline: AreaIndex? by lazy { if (older != null && hasEdgeOf(older)) older.outline else makeOutline() }
+    val outline: AreaIndex? get() = outlineOnDemand.value
+
+    private val outlineOnDemand: Lazy<AreaIndex?> = lazy {
+        val same = older?.takeIf(::hasEdgeOf)
+        if (same != null) same.outline else makeOutline()
+    }
 
     private fun hasEdgeOf(older: CheckScope): Boolean {
         var isSame = true
@@ -92,12 +98,28 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     }
 
     /** How long the nets are that rules ask it of. */
-    val routes: Routes by lazy { Routes.of(this, older?.takeIf(::hasSameRules)) }
+    val routes: Routes get() = routesOnDemand.value
 
-    val pairs: NetPairs by lazy { NetPairs.of(this, older?.takeIf(::hasSameRules)) }
+    private val routesOnDemand = lazy { Routes.of(this, older?.takeIf(::hasSameRules)) }
+
+    val pairs: NetPairs get() = pairsOnDemand.value
+
+    private val pairsOnDemand = lazy { NetPairs.of(this, older?.takeIf(::hasSameRules)) }
 
     /** The ways between nets over the surface of the board that are too short, by the layer they are on. */
-    val creepages: Map<Layer, List<Creepage>> by lazy { CreepageCheck.find(this, older?.takeIf(::hasSameRules)) }
+    val creepages: Map<Layer, List<Creepage>> get() = creepagesOnDemand.value
+
+    private val creepagesOnDemand = lazy { CreepageCheck.find(this, older?.takeIf(::hasSameRules)) }
+
+    /** Takes over what the older state knew, and lets go of that state, which else would hold the one before it, and so on. */
+    fun settle() {
+        val older = older ?: return
+        if (older.outlineOnDemand.isInitialized()) outlineOnDemand.value
+        if (older.routesOnDemand.isInitialized()) routesOnDemand.value
+        if (older.pairsOnDemand.isInitialized()) pairsOnDemand.value
+        if (older.creepagesOnDemand.isInitialized()) creepagesOnDemand.value
+        this.older = null
+    }
 
     fun hasSameRules(other: CheckScope): Boolean = book.userRules === other.book.userRules && settings.copy(
         exclusions = emptyList(),
@@ -128,6 +150,22 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
             }
         }
         return widest
+    }
+
+    /** Whether [PhysicalClearanceCheck] has something to look around. Where it had, it is taken to have until the rules change. */
+    val hasPhysicalLeads: Boolean by lazy {
+        val known = older?.takeIf(::hasSameRules)
+        val judge = Judge(book)
+        fun leads(item: PlacedItem) = PhysicalClearanceCheck.leads(item, judge)
+        var isFound = known?.hasPhysicalLeads == true
+        if (known == null) {
+            view.forEach { isFound = isFound || leads(it) }
+        } else if (!isFound) {
+            view.changesSince(known.view) { _, _, after ->
+                isFound = isFound || (after != null && (leads(after) || (after is FootprintItem && after.parts.any(::leads))))
+            }
+        }
+        isFound
     }
 
     private val PlacedItem.ownOpening: Int get() = when (val item = item) {

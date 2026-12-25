@@ -23,6 +23,7 @@ import dittotrace.board.widestHole
 import dittotrace.drawing.covers
 import dittotrace.drawing.isIn
 import dittotrace.geometry.Box
+import dittotrace.geometry.BoxIndex
 import dittotrace.geometry.CompoundShape
 import dittotrace.geometry.CornerStyle
 import dittotrace.geometry.ErrorSide
@@ -89,7 +90,7 @@ sealed class PlacedItem(val key: ItemKey, val parent: FootprintItem?) {
 class TrackItem(key: ItemKey, override val item: Track) : PlacedItem(key, null) {
     private val shape: Shape = item.shape()
 
-    override val layers: LayerSet get() = item.layers
+    override val layers: LayerSet = item.layers
     override val box: Box get() = shape.box
 
     override fun shape(layer: Layer): Shape = shape
@@ -134,7 +135,7 @@ class ViaItem(key: ItemKey, override val item: Via, override val layers: LayerSe
 /** A pad, of a footprint or by itself where a footprint is edited. */
 class PadItem(key: ItemKey, parent: FootprintItem?, val placed: PlacedPad) : PlacedItem(key, parent) {
     override val item: Pad get() = placed.pad
-    override val layers: LayerSet get() = item.layers
+    override val layers: LayerSet = item.layers
     override val box: Box get() = placed.box
     override val hole: ThickSegment? get() = placed.hole
     override val widestHole: ThickSegment? get() = placed.widestHole
@@ -151,7 +152,7 @@ class PadItem(key: ItemKey, parent: FootprintItem?, val placed: PlacedPad) : Pla
 
 /** A zone. Its shape is its fill; it is picked by its outline. */
 class ZoneItem(key: ItemKey, override val item: Zone, parent: FootprintItem? = null) : PlacedItem(key, parent) {
-    override val layers: LayerSet get() = item.layers
+    override val layers: LayerSet = item.layers
     override val box: Box = item.outline?.outline?.box ?: Box.EMPTY
 
     val outline: PolygonSet = item.outline?.let { PolygonSet(mutableListOf(it)) } ?: PolygonSet()
@@ -208,7 +209,7 @@ class ZoneItem(key: ItemKey, override val item: Zone, parent: FootprintItem? = n
 /** Anything whose [form] is the same on all of its layers. */
 class DrawnItem(key: ItemKey, override val item: BoardItem, val form: Form, parent: FootprintItem? = null, val isVisible: Boolean = true) :
     PlacedItem(key, parent) {
-    override val layers: LayerSet get() = item.layers
+    override val layers: LayerSet = item.layers
     override val box: Box get() = form.box
 
     override fun shape(layer: Layer): Shape = form.shape
@@ -252,7 +253,23 @@ class FootprintItem(key: ItemKey, override val item: Footprint, val form: Footpr
 
     val pads: List<PadItem> get() = parts.subList(0, item.pads.size).map { it as PadItem }
 
-    override val layers: LayerSet get() = item.layers
+    /** Finds the parts of a large footprint, such as a processor with thousands of pads. */
+    private val partIndex: BoxIndex? by lazy { if (parts.size > FEW_PARTS) BoxIndex.of(parts.map { it.box }) else null }
+
+    /** The part [key] names, if there is one. */
+    fun part(key: ItemKey): PlacedItem? =
+        if (key.part == ItemKey.Part.PAD) parts.getOrNull(key.index)?.takeIf { it.key == key } else parts.find { it.key == key }
+
+    /** Calls [action] with each part whose box touches [area]. */
+    fun forEachPart(area: Box, action: (PlacedItem) -> Unit) {
+        fun offer(part: PlacedItem) {
+            if (part.box.intersects(area)) action(part)
+        }
+        val index = partIndex
+        if (index == null) parts.forEach(::offer) else index.forEach(area) { offer(parts[it]) }
+    }
+
+    override val layers: LayerSet = item.layers
     override val box: Box get() = form.box
 
     /** Everything in the footprint but texts, which is what it is picked by. */
@@ -292,6 +309,11 @@ class FootprintItem(key: ItemKey, override val item: Footprint, val form: Footpr
     private fun part(part: ItemKey.Part, index: Int) = ItemKey(key.handle, part, index)
 
     private val isBare: Boolean get() = item.pads.isEmpty() && item.zones.isEmpty() && item.drawings.isEmpty()
+
+    private companion object {
+        /** So many parts are looked through one by one. */
+        const val FEW_PARTS = 24
+    }
 }
 
 internal fun PolygonSet.grown(clearance: Int, error: Int, side: ErrorSide): PolygonSet {

@@ -38,6 +38,12 @@ class BoardTexts(
         HashMap<String, Footprint>().also { map -> board.all<Footprint>().forEach { map.getOrPut(it.reference.uppercase()) { it } } }
     }
 
+    /** Whether what a variable stands for can have variables again, so that a text does not show all that it asks about. */
+    internal val hasNestedVariables: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val title = with(board.titleBlock) { listOf(date, revision, title, company) + (1..COMMENTS).map(::comment) }
+        (title + board.variables.values + board.variants.values + project.variables.values).any(VariableText::hasVariables)
+    }
+
     /** These texts for a later state of the board. */
     fun of(board: Board): BoardTexts = BoardTexts(board, this)
 
@@ -183,6 +189,7 @@ class BoardTexts(
 
     private companion object {
         const val DEEPEST = 10
+        const val COMMENTS = 9
         val PAD_QUESTIONS = setOf("SHORT_NET_NAME", "NET_NAME", "NET_CLASS", "PIN_NAME")
     }
 }

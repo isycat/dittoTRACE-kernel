@@ -35,7 +35,7 @@ internal enum class MaskSide(val copper: Layer, val mask: Layer, val silk: Layer
 }
 
 /** Whether silkscreen keeps off the solder mask as it will be made, where strips narrower than the least are left out. */
-internal object SilkOnMaskCheck : ItemCheck() {
+internal object SilkOnMaskCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.SILK_OVER_MASK)
     override val kinds = listOf(ConstraintKind.SILK_CLEARANCE, ConstraintKind.MASK_EXPANSION)
 
@@ -113,7 +113,7 @@ internal object MaskBridgeCheck : ItemCheck() {
 }
 
 /** Whether an opening in the solder mask that belongs to no copper lays bare copper of different nets. */
-internal object MaskApertureCheck : ItemCheck() {
+internal object MaskApertureCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.MASK_BRIDGE)
     override val kinds = listOf(ConstraintKind.BRIDGED_MASK, ConstraintKind.MASK_EXPANSION)
 

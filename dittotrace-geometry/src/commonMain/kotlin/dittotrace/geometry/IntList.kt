@@ -22,8 +22,12 @@ class IntList(capacity: Int = DEFAULT_CAPACITY) {
     fun last(): Int = items[size - 1]
 
     fun add(value: Int) {
-        if (size == items.size) items = items.copyOf(maxOf(DEFAULT_CAPACITY, size * 2))
+        if (size == items.size) grow()
         items[size++] = value
+    }
+
+    private fun grow() {
+        items = items.copyOf(maxOf(DEFAULT_CAPACITY, size * 2))
     }
 
     fun removeLast(): Int = items[--size]

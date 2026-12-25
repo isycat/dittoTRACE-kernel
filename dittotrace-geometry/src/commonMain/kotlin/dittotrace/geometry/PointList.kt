@@ -15,14 +15,17 @@ class PointList(private var items: LongArray, size: Int) {
 
     operator fun get(index: Int): Point {
         // The array has room past the last point, so its own check is not enough.
-        if (index >= size) throw IndexOutOfBoundsException("point $index of $size")
+        if (index >= size) refuse(index)
         return Point(items[index])
     }
 
     operator fun set(index: Int, point: Point) {
-        if (index >= size) throw IndexOutOfBoundsException("point $index of $size")
+        if (index >= size) refuse(index)
         items[index] = point.packed
     }
+
+    /** Apart from its callers, so that they are small enough for the compiler to put in place of the calls. */
+    private fun refuse(index: Int): Nothing = throw IndexOutOfBoundsException("point $index of $size")
 
     fun first(): Point = get(0)
     fun last(): Point = get(size - 1)

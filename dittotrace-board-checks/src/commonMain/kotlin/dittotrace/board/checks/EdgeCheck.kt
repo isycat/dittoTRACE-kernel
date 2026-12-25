@@ -43,7 +43,7 @@ internal val CheckScope.silk: LayerSet get() = board.layers.enabled and LayerSet
 private val PadItem.isAtEdge: Boolean get() = item.role == Pad.Role.CASTELLATED || item.kind == Pad.Kind.EDGE_CONNECTOR
 
 /** Whether copper and silkscreen keep off the edge of the board. Of all edges near an item it reports the nearest, but each for a track. */
-internal object EdgeCheck : ItemCheck() {
+internal object EdgeCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.EDGE_CLEARANCE, BoardCheck.SILK_EDGE_CLEARANCE)
     override val kinds = listOf(ConstraintKind.EDGE_CLEARANCE, ConstraintKind.SILK_CLEARANCE)
 

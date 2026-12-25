@@ -1,0 +1,189 @@
+diff --git a/eeschema/eeschema_jobs_handler.cpp b/eeschema/eeschema_jobs_handler.cpp
+index 7686545..02d671d 100644
+--- a/eeschema/eeschema_jobs_handler.cpp
++++ b/eeschema/eeschema_jobs_handler.cpp
+@@ -18,6 +18,7 @@
+  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  */
+ 
++#include <kt_timings.h>
+ #include "eeschema_jobs_handler.h"
+ #include <diff_merge/merge_dispatch.h>
+ #include <algorithm>
+@@ -1582,6 +1583,53 @@ int EESCHEMA_JOBS_HANDLER::JobUpgrade( JOB* aJob )
+ 
+     if( !sch )
+         return CLI::EXIT_CODES::ERR_INVALID_INPUT_FILE;
++    if( getenv( "KT_TIMES" ) )
++    {
++        wxFileName path( aUpgradeJob->m_filename );
++        path.MakeAbsolute();
++        IO_RELEASER<SCH_IO> io( SCH_IO_MGR::FindPlugin( SCH_IO_MGR::SCH_KICAD ) );
++        ktTime( "schematic open", 
++                [&]()
++                {
++                    // Sheets that a schematic has are not read again, so each run has one of its own
++                    SCHEMATIC* blank = new SCHEMATIC( &sch->Project() );
++                    return [&, blank]() { io->LoadSchematicFile( path.GetFullPath(), blank ); };
++                } );
++        ktTime( "schematic save",
++                [&]()
++                {
++                    return [&]()
++                    {
++                        SCH_SCREENS screens( sch->Root() );
++
++                        for( size_t i = 0; i < screens.GetCount(); i++ )
++                            io->SaveSchematicFile( wxT( "/tmp/kt-times.kicad_sch" ), screens.GetSheet( i ), sch );
++                    };
++                } );
++        ktTime( "schematic nets", [&]() { return [&]() { sch->RebuildConnectivity( nullptr, nullptr, nullptr ); }; } );
++        ktTime( "schematic check",
++                [&]()
++                {
++                    return [&]()
++                    {
++                        ERC_TESTER                          tester( sch );
++                        std::unique_ptr<DS_PROXY_VIEW_ITEM> sheet( getDrawingSheetProxyView( sch ) );
++                        tester.RunTests( sheet.get(), nullptr, nullptr, &sch->Project(), nullptr );
++                        SCH_SCREENS( sch->Root() ).DeleteAllMarkers( MARKER_BASE::MARKER_ERC, true );
++                    };
++                } );
++        ktTime( "netlist",
++                [&]()
++                {
++                    return [&]()
++                    {
++                        NETLIST_EXPORTER_KICAD exporter( sch, m_kiway );
++                        exporter.WriteNetlist( wxT( "/tmp/kt-times.net" ), 0, *m_reporter );
++                    };
++                } );
++        return CLI::EXIT_CODES::SUCCESS;
++    }
++
+ 
+     bool shouldSave = aUpgradeJob->m_force;
+ 
+diff --git b/include/kt_timings.h b/include/kt_timings.h
+new file mode 100644
+index 0000000..f79b6d2
+--- /dev/null
++++ b/include/kt_timings.h
+@@ -0,0 +1,30 @@
++// Times what KiCad does with a design, as dittotrace-bench does for the kernel: KT_TIMES names the design.
++#pragma once
++#include <algorithm>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++#include <functional>
++#include <vector>
++
++/// Prints the first and the usual time of what the function that aPrepare gives does.
++inline void ktTime( const char* aName, const std::function<std::function<void()>()>& aPrepare )
++{
++    using CLOCK = std::chrono::steady_clock;
++    auto                start = CLOCK::now();
++    std::vector<double> times;
++
++    while( times.size() < 2 || ( times.size() < 60 && CLOCK::now() - start < std::chrono::seconds( 8 ) ) )
++    {
++        std::function<void()> run = aPrepare();
++        auto                  begin = CLOCK::now();
++        run();
++        times.push_back( std::chrono::duration<double, std::milli>( CLOCK::now() - begin ).count() );
++    }
++
++    double              first = times.front();
++    std::vector<double> later( times.begin() + times.size() / 2, times.end() );
++    std::sort( later.begin(), later.end() );
++    printf( "%s\t%s\t%.3f\t%.3f\t%zu\n", aName, getenv( "KT_TIMES" ), first, later[later.size() / 2], times.size() );
++    fflush( stdout );
++}
+diff --git a/pcbnew/pcbnew_jobs_handler.cpp b/pcbnew/pcbnew_jobs_handler.cpp
+index 49aad30..bffc03a 100644
+--- a/pcbnew/pcbnew_jobs_handler.cpp
++++ b/pcbnew/pcbnew_jobs_handler.cpp
+@@ -34,6 +34,7 @@
+ #include <nlohmann/json.hpp>
+ 
+ #include "pcbnew_jobs_handler.h"
++#include <kt_timings.h>
+ #include <board_loader.h>
+ #include <jobs/scratch_doc.h>
+ #include <board_commit.h>
+@@ -3461,6 +3462,74 @@ int PCBNEW_JOBS_HANDLER::JobExportOdb( JOB* aJob )
+ int PCBNEW_JOBS_HANDLER::JobUpgrade( JOB* aJob )
+ {
+     JOB_PCB_UPGRADE* job = dynamic_cast<JOB_PCB_UPGRADE*>( aJob );
++    if( getenv( "KT_TIMES" ) )
++    {
++        PCB_IO_KICAD_SEXPR io;
++        auto               open = [&]() { return std::shared_ptr<BOARD>( io.LoadBoard( job->m_filename, nullptr ) ); };
++        BOARD*             brd = getBoard( job->m_filename );
++        BOARD_DESIGN_SETTINGS& settings = brd->GetDesignSettings();
++
++        ktTime( "board open", [&]() { auto old = std::make_shared<std::shared_ptr<BOARD>>(); return [&, old]() { *old = open(); }; } );
++        ktTime( "board save", [&]() { return [&]() { io.SaveBoard( wxT( "/tmp/kt-times.kicad_pcb" ), *brd ); }; } );
++        ktTime( "board nets", [&]() { return [&]() { brd->BuildConnectivity(); }; } );
++        ktTime( "board nets after edit",
++                [&]()
++                {
++                    FOOTPRINT* moved = brd->GetFirstFootprint();
++                    moved->Move( VECTOR2I( 100000, 0 ) );
++                    return [=]()
++                    {
++                        brd->GetConnectivity()->Update( moved );
++                        brd->GetConnectivity()->RecalculateRatsnest();
++                    };
++                } );
++        settings.m_DRCEngine->InitEngine( brd->GetDesignRulesPath() );
++
++        ktTime( "zone fill",
++                [&]()
++                {
++                    for( ZONE* zone : brd->Zones() )
++                    {
++                        zone->UnFill();
++                        zone->SetNeedRefill( true );
++                    }
++
++                    brd->BuildConnectivity();
++                    return [&]()
++                    {
++                        ZONE_FILLER        filler( brd, nullptr );
++                        std::vector<ZONE*> zones( brd->Zones().begin(), brd->Zones().end() );
++                        filler.Fill( zones );
++                    };
++                } );
++
++        brd = nullptr;
++        m_cliBoard = nullptr;
++        brd = getBoard( job->m_filename );
++        BOARD_DESIGN_SETTINGS& fresh = brd->GetDesignSettings();
++        fresh.m_DRCSeverities[DRCE_LIB_FOOTPRINT_ISSUES] = RPT_SEVERITY_IGNORE;
++        fresh.m_DRCSeverities[DRCE_LIB_FOOTPRINT_MISMATCH] = RPT_SEVERITY_IGNORE;
++        std::shared_ptr<DRC_ENGINE> engine = fresh.m_DRCEngine;
++        std::unique_ptr<DS_PROXY_VIEW_ITEM> sheet( getDrawingSheetProxyView( brd ) );
++        engine->SetDrawingSheet( sheet.get() );
++        BOARD_COMMIT commit( getToolManager( brd ) );
++        size_t       found = 0;
++        engine->SetViolationHandler( [&]( const std::shared_ptr<DRC_ITEM>&, const VECTOR2I&, int,
++                                          const std::function<void( PCB_MARKER* )>& ) { found++; } );
++        ktTime( "board check",
++                [&]()
++                {
++                    return [&]()
++                    {
++                        engine->InitEngine( brd->GetDesignRulesPath() );
++                        engine->RunTests( EDA_UNITS::MM, false, false, &commit );
++                    };
++                } );
++        engine->ClearViolationHandler();
++        engine->SetDrawingSheet( nullptr );
++        return CLI::EXIT_CODES::SUCCESS;
++    }
++
+ 
+     if( job == nullptr )
+         return CLI::EXIT_CODES::ERR_UNKNOWN;

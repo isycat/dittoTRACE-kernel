@@ -31,15 +31,18 @@ internal abstract class ItemCheck : Check() {
     /** Whether it asks what is joined to an item, and what is joined to that. */
     open val readsJoints: Boolean get() = false
 
-    /** Whether what it finds for [item] depends on all that is within [reach] of it. */
-    open fun watches(item: PlacedItem): Boolean = false
-
-    /** The layers on which a change of [item] matters to those near it. */
-    open fun layersTouched(item: PlacedItem, scope: CheckScope): LayerSet = item.layers
-
     open fun reach(scope: CheckScope): Int = 0
 
     abstract fun check(item: PlacedItem, desk: Desk)
+}
+
+/** An item check whose verdict on an item depends on others that are within [reach] of it, and not only on pairs with them. */
+internal abstract class WatchfulCheck : ItemCheck() {
+    /** Whether it looks around [item]. */
+    abstract fun watches(item: PlacedItem): Boolean
+
+    /** The layers on which a change of [item] matters to those near it. */
+    abstract fun layersTouched(item: PlacedItem, scope: CheckScope): LayerSet
 }
 
 /** Looks at one net after the other. What it finds may only depend on what is joined in the net. */

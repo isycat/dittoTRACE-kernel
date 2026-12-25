@@ -19,7 +19,7 @@ import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 
 /** Whether there is anything where a rule, or an area of the board, bans it. */
-internal object BanCheck : ItemCheck() {
+internal object BanCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.NOT_ALLOWED, BoardCheck.ON_BOARD_EDGE)
     override val kinds = listOf(ConstraintKind.DISALLOW)
 

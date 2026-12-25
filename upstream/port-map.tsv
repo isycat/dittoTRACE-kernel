@@ -1898,3 +1898,6 @@ dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/ShapeSca
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RectanglePackingTest.kt	-
 dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/FootprintPackingTest.kt	-
 dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/ShapeScalingTest.kt	-
+dittotrace-bench/src/commonMain/kotlin/dittotrace/bench/Benchmarks.kt	-
+dittotrace-bench/src/commonMain/kotlin/dittotrace/bench/Designs.kt	-
+dittotrace-bench/src/nativeMain/kotlin/dittotrace/bench/NativeMain.kt	-

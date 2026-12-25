@@ -19,7 +19,7 @@ internal fun interface ItemTerm {
 }
 
 /** When a rule holds: an expression in the language of KiCad's rules, ready to be asked. */
-class RuleCondition private constructor(val text: String, private val term: Term?, use: Use) {
+class RuleCondition private constructor(val text: String, private val term: Term?, private val lead: Term?, use: Use) {
     /** What a condition asks for, by which it can be told when to ask it again. */
     internal class Use {
         var pair = false
@@ -51,6 +51,9 @@ class RuleCondition private constructor(val text: String, private val term: Term
     /** Whether the condition holds for the items in their order. */
     internal fun holdsInOrder(question: RuleQuestion): Boolean = term == null || term.value(question).isTrue
 
+    /** False where the condition holds for no pair in which the item of [question] comes first, whatever the other one is. */
+    internal fun mayHoldFirst(question: RuleQuestion): Boolean = lead == null || lead.value(question).isTrue
+
     /** The value for the items in their order, for expressions that are no conditions. */
     internal fun value(question: RuleQuestion): RuleValue = term?.value(question) ?: RuleValue.YES
 
@@ -69,7 +72,18 @@ class RuleCondition private constructor(val text: String, private val term: Term
             val compiler = RuleCompiler(units)
             val term = tree?.let(compiler::compile)
             return Parsed(
-                if (compiler.faults.isEmpty()) RuleCondition(text, term, compiler.use) else null,
+                if (compiler.faults.isEmpty()) {
+                    RuleCondition(
+                        text,
+                        term,
+                        tree?.let {
+                            RuleCompiler(units).lead(it)
+                        },
+                        compiler.use,
+                    )
+                } else {
+                    null
+                },
                 compiler.faults,
                 compiler.doubts,
             )
@@ -120,6 +134,23 @@ internal class RuleCompiler(private val units: RuleUnits) {
             doubts += RuleFault("Missing units for '${bare.text}' (must be mm, in, mil, deg, fs, or ps)", bare.at)
         }
         return term
+    }
+
+    /** What [tree] asks of the first item alone, all of which has to be so for the whole to hold; null where it asks nothing. */
+    fun lead(tree: Syntax): Term? {
+        if (tree !is Syntax.Pair || tree.sign != Syntax.Sign.AND) return if (tree.isAboutFirst) term(tree) else null
+        val left = lead(tree.left) ?: return lead(tree.right)
+        val right = lead(tree.right) ?: return left
+        return Term { RuleValue.of(left.value(it).isTrue && right.value(it).isTrue) }
+    }
+
+    /** Whether it reads nothing but properties of the first item. */
+    private val Syntax.isAboutFirst: Boolean get() = when (this) {
+        is Syntax.Measure, is Syntax.Quoted -> true
+        is Syntax.Name -> path.size > 1 && path[0].text == "A"
+        is Syntax.Not -> of.isAboutFirst
+        is Syntax.Pair -> left.isAboutFirst && right.isAboutFirst
+        is Syntax.Call -> false
     }
 
     private fun term(tree: Syntax): Term = when (tree) {

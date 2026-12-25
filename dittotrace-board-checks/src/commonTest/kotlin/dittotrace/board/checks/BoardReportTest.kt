@@ -16,6 +16,7 @@ import dittotrace.geometry.Point
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class BoardReportTest {
     /** Changes of a kind that a user makes, chosen by [random]. */
@@ -57,14 +58,14 @@ class BoardReportTest {
     private fun List<Violation>.shown() = take(3).joinToString { "${it.check} ${it.text} ${it.items} ${it.at} ${it.layer}" }
 
     /** Edits a board again and again, and checks each time that the report made from the last one says what a new one does. */
-    private fun checkEdits(case: KicadCase, steps: Int) {
+    private fun checkEdits(case: KicadCase, steps: Int, rules: String? = case.rules) {
         val random = Random(SEED)
-        var last = case.book()
+        var last = case.book(rules = rules)
         var report = last.report()
         repeat(steps) { step ->
             last = last.after(edited(last.facts.board, random))
             report = report.after(last)
-            val whole = case.book(last.facts.board).report().plain()
+            val whole = case.book(last.facts.board, rules).report().plain()
             val found = report.plain()
             assertEquals("", whole.minus(found.toSet()).shown(), "missing after step $step")
             assertEquals("", found.minus(whole.toSet()).shown(), "too many after step $step")
@@ -83,6 +84,17 @@ class BoardReportTest {
 
     @Test
     fun soItIsWithLengthsAndPairs() = checkEdits(KicadCase("skew_within_diff_pairs_drc"), 25)
+
+    @Test
+    fun soItIsWhereThingsOfAKindKeepAwayFromAllOthers() {
+        val rules = "(version 1)" +
+            "(rule vias (condition \"A.Type == 'Via' && A.NetName != B.NetName\") (constraint physical_clearance (min 0.8mm)))" +
+            "(rule zones (condition \"B.Type == 'Track' && A.Type == 'Zone'\") (constraint physical_clearance (min 1mm)))"
+        val case = KicadCase("issue24312/issue24312")
+        val ruled = case.book(rules = rules).report().violations.mapNotNull { it.rule?.name }
+        assertTrue(ruled.containsAll(listOf("vias", "zones")))
+        checkEdits(case, 40, rules)
+    }
 
     private companion object {
         const val SEED = 5
