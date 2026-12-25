@@ -635,6 +635,19 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintPacking.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2013 Wayne Stambaugh <stambaughw@verizon.net>",
+    "2019 Jean-Pierre Charras, jean-pierre.charras@ujf-grenoble.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/LayerClearing.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Variants.kt",
     "dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/ShapeHatching.kt",
@@ -919,6 +932,7 @@ path = [
     "dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/HandlePicking.kt",
     "dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/Handles.kt",
     "dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/PadHandles.kt",
+    "dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/ShapeScaling.kt",
     "dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/StitchHandles.kt",
     "dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/TableHandles.kt",
     "dittotrace-handles/src/commonMain/kotlin/dittotrace/handles/BoxHandles.kt",
@@ -2073,6 +2087,16 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.kt",
+]
+SPDX-FileCopyrightText = [
+    "2022 Patryk Czachurski",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = [

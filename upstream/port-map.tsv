@@ -1889,3 +1889,12 @@ dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/TableEditing.kt	eeschema/tools/sch_edit_table_tool.cpp
 dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Remainder.kt	-
 dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RemainderTest.kt	-
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.kt	thirdparty/rectpack2d/rectpack2d/best_bin_finder.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.kt	thirdparty/rectpack2d/rectpack2d/empty_spaces.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.kt	thirdparty/rectpack2d/rectpack2d/insert_and_split.h
+dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.kt	thirdparty/rectpack2d/rectpack2d/finders_interface.h
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintPacking.kt	pcbnew/autorouter/spread_footprints.cpp
+dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/ShapeScaling.kt	pcbnew/tools/pcb_point_editor.cpp
+dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RectanglePackingTest.kt	-
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/FootprintPackingTest.kt	-
+dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/ShapeScalingTest.kt	-

@@ -120,13 +120,9 @@ class SheetSnappingTest {
         fun viewOf(text: String): SheetView {
             val schematic = checkNotNull(
                 loadSchematicProject("a.kicad_sch") { path ->
-                    text.encodeToByteArray().takeIf {
-                        path ==
-                            "a.kicad_sch"
-                    }
+                    text.encodeToByteArray().takeIf { path == "a.kicad_sch" }
                 },
-            )
-                .schematic
+            ).schematic
             return SheetView(schematic.hierarchy.places.first().path, NoSurroundings).also { it.update(schematic) }
         }
 
@@ -137,35 +133,22 @@ class SheetSnappingTest {
                 (property "Value" "R" (at 0 0 90) (effects (font (size 1.27 1.27))))
                 (symbol "R_0_1" (rectangle (start -1 -2.5) (end 1 2.5) (stroke (width 0.25) (type default)) (fill (type none))))
                 (symbol "R_1_1"
-                  (
-                      pin passive line (at 0 3.8 270) (length 1.3) (name "~" (effects (font (size 1 1)))) (
-                          number "1" (effects (font (size 1 1))),
-                      ),
-                  )
-                  (
-                      pin passive line (at 0 -3.8 90) (length 1.3) (name "~" (effects (font (size 1 1)))) (
-                          number "2" (effects (font (size 1 1))),
-                      ),
-                  )
+                  (pin passive line (at 0 3.8 270) (length 1.3) (name "~" (effects (font (size 1 1))))
+                    (number "1" (effects (font (size 1 1)))))
+                  (pin passive line (at 0 -3.8 90) (length 1.3) (name "~" (effects (font (size 1 1))))
+                    (number "2" (effects (font (size 1 1)))))
                 )))
               (wire (pts (xy 30.1 100.1) (xy 60.1 100.1)) (stroke (width 0) (type default)) (uuid "00000000-0000-0000-0000-000000000002"))
-              (
-                  rectangle (start 150 150) (end 170 160) (stroke (width 0) (type default)) (fill (type none)) (
-                      uuid "00000000-0000-0000-0000-000000000003",
-                  ),
-              )
+              (rectangle (start 150 150) (end 170 160) (stroke (width 0) (type default)) (fill (type none))
+                (uuid "00000000-0000-0000-0000-000000000003"))
               (junction (at 200 200) (diameter 0) (color 0 0 0 0) (uuid "00000000-0000-0000-0000-000000000004"))
-              (
-                  text "note" (exclude_from_sim no) (at 210 200 0) (effects (font (size 1.27 1.27))) (
-                      uuid "00000000-0000-0000-0000-000000000005",
-                  ),
-              )
+              (text "note" (exclude_from_sim no) (at 210 200 0) (effects (font (size 1.27 1.27)))
+                (uuid "00000000-0000-0000-0000-000000000005"))
               (label "net" (at 120 80 0) (effects (font (size 1.27 1.27))) (uuid "00000000-0000-0000-0000-000000000006"))
               (group "g" (uuid "00000000-0000-0000-0000-000000000007")
                 (members "00000000-0000-0000-0000-000000000004" "00000000-0000-0000-0000-000000000005"))
-              (symbol (lib_id "Device:R") (at 50.8 50.8 0) (unit 1) (in_bom yes) (on_board yes) (
-                  uuid "00000000-0000-0000-0000-000000000008",
-              )
+              (symbol (lib_id "Device:R") (at 50.8 50.8 0) (unit 1) (in_bom yes) (on_board yes)
+                (uuid "00000000-0000-0000-0000-000000000008")
                 (property "Reference" "R1" (at 53 50 0) (effects (font (size 1.27 1.27))))
                 (property "Value" "R" (at 53 52 0) (effects (font (size 1.27 1.27)))))
               (sheet_instances (path "/" (page "1"))))

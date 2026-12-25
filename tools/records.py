@@ -46,11 +46,14 @@ def port_map():
 def notice(path):
     """The licences and the copyright lines in the comments of a file."""
     text = path.read_text(errors="replace")
-    comments = "\n".join(re.findall(r"/\*.*?\*/|//[^\n]*", text, re.S))
+    comments = text if path.name == "LICENSE" else "\n".join(re.findall(r"/\*.*?\*/|//[^\n]*", text, re.S))
     comments = re.sub(r"\n[ \t]*(\*|//)?[ \t]*", " \n", comments)
     flat = re.sub(r"\s+", " ", comments)
     licences = [name for pattern, name in LICENCES if re.search(pattern, flat, re.I)]
     if not licences:
+        own = next((parent / "LICENSE" for parent in path.parents if parent.parent.name == "thirdparty"), None)
+        if own and own.exists() and own != path:
+            return notice(own)
         licences = ["GPL-3.0-or-later"]
     holders = []
     for line in re.findall(r"[Cc]opyright[^\n]*", comments):
