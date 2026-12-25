@@ -58,4 +58,16 @@ class LibrarySymbolTest {
         assertEquals(listOf(ids[0], ids[1]), pinsOf("2", "3"))
         assertEquals(listOf(ids[1], ids[0], ids[2], ids[3], ids[4]), pinsOf("1", "2", "2", "2", "2"))
     }
+
+    @Test
+    fun pinsWithPropertiesComeLastAndTheLaterPropertiesFirst() {
+        val pins = arrayOf(
+            pin("1").copy(properties = mapOf("a" to "1")),
+            pin("2").copy(properties = mapOf("b" to "1")),
+            pin("3").copy(properties = mapOf("a" to "1", "c" to "1")),
+            pin("4"),
+            pin("5").copy(properties = mapOf("a" to "")),
+        )
+        assertEquals(listOf("4", "5", "2", "1", "3"), symbol(*pins).ordered().items.map { (it as LibraryPin).number })
+    }
 }

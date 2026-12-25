@@ -93,11 +93,15 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
 
     private val GRAPHICS: Comparator<LibraryGraphic> = compareBy<LibraryGraphic> { it.isPrivate }
         .thenBy { it.graphic.figure.anchor }
+        .thenComparator(::compareProperties)
         .thenComparator { a, b -> compareGraphics(a.graphic, b.graphic) }
 
-    private val TEXTS: Comparator<LibraryText> = compareBy<LibraryText> { it.at }.thenBy { it.content.text }
+    private val TEXTS: Comparator<LibraryText> = compareBy<LibraryText> {
+        it.at
+    }.thenComparator(::compareProperties).thenBy { it.content.text }
 
     private val BOXES: Comparator<LibraryTextBox> = compareBy<LibraryTextBox> { it.box.start }
+        .thenComparator(::compareProperties)
         .thenBy { it.box.margins.left }
         .thenBy { it.box.margins.top }
         .thenBy { it.box.margins.right }
@@ -105,6 +109,7 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
         .thenBy { it.box.content.text }
 
     private val PINS: Comparator<LibraryPin> = compareBy<LibraryPin> { it.isPrivate }
+        .thenComparator(::compareProperties)
         .thenComparator { a, b -> compareNatural(a.number, b.number) }
         .thenBy { it.at }
         .thenBy { it.length }
@@ -118,6 +123,17 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
         .thenBy { it.showsStackAtName }
         .thenBy { it.alternates.size }
         .thenComparator { a, b -> compareAlternates(a.alternates.values.sortedBy { it.name }, b.alternates.values.sortedBy { it.name }) }
+
+    /** Items without properties of their own come first, and of others those whose first property that differs is the later one. */
+    private fun compareProperties(a: LibraryItem, b: LibraryItem): Int {
+        if (a.properties == b.properties) return 0
+        val mine = a.setProperties()
+        val theirs = b.setProperties()
+        val i = mine.indices.firstOrNull { it >= theirs.size || mine[it] != theirs[it] } ?: return mine.size.compareTo(theirs.size)
+        return if (i >= theirs.size) 1 else compareValuesBy(theirs[i], mine[i], { it.first }, { it.second })
+    }
+
+    private fun LibraryItem.setProperties() = properties.toList().filter { it.second.isNotEmpty() }.sortedBy { it.first }
 
     private fun compareAlternates(a: List<PinAlternate>, b: List<PinAlternate>): Int = a.zip(b) { mine, theirs ->
         compareValuesBy(mine, theirs, PinAlternate::name, PinAlternate::type, PinAlternate::shape)

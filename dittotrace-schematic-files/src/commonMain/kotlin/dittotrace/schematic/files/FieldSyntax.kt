@@ -46,7 +46,10 @@ private val OLD_NAMES = mapOf(
     FieldOwner.GLOBAL_LABEL to mapOf("intersheet references" to FieldKind.INTERSHEET_REFERENCES),
 )
 
-/** Reads a field of [owner]. A second field of a fixed name is one of the user's: [taken] are the names used. */
+/**
+ * Reads a field of [owner], which has the fields [taken]. A second field of a fixed name is one of the user's and gets a name of its
+ * own, but for that of a global label, where the last counts.
+ */
 internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
     next()
     val isPrivate = word == Word.PRIVATE
@@ -55,10 +58,18 @@ internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
     if (name.isEmpty()) fail("a field without a name")
     val isOnLabel = owner == FieldOwner.LABEL || owner == FieldOwner.GLOBAL_LABEL
     if (isOnLabel && name in NET_CLASS_NAMES) name = NET_CLASS_NAME
-    val kind = kindOf(owner, name)?.takeUnless { found -> taken.any { it.kind == found } }
+    val named = kindOf(owner, name)
+    val isTaken = owner != FieldOwner.GLOBAL_LABEL && named != null && taken.any { it.kind == named }
+    val kind = if (isTaken) null else named
     val text = tildeText().let { if (kind == null) it else it.trim { c -> c <= ' ' } }
     val plain = StyledText(text, PLAIN_TEXT)
-    var field = Field(kind ?: FieldKind.USER, kind?.fixedName ?: freeName(name, taken), plain, isPrivate = isPrivate && kind == null)
+    var field = Field(
+        kind ?: FieldKind.USER,
+        kind?.fixedName ?: freeName(name, taken, isTaken),
+        plain,
+        isPrivate =
+        isPrivate && kind == null,
+    )
     val properties = mutableMapOf<String, String>()
     val isInLibrary = owner == FieldOwner.LIBRARY_SYMBOL
     lists {
@@ -90,10 +101,10 @@ private fun kindOf(owner: FieldOwner, name: String): FieldKind? = owner.kinds.fi
     ?: OLD_NAMES[owner]?.get(name.lowercase())
     ?: FieldKind.REFERENCE_SUFFIX.takeIf { owner == FieldOwner.SHEET && name == it.fixedName }
 
-/** [name], or where a field has it already, the first of `name_1`, `name_2` and so on that is free. */
-private fun freeName(name: String, taken: List<Field>): String {
+/** [name], or where a field has it already or it [isTaken] in other letters, the first of `name_1`, `name_2` and so on that is free. */
+private fun freeName(name: String, taken: List<Field>, isTaken: Boolean): String {
     val names = taken.mapTo(HashSet()) { it.name }
-    return if (name !in names) name else generateSequence(1) { it + 1 }.map { "${name}_$it" }.first { it !in names }
+    return if (!isTaken && name !in names) name else generateSequence(1) { it + 1 }.map { "${name}_$it" }.first { it !in names }
 }
 
 internal fun SyntaxWriter.field(field: Field): Unit = list("property") {

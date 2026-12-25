@@ -138,3 +138,7 @@ The part that a repeated layout is held by	KiCad takes the first selected part b
 A number that is typed with nothing after a semicolon	KiCad takes `1;` for a number that is none. The kernel says that it is wrong.	NumberEntryTest.whatMakesNoSenseIsNoNumber
 Items of one id in a schematic file	The second gets a new id only within its file; KiCad also renames items of other files, which breaks the paths to their sheets	LoadedSheetsTest.itemsOfOneIdGetTheirOwn
 Pins of one number in a symbol	Each pin is told of with the first before it that has its number and body style; KiCad compares neighbours in its order only	SymbolFaultsTest
+A hidden text in a library symbol of an old file becomes a hidden field with the text in it and a name of its own	KiCad writes such fields empty, at the origin and all with the name Field42, so the texts are lost	SymbolContentTest
+The aliases of buses and the chains of nets are written with the schematic	KiCad reads the aliases there but only writes them to the project file, which is not the kernel's	SchematicFileTest
+The own properties of a pin that is on a sheet are kept	KiCad reads them and leaves them out when it saves	SchematicFileTest
+The middle of a half circle from an old file may be 100 nm from KiCad's	KiCad rounds the centre before it works out the middle	ShapeFileTest

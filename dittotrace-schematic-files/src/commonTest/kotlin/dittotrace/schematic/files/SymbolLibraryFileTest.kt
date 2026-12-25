@@ -118,9 +118,18 @@ class SymbolLibraryFileTest {
     /** KiCad wrote these files: they come out as they went in, but for the version. */
     @Test
     fun librariesAreWrittenAsKicadWritesThem() {
-        for (path in listOf(RESTORED, "qa/data/downgrade/golden/current/metadata.kicad_sym")) {
-            assertSameFile(path) { writeSymbolLibrary(readSymbolLibrary(it).symbols.values) }
-        }
+        assertSameFile(RESTORED) { writeSymbolLibrary(readSymbolLibrary(it).symbols.values) }
+    }
+
+    /** The version of KiCad that wrote this file did not yet put pins with properties of their own last. */
+    @Test
+    fun onlyPinsWithPropertiesMove() {
+        val file = kicadFile("qa/data/downgrade/golden/current/metadata.kicad_sym")
+        fun lines(bytes: ByteArray) = bytes.decodeToString().replace(HEADER, "").lines()
+        val written = lines(writeSymbolLibrary(readSymbolLibrary(file).symbols.values))
+        assertEquals(lines(file).sorted(), written.sorted())
+        val pins = written.indexOfFirst { "CUSTOM_PIN_PROP" in it } to written.indexOfLast { "(pin passive" in it }
+        assertTrue(pins.first > pins.second)
     }
 }
 

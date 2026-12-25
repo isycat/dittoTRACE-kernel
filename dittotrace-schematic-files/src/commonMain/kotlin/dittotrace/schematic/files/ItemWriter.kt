@@ -141,7 +141,7 @@ private fun SyntaxWriter.ruleArea(item: RuleArea) = list("rule_area") {
         instance.copy(variants = instance.variants.filterValues { it.differsFrom(item.attributes) })
     }
         .filter { it.variants.isNotEmpty() }
-    instances(varied, { it.path }, { it.project }) { variants(it.variants, item.attributes) }
+    instances(varied.sortedBy { it.path }, { it.path }, { it.project }) { variants(it.variants, item.attributes) }
     ShapeWriter(this, isUpsideDown = false, isArea = true).write(item.graphic, false, item.id, item.isLocked, emptyMap())
     properties(item.properties)
 }
@@ -254,7 +254,7 @@ private fun SyntaxWriter.symbol(item: Symbol) = list("symbol") {
             if (pin.alternate.isNotEmpty()) text("alternate", pin.alternate)
         }
     }
-    instances(item.instances, { it.path }, { it.project }) {
+    instances(item.instances.sortedBy { it.path }, { it.path }, { it.project }) {
         text("reference", it.reference)
         list("unit") { int(it.unit) }
         variants(it.variants, item.attributes)

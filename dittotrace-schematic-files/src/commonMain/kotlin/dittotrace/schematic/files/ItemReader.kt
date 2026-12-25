@@ -268,7 +268,6 @@ internal class ItemReader(private val reader: KicadReader) {
         )
         val fields = mutableListOf<Field>()
         if (kind == Label.Kind.GLOBAL) fields += references()
-        var reads = 0
         parts {
             label = when (it) {
                 Word.AT -> {
@@ -285,11 +284,7 @@ internal class ItemReader(private val reader: KicadReader) {
                 Word.FIELDS_AUTOPLACED -> label.copy(areFieldsAutoplaced = reader.flagOrBare())
                 Word.EFFECTS -> label.copy(content = reader.schematicEffects(label.content, areOverbarsOld = true).first)
                 Word.IREF -> label.also { fields[0] = fields[0].copy(at = reader.onlyPoint(), isVisible = true) }
-                Word.PROPERTY -> label.also {
-                    val isReferenceTaken = reads++ > 0 && kind == Label.Kind.GLOBAL
-                    val taken = if (kind == Label.Kind.GLOBAL && !isReferenceTaken) fields.drop(1) else fields
-                    labelField(kind, fields, taken)
-                }
+                Word.PROPERTY -> label.also { labelField(kind, fields) }
                 else -> reader.unexpected()
             }
         }
@@ -302,8 +297,8 @@ internal class ItemReader(private val reader: KicadReader) {
         )
     }
 
-    private fun labelField(kind: Label.Kind, fields: MutableList<Field>, taken: List<Field>) {
-        val field = reader.field(if (kind == Label.Kind.GLOBAL) FieldOwner.GLOBAL_LABEL else FieldOwner.LABEL, taken)
+    private fun labelField(kind: Label.Kind, fields: MutableList<Field>) {
+        val field = reader.field(if (kind == Label.Kind.GLOBAL) FieldOwner.GLOBAL_LABEL else FieldOwner.LABEL, fields)
         if (field.kind == FieldKind.INTERSHEET_REFERENCES) fields[0] = field else fields += field
     }
 

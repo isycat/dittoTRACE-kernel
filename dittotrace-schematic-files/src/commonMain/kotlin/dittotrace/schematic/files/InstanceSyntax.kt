@@ -63,7 +63,7 @@ private fun KicadReader.variantField(fields: MutableMap<String, String>) {
     fields[name] = value
 }
 
-/** Writes instances in a list for each project, which is the one that the first step of their paths names. */
+/** Writes instances in a list for each project, which is the one that the first step of their paths names, and in their order there. */
 internal inline fun <T> SyntaxWriter.instances(
     instances: List<T>,
     crossinline path: (T) -> UuidPath,
@@ -73,11 +73,10 @@ internal inline fun <T> SyntaxWriter.instances(
     val groups = instances.filter { path(it).steps.isNotEmpty() }.groupBy { path(it).steps.first() }
     if (groups.isEmpty()) return
     list("instances") {
-        for (root in groups.keys.sorted()) {
-            val group = groups.getValue(root)
+        for (group in groups.values) {
             list("project") {
                 string(project(group.first()))
-                for (instance in group.sortedBy { path(it) }) {
+                for (instance in group) {
                     list("path") {
                         string(path(instance).toString())
                         write(instance)
