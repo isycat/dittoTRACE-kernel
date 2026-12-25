@@ -167,7 +167,7 @@ private class TrackCleaner(private var joined: Connectivity, private val cleanin
                 isWanted && mayGo(handle, item) &&
                     (joined.looseEnd(ItemKey(handle), isPadEnough = false) != null || (!isFirst && neighbours(handle).isEmpty()))
             }
-            val around = loose.flatMapTo(sortedSetOf()) { handle -> neighbours(handle).map { it.key.handle } }
+            val around = loose.flatMapTo(HashSet()) { handle -> neighbours(handle).map { it.key.handle } }.sorted()
             remove(
                 loose.map { handle ->
                     val kind = if (board.items[handle] is Via) Cleaned.Kind.LOOSE_VIA else Cleaned.Kind.LOOSE_TRACK

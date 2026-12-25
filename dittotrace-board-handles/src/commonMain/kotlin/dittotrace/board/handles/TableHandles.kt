@@ -3,6 +3,7 @@ package dittotrace.board.handles
 import dittotrace.board.BoardItem
 import dittotrace.board.BoardTable
 import dittotrace.board.BoardTableCell
+import dittotrace.board.withSizes
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
@@ -12,26 +13,6 @@ import dittotrace.handles.Handle
 import dittotrace.handles.HandleId
 import dittotrace.handles.ItemHandles
 import dittotrace.handles.TurnedBox
-
-/** This table with its columns and rows as wide and high as said. Its upper left corner stays, before its turn. */
-fun BoardTable.withSizes(columnWidths: List<Int>, rowHeights: List<Int>): BoardTable {
-    val first = body.cells.firstOrNull() ?: return this
-    val angle = first.box.content.format.angle
-    val origin = first.frame().corners[0]
-    val lefts = columnWidths.runningFold(0) { sum, width -> sum + width }
-    val tops = rowHeights.runningFold(0) { sum, height -> sum + height }
-    val cells = body.cells.mapIndexed { i, cell ->
-        val row = i / columnWidths.size
-        val column = i % columnWidths.size
-        val lastColumn = minOf(column + maxOf(cell.columnSpan, 1), columnWidths.size)
-        val lastRow = minOf(row + maxOf(cell.rowSpan, 1), rowHeights.size)
-        val own = Box(lefts[column], tops[row], lefts[lastColumn], tops[lastRow])
-        val box = own.moved(origin + own.center.rotated(Point.ZERO, angle) - own.center)
-        val outline = Figure.Rectangle(Point(box.left, box.top), Point(box.right, box.bottom))
-        if (outline == cell.box.outline) cell else cell.copy(box = cell.box.copy(outline = outline, drawn = null))
-    }
-    return copy(body = body.copy(columnWidths = columnWidths, rowHeights = rowHeights, cells = cells))
-}
 
 /** The handles of the cell in [row] and [column]: the middle of its right side for its width, and that of its lower side for its height. */
 fun BoardTable.cellHandles(row: Int, column: Int): ItemHandles<BoardItem> = CellHandles(this, row, column)

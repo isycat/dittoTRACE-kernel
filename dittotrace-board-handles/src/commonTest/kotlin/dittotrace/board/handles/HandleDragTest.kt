@@ -11,7 +11,9 @@ import dittotrace.board.Pad
 import dittotrace.board.PadShape
 import dittotrace.board.PadStack
 import dittotrace.board.TableBody
+import dittotrace.board.edited
 import dittotrace.board.moved
+import dittotrace.board.withSizes
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Margins
 import dittotrace.drawing.StyledText
@@ -128,5 +130,19 @@ class HandleDragTest {
         assertEquals(corner(table), corner(wide))
         assertEquals(corner(table) + Point(0, -13 * MM), checkNotNull(wide.body.cells[1].box.handles()).all[0].at)
         assertEquals(corner(table) + at(7, 0), corner(table.moved(at(7, 0)) as BoardTable))
+    }
+
+    @Test
+    fun tablesStayInPlaceAsTheirCellsChange() {
+        for (angle in listOf(Angle.ZERO, Angle.QUARTER)) {
+            val table = table(angle).withSizes(listOf(10 * MM, 20 * MM), listOf(5 * MM, 5 * MM))
+            fun corner(table: BoardTable) = checkNotNull(table.body.cells[0].box.handles()).all[0].at
+            val left = checkNotNull(table.edited { it.without(columns = setOf(0)) })
+            assertEquals(corner(table) to listOf(20 * MM), corner(left) to left.body.columnWidths)
+            val merged = checkNotNull(table.edited { it.merged(0..1, 0..1) })
+            assertEquals(30L * MM to 10L * MM, boxes(merged)[0].let { it.width to it.height })
+            assertEquals(corner(table), corner(merged))
+            assertEquals(null, table.edited { it.without(rows = setOf(0, 1)) })
+        }
     }
 }

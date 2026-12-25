@@ -124,6 +124,26 @@ class HandleEditingTest {
     }
 
     @Test
+    fun rowsAndColumnsOfTablesComeAndGo() {
+        for (angle in listOf(Angle.ZERO, Angle.QUARTER)) {
+            val cells = "abcd".map { TableCell(Uuid.random(), box("$it", angle)) }
+            val table = TextTable(Uuid.random(), listOf(at(100, 0).x, at(120, 0).x), listOf(at(50, 0).x, at(60, 0).x), cells).laidOut()
+            val schematic = schematicOf(table)
+            val item = schematic.items.handles[0]
+            fun changed(change: TableChange) = schematic.after(ChangeTable(PATH, item, change, Uuid.NIL))
+            val left = changed(TableChange.Remove(columns = setOf(0))).the<TextTable>()
+            assertEquals(listOf("b", "d") to table.at, left.cells.map { it.box.content.text } to left.at)
+            val more = changed(TableChange.AddRow(0, like = 1)).the<TextTable>()
+            assertEquals(6 to table.at, more.cells.distinctBy { it.id }.size to more.at)
+            assertEquals(emptyList(), changed(TableChange.Remove(rows = setOf(0, 1))).items.items)
+            val merged = changed(TableChange.Merge(0..1, 1..1)).the<TextTable>()
+            assertEquals("c\nd" to table.cell(1, 1).box.end, merged.cell(1, 0).box.let { it.content.text to it.end })
+            assertEquals("a", changed(TableChange.Paste(table, 1, 1)).the<TextTable>().cell(1, 1).box.content.text)
+            assertIs<Outcome.Refused>(ChangeTable(PATH, item, TableChange.AddRow(3, 0), Uuid.NIL).applyTo(schematic))
+        }
+    }
+
+    @Test
     fun cornersAreAddedAndTakenAway() {
         fun line(isClosed: Boolean, points: List<Point>) = Figure.Polygon(Polyline(points, closed = isClosed))
         val open = drawing(line(isClosed = false, listOf(at(0, 0), at(100, 0), at(100, 100))))

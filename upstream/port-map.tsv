@@ -1880,3 +1880,12 @@ dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Repeating.kt	common/increment.cpp
 dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/PinSwappingTest.kt	-
 dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/HandleEditingTest.kt	-
+dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/CellGrid.kt	include/tool/edit_table_tool_base.h
+dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/CellGridTest.kt	-
+dittotrace-board/src/commonMain/kotlin/dittotrace/board/TableEditing.kt	include/tool/edit_table_tool_base.h
+dittotrace-board/src/commonMain/kotlin/dittotrace/board/TableEditing.kt	pcbnew/tools/pcb_edit_table_tool.cpp
+dittotrace-board/src/commonMain/kotlin/dittotrace/board/TableEditing.kt	pcbnew/pcb_table.cpp
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/TableEditing.kt	include/tool/edit_table_tool_base.h
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/TableEditing.kt	eeschema/tools/sch_edit_table_tool.cpp
+dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Remainder.kt	-
+dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RemainderTest.kt	-

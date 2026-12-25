@@ -20,6 +20,7 @@ import dittotrace.geometry.Segment
 import dittotrace.geometry.nearestOnLine
 import dittotrace.maths.atan2
 import dittotrace.maths.hypot
+import dittotrace.maths.remainderNearZero
 import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.snapping.SnapPlace
@@ -42,7 +43,6 @@ import dittotrace.solver.Relation
 import dittotrace.solver.RelationSystem
 import dittotrace.solver.Same
 import dittotrace.solver.Turned
-import kotlin.math.IEEErem
 import kotlin.math.PI
 import kotlin.math.abs
 
@@ -320,7 +320,7 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
     }
 
     /** This angle in radians without its full turns. */
-    private fun Double.turned(): Double = IEEErem(2 * PI)
+    private fun Double.turned(): Double = remainderNearZero(this, 2 * PI)
 
     fun snapshot(): DoubleArray = system.snapshot()
 
