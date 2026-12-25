@@ -79,11 +79,11 @@ internal fun boardCases(design: Design): List<Case> {
     return listOf(
         Case("board open") { { design.board() } },
         Case("board save") { { writeBoard(board) } },
-        Case("board nets") { { Connectivity.of(board) } },
+        Case("board nets") { { Connectivity.of(board).also { it.gapCount } } },
         Case("board nets after edit") {
-            val before = Connectivity.of(board)
+            val before = Connectivity.of(board).also { it.gapCount }
             val after = board.stepped();
-            { before.after(after) }
+            { before.after(after).also { it.gapCount } }
         },
         Case("zone fill") {
             val opened = design.openedBoard();

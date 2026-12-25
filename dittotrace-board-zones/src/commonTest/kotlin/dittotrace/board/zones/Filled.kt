@@ -99,7 +99,7 @@ internal class Filled(val book: RuleBook) {
         forEachFill { zone, layer, fill ->
             val half = zone.item.style.minWidth / 2 - 1000
             if (half <= 1000) return@forEachFill
-            for (piece in ZoneFill(fill).pieces) {
+            for (piece in ZoneFill(fill).pieces.map { it.area }) {
                 val opened = piece.copy()
                 opened.deflate(half, CornerStyle.CHAMFERED, FINE)
                 opened.inflate(half, CornerStyle.ROUNDED, FINE, mergeTouching = true)

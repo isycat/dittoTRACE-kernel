@@ -84,7 +84,7 @@ internal object PhysicalClearanceCheck : ItemCheck() {
         for (layer in own) {
             desk.scope.view.forEach(layer, item.box.inflated(reach(desk.scope))) { zone ->
                 val isMine = zone is ZoneItem && zone.item.rule == null && (isLeading || leads(zone, desk))
-                if (isMine) checkZone(item, zone as ZoneItem, layer, desk)
+                if (isMine) checkZone(item, zone, layer, desk)
             }
         }
     }

@@ -4,6 +4,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":dittotrace-board"))
             implementation(project(":dittotrace-maths"))
+            implementation(project(":dittotrace-work"))
         }
         commonTest.dependencies { implementation(project(":dittotrace-board-files")) }
     }

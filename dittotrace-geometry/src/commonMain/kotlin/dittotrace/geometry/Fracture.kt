@@ -287,23 +287,118 @@ private fun PolygonSet.findWaist(points: PointList): Pair<Int, Int>? {
         val its = side(second)
         return its != mine && its != mine.reversed && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) && isWaist(mine, its)
     }
+    if (points.isConvex()) return null
     if (count <= FEW_SIDES) {
+        val boxes = Array(count) { side(it).let { side -> Box.ofCorners(side.a, side.b) } }
         for (i in 0 until count) {
-            val mine = side(i)
-            val box = Box.ofCorners(mine.a, mine.b)
-            for (k in i + 2 until count) {
-                val its = side(k)
-                if (box.intersects(Box.ofCorners(its.a, its.b)) && areWaist(i, k)) return i to k
-            }
+            val box = boxes[i]
+            for (k in i + 2 until count) if (box.intersects(boxes[k]) && areWaist(i, k)) return i to k
         }
         return null
     }
+    // Hardly any outline has a waist, and to see that there is none takes less than to look for the first.
+    if (!points.anySidesInLine { i, k -> areWaist(minOf(i, k), maxOf(i, k)) }) return null
     val index = BoxIndex.ofSides(points)
     for (i in 0 until count) {
         val mine = side(i)
         index.forEach(Box.ofCorners(mine.a, mine.b)) { k -> if (areWaist(i, k)) return i to k }
     }
     return null
+}
+
+/**
+ * Whether [test] holds for two sides of the ring that lie on each other for longer than they could for rounding. Sides that follow
+ * each other are left out.
+ */
+private inline fun PointList.anySidesInLine(test: (Int, Int) -> Boolean): Boolean {
+    val rows = SideRows(this)
+    for (row in 0 until rows.count) {
+        val end = rows.starts[row + 1]
+        for (i in rows.starts[row] until end) {
+            val first = rows.sides[i]
+            val mine = Segment(get(first), get((first + 1) % size))
+            var k = i + 1
+            while (k < end && rows.lefts[k] <= rows.rights[i]) {
+                val high = minOf(rows.bottoms[i], rows.bottoms[k]) - maxOf(rows.tops[i], rows.tops[k])
+                val wide = minOf(rows.rights[i], rows.rights[k]) - rows.lefts[k]
+                if (high >= 0 && maxOf(wide, high) >= LEAST_WAIST / 3) {
+                    val second = rows.sides[k]
+                    val its = Segment(get(second), get((second + 1) % size))
+                    val areApart = its.a != mine.b && its.b != mine.a
+                    if (areApart && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) && test(first, second)) return true
+                }
+                k++
+            }
+        }
+    }
+    return false
+}
+
+/** The sides of a ring row by row, in each row from left to right, with their boxes. A side is in all rows that it crosses. */
+private class SideRows(points: PointList) {
+    private val box = points.box
+    private val height: Long
+    val count: Int
+
+    /** Where each row starts in the other lists. */
+    val starts: IntArray
+    val sides: IntArray
+    val lefts: IntArray
+    val rights: IntArray
+    val tops: IntArray
+    val bottoms: IntArray
+
+    init {
+        val size = points.size
+        val byLeft = LongArray(size) { (minOf(points[it].x, points[(it + 1) % size].x).toLong() shl Int.SIZE_BITS) or it.toLong() }
+        byLeft.sort()
+        var climbed = 0L
+        for (i in 0 until size) climbed += abs(points[(i + 1) % size].y.toLong() - points[i].y)
+        height = maxOf(1L, climbed / size, box.height / size)
+        count = (box.height / height + 1).toInt()
+        starts = IntArray(count + 1)
+        for (i in 0 until size) for (row in rowsOf(points[i], points[(i + 1) % size])) starts[row + 1]++
+        for (row in 1..count) starts[row] += starts[row - 1]
+        val all = starts[count]
+        sides = IntArray(all)
+        lefts = IntArray(all)
+        rights = IntArray(all)
+        tops = IntArray(all)
+        bottoms = IntArray(all)
+        val filled = starts.copyOf()
+        for (key in byLeft) {
+            val side = key.toInt()
+            val a = points[side]
+            val b = points[(side + 1) % size]
+            for (row in rowsOf(a, b)) {
+                val at = filled[row]++
+                sides[at] = side
+                lefts[at] = minOf(a.x, b.x)
+                rights[at] = maxOf(a.x, b.x)
+                tops[at] = minOf(a.y, b.y)
+                bottoms[at] = maxOf(a.y, b.y)
+            }
+        }
+    }
+
+    private fun rowsOf(a: Point, b: Point): IntRange = rowOf(minOf(a.y, b.y))..rowOf(maxOf(a.y, b.y))
+
+    private fun rowOf(y: Int): Int = ((y.toLong() - box.top) / height).toInt()
+}
+
+/** Whether the ring always turns to the same side, or goes straight on. */
+private fun PointList.isConvex(): Boolean {
+    var before = get(0) - get(size - 1)
+    var turn = 0
+    for (i in indices) {
+        val along = get(if (i + 1 == size) 0 else i + 1) - get(i)
+        val side = before.cross(along).compareTo(0L)
+        if (side == 0 && before.dot(along) <= 0) return false
+        if (side != 0 && turn != 0 && side != turn) return false
+        if (side != 0) turn = side
+        before = along
+    }
+    return true
 }
 
 /** Up to this many sides, comparing all of them with each other is quicker than making an index of them. */

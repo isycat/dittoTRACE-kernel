@@ -33,6 +33,24 @@ import kotlin.math.max
 /** The fill of a zone on a layer, null where it has none. */
 internal typealias Fills = (Pair<ZoneItem, Layer>) -> PolygonSet?
 
+/** How far the fill of a zone on one layer has come. */
+internal sealed interface Step
+
+/** A fill that waits for those of the zones that go first. */
+internal class Started(
+    val zone: ZoneItem,
+    val layer: Layer,
+    val outline: ZoneFrame.Smoothed,
+    val fill: PolygonSet,
+    val holes: PolygonSet,
+    val rings: PolygonSet,
+    val reliefs: ThermalReliefs,
+    val spokes: List<Spoke>,
+) : Step {
+    /** The fill of a hatched zone before the holes of the grid were cut. */
+    var solid = PolygonSet()
+}
+
 /** The fill of a zone on one layer, and what it takes to fit it anew to zones that go first without starting over. */
 internal class Pour(
     val zone: ZoneItem,
@@ -47,7 +65,7 @@ internal class Pour(
     val spokeCopper: PolygonSet = PolygonSet(),
     /** The fill of a hatched zone before the holes of the grid were cut. */
     val solid: PolygonSet = PolygonSet(),
-)
+) : Step
 
 /** A [fill] made anew, and a number for the zones that it keeps off, which is the same as long as they are. */
 internal class Fitted(val fill: PolygonSet, val cause: Pair<Long, Long>)
@@ -60,33 +78,57 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
     /** Half the least width of [zone], a bit less so that copper of just that width stays; 0 where it is not worth it. */
     private fun halfWidth(zone: ZoneItem): Int = (zone.item.style.minWidth / 2 - SPARE).let { if (it > SPARE) it else 0 }
 
-    /** Fills [zone] on [layer], with room for the fills that [filled] gives for the zones that go first. */
-    fun pour(zone: ZoneItem, layer: Layer, filled: Fills): Pour {
+    /** Does as much of the fill of [zone] on [layer] as other zones have no part in. Of those only the teardrops must be [filled]. */
+    fun start(zone: ZoneItem, layer: Layer, filled: Fills): Step {
         stop.check()
         val outline = frame.smoothed(zone, layer)
-        return if (zone.item.isOnCopper) {
-            pourCopper(
-                zone,
-                layer,
-                outline,
-                filled,
-            )
-        } else {
-            Pour(zone, layer, pourOther(zone, layer, outline.withApron))
-        }
-    }
-
-    private fun pourCopper(zone: ZoneItem, layer: Layer, outline: ZoneFrame.Smoothed, filled: Fills): Pour {
-        val style = zone.item.style
-        val half = halfWidth(zone)
+        if (!zone.item.isOnCopper) return Pour(zone, layer, pourOther(zone, layer, outline.withApron))
         val fill = outline.withApron.copy()
         val reliefs = ThermalReliefs(frame, knockouts, zone, layer).also { it.cut(fill) }
-        val rings = if (style.mode == ZoneStyle.Mode.HATCH) reliefs.addRings(outline.withApron, fill) else PolygonSet()
+        val rings = if (zone.item.style.mode == ZoneStyle.Mode.HATCH) reliefs.addRings(outline.withApron, fill) else PolygonSet()
         stop.check()
         val holes = knockouts.clearances(zone, layer, reliefs.loose, filled)
-        val others = zonesBefore(zone, layer, filled)
+        val started = Started(zone, layer, outline, fill, holes, rings, reliefs, reliefs.spokes())
+        if (started.spokes.isEmpty()) cut(started)
+        return started
+    }
+
+    /** Ends what [start] began, with room for the fills that [filled] gives for the zones that go first. */
+    fun finish(step: Step, filled: Fills): Pour {
+        if (step !is Started) return step as Pour
         stop.check()
-        val rejected = addSpokes(fill, reliefs.spokes(), holes, others, half, keepRejected = style.mode == ZoneStyle.Mode.SOLID)
+        val zone = step.zone
+        val holes = step.holes
+        val others = zonesBefore(zone, step.layer, filled)
+        var rejected = emptyList<Spoke>()
+        if (step.spokes.isNotEmpty()) {
+            val isSolid = zone.item.style.mode == ZoneStyle.Mode.SOLID
+            rejected = addSpokes(step.fill, step.spokes, holes, others, halfWidth(zone), keepRejected = isSolid)
+            cut(step)
+        }
+        val copper = PolygonSet()
+        for (spoke in rejected) copper.addOutline(spoke.outline.copy())
+        if (rejected.isNotEmpty()) {
+            copper.intersect(step.outline.area)
+            copper.subtract(holes)
+        }
+        val apron = step.outline.withApron.copy()
+        apron.subtract(step.outline.area)
+        apron.subtract(holes)
+        val fill = finished(zone, step.layer, step.fill, apron, others)
+        return Pour(zone, step.layer, fill, step.fill, apron, rejected, copper, step.solid)
+    }
+
+    /** Cuts the holes and all that is too narrow out of the fill. */
+    private fun cut(started: Started) {
+        val zone = started.zone
+        val layer = started.layer
+        val outline = started.outline
+        val fill = started.fill
+        val holes = started.holes
+        val rings = started.rings
+        val style = zone.item.style
+        val half = halfWidth(zone)
         fill.subtract(holes)
         if (half > 0) {
             fill.deflate(half, CornerStyle.CHAMFERED, error)
@@ -94,14 +136,14 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         }
         fill.dropSmallerThan(style.minWidth)
         stop.check()
-        var solid = PolygonSet()
         when (style.mode) {
             ZoneStyle.Mode.HATCH -> {
-                solid = fill.copy()
-                if (half > 0) solid.inflate(half, CornerStyle.ROUNDED, error, mergeTouching = true)
-                solid.intersect(outline.area)
-                solid.subtract(holes)
-                frame.hatch(zone, layer, fill, ringsToKeep(rings, holes, reliefs.solid, layer, outline.withApron))
+                started.solid = fill.copy().also {
+                    if (half > 0) it.inflate(half, CornerStyle.ROUNDED, error, mergeTouching = true)
+                    it.intersect(outline.area)
+                    it.subtract(holes)
+                }
+                frame.hatch(zone, layer, fill, ringsToKeep(rings, holes, started.reliefs.solid, layer, outline.withApron))
             }
             ZoneStyle.Mode.THIEVING -> frame.thieve(zone, layer, fill)
             ZoneStyle.Mode.SOLID -> {
@@ -112,19 +154,9 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         }
         if (half > 0) fill.inflate(half, CornerStyle.ROUNDED, error, mergeTouching = true)
         fill.unite(rings)
-        for (item in reliefs.spoked) if (item is PadItem) knockouts.addHole(item, holes)
+        for (item in started.reliefs.spoked) if (item is PadItem) knockouts.addHole(item, holes)
         fill.intersect(outline.area)
         fill.subtract(holes)
-        val copper = PolygonSet()
-        for (spoke in rejected) copper.addOutline(spoke.outline.copy())
-        if (rejected.isNotEmpty()) {
-            copper.intersect(outline.area)
-            copper.subtract(holes)
-        }
-        val apron = outline.withApron.copy()
-        apron.subtract(outline.area)
-        apron.subtract(holes)
-        return Pour(zone, layer, finished(zone, layer, fill, apron, others), fill, apron, rejected, copper, solid)
     }
 
     private fun finished(zone: ZoneItem, layer: Layer, whole: PolygonSet, wholeApron: PolygonSet, others: PolygonSet): PolygonSet {
@@ -139,10 +171,10 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
             if (goesFirst && other.box.intersects(zone.box)) own.add(frame.outlineOf(other))
         }
         if (own.isNotEmpty()) fill.subtract(own)
-        return fill.also(::finish)
+        return fill.also(::fracture)
     }
 
-    private fun finish(fill: PolygonSet) {
+    private fun fracture(fill: PolygonSet) {
         fill.polygons.removeAll { it.outline.area < error.toDouble() * error }
         fill.fracture()
     }
@@ -311,7 +343,7 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
                 fill.unite(border)
             }
         }
-        finish(fill)
+        fracture(fill)
         return Fitted(fill, cause)
     }
 

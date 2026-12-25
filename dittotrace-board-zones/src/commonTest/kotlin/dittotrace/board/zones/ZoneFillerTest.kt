@@ -192,7 +192,9 @@ class ZoneFillerTest {
             val angle = pad.placed.angle + pad.item.stack.shape(THIRD_INNER).spokeAngle + Angle.QUARTER * i.toDouble()
             strips.addOutline(line.rotated(angle, Point.ZERO).moved(pad.placed.at))
         }
-        val fills = filled.zones.filter { filled.netOf(it) == "GND" }.flatMap { it.item.fills[THIRD_INNER]?.pieces.orEmpty() }
+        val fills = filled.zones.filter {
+            filled.netOf(it) == "GND"
+        }.flatMap { it.item.fills[THIRD_INNER]?.pieces.orEmpty().map { piece -> piece.area } }
         assertTrue(fills.any { piece -> strips.copy().also { it.subtract(piece) }.isEmpty() })
         val drill = pad.placed.holeArea(0, 1000, ErrorSide.INSIDE)
         drill.intersect(unionOf(fills))

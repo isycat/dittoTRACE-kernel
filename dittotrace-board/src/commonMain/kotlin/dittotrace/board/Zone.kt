@@ -4,6 +4,7 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.RowIndex
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
@@ -42,9 +43,25 @@ data class Zone(
 }
 
 /** The copper of a zone on one layer. The polygons numbered in [islands] join nothing. */
-class ZoneFill(val polygons: PolygonSet, val islands: Set<Int> = emptySet()) {
+class ZoneFill private constructor(val polygons: PolygonSet, val islands: Set<Int>, pieces: Lazy<List<Piece>>) {
+    constructor(polygons: PolygonSet, islands: Set<Int> = emptySet()) :
+        this(polygons, islands, lazy(LazyThreadSafetyMode.PUBLICATION) { polygons.polygons.map { Piece(PolygonSet(mutableListOf(it))) } })
+
     /** Each polygon on its own. */
-    val pieces: List<PolygonSet> by lazy(LazyThreadSafetyMode.PUBLICATION) { polygons.polygons.map { PolygonSet(mutableListOf(it)) } }
+    val pieces: List<Piece> by pieces
+
+    /** One polygon of a fill, with what is worked out of it once. */
+    class Piece(val area: PolygonSet) {
+        val index: RowIndex by lazy { RowIndex(area) }
+    }
+
+    /** The fill of the same zone that came after this one. It shares the pieces that are still there. */
+    fun next(polygons: PolygonSet, islands: Set<Int>): ZoneFill {
+        if (polygons === this.polygons && islands == this.islands) return this
+        val known = pieces.associateBy { it.area.polygons[0] }
+        val all = polygons.polygons.map { known[it] ?: Piece(PolygonSet(mutableListOf(it))) }
+        return ZoneFill(polygons, islands, lazyOf(all))
+    }
 }
 
 /** How a zone is filled. */

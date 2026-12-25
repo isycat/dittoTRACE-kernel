@@ -1,8 +1,8 @@
 package dittotrace.geometry
 
+import dittotrace.maths.nearestEven
 import kotlin.math.abs
 import kotlin.math.floor
-import kotlin.math.round
 
 /**
  * Clips polygons with polygons: a level line sweeps up over all edges at once, from the largest y to the smallest, and
@@ -80,6 +80,11 @@ private class ClipSweep(
     /** The level that [x] was last set for. */
     private var levelOfX = IntArray(FIRST_ROOM)
 
+    /** For each column of the plane the edge that was last put in there, which can have moved or gone since. */
+    private lateinit var columns: IntArray
+    private var columnWidth = 1L
+    private var leftmost = 0
+
     /** Which check of an edge against the one before it is the one that counts. */
     private var check = IntArray(FIRST_ROOM)
     private var isTouched = BooleanArray(FIRST_ROOM)
@@ -145,6 +150,7 @@ private class ClipSweep(
     fun run(): Boolean {
         sortMinima()
         if (minima.isEmpty()) return true
+        setColumns()
         var y = popLevel()
         level = y
         while (!hasFailed) {
@@ -199,7 +205,7 @@ private class ClipSweep(
         return when {
             y == to.y || to.x == from.x -> to.x.toLong()
             y == from.y -> from.x.toLong()
-            else -> from.x + round(slope[e] * (y.toDouble() - from.y)).toLong()
+            else -> from.x + (slope[e] * (y.toDouble() - from.y)).nearestEven()
         }
     }
 
@@ -425,11 +431,40 @@ private class ClipSweep(
             firstEdge = e
             return
         }
-        var before = firstEdge
-        if (finger != NONE && xNow(finger) < xNow(e) && (previous[finger] == NONE || xNow(previous[finger]) < xNow(e))) before = finger
+        val isAfterFinger = finger != NONE && xNow(finger) < xNow(e) && (previous[finger] == NONE || xNow(previous[finger]) < xNow(e))
+        var before = if (isAfterFinger) finger else edgeNear(e)
         while (next[before] != NONE && isInOrder(next[before], e)) before = next[before]
+        columns[columnOf(e)] = e
         if (joinedTo[before] == RIGHT) before = next[before]
         insertRight(before, e)
+    }
+
+    /** An edge that lies before [e] and most often close to it: walking all the way from the first one takes long on wide polygons. */
+    private fun edgeNear(e: Int): Int {
+        var column = columnOf(e)
+        while (column >= 0 && !isPlaced(columns[column])) column--
+        if (column < 0) return firstEdge
+        var before = columns[column]
+        while (previous[before] != NONE && xNow(before) >= xNow(e)) before = previous[before]
+        return before
+    }
+
+    private fun isPlaced(e: Int) = e != NONE && (previous[e] != NONE || next[e] != NONE)
+
+    private fun columnOf(e: Int) = ((xNow(e).toLong() - leftmost) / columnWidth).toInt()
+
+    /** Splits the width of the input into columns. */
+    private fun setColumns() {
+        var least = Int.MAX_VALUE
+        var most = Int.MIN_VALUE
+        for (v in 0 until input.count) {
+            val x = vertexAt(v).x
+            if (x < least) least = x
+            if (x > most) most = x
+        }
+        leftmost = least
+        columns = IntArray(minOf(minima.size, MOST_COLUMNS)) { NONE }
+        columnWidth = (most.toLong() - least) / columns.size + 1
     }
 
     private fun insertRight(before: Int, e: Int) {
@@ -815,7 +850,10 @@ private class ClipSweep(
         return if (level < maxOf(topOf(left).y, topOf(right).y)) NO_LEVEL else level.toInt()
     }
 
-    /** Moves every edge to the top of the band and notes the stretches where that puts them out of order. */
+    /**
+     * Notes the stretches of edges that are out of order at the top of the band. Those start at a touched edge, so the
+     * others are only counted.
+     */
     private fun findStretches() {
         stretchFrom.clear()
         stretchTo.clear()
@@ -824,9 +862,19 @@ private class ClipSweep(
         var largest = Int.MIN_VALUE
         var place = 0
         var e = firstEdge
-        while (e != NONE) {
-            val here = xNow(e)
-            if (here < largest) addToStretch(e, place, largest) else largest = here
+        var left = touched.size
+        var isBehind = false
+        while (e != NONE && (left > 0 || isBehind)) {
+            if (isTouched[e]) {
+                left--
+                if (!isBehind) largest = xNow(previous[e])
+                isBehind = true
+            }
+            if (isBehind) {
+                val here = xNow(e)
+                isBehind = here < largest
+                if (isBehind) addToStretch(e, place, largest)
+            }
             e = next[e]
             place++
         }
@@ -838,7 +886,7 @@ private class ClipSweep(
         var first = e
         while (true) {
             val base = if (stretchFrom.isEmpty()) 0 else stretchTo.last()
-            while (from > base && x[previous[first]] > x[e]) {
+            while (from > base && xNow(previous[first]) > x[e]) {
                 first = previous[first]
                 from--
             }
@@ -944,7 +992,7 @@ private class ClipSweep(
         val dx = b.x.toDouble() - a.x
         val dy = b.y.toDouble() - a.y
         val along = (((p.x.toDouble() - a.x) * dx + (p.y.toDouble() - a.y) * dy) / (dx * dx + dy * dy)).coerceIn(0.0, 1.0)
-        return Point(a.x + round(along * dx).toInt(), a.y + round(along * dy).toInt())
+        return Point(a.x + (along * dx).nearestEven().toInt(), a.y + (along * dy).nearestEven().toInt())
     }
 
     /** Does the crossings from the bottom up, each when its two edges are beside each other. */
@@ -1310,6 +1358,7 @@ private class ClipSweep(
 
     private companion object {
         const val FIRST_ROOM = 32
+        const val MOST_COLUMNS = 512
         const val NOT_JOINED: Byte = 0
         const val LEFT: Byte = 1
         const val RIGHT: Byte = 2

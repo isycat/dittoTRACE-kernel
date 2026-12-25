@@ -10,6 +10,7 @@ import dittotrace.board.PlacedPad
 import dittotrace.board.Track
 import dittotrace.board.Via
 import dittotrace.board.Zone
+import dittotrace.board.ZoneFill
 import dittotrace.board.ZoneStyle
 import dittotrace.board.box
 import dittotrace.board.clearedWidth
@@ -70,17 +71,18 @@ sealed class Node(
         val layer: Layer,
         /** The number of the polygon in the fill. */
         val number: Int,
-        val area: PolygonSet,
+        private val piece: ZoneFill.Piece,
         val isThieving: Boolean,
-    ) : Node(key, net, LayerSet.of(layer), area.box) {
-        internal val index: RowIndex by lazy { RowIndex(area) }
+    ) : Node(key, net, LayerSet.of(layer), piece.area.box) {
+        val area: PolygonSet get() = piece.area
+        internal val index: RowIndex get() = piece.index
         override val joints: List<Point> get() = emptyList()
         override val followsNet: Boolean get() = false
         override val kind: Int get() = 0
         override val place: Int get() = (layer.id shl NUMBER_BITS) or number
         override fun copper(layer: Layer): Shape = area
         override fun covers(p: Point, accuracy: Int): Boolean = if (accuracy == 0) index.covers(p) else area.collides(p, accuracy)
-        override fun withNet(net: Int): Node = Island(key, net, layer, number, area, isThieving)
+        override fun withNet(net: Int): Node = Island(key, net, layer, number, piece, isThieving)
     }
 
     class TrackNode internal constructor(key: ItemKey, net: Int, val track: Track, private val shape: Shape) :
@@ -166,8 +168,19 @@ internal fun nodesOf(board: Board, handle: Int): List<Node> {
             emptyList()
         }
         is Zone -> (item.layers and enabled).flatMap { layer ->
-            item.fills[layer]?.pieces.orEmpty().mapIndexedNotNull { number, area ->
-                if (area.isEmpty()) null else Node.Island(key, item.net, layer, number, area, item.style.mode == ZoneStyle.Mode.THIEVING)
+            item.fills[layer]?.pieces.orEmpty().mapIndexedNotNull { number, piece ->
+                if (piece.area.isEmpty()) {
+                    null
+                } else {
+                    Node.Island(
+                        key,
+                        item.net,
+                        layer,
+                        number,
+                        piece,
+                        item.style.mode == ZoneStyle.Mode.THIEVING,
+                    )
+                }
             }
         }
         else -> emptyList()

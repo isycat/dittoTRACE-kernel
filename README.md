@@ -76,8 +76,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 - Results equal KiCad's wherever KiCad's are the same on every run. An intended difference is listed in
   `parity/differences.tsv` with its test.
 
-A native program that opens large designs should raise `GC.minHeapBytes`, as `dittotrace-bench` does: Kotlin/Native's own choice is
-so small that it collects garbage all the time.
+A native program that opens large designs should raise `GC.minHeapBytes` and turn `GC.pauseOnTargetHeapOverflow` off, as
+`dittotrace-bench` does: Kotlin/Native's own choice is so small that it collects garbage all the time and stops all threads for it.
 
 ## Licence
 

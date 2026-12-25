@@ -1,7 +1,7 @@
 package dittotrace.geometry
 
 import dittotrace.maths.Int128
-import dittotrace.maths.rounded
+import dittotrace.maths.nearestEven
 import dittotrace.maths.roundedToLong
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -839,8 +839,8 @@ internal fun crossingPoint(a1: Point, b1: Point, a2: Point, b2: Point): Point? {
     val t = ((a.x.toDouble() - c.x) * dy2 - (a.y.toDouble() - c.y) * dx2) / determinant
     if (t <= 0.0) return a
     if (t >= 1.0) return b
-    val x = kotlin.math.round(a.x + t * dx1).rounded()
-    val y = kotlin.math.round(a.y + t * dy1).rounded()
+    val x = (a.x + t * dx1).nearestEven().toInt()
+    val y = (a.y + t * dy1).nearestEven().toInt()
     val length1 = sqrt(dx1 * dx1 + dy1 * dy1)
     val length2 = sqrt(dx2 * dx2 + dy2 * dy2)
     if (length1 < LEAST_TO_SNAP || length2 < LEAST_TO_SNAP) return Point(x, y)

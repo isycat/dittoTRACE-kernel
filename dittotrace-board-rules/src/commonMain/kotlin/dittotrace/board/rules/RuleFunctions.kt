@@ -11,6 +11,7 @@ import dittotrace.board.view.ViaItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.RowIndex
 import dittotrace.geometry.collides
 import dittotrace.geometry.subtract
 import dittotrace.model.Layer
@@ -300,19 +301,19 @@ private fun RuleQuestion.meetsArea(item: PlacedItem, area: ZoneItem, areaLayers:
     return when {
         isAboutHole && (item is PadItem || item is ViaItem) -> {
             val isThere = item is PadItem || (this.layer == Layer.UNDEFINED || this.layer in (areaLayers and item.layers))
-            isThere && item.hole?.let { outline.collides(it, 0, null) } == true
+            isThere && item.hole?.let { outline.meets(it) } == true
         }
         isAboutHole -> false
         item is FootprintItem -> meetsCourtyard(item, areaLayers, outline)
         item is ZoneItem && isKeepout ->
             memo.isFilled(item) &&
-                item.item.fills[layer]?.polygons?.let { outline.collides(it, 0, null) } == true
-        item is ZoneItem -> outline.collides(item.outline, 0, null)
-        else -> layer in areaLayers && item.shape(layer)?.let { outline.collides(it, 0, null) } == true
+                item.item.fills[layer]?.polygons?.let { outline.meets(it) } == true
+        item is ZoneItem -> outline.meets(item.outline)
+        else -> layer in areaLayers && item.shape(layer)?.let { outline.meets(it) } == true
     }
 }
 
-private fun RuleQuestion.meetsCourtyard(item: FootprintItem, areaLayers: LayerSet, outline: PolygonSet): Boolean {
+private fun RuleQuestion.meetsCourtyard(item: FootprintItem, areaLayers: LayerSet, outline: RowIndex): Boolean {
     if (!item.form.frontCourtyard.isWhole || !item.form.backCourtyard.isWhole) {
         report("Footprint's courtyard is not a single, closed shape.")
         return false
@@ -321,7 +322,7 @@ private fun RuleQuestion.meetsCourtyard(item: FootprintItem, areaLayers: LayerSe
         if (!areaLayers.intersects(side)) return false
         val first = courtyard.polygons.firstOrNull()
         if (first == null) report("Footprint has no $name courtyard.")
-        return first != null && outline.collides(first.outline, 0, null)
+        return first != null && outline.meets(first.outline)
     }
     return meets(LayerSet.FRONT, "front", item.form.frontCourtyard.area) || meets(LayerSet.BACK, "back", item.form.backCourtyard.area)
 }

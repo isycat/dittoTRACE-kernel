@@ -63,6 +63,7 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
         private val places: List<Place> = zones.flatMap { zone -> zone.layers.map { zone to it } }
         private val fills = HashMap<Place, PolygonSet>()
         private val islands = HashMap<Place, Set<Int>>()
+        private val zoneFills = HashMap<Place, ZoneFill>()
         private val pours = HashMap<Place, Pour>()
         private val fits = HashMap<Place, Fitted>()
 
@@ -88,20 +89,42 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
         private fun pourAll() {
             val before = zones.associateWith { zone -> zones.filter { it !== zone && frame.hasToAvoid(zone, it) } }
             // What holds up the most goes first, so that no thread is left with a long chain at the end.
-            val weights = HashMap<ZoneItem, Double>()
+            val weights = HashMap<Place, Int>()
             val after = HashMap<ZoneItem, MutableList<ZoneItem>>()
             for ((zone, others) in before) for (other in others) after.getOrPut(other) { ArrayList() } += zone
-            fun weight(zone: ZoneItem): Double = weights.getOrPut(zone) {
-                zone.box.width.toDouble() * zone.box.height + (after[zone]?.maxOf(::weight) ?: 0.0)
+            fun weight(place: Place): Int = weights.getOrPut(place) {
+                val (zone, layer) = place
+                var items = 0
+                frame.facts.view.forEach(layer, zone.box) { items++ }
+                items + (after[zone]?.maxOf { if (layer in it.layers) weight(it to layer) else 0 } ?: 0)
             }
-            val order = places.sortedByDescending { weight(it.first) }
+            val order = places.sortedByDescending(::weight)
             val numbers = order.withIndex().associate { (i, place) -> place to i }
-            val needs = order.map { (zone, layer) -> before.getValue(zone).mapNotNull { numbers[it to layer] }.toIntArray() }
-            val others = fills.toMap()
-            val poured = mapInParallel(order.size, needs, { Pourer(frame, stop) }) { pourer, i, done: (Int) -> Pour ->
-                pourer.pour(order[i].first, order[i].second) { place -> numbers[place]?.let { done(it).fill } ?: others[place] }
+            // Each fill has two steps: what takes long needs no other zones for the most part, so it does not wait for them.
+            val needs = order.flatMapIndexed { i, (zone, layer) ->
+                val (drops, others) = before.getValue(zone).filter { it to layer in numbers }.partition { it.isTeardrop }
+                fun endOf(zone: ZoneItem) = 2 * numbers.getValue(zone to layer) + 1
+                listOf(
+                    IntArray(drops.size) { endOf(drops[it]) },
+                    IntArray(others.size + 1) {
+                        if (it ==
+                            0
+                        ) {
+                            2 * i
+                        } else {
+                            endOf(others[it - 1])
+                        }
+                    },
+                )
             }
-            for (pour in poured) {
+            val others = fills.toMap()
+            val steps = mapInParallel(needs.size, needs, { Pourer(frame, stop) }) { pourer, i, done: (Int) -> Step ->
+                val filled: Fills = { place -> numbers[place]?.let { (done(2 * it + 1) as Pour).fill } ?: others[place] }
+                val (zone, layer) = order[i / 2]
+                if (i % 2 == 0) pourer.start(zone, layer, filled) else pourer.finish(done(i - 1), filled)
+            }
+            for (i in order.indices) {
+                val pour = steps[2 * i + 1] as Pour
                 pours[pour.zone to pour.layer] = pour
                 fills[pour.zone to pour.layer] = pour.fill
             }
@@ -188,7 +211,8 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
                     }
                 }
                 if (affected.isEmpty()) return true
-                val order = affected.toList()
+                // The largest go first, so that no thread is left with one at the end.
+                val order = affected.sortedByDescending { fills.getValue(it).cornerCount }
                 val old = order.map { fills.getValue(it).contentHash() }
                 val before = fills.toMap()
                 val fitted = mapInParallel(order.size, { Pourer(frame, stop) }) { pourer, i ->
@@ -241,7 +265,9 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
             for (zone in zones) {
                 val ofLayers = zone.layers.associateWith { layer ->
                     val fill = fills.getValue(zone to layer)
-                    ZoneFill(fill, if (zone.net == 0) fill.polygons.indices.toSet() else islands[zone to layer].orEmpty())
+                    val alone = if (zone.net == 0) fill.polygons.indices.toSet() else islands[zone to layer].orEmpty()
+                    val known = zoneFills[zone to layer]
+                    (known?.next(fill, alone) ?: ZoneFill(fill, alone)).also { zoneFills[zone to layer] = it }
                 }
                 edited[zone.key.handle] = zone.item.copy(fills = ofLayers, isFilled = true)
             }

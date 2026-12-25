@@ -8,6 +8,10 @@ import dittotrace.maths.rescale
  */
 class RowIndex(set: PolygonSet) {
     private val outlineCount = set.polygons.size
+    private val box = set.box
+
+    /** A corner of each polygon. */
+    private val corners = set.polygons.mapNotNull { polygon -> polygon.outline.takeIf { it.size > 0 }?.get(0) }
     private val rowCount: Int
     private val top: Long
     private val rowHeight: Long
@@ -112,9 +116,24 @@ class RowIndex(set: PolygonSet) {
     fun meets(shape: Shape): Boolean = when (shape) {
         NoShape -> false
         is CompoundShape -> shape.parts.any(::meets)
-        // A shape that no side touches is all inside or all outside, so one place on each of its pieces tells which.
-        is PolygonSet -> anySide(shape.box) { shape.collides(it) } || shape.polygons.any { it.outline.size > 0 && contains(it.outline[0]) }
+        is PolygonSet -> meets(shape)
+        // A shape that no side touches is all inside or all outside, so one place on it tells which.
         else -> anySide(shape.box) { shape.collides(it) } || contains(shape.somePlace())
+    }
+
+    /** Where no sides touch, each polygon is all inside or all outside of the other set, so one corner of it tells which. */
+    private fun meets(other: PolygonSet): Boolean = box.intersects(other.box) && (
+        other.polygons.any { polygon -> polygon.contours.any(::anySideMeets) } ||
+            other.polygons.any { it.outline.size > 0 && contains(it.outline[0]) } || corners.any { it in other.box && other.contains(it) }
+        )
+
+    private fun anySideMeets(line: Polyline): Boolean {
+        for (i in 0 until line.segmentCount) {
+            val side = line.segment(i)
+            val reach = Box.ofCorners(side.a, side.b)
+            if (reach.intersects(box) && anySide(reach) { it.squaredDistanceTo(side) == 0L }) return true
+        }
+        return false
     }
 
     /** Whether [shape] lies wholly in the area, touching no side of it. */

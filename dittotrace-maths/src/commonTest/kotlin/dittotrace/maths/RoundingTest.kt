@@ -1,7 +1,9 @@
 package dittotrace.maths
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class RoundingTest {
     @Test
@@ -54,6 +56,20 @@ class RoundingTest {
         rescaled(MAX, MAX, -MAX, -MAX)
         rescaled(MAX, -MAX, MAX, -MAX)
         rescaled(MAX, -MAX, -MAX, MAX)
+    }
+
+    @Test
+    fun wideProductsAreDividedToTheNearest() {
+        val random = Random(1)
+        repeat(20_000) {
+            val denominator = random.nextLong(1, 1L shl random.nextInt(2, 62))
+            val value = random.nextLong(1, 1L shl random.nextInt(2, 62))
+            val numerator = random.nextLong(-denominator, denominator + 1)
+            val result = rescale(numerator, value, denominator)
+            val twiceTheRest = Int128.ofProduct(2 * numerator, value) - Int128.ofProduct(2 * result, denominator)
+            val limit = Int128.of(denominator)
+            assertTrue(twiceTheRest <= limit && -twiceTheRest <= limit, "$numerator * $value / $denominator is not $result")
+        }
     }
 
     private fun rescaled(numerator: Long, value: Long, denominator: Long, expected: Long) =
