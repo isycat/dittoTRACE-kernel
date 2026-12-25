@@ -15,6 +15,7 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.snapping.DragOrigin
 import dittotrace.snapping.OwnShape
 import dittotrace.snapping.SnapAngles
 import dittotrace.snapping.SnapId

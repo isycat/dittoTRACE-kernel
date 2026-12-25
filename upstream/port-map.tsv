@@ -1858,3 +1858,8 @@ dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/con
 dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ConnectivityTest.kt	qa/tests/eeschema/test_sch_pin.cpp
 dittotrace-model/src/commonTest/kotlin/dittotrace/model/StackedPinsTest.kt	qa/tests/eeschema/test_lib_part.cpp
 dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/LoadedSheetsTest.kt	qa/tests/eeschema/test_issue25583_equidistant_pins.cpp
+dittotrace-schematic-snapping/src/commonMain/kotlin/dittotrace/schematic/snapping/SheetSnapping.kt	eeschema/tools/ee_grid_helper.cpp
+dittotrace-schematic-snapping/src/commonMain/kotlin/dittotrace/schematic/snapping/SheetAnchors.kt	eeschema/tools/ee_grid_helper.cpp
+dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/ItemAnchor.kt	pcbnew/tools/pcb_grid_helper.cpp
+dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/ItemAnchor.kt	common/tool/grid_helper.cpp
+dittotrace-schematic-snapping/src/commonTest/kotlin/dittotrace/schematic/snapping/SheetSnappingTest.kt	-

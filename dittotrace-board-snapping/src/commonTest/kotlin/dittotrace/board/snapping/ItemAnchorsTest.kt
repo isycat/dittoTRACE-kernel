@@ -12,7 +12,6 @@ import dittotrace.board.PadStack
 import dittotrace.board.ReferencePoint
 import dittotrace.board.TrackArc
 import dittotrace.board.Zone
-import dittotrace.board.snapping.ItemAnchor.Role
 import dittotrace.board.view.FootprintItem
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Graphic
@@ -28,6 +27,8 @@ import dittotrace.geometry.Transform
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId
+import dittotrace.snapping.ItemAnchor
+import dittotrace.snapping.ItemAnchor.Role
 import dittotrace.snapping.SnapSource
 import kotlin.test.Test
 import kotlin.test.assertEquals

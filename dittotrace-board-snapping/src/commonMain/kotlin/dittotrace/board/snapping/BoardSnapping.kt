@@ -21,11 +21,12 @@ import dittotrace.geometry.Arc
 import dittotrace.geometry.Box
 import dittotrace.geometry.Curve
 import dittotrace.geometry.Point
-import dittotrace.geometry.Ray
 import dittotrace.geometry.Segment
 import dittotrace.geometry.nearestOnLine
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.snapping.DragOrigin
+import dittotrace.snapping.ItemAnchor
 import dittotrace.snapping.OwnShape
 import dittotrace.snapping.SnapAngles
 import dittotrace.snapping.SnapBounds
@@ -45,7 +46,10 @@ import dittotrace.snapping.SnapScene
 import dittotrace.snapping.SnapSource
 import dittotrace.snapping.SnapTrial
 import dittotrace.snapping.candidates
+import dittotrace.snapping.center
+import dittotrace.snapping.extensions
 import dittotrace.snapping.heldAt
+import dittotrace.snapping.nearestTo
 
 /** What of a board is snapped to. */
 data class SnapTargets(
@@ -100,9 +104,6 @@ class BoardSnap internal constructor(
 ) {
     val at: Point get() = result.at
 }
-
-/** What dragged items are held by: a point, and how that lies in their box. */
-data class DragOrigin(val at: Point, val held: SnapSource.Held? = null)
 
 /** Finds what a point on a board snaps to while the items [moving] are moved with it. One is made for each drag. */
 class BoardSnapping(
@@ -164,16 +165,7 @@ class BoardSnapping(
      */
     fun dragOrigin(at: Point, cornerReach: Int): DragOrigin {
         val anchors = moved.flatMap { item -> item.anchors(at, isSource = true).map { it to item } }
-        fun nearest(isWanted: (ItemAnchor.Role) -> Boolean) =
-            anchors.filter { isWanted(it.first.role) }.minByOrNull { it.first.at.squaredDistanceTo(at) }
-        val corner = nearest { it != ItemAnchor.Role.OUTLINE }
-        val outline = nearest { it == ItemAnchor.Role.OUTLINE }
-        val isOnOutline = outline != null &&
-            (
-                corner == null ||
-                    (corner.first.at.distanceTo(at) > cornerReach && outline.first.at.distanceTo(at) < corner.first.at.distanceTo(at))
-                )
-        val (anchor, item) = (if (isOnOutline) outline else corner) ?: return DragOrigin(at)
+        val (anchor, item) = anchors.nearestTo(at, cornerReach) { it.first } ?: return DragOrigin(at)
         val isPad =
             anchor.role == ItemAnchor.Role.ORIGIN &&
                 (item is PadItem || (item as? FootprintItem)?.pads.orEmpty().any { it.placed.at == anchor.at })
@@ -240,7 +232,7 @@ class BoardSnapping(
 
     private fun paths(near: List<PlacedItem>, query: SnapQuery): List<SnapPath> =
         near.mapNotNull { item -> item.curve()?.let { SnapPath(SnapId(SnapId.Kind.ITEM, item.item.id), it) } } +
-            extended(query).flatMap(::extensions) + query.own?.paths.orEmpty()
+            extended(query).flatMap { it.figure?.extensions(it.item.id).orEmpty() } + query.own?.paths.orEmpty()
 
     /** The extended items that are still there, as they are now. */
     private fun extended(query: SnapQuery) = query.extended.mapNotNull { item ->
@@ -249,30 +241,11 @@ class BoardSnapping(
 
     /** The centres of extended items, which are snapped to from anywhere, but after points of what is near. */
     private fun extendedCenters(query: SnapQuery): List<Reached> = extended(query).mapNotNull { item ->
-        val center = when (val figure = item.figure) {
-            is Figure.Arc -> figure.center
-            is Figure.Circle -> figure.center
-            is Figure.Rectangle -> figure.box.center
-            is Figure.Ellipse -> figure.center
-            else -> (item.item as? BoardPicture)?.at
-        }
+        val center = item.figure?.center ?: (item.item as? BoardPicture)?.at
         val distance = center?.distanceTo(query.at)?.takeIf { it <= query.range.catch } ?: return@mapNotNull null
         val id = SnapId(SnapId.Kind.CONSTRUCTED_ANCHOR, item.item.id)
         val candidate = SnapCandidate(id, Tier.OBJECT, Nature.CONSTRUCTED_POINT, SnapPlace.At(center), distance / query.range.scale)
         Reached(ItemAnchor(center, ItemAnchor.Role.ORIGIN), listOf(item), candidate)
-    }
-
-    /** How the lines of an item go on past their ends. */
-    private fun extensions(item: PlacedItem): List<SnapPath> {
-        val id = SnapId(SnapId.Kind.CONSTRUCTION, item.item.id)
-        return when (val figure = item.figure) {
-            is Figure.Segment -> listOf(
-                SnapPath(id, Ray(figure.start, figure.start * 2 - figure.end), isExtension = true),
-                SnapPath(id.copy(branch = 1), Ray(figure.end, figure.end * 2 - figure.start), isExtension = true),
-            )
-            is Figure.Arc -> listOf(SnapPath(id, Arc(figure.start, figure.center * 2 - figure.mid, figure.end, 0), isExtension = true))
-            else -> emptyList()
-        }
     }
 
     private fun layoutScene(): SnapScene {

@@ -1124,8 +1124,11 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-board-snapping/src/commonMain/kotlin/dittotrace/board/snapping/ItemAnchors.kt",
+    "dittotrace-schematic-snapping/src/commonMain/kotlin/dittotrace/schematic/snapping/SheetAnchors.kt",
+    "dittotrace-schematic-snapping/src/commonMain/kotlin/dittotrace/schematic/snapping/SheetSnapping.kt",
     "dittotrace-schematic-view/src/commonMain/kotlin/dittotrace/schematic/view/Drawn.kt",
     "dittotrace-schematic-view/src/commonMain/kotlin/dittotrace/schematic/view/ItemDrawing.kt",
+    "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/ItemAnchor.kt",
     "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapGrid.kt",
 ]
 SPDX-FileCopyrightText = [
