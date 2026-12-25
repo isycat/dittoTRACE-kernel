@@ -118,7 +118,7 @@ internal class Calculation(
     private fun name(): String {
         peek()
         val start = at
-        while (at < text.length && (text[at].isLetterOfName() || (at > start && text[at].isDigit()))) at++
+        while (at < text.length && (if (at == start) text[at].isLetterOfName() else text[at].isPartOfName())) at++
         if (at == start) fail()
         return text.substring(start, at)
     }
@@ -209,7 +209,7 @@ internal class Calculation(
 
     private fun unitEnd(from: Int): Int {
         var end = from
-        while (end < text.length && (text[end].isLetter() || text[end] == '"' || text[end] == '\'')) end++
+        while (end < text.length && text[end].isPartOfUnit()) end++
         return end
     }
 
@@ -235,6 +235,10 @@ internal class Calculation(
 
     private fun Char.isLetterOfName() = this == '_' || isLetter()
 
+    private fun Char.isPartOfName() = isLetterOfName() || isDigit()
+
+    private fun Char.isPartOfUnit() = isLetter() || isQuote()
+
     private companion object {
         const val END = '\u0000'
         const val HEX = 16
@@ -242,3 +246,6 @@ internal class Calculation(
         val EQUALITIES = listOf("==", "!=")
     }
 }
+
+/** Quotes stand for inches and feet. */
+internal fun Char.isQuote(): Boolean = this == '"' || this == '\''

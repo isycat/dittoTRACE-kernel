@@ -49,3 +49,6 @@ internal inline fun search(count: Int, compare: (Int) -> Int): Int {
     }
     return -1
 }
+
+/** The place of thing [i] of the list at [at], which gives their count and then how far each is from there. */
+internal fun FontTable.listed(at: Int, i: Int): Int = at + u16(at + 2 + 2 * i)

@@ -3,10 +3,10 @@ package dittotrace.expressions
 /** A unit that can follow a number in an expression. */
 enum class MeasureUnit(val symbols: List<String>, internal val millimeters: Double = 1.0) {
     MILLIMETER(listOf("mm")),
-    CENTIMETER(listOf("cm"), 10.0),
-    MICROMETER(listOf("um"), 1.0 / 1000.0),
-    INCH(listOf("in", "\""), 25.4),
-    MIL(listOf("mil", "mils", "thou"), 25.4 / 1000.0),
+    CENTIMETER(listOf("cm"), millimeters = 10.0),
+    MICROMETER(listOf("um"), millimeters = 0.001),
+    INCH(listOf("in", "\""), millimeters = 25.4),
+    MIL(listOf("mil", "mils", "thou"), millimeters = 25.4 / 1000),
     DEGREE(listOf("deg", "°")),
     PICOSECOND(listOf("ps")),
     FEMTOSECOND(listOf("fs")),
@@ -28,19 +28,24 @@ enum class MeasureUnit(val symbols: List<String>, internal val millimeters: Doub
 }
 
 /** What a letter after a number multiplies it by. R and F only stand in for the point, as in 4R7. */
-internal fun scaleOf(letter: Char): Double? = when (letter) {
-    'a' -> 1e-18
-    'f' -> 1e-15
-    'p' -> 1e-12
-    'n' -> 1e-9
-    'u', '\u00B5', '\u03BC' -> 1e-6
-    'm' -> 1e-3
-    'R', 'F' -> 1.0
-    'k', 'K' -> 1e3
-    'M' -> 1e6
-    'G' -> 1e9
-    'T' -> 1e12
-    'P' -> 1e15
-    'E' -> 1e18
-    else -> null
-}
+internal fun scaleOf(letter: Char): Double? = SCALES[letter]
+
+private val SCALES: Map<Char, Double> = mapOf(
+    'a' to 1e-18,
+    'f' to 1e-15,
+    'p' to 1e-12,
+    'n' to 1e-9,
+    'u' to 1e-6,
+    '\u00B5' to 1e-6,
+    '\u03BC' to 1e-6,
+    'm' to 1e-3,
+    'R' to 1.0,
+    'F' to 1.0,
+    'k' to 1e3,
+    'K' to 1e3,
+    'M' to 1e6,
+    'G' to 1e9,
+    'T' to 1e12,
+    'P' to 1e15,
+    'E' to 1e18,
+)

@@ -52,8 +52,8 @@ data class VariableUse(val kind: Kind, val name: String, val rest: String = "") 
                 val c = text[i]
                 val isVariable = (c == '$' || c == '@') && i + 1 < text.length && text[i + 1] == '{'
                 when {
-                    c == '\\' && VariableText.hasVariables(text.substring(i + 1, minOf(i + 3, text.length))) -> {
-                        i = afterBraces(text, i + 3)
+                    c == '\\' && VariableText.hasVariables(text.substring(i + 1, minOf(i + ESCAPED_START, text.length))) -> {
+                        i = afterBraces(text, i + ESCAPED_START)
                         continue
                     }
                     isVariable -> {
@@ -85,6 +85,9 @@ data class VariableUse(val kind: Kind, val name: String, val rest: String = "") 
         }
 
         private const val NOT_A_VARIABLE = -1
+
+        /** The backslash, the sign and the brace that start what is not a variable. */
+        private const val ESCAPED_START = 3
     }
 }
 

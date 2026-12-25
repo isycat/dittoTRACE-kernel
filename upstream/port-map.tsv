@@ -2048,3 +2048,10 @@ dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/
 dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceWords.kt	eeschema/sim/spice_grammar.h
 dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/MatrixProducts.kt	thirdparty/planegcs/qp_eq.cpp
 dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/MatrixProducts.kt	thirdparty/planegcs/qp_eq.h
+dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/VersionFunctions.kt	common/text_eval/text_eval_parser.cpp
+dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/VersionFunctions.kt	common/text_eval/text_eval_vcs.cpp
+dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/CompactIndex.kt	-
+dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/CompactProgram.kt	-
+dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/ContextRules.kt	-
+dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/Positions.kt	-
+dittotrace-outlinefont/src/commonMain/kotlin/dittotrace/outlinefont/Substitutions.kt	-

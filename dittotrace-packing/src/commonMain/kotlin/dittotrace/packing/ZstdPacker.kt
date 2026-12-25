@@ -300,8 +300,10 @@ private class SequenceList {
 private fun accuracy(total: Int, kinds: Int, most: Int): Int {
     val fromTotal = Int.SIZE_BITS - 1 - total.countLeadingZeroBits() - 1
     val needed = Int.SIZE_BITS - kinds.countLeadingZeroBits()
-    return maxOf(minOf(fromTotal, most), needed, 5).coerceAtMost(most)
+    return maxOf(minOf(fromTotal, most), needed, SMALLEST_LOG).coerceAtMost(most)
 }
+
+private const val SMALLEST_LOG = 5
 
 /** The [counts] of [total] symbols as shares of the states of a table: at least one for each that is there. */
 private fun normalized(counts: IntArray, total: Int, log: Int): IntArray {
@@ -320,7 +322,7 @@ private fun normalized(counts: IntArray, total: Int, log: Int): IntArray {
 /** Writes the shares of a table in the way that [FseTable.read] reads them. */
 private fun writeCounts(shares: IntArray, log: Int, out: Output) {
     val bits = BitWriter(out)
-    bits.put(log - 5, 4)
+    bits.put(log - SMALLEST_LOG, LOG_BITS)
     var remaining = (1 shl log) + 1
     var threshold = 1 shl log
     var width = log + 1
@@ -342,12 +344,17 @@ private fun writeCounts(shares: IntArray, log: Int, out: Output) {
                 zeros++
                 symbol++
             }
-            repeat(zeros / 3) { bits.put(3, 2) }
-            bits.put(zeros % 3, 2)
+            repeat(zeros / ZERO_RUN) { bits.put(ZERO_RUN, 2) }
+            bits.put(zeros % ZERO_RUN, 2)
         }
     }
     bits.align()
 }
+
+private const val LOG_BITS = 4
+
+/** Symbols that are not there are counted up to this at a time. */
+private const val ZERO_RUN = 3
 
 /** Writes symbols as steps from state to state, so that a frequent symbol can take less than a bit. */
 private class StateCoder(
@@ -360,14 +367,14 @@ private class StateCoder(
 
     fun start(symbol: Int) {
         if (log == 0) return
-        val count = (bitCosts[symbol] + (1 shl 15)) ushr 16
-        val value = (count shl 16) - bitCosts[symbol]
+        val count = (bitCosts[symbol] + (1 shl COST_SHIFT - 1)) ushr COST_SHIFT
+        val value = (count shl COST_SHIFT) - bitCosts[symbol]
         state = states[(value ushr count) + starts[symbol]]
     }
 
     fun put(symbol: Int, bits: BitWriter) {
         if (log == 0) return
-        val count = (state + bitCosts[symbol]) ushr 16
+        val count = (state + bitCosts[symbol]) ushr COST_SHIFT
         bits.put(state, count)
         state = states[(state ushr count) + starts[symbol]]
     }
@@ -375,6 +382,9 @@ private class StateCoder(
     fun end(bits: BitWriter) = bits.put(state, log)
 
     companion object {
+        /** The bits a symbol takes are in the upper half of its cost, and which states take one less in the lower. */
+        private const val COST_SHIFT = 16
+
         fun single(symbol: Int) = StateCoder(0, IntArray(0), IntArray(symbol + 1), IntArray(symbol + 1))
 
         fun of(shares: IntArray, log: Int): StateCoder {
@@ -389,7 +399,7 @@ private class StateCoder(
                 val count = maxOf(share, -share)
                 if (count == 0) continue
                 val most = if (count == 1) log else log - (Int.SIZE_BITS - 1 - (count - 1).countLeadingZeroBits())
-                bitCosts[symbol] = (most shl 16) - (count shl most)
+                bitCosts[symbol] = (most shl COST_SHIFT) - (count shl most)
                 starts[symbol] = next[symbol] - count
             }
             for (at in 0 until size) states[next[symbols[at]]++] = size + at
@@ -400,7 +410,7 @@ private class StateCoder(
 
 /** Writes [literals] in Huffman codes where that saves anything. */
 private fun packLiterals(literals: ByteArray, out: Output) {
-    val counts = IntArray(256).also { for (b in literals) it[b.toInt() and 0xFF]++ }
+    val counts = IntArray(256).also { for (b in literals) it[b.toUByte().toInt()]++ }
     val kinds = counts.count { it > 0 }
     if (literals.size > 1 && kinds == 1) {
         literalHeader(literals.size, 1, out)
@@ -414,23 +424,31 @@ private fun packLiterals(literals: ByteArray, out: Output) {
         return
     }
     val isSingle = literals.size < ONE_STREAM
-    val (format, bits) = when {
-        isSingle -> 0 to 10
-        literals.size < 1 shl 10 -> 1 to 10
-        literals.size < 1 shl 14 -> 2 to 14
-        else -> 3 to 18
-    }
-    val header = 2L or (format.toLong() shl 2) or (literals.size.toLong() shl 4) or (packed.size.toLong() shl (4 + bits))
-    for (k in 0 until (4 + 2 * bits) / Byte.SIZE_BITS) out.put((header ushr (k * Byte.SIZE_BITS)).toByte())
+    val index = SIZE_BITS.indexOfFirst { literals.size < 1 shl it }
+    val bits = SIZE_BITS[index]
+    val format = if (isSingle) 0L else index + 1L
+    val header = 2L or (format shl 2) or (literals.size.toLong() shl 4) or (packed.size.toLong() shl (4 + bits))
+    val headerBytes = (4 + 2 * bits) / Byte.SIZE_BITS
+    for (k in 0 until headerBytes) out.put((header ushr (k * Byte.SIZE_BITS)).toByte())
     out.put(packed, 0, packed.size)
 }
 
+/** The bits that the two sizes of packed literals can have. */
+private val SIZE_BITS = intArrayOf(10, 14, 18)
+
 private const val ONE_STREAM = 256
 
-private fun literalHeader(size: Int, type: Int, out: Output) = when {
-    size < 32 -> out.put((type or (size shl 3)).toByte())
-    size < 4096 -> out.putLittle(type or (1 shl 2) or (size shl 4), 2)
-    else -> out.putLittle(type or (3 shl 2) or (size shl 4), 3)
+private fun literalHeader(size: Int, type: Int, out: Output) {
+    val bytes = if (size < 32) {
+        1
+    } else if (size < 4096) {
+        2
+    } else {
+        3
+    }
+    val format = if (bytes == 1) 0 else 2 * bytes - 3
+    val sizeShift = if (bytes == 1) 3 else 4
+    out.putLittle(type or (format shl 2) or (size shl sizeShift), bytes)
 }
 
 /** The codes for [literals] and these in one stream or in four; null where the codes cannot be described. */
@@ -440,31 +458,41 @@ private fun huffman(literals: ByteArray, counts: IntArray): ByteArray? {
     val out = Output(literals.size)
     val weights = IntArray(lengths.indexOfLast { it > 0 }) { if (lengths[it] == 0) 0 else longest + 1 - lengths[it] }
     if (!writeWeights(weights, out)) return null
-    val codes = IntArray(lengths.size)
-    val inRank = IntArray(longest + 2).also { for (length in lengths) if (length > 0) it[length]++ }
-    var first = 0
-    for (length in longest downTo 1) {
-        var code = first
-        for (symbol in lengths.indices) if (lengths[symbol] == length) codes[symbol] = code++
-        first = (first + inRank[length]) shr 1
+    val codes = HuffmanCodes(lengths, longest)
+    if (literals.size < ONE_STREAM) {
+        codes.stream(literals, 0, literals.size).let { out.put(it, 0, it.size) }
+        return out.bytes()
+    }
+    val quarter = (literals.size + STREAMS - 1) / STREAMS
+    val streams = List(STREAMS) { codes.stream(literals, it * quarter, minOf((it + 1) * quarter, literals.size)) }
+    for (stream in streams.dropLast(1)) out.putLittle(stream.size, 2)
+    for (stream in streams) out.put(stream, 0, stream.size)
+    return out.bytes()
+}
+
+private const val STREAMS = 4
+
+/** Codes of the given [lengths], of which the longest come first in the order of their values. */
+private class HuffmanCodes(private val lengths: IntArray, longest: Int) {
+    private val codes = IntArray(lengths.size)
+
+    init {
+        var first = 0
+        for (length in longest downTo 1) {
+            var code = first
+            for (symbol in lengths.indices) if (lengths[symbol] == length) codes[symbol] = code++
+            first = code shr 1
+        }
     }
 
-    fun stream(from: Int, to: Int): ByteArray {
+    /** The codes of [literals] between two places, the last first. */
+    fun stream(literals: ByteArray, from: Int, to: Int): ByteArray {
         val part = Output(to - from + 1)
         val bits = BitWriter(part)
-        for (at in to - 1 downTo from) (literals[at].toInt() and 0xFF).let { bits.put(codes[it], lengths[it]) }
+        for (at in to - 1 downTo from) literals[at].toUByte().toInt().let { bits.put(codes[it], lengths[it]) }
         bits.close()
         return part.bytes()
     }
-    if (literals.size < ONE_STREAM) {
-        stream(0, literals.size).let { out.put(it, 0, it.size) }
-        return out.bytes()
-    }
-    val quarter = (literals.size + 3) / 4
-    val streams = (0 until 4).map { stream(it * quarter, minOf((it + 1) * quarter, literals.size)) }
-    for (k in 0 until 3) out.putLittle(streams[k].size, 2)
-    for (stream in streams) out.put(stream, 0, stream.size)
-    return out.bytes()
 }
 
 /** The lengths of the codes for symbols that are there [counts] times: none longer than eleven bits. */
@@ -472,10 +500,12 @@ private fun codeLengths(counts: IntArray): IntArray {
     var weights = counts
     while (true) {
         val lengths = freeCodeLengths(weights)
-        if (lengths.max() <= 11) return lengths
+        if (lengths.max() <= LONGEST_CODE) return lengths
         weights = IntArray(weights.size) { if (weights[it] == 0) 0 else weights[it] / 2 + 1 }
     }
 }
+
+private const val LONGEST_CODE = 11
 
 private fun freeCodeLengths(counts: IntArray): IntArray {
     val symbols = counts.indices.filter { counts[it] > 0 }.sortedBy { counts[it] }
@@ -501,21 +531,28 @@ private fun freeCodeLengths(counts: IntArray): IntArray {
 
 /** Writes the [weights] of codes, of which the reader works out the last itself; false where there is no way to. */
 private fun writeWeights(weights: IntArray, out: Output): Boolean {
-    val packed = packedWeights(weights)
-    if (packed != null && packed.size < 128 && (weights.size > 128 || packed.size < (weights.size + 1) / 2)) {
+    val canBePlain = weights.size <= MOST_WEIGHTS
+    val packed = packedWeights(weights)?.takeIf { it.size < MOST_WEIGHTS && !(canBePlain && it.size >= (weights.size + 1) / 2) }
+    if (packed != null) {
         out.put(packed.size.toByte())
         out.put(packed, 0, packed.size)
         return true
     }
-    if (weights.size > 128) return false
-    out.put((127 + weights.size).toByte())
-    for (at in weights.indices step 2) out.put(((weights[at] shl 4) or (weights.getOrNull(at + 1) ?: 0)).toByte())
+    if (!canBePlain) return false
+    out.put((MOST_WEIGHTS - 1 + weights.size).toByte())
+    for (at in weights.indices step 2) {
+        val pair = (weights[at] shl 4) or (weights.getOrNull(at + 1) ?: 0)
+        out.put(pair.toByte())
+    }
     return true
 }
 
+/** So many weights can be written as they are, and fewer bytes than that for packed ones. */
+private const val MOST_WEIGHTS = 128
+
 private fun packedWeights(weights: IntArray): ByteArray? {
     val counts = IntArray(weights.max() + 1).also { for (weight in weights) it[weight]++ }
-    if (weights.size < 3 || counts.count { it > 0 } < 2) return null
+    if (weights.size <= 2 || counts.count { it > 0 } < 2) return null
     val log = minOf(accuracy(weights.size, counts.count { it > 0 }, 6), 6)
     val shares = normalized(counts, weights.size, log)
     val out = Output(weights.size)

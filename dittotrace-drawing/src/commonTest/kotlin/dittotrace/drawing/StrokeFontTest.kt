@@ -27,6 +27,5 @@ class StrokeFontTest {
         assertEquals(width("??", 1000), width("\uD83D\uDE00\u0001", 1000))
     }
 
-    private fun width(text: String, size: Int): Int =
-        StrokeFont.layOut(text, 0, text.length, Point.ZERO, Point(size, size), RunStyle.PLAIN).x
+    private fun width(text: String, size: Int): Int = StrokeFont.layOut(TextRun(text), Point.ZERO, Point(size, size), RunStyle.PLAIN).x
 }

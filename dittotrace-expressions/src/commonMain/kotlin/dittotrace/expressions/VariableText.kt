@@ -139,14 +139,17 @@ class VariableText(private val evaluator: Evaluator, private val source: Variabl
 /** The length of the quoted text at [at] in an expression, or 0. After a number a quote is the sign for inches. */
 private fun quotedLength(text: String, at: Int): Int {
     val quote = text[at]
-    if (quote != '"' && quote != '\'') return 0
-    var before = at - 1
-    while (before >= 0 && (text[before].isLetter() || text[before] == '"' || text[before] == '\'')) before--
-    if (before >= 0 && (text[before] in '0'..'9' || text[before] == '.')) return 0
+    if (!quote.isQuote() || isAfterNumber(text, at)) return 0
     var i = at + 1
     while (i < text.length && text[i] != '\n') {
         if (text[i] == quote) return i - at + 1
         i += if (text[i] == '\\') 2 else 1
     }
     return 0
+}
+
+private fun isAfterNumber(text: String, at: Int): Boolean {
+    var before = at - 1
+    while (before >= 0 && (text[before].isLetter() || text[before].isQuote())) before--
+    return before >= 0 && (text[before] in '0'..'9' || text[before] == '.')
 }

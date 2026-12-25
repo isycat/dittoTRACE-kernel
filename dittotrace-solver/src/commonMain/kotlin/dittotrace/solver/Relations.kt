@@ -9,6 +9,11 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+/** Writes [values] from place [at] on. */
+private fun DoubleArray.put(at: Int, vararg values: Double) {
+    values.copyInto(this, at)
+}
+
 /** Both numbers are the same. */
 class Same(internal val first: Int, internal val second: Int) : Relation(intArrayOf(first, second)) {
     override fun error(values: DoubleArray) = values[first] - values[second]
@@ -40,11 +45,9 @@ class Distance(private val a: PointAt, private val b: PointAt, private val dista
 
     override fun slopes(values: DoubleArray, slopes: DoubleArray) {
         val length = length(values)
-        slopes[0] = (values[a.x] - values[b.x]) / length
-        slopes[1] = (values[a.y] - values[b.y]) / length
-        slopes[2] = -slopes[0]
-        slopes[3] = -slopes[1]
-        slopes[4] = -1.0
+        val x = (values[a.x] - values[b.x]) / length
+        val y = (values[a.y] - values[b.y]) / length
+        slopes.put(0, x, y, -x, -y, -1.0)
     }
 
     override fun longestStep(values: DoubleArray, step: DoubleArray, limit: Double): Double {
@@ -69,12 +72,14 @@ private class Offset(x0: Double, y0: Double, val x1: Double, val y1: Double, val
         val squared = length * length
         val along = (x2 - x1) / length * area
         val across = (y2 - y1) / length * area
-        slopes[0] = scale * (y1 - y2) / length
-        slopes[1] = scale * (x2 - x1) / length
-        slopes[line] = ((y2 - y) * length + along) / squared
-        slopes[line + 1] = ((x - x2) * length + across) / squared
-        slopes[line + 2] = ((y - y1) * length - along) / squared
-        slopes[line + 3] = ((x1 - x) * length - across) / squared
+        slopes.put(0, scale * (y1 - y2) / length, scale * (x2 - x1) / length)
+        slopes.put(
+            line,
+            ((y2 - y) * length + along) / squared,
+            ((x - x2) * length + across) / squared,
+            ((y - y1) * length - along) / squared,
+            ((x1 - x) * length - across) / squared,
+        )
     }
 
     /** The part of a [step] that turns the triangle of point and line by no more than is good for [wanted] as the distance. */
@@ -111,12 +116,12 @@ class LineTouchesCircle(private val line: LineAt, private val center: PointAt, p
 
     override fun slopes(values: DoubleArray, slopes: DoubleArray) {
         offset(values, center, line).slopes(slopes, line = 2)
-        slopes[6] = if (isRight) -1.0 else 1.0
+        slopes[numbers.lastIndex] = if (isRight) -1.0 else 1.0
     }
 
     override fun longestStep(values: DoubleArray, step: DoubleArray, limit: Double): Double {
         val shorter = if (step[radius] < 0) min(limit, -values[radius] / step[radius]) else limit
-        return offset(values, center, line).longestStep(DoubleArray(6) { step[numbers[it]] }, values[radius], shorter)
+        return offset(values, center, line).longestStep(DoubleArray(numbers.lastIndex) { step[numbers[it]] }, values[radius], shorter)
     }
 }
 
@@ -136,8 +141,7 @@ class MiddleOnLine(private val a: PointAt, private val b: PointAt, private val l
 
     override fun slopes(values: DoubleArray, slopes: DoubleArray) {
         offset(values).slopes(slopes, line = 4, scale = 0.5)
-        slopes[2] = slopes[0]
-        slopes[3] = slopes[1]
+        slopes.put(2, slopes[0], slopes[1])
     }
 }
 
@@ -161,12 +165,7 @@ class Between(private val point: PointAt, private val a: PointAt, private val b:
         val sumX = sumX(values)
         val sumY = sumY(values)
         val across = (sumX * dy - sumY * dx) / length
-        slopes[0] = 2 * dx
-        slopes[1] = 2 * dy
-        slopes[2] = -dx - across * dy
-        slopes[3] = -dy + across * dx
-        slopes[4] = -dx + across * dy
-        slopes[5] = -dy - across * dx
+        slopes.put(0, 2 * dx, 2 * dy, -dx - across * dy, -dy + across * dx, -dx + across * dy, -dy - across * dx)
     }
 }
 
@@ -196,11 +195,11 @@ abstract class TwoLines internal constructor(internal val first: LineAt, interna
         val dx2 = values[second.start.x] - values[second.end.x]
         val dy2 = values[second.start.y] - values[second.end.y]
         // The product is linear in each of the four.
-        slopes[0] = scale * product(1.0, 0.0, dx2, dy2)
-        slopes[1] = scale * product(0.0, 1.0, dx2, dy2)
-        slopes[4] = scale * product(dx1, dy1, 1.0, 0.0)
-        slopes[5] = scale * product(dx1, dy1, 0.0, 1.0)
-        for (i in listOf(0, 1, 4, 5)) slopes[i + 2] = -slopes[i]
+        val x1 = scale * product(1.0, 0.0, dx2, dy2)
+        val y1 = scale * product(0.0, 1.0, dx2, dy2)
+        val x2 = scale * product(dx1, dy1, 1.0, 0.0)
+        val y2 = scale * product(dx1, dy1, 0.0, 1.0)
+        slopes.put(0, x1, y1, -x1, -y1, x2, y2, -x2, -y2)
     }
 }
 
@@ -219,14 +218,13 @@ class EquallyLong(private val first: LineAt, private val second: LineAt) : Relat
     override fun error(values: DoubleArray) = length(values, second) - length(values, first)
 
     override fun slopes(values: DoubleArray, slopes: DoubleArray) {
-        for ((at, line, sign) in listOf(Triple(0, first, -1.0), Triple(4, second, 1.0))) {
+        for ((at, line, sign) in listOf(Triple(0, first, -1.0), Triple(first.numbers.size, second, 1.0))) {
             val dx = values[line.start.x] - values[line.end.x]
             val dy = values[line.start.y] - values[line.end.y]
             val length = hypot(dx, dy)
-            slopes[at] = nudged(sign * dx / length, dx)
-            slopes[at + 1] = nudged(sign * dy / length, dy)
-            slopes[at + 2] = -slopes[at]
-            slopes[at + 3] = -slopes[at + 1]
+            val x = nudged(sign * dx / length, dx)
+            val y = nudged(sign * dy / length, dy)
+            slopes.put(at, x, y, -x, -y)
         }
     }
 
@@ -255,16 +253,15 @@ class Turned(private val first: LineAt, private val second: LineAt, private val 
     }
 
     override fun slopes(values: DoubleArray, slopes: DoubleArray) {
-        for ((at, line, sign) in listOf(Triple(0, first, 1.0), Triple(4, second, -1.0))) {
+        for ((at, line, sign) in listOf(Triple(0, first, 1.0), Triple(first.numbers.size, second, -1.0))) {
             val dx = values[line.end.x] - values[line.start.x]
             val dy = values[line.end.y] - values[line.start.y]
             val squared = dx * dx + dy * dy
-            slopes[at] = -sign * dy / squared
-            slopes[at + 1] = sign * dx / squared
-            slopes[at + 2] = -slopes[at]
-            slopes[at + 3] = -slopes[at + 1]
+            val x = -sign * dy / squared
+            val y = sign * dx / squared
+            slopes.put(at, x, y, -x, -y)
         }
-        slopes[8] = -1.0
+        slopes[numbers.lastIndex] = -1.0
     }
 
     override fun longestStep(values: DoubleArray, step: DoubleArray, limit: Double): Double {
@@ -302,19 +299,16 @@ class CirclesTouch(
         val dx = values[first.x] - values[second.x]
         val dy = values[first.y] - values[second.y]
         if (dx * dx + dy * dy < SAME_PLACE) {
-            slopes.fill(0.0)
-            slopes[4] = 1.0
-            slopes[5] = -1.0
+            slopes.put(0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0)
             return
         }
-        slopes[0] = 2 * dx
-        slopes[1] = 2 * dy
-        slopes[2] = -2 * dx
-        slopes[3] = -2 * dy
         val r1 = values[firstRadius]
         val r2 = values[secondRadius]
-        slopes[4] = if (isInside) 2 * (r2 - r1) else -2 * (r1 + r2)
-        slopes[5] = if (isInside) 2 * (r1 - r2) else -2 * (r1 + r2)
+        val slope1 = if (isInside) 2 * (r2 - r1) else -2 * (r1 + r2)
+        val slope2 = if (isInside) 2 * (r1 - r2) else -2 * (r1 + r2)
+        val x = 2 * dx
+        val y = 2 * dy
+        slopes.put(0, x, y, -x, -y, slope1, slope2)
     }
 
     private companion object {

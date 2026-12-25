@@ -14,17 +14,15 @@ fun dataMatrixCode(text: String): Code {
 private const val MOST_CHARACTERS = 3116
 
 /** A size of code: it is of fields with marks of their own around, and its data in blocks with checks for each. */
-internal class MatrixSize(
-    val width: Int,
-    val height: Int,
-    val fieldWidth: Int,
-    val fieldHeight: Int,
-    val dataBytes: Int,
-    val blockBytes: Int,
-    val checkBytes: Int,
-) {
-    val blocks: Int get() = (dataBytes + 2) / blockBytes
+internal class MatrixSize(private val sides: Sides, private val part: Sides, val dataBytes: Int, blockBytes: Int, val checkBytes: Int) {
+    val width: Int get() = sides.width
+    val height: Int get() = sides.height
+    val fieldWidth: Int get() = part.width
+    val fieldHeight: Int get() = part.height
+    val blocks: Int = (dataBytes + 2) / blockBytes
 }
+
+internal class Sides(val width: Int, val height: Int)
 
 /** The smallest size with room for [count] bytes, or the largest there is. */
 internal fun matrixSizeFor(count: Int): MatrixSize {
@@ -35,13 +33,20 @@ internal fun matrixSizeFor(count: Int): MatrixSize {
 /** Fills up to [size] bytes, with values that change from place to place. */
 private fun padded(bytes: IntArray, size: Int): IntArray {
     val data = bytes.copyOf(size)
-    for (i in bytes.size until size) {
-        data[i] = if (i == bytes.size) PAD else (PAD + (149 * (i + 1)) % 253 + 1).let { if (it > 254) it - 254 else it }
+    if (bytes.size < size) data[bytes.size] = PAD
+    for (i in bytes.size + 1 until size) {
+        val value = PAD + SPREAD * (i + 1) % PAD_CYCLE + 1
+        data[i] = if (value > HIGHEST_PAD) value - HIGHEST_PAD else value
     }
     return data
 }
 
 private const val PAD = 129
+private const val PAD_CYCLE = 253
+private const val HIGHEST_PAD = 254
+
+/** What the place of a byte is multiplied by for the value that hides it. */
+internal const val SPREAD = 149
 
 private fun withChecks(data: IntArray, size: MatrixSize): IntArray {
     val blocks = size.blocks
@@ -89,7 +94,7 @@ private class MatrixPlaces(private val columns: Int, private val rows: Int) {
     private var byte = 1
 
     fun find(): IntArray {
-        var row = 4
+        var row = FIRST_ROW
         var column = 0
         do {
             corner(row, column)
@@ -99,13 +104,13 @@ private class MatrixPlaces(private val columns: Int, private val rows: Int) {
                 column += 2
             } while (row >= 0 && column < columns)
             row++
-            column += 3
+            column += LONG_STEP
             do {
                 if (row >= 0 && column < columns && isFree(row, column)) block(row, column)
                 row += 2
                 column -= 2
             } while (row < rows && column >= 0)
-            row += 3
+            row += LONG_STEP
             column++
         } while (row < rows || column < columns)
         if (isFree(rows - 1, columns - 1)) {
@@ -122,43 +127,35 @@ private class MatrixPlaces(private val columns: Int, private val rows: Int) {
         var x = column
         if (y < 0) {
             y += rows
-            x += 4 - (rows + 4) % 8
+            x += wrapped(rows)
         }
         if (x < 0) {
             x += columns
-            y += 4 - (columns + 4) % 8
+            y += wrapped(columns)
         }
         if (y >= rows) y -= rows
         places[y * columns + x] = byte * BYTE + bit
     }
 
-    /** Puts a byte in the L of eight modules whose lowest bit is at [row], [column]. */
+    /** How far a shape that leaves one side of a code moves along the other, whose length is [size]. */
+    private fun wrapped(size: Int): Int = BYTE / 2 - (size + BYTE / 2) % BYTE
+
+    /** Puts a byte in the L of eight modules whose lowest bit is at [row], [column]: two of them above two rows of three. */
     private fun block(row: Int, column: Int) {
-        for (bit in 0 until BYTE) set(row - bit / 3, column - (bit + bit / 6) % 3, bit)
+        for (bit in 0 until BYTE) set(row - bit / WIDTH, column - (bit + bit / (2 * WIDTH)) % WIDTH, bit)
         byte++
     }
 
     /** Puts a byte in modules around the corners where the usual shape of one does not fit. */
     private fun corner(row: Int, column: Int) {
-        if (column == 0 && row == rows) put(-1 to 0, -1 to 1, -1 to 2, 0 to -2, 0 to -1, 1 to -1, 2 to -1, 3 to -1)
-        if (column == 0 && row == rows - 2 && columns % 4 != 0) put(-3 to 0, -2 to 0, -1 to 0, 0 to -4, 0 to -3, 0 to -2, 0 to -1, 1 to -1)
-        if (column == 0 && row == rows - 2 && columns % 8 == 4) put(-3 to 0, -2 to 0, -1 to 0, 0 to -2, 0 to -1, 1 to -1, 2 to -1, 3 to -1)
-        if (column == 2 && row == rows + 4 && columns % 8 == 0) {
-            put(
-                -1 to 0,
-                -1 to -1,
-                0 to -3,
-                0 to -2,
-                0 to -1,
-                1 to -3,
-                1 to -2,
-                1 to -1,
-            )
-        }
+        if (column == 0 && row == rows) put(LOW_CORNER)
+        if (column == 0 && row == rows - 2 && columns % HALF != 0) put(FLAT_CORNER)
+        if (column == 0 && row == rows - 2 && columns % BYTE == HALF) put(TALL_CORNER)
+        if (column == 2 && row == rows + HALF && columns % BYTE == 0) put(SPLIT_CORNER)
     }
 
     /** Puts a byte in the given rows and columns, from its highest bit on. Negative numbers count from the end. */
-    private fun put(vararg modules: Pair<Int, Int>) {
+    private fun put(modules: List<Pair<Int, Int>>) {
         modules.forEachIndexed { index, (row, column) ->
             set(if (row < 0) rows + row else row, if (column < 0) columns + column else column, BYTE - 1 - index)
         }
@@ -168,40 +165,48 @@ private class MatrixPlaces(private val columns: Int, private val rows: Int) {
     companion object {
         /** A module that shows no bit and is dark. */
         const val DARK = 1
+        private const val FIRST_ROW = 4
+        private const val LONG_STEP = 3
+        private const val WIDTH = 3
+        private const val HALF = 4
+        private val LOW_CORNER = listOf(-1 to 0, -1 to 1, -1 to 2, 0 to -2, 0 to -1, 1 to -1, 2 to -1, 3 to -1)
+        private val FLAT_CORNER = listOf(-3 to 0, -2 to 0, -1 to 0, 0 to -4, 0 to -3, 0 to -2, 0 to -1, 1 to -1)
+        private val TALL_CORNER = listOf(-3 to 0, -2 to 0, -1 to 0, 0 to -2, 0 to -1, 1 to -1, 2 to -1, 3 to -1)
+        private val SPLIT_CORNER = listOf(-1 to 0, -1 to -1, 0 to -3, 0 to -2, 0 to -1, 1 to -3, 1 to -2, 1 to -1)
     }
 }
 
 private const val MATRIX_POLYNOMIAL = 0x12d
 
 private val MATRIX_SIZES: List<MatrixSize> = listOf(
-    MatrixSize(10, 10, 10, 10, 3, 3, 5),
-    MatrixSize(12, 12, 12, 12, 5, 5, 7),
-    MatrixSize(18, 8, 18, 8, 5, 5, 7),
-    MatrixSize(14, 14, 14, 14, 8, 8, 10),
-    MatrixSize(32, 8, 16, 8, 10, 10, 11),
-    MatrixSize(16, 16, 16, 16, 12, 12, 12),
-    MatrixSize(26, 12, 26, 12, 16, 16, 14),
-    MatrixSize(18, 18, 18, 18, 18, 18, 14),
-    MatrixSize(20, 20, 20, 20, 22, 22, 18),
-    MatrixSize(36, 12, 18, 12, 22, 22, 18),
-    MatrixSize(22, 22, 22, 22, 30, 30, 20),
-    MatrixSize(36, 16, 18, 16, 32, 32, 24),
-    MatrixSize(24, 24, 24, 24, 36, 36, 24),
-    MatrixSize(26, 26, 26, 26, 44, 44, 28),
-    MatrixSize(48, 16, 24, 16, 49, 49, 28),
-    MatrixSize(32, 32, 16, 16, 62, 62, 36),
-    MatrixSize(36, 36, 18, 18, 86, 86, 42),
-    MatrixSize(40, 40, 20, 20, 114, 114, 48),
-    MatrixSize(44, 44, 22, 22, 144, 144, 56),
-    MatrixSize(48, 48, 24, 24, 174, 174, 68),
-    MatrixSize(52, 52, 26, 26, 204, 102, 42),
-    MatrixSize(64, 64, 16, 16, 280, 140, 56),
-    MatrixSize(72, 72, 18, 18, 368, 92, 36),
-    MatrixSize(80, 80, 20, 20, 456, 114, 48),
-    MatrixSize(88, 88, 22, 22, 576, 144, 56),
-    MatrixSize(96, 96, 24, 24, 696, 174, 68),
-    MatrixSize(104, 104, 26, 26, 816, 136, 56),
-    MatrixSize(120, 120, 20, 20, 1050, 175, 68),
-    MatrixSize(132, 132, 22, 22, 1304, 163, 62),
-    MatrixSize(144, 144, 24, 24, 1558, 156, 62),
+    MatrixSize(Sides(10, 10), Sides(10, 10), 3, 3, 5),
+    MatrixSize(Sides(12, 12), Sides(12, 12), 5, 5, 7),
+    MatrixSize(Sides(18, 8), Sides(18, 8), 5, 5, 7),
+    MatrixSize(Sides(14, 14), Sides(14, 14), 8, 8, 10),
+    MatrixSize(Sides(32, 8), Sides(16, 8), 10, 10, 11),
+    MatrixSize(Sides(16, 16), Sides(16, 16), 12, 12, 12),
+    MatrixSize(Sides(26, 12), Sides(26, 12), 16, 16, 14),
+    MatrixSize(Sides(18, 18), Sides(18, 18), 18, 18, 14),
+    MatrixSize(Sides(20, 20), Sides(20, 20), 22, 22, 18),
+    MatrixSize(Sides(36, 12), Sides(18, 12), 22, 22, 18),
+    MatrixSize(Sides(22, 22), Sides(22, 22), 30, 30, 20),
+    MatrixSize(Sides(36, 16), Sides(18, 16), 32, 32, 24),
+    MatrixSize(Sides(24, 24), Sides(24, 24), 36, 36, 24),
+    MatrixSize(Sides(26, 26), Sides(26, 26), 44, 44, 28),
+    MatrixSize(Sides(48, 16), Sides(24, 16), 49, 49, 28),
+    MatrixSize(Sides(32, 32), Sides(16, 16), 62, 62, 36),
+    MatrixSize(Sides(36, 36), Sides(18, 18), 86, 86, 42),
+    MatrixSize(Sides(40, 40), Sides(20, 20), 114, 114, 48),
+    MatrixSize(Sides(44, 44), Sides(22, 22), 144, 144, 56),
+    MatrixSize(Sides(48, 48), Sides(24, 24), 174, 174, 68),
+    MatrixSize(Sides(52, 52), Sides(26, 26), 204, 102, 42),
+    MatrixSize(Sides(64, 64), Sides(16, 16), 280, 140, 56),
+    MatrixSize(Sides(72, 72), Sides(18, 18), 368, 92, 36),
+    MatrixSize(Sides(80, 80), Sides(20, 20), 456, 114, 48),
+    MatrixSize(Sides(88, 88), Sides(22, 22), 576, 144, 56),
+    MatrixSize(Sides(96, 96), Sides(24, 24), 696, 174, 68),
+    MatrixSize(Sides(104, 104), Sides(26, 26), 816, 136, 56),
+    MatrixSize(Sides(120, 120), Sides(20, 20), 1050, 175, 68),
+    MatrixSize(Sides(132, 132), Sides(22, 22), 1304, 163, 62),
+    MatrixSize(Sides(144, 144), Sides(24, 24), 1558, 156, 62),
 )

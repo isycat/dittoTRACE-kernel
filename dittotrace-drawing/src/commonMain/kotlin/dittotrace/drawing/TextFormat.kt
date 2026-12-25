@@ -89,9 +89,14 @@ data class TextFormat(
     }
 }
 
-fun normalPenWidth(textSize: Int): Int = (textSize / 8.0).rounded()
+fun normalPenWidth(textSize: Int): Int = (textSize / NORMAL_PENS).rounded()
 
-fun boldPenWidth(textSize: Int): Int = (textSize / 5.0).rounded()
+fun boldPenWidth(textSize: Int): Int = (textSize / BOLD_PENS).rounded()
 
 /** A pen of this [width], or the widest with which text of this [size] can still be read. */
-fun clampedPenWidth(width: Int, size: Point): Int = minOf(width, (minOf(abs(size.x), abs(size.y)) * 0.25).rounded())
+fun clampedPenWidth(width: Int, size: Point): Int = minOf(width, (minOf(abs(size.x), abs(size.y)) * WIDEST_PEN).rounded())
+
+/** How many pens of the usual width are as high as the text. */
+private const val NORMAL_PENS = 8.0
+private const val BOLD_PENS = 5.0
+private const val WIDEST_PEN = 0.25

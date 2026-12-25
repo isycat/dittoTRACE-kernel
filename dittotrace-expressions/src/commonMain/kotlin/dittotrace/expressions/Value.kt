@@ -69,3 +69,8 @@ private const val WHOLE_TOLERANCE = 1e-10
 private const val LARGEST_WHOLE = 1e15
 private const val SMALLEST_PLAIN_POWER = -4
 private const val FIRST_LONG_POWER = 16
+
+internal fun Value.numberOrNull(): Double? = when (this) {
+    is Value.Number -> value
+    is Value.Text -> parseWhole(value)
+}

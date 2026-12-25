@@ -6,6 +6,7 @@ import dittotrace.drawing.FontSource
 import dittotrace.drawing.Graphic
 import dittotrace.drawing.HorizontalAlign
 import dittotrace.drawing.LineEnding
+import dittotrace.drawing.RunStyle
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
@@ -173,7 +174,7 @@ fun TextBoxContent.wrapped(text: String, fonts: FontSource = FontSource.NONE): S
     } else {
         box.width.toInt() - margins.left - margins.right
     }
-    return format.font(fonts).wrapped(text, width, format.size, format.penWidth(), format.isBold, format.isItalic)
+    return format.font(fonts).wrapped(text, width, format.size, format.penWidth(), RunStyle(format.isItalic, format.isBold))
 }
 
 /** The height that a box needs for its text, or the width where that stands. A box without a text needs none. */

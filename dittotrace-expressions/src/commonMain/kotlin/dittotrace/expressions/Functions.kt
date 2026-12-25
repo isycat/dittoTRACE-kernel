@@ -59,84 +59,58 @@ internal class Functions(private val surroundings: Surroundings) {
         else -> null
     }
 
-    private fun ofVersionControl(name: String, arguments: List<Value>): Value? {
-        if (!name.startsWith("vcs")) return null
-        val repository = surroundings.versionControl
-        val isOfFile = name.startsWith("vcsfile")
-        if (isOfFile && arguments.isEmpty()) return null
-        val rest = if (isOfFile) arguments.drop(1) else arguments
-        fun commit() = repository?.lastCommit(if (isOfFile) arguments[0].toString() else ".")
-        fun flag(index: Int) = rest.getOrNull(index)?.let { numberOrNull(it) != 0.0 && numberOrNull(it) != null } ?: false
-        fun label() = repository?.nearestLabel(rest.getOrNull(0)?.toString().orEmpty(), flag(1))
-        val most = when (name.removePrefix("vcsfile").removePrefix("vcs")) {
-            "identifier", "commitdate", "dirty" -> 1
-            "nearestlabel", "labeldistance", "dirtysuffix" -> 2
-            else -> 0
-        }
-        if (rest.size > most) return null
-        val answer = when (name.removePrefix(if (isOfFile) "vcsfile" else "vcs")) {
-            "identifier" -> commit()?.identifier?.take(
-                rest.getOrNull(0)?.let {
-                    numberOrNull(it)
-                }?.toInt()?.coerceAtLeast(0) ?: Int.MAX_VALUE,
-            )
-            "author" -> commit()?.author
-            "authoremail" -> commit()?.authorEmail
-            "committer" -> commit()?.committer
-            "committeremail" -> commit()?.committerEmail
-            "commitdate" -> commit()?.let {
-                Dates.format((it.time / Dates.SECONDS_IN_DAY).toInt(), rest.getOrNull(0)?.toString() ?: "ISO")
-            }
-            else -> if (isOfFile) {
-                return null
-            } else {
-                when (name) {
-                    "vcsbranch" -> repository?.branch
-                    "vcsnearestlabel" -> label()?.name
-                    "vcslabeldistance" -> (label()?.distance ?: 0).toString()
-                    "vcsdirty" -> if (repository?.isDirty(flag(0)) == true) "1" else "0"
-                    "vcsdirtysuffix" -> return Value.Text(
-                        if (repository?.isDirty(flag(1)) == true) rest.getOrNull(0)?.toString() ?: "-dirty" else "",
-                    )
-                    else -> return null
-                }
-            }
-        }
-        return Value.Text(if (answer.isNullOrEmpty()) "<unknown>" else answer)
+    private fun ofVersionControl(name: String, arguments: List<Value>): Value? = when {
+        !name.startsWith("vcs") -> null
+        !name.startsWith("vcsfile") -> VersionFunctions(surroundings.versionControl, null, arguments).call(name.removePrefix("vcs"))
+        arguments.isEmpty() -> null
+        else -> VersionFunctions(surroundings.versionControl, arguments[0].toString(), arguments.drop(1)).call(name.removePrefix("vcsfile"))
     }
 
     private fun ofText(name: String, arguments: List<Value>): Value? {
-        val first = arguments.getOrNull(0) ?: return null
-        fun text(index: Int) = arguments[index].toString()
-        fun mark() = text(1).firstOrNull() ?: ' '
-        fun places() = arguments.getOrNull(1)?.let { numberOrNull(it)?.toInt() } ?: 2
-        val result = when (name to arguments.size) {
-            "datestring" to 1 -> return Value.Number(
-                (Dates.parse(text(0)) ?: throw EvaluationError("Invalid date format: ${text(0)}")).toDouble(),
-            )
-            "if" to 3 -> return if (first.number != 0.0) arguments[1] else arguments[2]
-            "weekdayname" to 1 -> Dates.weekday(first.number.toInt())
-            "upper" to 1 -> text(0).map { it.uppercaseChar() }.joinToString("")
-            "lower" to 1 -> text(0).map { it.lowercaseChar() }.joinToString("")
-            "beforefirst" to 2 -> text(0).substringBefore(mark())
-            "beforelast" to 2 -> text(0).substringBeforeLast(mark(), "")
-            "afterfirst" to 2 -> text(0).substringAfter(mark(), "")
-            "afterlast" to 2 -> text(0).substringAfterLast(mark())
-            "replace" to 3 -> if (text(1).isEmpty()) text(0) else text(0).replace(text(1), text(2))
-            else -> when (name) {
-                "format", "fixed" -> formatted(first.number, places())
-                "currency" -> (arguments.getOrNull(1)?.toString() ?: "$") + formatPlaces(first.number, 2)
-                "dateformat" -> Dates.format(first.number.toInt(), arguments.getOrNull(1)?.toString() ?: "ISO")
-                "timeformat" -> {
-                    val time = first.number.toLong()
-                    Dates.formatTime(time + surroundings.clockOffset(time), arguments.getOrNull(1)?.toString() ?: "ISO")
-                }
-                "concat" -> if (arguments.size < 2) return null else arguments.joinToString("")
-                "enearest", "eup", "edown" -> return preferred(name, arguments)
-                else -> return null
+        if (arguments.isEmpty() || ARGUMENTS.getOrElse(name) { arguments.size } != arguments.size) return null
+        return when (name) {
+            "datestring" -> {
+                val text = arguments[0].toString()
+                Value.Number((Dates.parse(text) ?: throw EvaluationError("Invalid date format: $text")).toDouble())
             }
+            "if" -> if (arguments[0].number != 0.0) arguments[1] else arguments[2]
+            "concat" -> if (arguments.size < 2) null else Value.Text(arguments.joinToString(""))
+            "enearest", "eup", "edown" -> preferred(name, arguments)
+            else -> (changedText(name, arguments.map { it.toString() }) ?: written(name, arguments))?.let { Value.Text(it) }
         }
-        return Value.Text(result)
+    }
+
+    /** A text made of other ones. */
+    private fun changedText(name: String, texts: List<String>): String? {
+        val text = texts[0]
+        fun mark() = texts[1].firstOrNull() ?: ' '
+        return when (name) {
+            "upper" -> text.map { it.uppercaseChar() }.joinToString("")
+            "lower" -> text.map { it.lowercaseChar() }.joinToString("")
+            "beforefirst" -> text.substringBefore(mark())
+            "beforelast" -> text.substringBeforeLast(mark(), "")
+            "afterfirst" -> text.substringAfter(mark(), "")
+            "afterlast" -> text.substringAfterLast(mark())
+            "replace" -> if (texts[1].isEmpty()) text else text.replace(texts[1], texts[2])
+            else -> null
+        }
+    }
+
+    /** A number written out in some way. */
+    private fun written(name: String, arguments: List<Value>): String? {
+        fun number() = arguments[0].number
+        fun style(usual: String) = arguments.getOrNull(1)?.toString() ?: usual
+        return when (name) {
+            "weekdayname" -> Dates.weekday(number().toInt())
+            "format", "fixed" -> formatted(number(), arguments.getOrNull(1)?.let { it.numberOrNull()?.toInt() } ?: 2)
+            "currency" -> style("$") + formatPlaces(number(), 2)
+            "dateformat" -> Dates.format(number().toInt(), style("ISO"))
+            "timeformat" -> {
+                val time = number().toLong()
+                Dates.formatTime(time + surroundings.clockOffset(time), style("ISO"))
+            }
+            else -> null
+        }
     }
 
     private fun formatted(value: Double, places: Int): String =
@@ -190,21 +164,33 @@ internal class Functions(private val surroundings: Surroundings) {
         "floor" -> floor(x)
         "ceil" -> ceil(x)
         "sqrt" -> if (x < 0) throw EvaluationError("Square root of negative number") else sqrt(x)
-        "db" -> 10.0 * log10(positive(x, name))
-        "dbv" -> 20.0 * log10(positive(x, name))
-        "fromdb" -> 10.0.pow(x / 10.0)
-        "fromdbv" -> 10.0.pow(x / 20.0)
+        "db" -> POWER_DECADE * log10(positive(x, name))
+        "dbv" -> VOLTAGE_DECADE * log10(positive(x, name))
+        "fromdb" -> 10.0.pow(x / POWER_DECADE)
+        "fromdbv" -> 10.0.pow(x / VOLTAGE_DECADE)
         else -> null
     }
 
     private fun positive(x: Double, name: String): Double = if (x > 0.0) x else throw EvaluationError("$name() argument must be positive")
 
-    private fun numberOrNull(value: Value): Double? = when (value) {
-        is Value.Number -> value.value
-        is Value.Text -> parseWhole(value.value)
-    }
-
     private companion object {
+        /** How many arguments the functions take that take no other number of them. */
+        val ARGUMENTS = mapOf(
+            "datestring" to 1,
+            "if" to 3,
+            "weekdayname" to 1,
+            "upper" to 1,
+            "lower" to 1,
+            "beforefirst" to 2,
+            "beforelast" to 2,
+            "afterfirst" to 2,
+            "afterlast" to 2,
+            "replace" to 3,
+        )
         const val MOST_PLACES = 1000
+
+        /** The decibels for ten times the power or the voltage. */
+        const val POWER_DECADE = 10.0
+        const val VOLTAGE_DECADE = 20.0
     }
 }

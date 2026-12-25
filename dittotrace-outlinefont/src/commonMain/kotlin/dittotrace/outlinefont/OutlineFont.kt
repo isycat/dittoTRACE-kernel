@@ -1,10 +1,11 @@
 package dittotrace.outlinefont
 
-import dittotrace.drawing.Bounds
 import dittotrace.drawing.Font
 import dittotrace.drawing.GlyphSink
 import dittotrace.drawing.Placement
 import dittotrace.drawing.RunStyle
+import dittotrace.drawing.TextOutput
+import dittotrace.drawing.TextRun
 import dittotrace.geometry.Bezier
 import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
@@ -60,43 +61,24 @@ class OutlineFont(
     /** The size of a text whose lines take up [height] in a program that counts from the top of the font to its bottom. */
     fun sizeForCell(height: Double): Double = height * face.unitsPerEm / face.cellHeight / ENLARGED
 
-    override fun layOut(
-        text: String,
-        start: Int,
-        end: Int,
-        at: Point,
-        size: Point,
-        style: RunStyle,
-        placement: Placement,
-        sink: GlyphSink?,
-        bounds: Bounds?,
-    ): Point {
+    override fun layOut(run: TextRun, at: Point, size: Point, style: RunStyle, output: TextOutput): Point {
         var place = at
-        var from = start
-        while (from <= end) {
-            val tab = text.indexOf('\t', from).takeIf { it in from until end } ?: end
-            if (tab > from) place = layOutRun(text, from, tab, place, size, style, placement, sink, bounds)
-            if (tab < end) {
+        var from = run.start
+        while (from <= run.end) {
+            val tab = run.text.indexOf('\t', from).takeIf { it in from until run.end } ?: run.end
+            if (tab > from) place = layOutPiece(TextRun(run.text, from, tab), place, size, style, output)
+            if (tab < run.end) {
                 val width = maxOf((size.x * TAB_WIDTH).toInt(), 1)
-                place = Point(place.x + width - (place.x - placement.origin.x) % width, place.y)
+                place = Point(place.x + width - (place.x - output.placement.origin.x) % width, place.y)
             }
             from = tab + 1
         }
-        if (start == end) bounds?.add(at, at)
+        if (run.start == run.end) output.bounds?.add(at, at)
         return place
     }
 
-    private fun layOutRun(
-        text: String,
-        start: Int,
-        end: Int,
-        at: Point,
-        size: Point,
-        style: RunStyle,
-        placement: Placement,
-        sink: GlyphSink?,
-        bounds: Bounds?,
-    ): Point {
+    /** Lays out a run without tabs. */
+    private fun layOutPiece(run: TextRun, at: Point, size: Point, style: RunStyle, output: TextOutput): Point {
         val isScript = style.script != RunStyle.Script.NONE
         val em = if (isScript) SCRIPT_EM else EM
         val drop = when (style.script) {
@@ -106,10 +88,10 @@ class OutlineFont(
         }
         val scaleX = size.x * ENLARGED / EM
         val scaleY = size.y * ENLARGED / EM
-        val pen = sink?.let { GlyphPlacer(it, placement, if (isScript) SCRIPT_SIZE else 1.0, scaleX, scaleY) }
+        val pen = output.sink?.let { GlyphPlacer(it, output.placement, if (isScript) SCRIPT_SIZE else 1.0, scaleX, scaleY) }
         val baseline = at.y + size.y * SCRIPT_SIZE * drop
         var column = 0
-        for (glyph in face.shape(text, start, end)) {
+        for (glyph in face.shape(run)) {
             val advance = steps(glyph.advance, em)
             if (pen != null) {
                 val x = at.x + (column + steps(glyph.offsetX, em)) * scaleX
@@ -118,14 +100,17 @@ class OutlineFont(
             column = (column + advance).toInt()
         }
         val next = Point((at.x + column * scaleX).toInt(), at.y)
-        if (bounds != null) {
+        output.bounds?.let { bounds ->
             bounds.add(at, Point(at.x, (at.y - ceil(steps(face.ascent, em) / PIXEL).toInt() * PIXEL * scaleY).toInt()))
             bounds.add(at, Point(next.x, (at.y - floor(steps(face.descent, em) / PIXEL).toInt() * PIXEL * scaleY).toInt()))
         }
         return next
     }
 
-    private fun steps(units: Int, em: Int): Double = floor(units.toDouble() * em * FINE_STEPS / face.unitsPerEm + 0.5) / FINE_STEPS
+    private fun steps(units: Int, em: Int): Double {
+        val rounding = 0.5
+        return floor(units.toDouble() * em * FINE_STEPS / face.unitsPerEm + rounding) / FINE_STEPS
+    }
 
     private class GlyphPlacer(
         private val sink: GlyphSink,
@@ -187,15 +172,15 @@ class OutlineFont(
 
         override fun lineTo(x: Double, y: Double) = add(point(x, y))
 
-        override fun curveTo(controlX: Double, controlY: Double, x: Double, y: Double) =
-            QuadraticBezier(last, point(controlX, controlY), point(x, y)).toPoints(CURVE_ERROR).forEach(::add)
+        override fun curveTo(control: RealPoint, end: RealPoint) =
+            QuadraticBezier(last, point(control.x, control.y), point(end.x, end.y)).toPoints(CURVE_ERROR).forEach(::add)
 
-        override fun curveTo(firstX: Double, firstY: Double, secondX: Double, secondY: Double, x: Double, y: Double) =
-            Bezier(last, point(firstX, firstY), point(secondX, secondY), point(x, y)).toPoints(CURVE_ERROR).forEach(::add)
+        override fun curveTo(first: RealPoint, second: RealPoint, end: RealPoint) =
+            Bezier(last, point(first.x, first.y), point(second.x, second.y), point(end.x, end.y)).toPoints(CURVE_ERROR).forEach(::add)
 
         fun contours(): List<Contour> {
             for (line in lines) if (line.size > 1 && line.first() == line.last()) line.removeAt(line.lastIndex)
-            lines.removeAll { it.size < 3 }
+            lines.removeAll { it.size < LEAST_CORNERS }
             val whole = lines.sumOf { areaOf(it) }
             return lines.map { line ->
                 val points = if (isThickened) thickened(line, whole > 0) else line
@@ -235,15 +220,21 @@ class OutlineFont(
             doubleArrayOf(left, bottom, right, bottom, right, top, left, top)
         val unscaled = EM.toDouble() / em
         val right = maxOf(abs(advance) * unscaled - EM * 0.02, EM * 0.2)
+        val left = EM * 0.03
+        val pen = EM * 0.06
+        val height = EM * 0.72
+        val innerLeft = EM * 0.09
+        val innerTop = EM * 0.66
         return listOf(
-            Contour(box(EM * 0.03, 0.0, right, EM * 0.72), isHole = false),
-            Contour(box(EM * 0.09, EM * 0.06, right - EM * 0.06, EM * 0.66), isHole = true),
+            Contour(box(left, 0.0, right, height), isHole = false),
+            Contour(box(innerLeft, pen, right - pen, innerTop), isHole = true),
         )
     }
 
     private companion object {
         const val TILT = TILT_DEGREES * PI / 180
         const val THICKER = 4.0
+        const val LEAST_CORNERS = 3
         const val SHARPEST = -0.9375
     }
 }

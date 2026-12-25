@@ -1,5 +1,7 @@
 package dittotrace.barcode
 
+import kotlin.math.abs
+
 /** The modules of a QR code under way, and which of them are not for the text. */
 internal class QrGrid(val size: Int) {
     val dark = BooleanArray(size * size)
@@ -23,16 +25,21 @@ internal class QrGrid(val size: Int) {
 
     /** The mark of a corner around [x], [y], with the light border it needs. */
     fun drawFinder(x: Int, y: Int) {
-        for (dy in -4..4) {
-            for (dx in -4..4) {
-                val ring = maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy))
-                if (x + dx in 0 until size && y + dy in 0 until size) take(x + dx, y + dy, ring != 2 && ring != 4)
-            }
-        }
+        drawRings(x, y, isDark = booleanArrayOf(true, true, false, true, false))
     }
 
     fun drawAlignment(x: Int, y: Int) {
-        for (dy in -2..2) for (dx in -2..2) take(x + dx, y + dy, maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) != 1)
+        drawRings(x, y, isDark = booleanArrayOf(true, false, true))
+    }
+
+    /** Squares around [x], [y], from the module there outwards. */
+    private fun drawRings(x: Int, y: Int, isDark: BooleanArray) {
+        val reach = isDark.lastIndex
+        for (row in maxOf(y - reach, 0)..minOf(y + reach, size - 1)) {
+            for (column in maxOf(x - reach, 0)..minOf(x + reach, size - 1)) {
+                take(column, row, isDark[maxOf(abs(column - x), abs(row - y))])
+            }
+        }
     }
 
     /**
@@ -45,11 +52,10 @@ internal class QrGrid(val size: Int) {
         var right = size - 1
         while (right > 0) {
             if (right == skipped) right--
-            for (step in top until size) {
-                val y = if (isUp) size - 1 - (step - top) else step
-                for (x in right downTo right - 1) {
-                    if (!isTaken(x, y) && i < count) dark[y * size + x] = bit(i++)
-                }
+            for (place in 0 until 2 * (size - top)) {
+                val x = right - place % 2
+                val y = if (isUp) size - 1 - place / 2 else top + place / 2
+                if (!isTaken(x, y) && i < count) dark[y * size + x] = bit(i++)
             }
             isUp = !isUp
             right -= 2
@@ -85,6 +91,11 @@ internal fun withCheckBits(value: Int, generator: Int, checkBits: Int): Int {
     return value shl checkBits or rest
 }
 
+/** Where the middle of a finder is, from the sides of the code. */
+internal const val FINDER_CENTER = 3
+
+/** The line beside the finders that names the format. */
+internal const val FORMAT_LINE = 8
 internal const val FORMAT_GENERATOR = 0x537
 internal const val FORMAT_CHECK_BITS = 10
 internal const val QR_POLYNOMIAL = 0x11d

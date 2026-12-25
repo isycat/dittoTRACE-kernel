@@ -1,22 +1,22 @@
 package dittotrace.outlinefont
 
+import dittotrace.geometry.RealPoint
+
 /** Takes the outline of a glyph, in units of the font and with y going up. Each contour is closed where the next begins. */
 internal interface GlyphPen {
     fun moveTo(x: Double, y: Double)
 
     fun lineTo(x: Double, y: Double)
 
-    fun curveTo(controlX: Double, controlY: Double, x: Double, y: Double)
+    fun curveTo(control: RealPoint, end: RealPoint)
 
-    fun curveTo(firstX: Double, firstY: Double, secondX: Double, secondY: Double, x: Double, y: Double)
+    fun curveTo(first: RealPoint, second: RealPoint, end: RealPoint)
 }
 
 internal fun interface GlyphShapes {
     /** Draws a glyph with [pen]; false if the font has no outline for it. */
     fun draw(glyph: Int, pen: GlyphPen): Boolean
 }
-
-private const val HAS_MORE = 0x20
 
 /** Outlines of quadratic curves, as TrueType has them. */
 internal class TrueTypeShapes(
@@ -31,6 +31,14 @@ internal class TrueTypeShapes(
         val y = ArrayList<Double>()
         val isOnCurve = ArrayList<Boolean>()
         val ends = ArrayList<Int>()
+
+        fun add(piece: Outline, byX: Double, byY: Double) {
+            val offset = x.size
+            piece.x.mapTo(x) { it + byX }
+            piece.y.mapTo(y) { it + byY }
+            isOnCurve += piece.isOnCurve
+            piece.ends.mapTo(ends) { it + offset }
+        }
     }
 
     override fun draw(glyph: Int, pen: GlyphPen): Boolean {
@@ -47,7 +55,7 @@ internal class TrueTypeShapes(
     }
 
     private fun shape(glyph: Int): FontTable {
-        fun location(i: Int) = if (hasLongLocations) locations.u32(4 * i) else 2 * locations.u16(2 * i)
+        fun location(i: Int) = if (hasLongLocations) locations.u32(Int.SIZE_BYTES * i) else 2 * locations.u16(2 * i)
         val start = location(glyph)
         return shapes.part(start, location(glyph + 1) - start)
     }
@@ -105,64 +113,53 @@ internal class TrueTypeShapes(
             val marks = table.u16(at)
             val piece = outline(table.u16(at + 2), depth + 1)
             if (piece == null || ++pieces > MOST_PIECES) return null
-            at += 4
-            val hasWords = marks and 0x01 != 0
-            val hasOffset = marks and 0x02 != 0
+            val hasWords = marks and HAS_WORDS != 0
+            val hasOffset = marks and HAS_OFFSET != 0
+            val arguments = at + 4
             fun argument(i: Int) = when {
-                hasWords -> if (hasOffset) table.i16(at + 2 * i) else table.u16(at + 2 * i)
-                else -> if (hasOffset) table.i8(at + i) else table.u8(at + i)
+                hasWords -> if (hasOffset) table.i16(arguments + 2 * i) else table.u16(arguments + 2 * i)
+                else -> if (hasOffset) table.i8(arguments + i) else table.u8(arguments + i)
             }
+            val factors = arguments + if (hasWords) 2 * 2 else 2
+            at = factors + piece.stretch(table, factors, marks)
             val first = argument(0)
             val second = argument(1)
-            at += if (hasWords) 4 else 2
-            fun factor(i: Int) = table.i16(at + 2 * i) / FIXED_ONE
-            var (xx, yx, xy, yy) = listOf(1.0, 0.0, 0.0, 1.0)
-            when {
-                marks and 0x08 != 0 -> {
-                    xx = factor(0)
-                    yy = xx
-                    at += 2
-                }
-                marks and 0x40 != 0 -> {
-                    xx = factor(0)
-                    yy = factor(1)
-                    at += 4
-                }
-                marks and 0x80 != 0 -> {
-                    xx = factor(0)
-                    yx = factor(1)
-                    xy = factor(2)
-                    yy = factor(3)
-                    at += 8
-                }
-            }
-            for (i in piece.x.indices) {
-                val x = piece.x[i]
-                piece.x[i] = x * xx + piece.y[i] * xy
-                piece.y[i] = x * yx + piece.y[i] * yy
-            }
-            val byX: Double
-            val byY: Double
             if (hasOffset) {
-                byX = first.toDouble()
-                byY = second.toDouble()
+                whole.add(piece, first.toDouble(), second.toDouble())
             } else {
                 if (first !in whole.x.indices || second !in piece.x.indices) return null
-                byX = whole.x[first] - piece.x[second]
-                byY = whole.y[first] - piece.y[second]
+                whole.add(piece, whole.x[first] - piece.x[second], whole.y[first] - piece.y[second])
             }
-            val offset = whole.x.size
-            piece.x.mapTo(whole.x) { it + byX }
-            piece.y.mapTo(whole.y) { it + byY }
-            whole.isOnCurve += piece.isOnCurve
-            piece.ends.mapTo(whole.ends) { it + offset }
         } while (marks and HAS_MORE != 0)
         return whole
+    }
+
+    /** Stretches and turns a piece by the factors that its [marks] say stand at [at], and returns how many bytes they take. */
+    private fun Outline.stretch(table: FontTable, at: Int, marks: Int): Int {
+        fun factor(i: Int) = table.i16(at + 2 * i) / FIXED_ONE
+        val count = when {
+            marks and HAS_SCALE != 0 -> 1
+            marks and HAS_SCALES != 0 -> 2
+            marks and HAS_MATRIX != 0 -> MATRIX_SIZE
+            else -> return 0
+        }
+        val isTurned = count == MATRIX_SIZE
+        val xx = factor(0)
+        val yy = factor(count - 1)
+        val yx = if (isTurned) factor(1) else 0.0
+        val xy = if (isTurned) factor(2) else 0.0
+        for (i in x.indices) {
+            val before = x[i]
+            x[i] = before * xx + y[i] * xy
+            y[i] = before * yx + y[i] * yy
+        }
+        return 2 * count
     }
 
     /** Between two points off the curve lies one on it. */
     private fun drawContour(outline: Outline, from: Int, to: Int, pen: GlyphPen) {
         val (x, y, isOnCurve) = Triple(outline.x, outline.y, outline.isOnCurve)
+        fun at(i: Int) = RealPoint(x[i], y[i])
         val first = (from..to).firstOrNull { isOnCurve[it] }
         val startX = if (first != null) x[first] else (x[from] + x[to]) / 2
         val startY = if (first != null) y[first] else (y[from] + y[to]) / 2
@@ -173,14 +170,14 @@ internal class TrueTypeShapes(
         for (step in 0 until if (first != null) count - 1 else count) {
             val i = from + (begin - from + step) % count
             if (isOnCurve[i]) {
-                if (control < 0) pen.lineTo(x[i], y[i]) else pen.curveTo(x[control], y[control], x[i], y[i])
+                if (control < 0) pen.lineTo(x[i], y[i]) else pen.curveTo(at(control), at(i))
                 control = -1
             } else {
-                if (control >= 0) pen.curveTo(x[control], y[control], (x[control] + x[i]) / 2, (y[control] + y[i]) / 2)
+                if (control >= 0) pen.curveTo(at(control), (at(control) + at(i)) / 2.0)
                 control = i
             }
         }
-        if (control < 0) pen.lineTo(startX, startY) else pen.curveTo(x[control], y[control], startX, startY)
+        if (control < 0) pen.lineTo(startX, startY) else pen.curveTo(at(control), RealPoint(startX, startY))
     }
 
     private companion object {
@@ -191,5 +188,14 @@ internal class TrueTypeShapes(
         const val DEEPEST = 8
         const val MOST_PIECES = 256
         const val FIXED_ONE = 16384.0
+
+        // What the marks of a piece of an outline say.
+        const val HAS_WORDS = 0x01
+        const val HAS_OFFSET = 0x02
+        const val HAS_SCALE = 0x08
+        const val HAS_MORE = 0x20
+        const val HAS_SCALES = 0x40
+        const val HAS_MATRIX = 0x80
+        const val MATRIX_SIZE = 4
     }
 }

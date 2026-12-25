@@ -11,7 +11,7 @@ import dittotrace.model.Increments
 /** The frame about a sheet, its title block and all else that is on every page. Lengths are in millimetres. */
 data class DrawingSheet(val items: List<FrameItem> = emptyList(), val setup: Setup = Setup(), val generator: String = "pl_editor") {
     data class Setup(
-        val textSize: RealPoint = RealPoint(1.5, 1.5),
+        val textSize: RealPoint = RealPoint(USUAL_TEXT_SIZE, USUAL_TEXT_SIZE),
         val lineWidth: Double = 0.0,
         val textThickness: Double = 0.0,
         val leftMargin: Double = 10.0,
@@ -260,3 +260,5 @@ private class FrameLayout(val setup: DrawingSheet.Setup, val page: FramePage, va
         val LABELS = Increments(skipsConfusingLetters = false, largestLetters = -1)
     }
 }
+
+private const val USUAL_TEXT_SIZE = 1.5

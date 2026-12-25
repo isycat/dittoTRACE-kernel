@@ -385,23 +385,20 @@ class GraphicTest {
             Figure.Ellipse(Point(1500, 1000), 1500, 700, Angle(20.0), Angle(30.0), Angle(200.0)),
             Figure.Polygon(Polyline(listOf(Point(0, 0), Point(2000, 0), Point(500, 1500)), closed = true)),
         )
-        for (figure in figures) {
-            for (kind in listOf(Fill.Kind.NONE, Fill.Kind.OUTLINE)) {
-                val isSolid = kind == Fill.Kind.OUTLINE && figure.isClosed
-                val graphic = Graphic(figure, Stroke(100), Fill(kind))
-                val shapes = CompoundShape(graphic.shapes(1))
-                val polygons = graphic.polygons()
-                for (x in -300..3300 step 117) {
-                    for (y in -300..3300 step 131) {
-                        val p = Point(x, y)
-                        val name = "$figure $kind $p"
-                        val covered = graphic.covers(p, 0, 1, isSolid)
-                        if (covered != graphic.covers(p, 6, 1, isSolid) || covered != graphic.covers(p, -6, 1, isSolid)) continue
-                        assertEquals(covered, shapes.collides(p), name)
-                        assertEquals(covered, polygons.collides(p), name)
-                        if (covered) assertTrue(p in graphic.box, name)
-                    }
-                }
+        val kinds = listOf(Fill.Kind.NONE, Fill.Kind.OUTLINE)
+        val places = (-300..3300 step 117).flatMap { x -> (-300..3300 step 131).map { Point(x, it) } }
+        for ((figure, kind) in figures.flatMap { figure -> kinds.map { figure to it } }) {
+            val isSolid = kind == Fill.Kind.OUTLINE && figure.isClosed
+            val graphic = Graphic(figure, Stroke(100), Fill(kind))
+            val shapes = CompoundShape(graphic.shapes(1))
+            val polygons = graphic.polygons()
+            for (p in places) {
+                val name = "$figure $kind $p"
+                val covered = graphic.covers(p, 0, 1, isSolid)
+                if (covered != graphic.covers(p, 6, 1, isSolid) || covered != graphic.covers(p, -6, 1, isSolid)) continue
+                assertEquals(covered, shapes.collides(p), name)
+                assertEquals(covered, polygons.collides(p), name)
+                if (covered) assertTrue(p in graphic.box, name)
             }
         }
     }

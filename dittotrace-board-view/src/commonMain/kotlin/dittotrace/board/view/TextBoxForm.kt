@@ -4,6 +4,7 @@ import dittotrace.board.BoardTextBox
 import dittotrace.drawing.Figure
 import dittotrace.drawing.FontSource
 import dittotrace.drawing.HorizontalAlign
+import dittotrace.drawing.RunStyle
 import dittotrace.drawing.VerticalAlign
 import dittotrace.drawing.box
 import dittotrace.drawing.wrapped
@@ -41,7 +42,7 @@ class TextBoxForm(val source: BoardTextBox, text: String, fonts: FontSource) : F
         val margins = source.margins
         val room = if (format.angle.isHorizontal) margins.left + margins.right else margins.top + margins.bottom
         val width = (corners[1] - corners[0]).length - room
-        val lines = format.font(fonts).wrapped(text, width, format.size, format.penWidth(), format.isBold, format.isItalic)
+        val lines = format.font(fonts).wrapped(text, width, format.size, format.penWidth(), RunStyle(format.isItalic, format.isBold))
         TextForm(lines, textPlace(), format.copy(angle = angle), fonts, source.drawn)
     }
 

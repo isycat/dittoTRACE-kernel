@@ -329,6 +329,7 @@ path = [
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/PreferredValues.kt",
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Units.kt",
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Value.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/VersionFunctions.kt",
     "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableTextTest.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFilePacking.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFileSyntax.kt",
