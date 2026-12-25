@@ -137,6 +137,7 @@ path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/LineCorners.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Outset.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PolygonMerging.kt",
+    "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/CleaningTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/LineCornersTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/MirroringTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeAreasTest.kt",
@@ -610,6 +611,34 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadDrawing.kt",
+    "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/ExclusionFile.kt",
+    "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/PadProperties.kt",
+    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Pad.kt",
+]
+SPDX-FileCopyrightText = [
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeCleaning.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/TrackCleaning.kt",
+]
+SPDX-FileCopyrightText = [
+    "2004-2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2011 Wayne Stambaugh <stambaughw@verizon.net>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeJoining.kt",
     "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/PatternEdit.kt",
     "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/TuningPattern.kt",
@@ -814,20 +843,6 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
-    "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/ExclusionFile.kt",
-    "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/PadProperties.kt",
-    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Pad.kt",
-]
-SPDX-FileCopyrightText = [
-    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
-    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
     "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/OpenedBoard.kt",
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/ImplicitRules.kt",
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/Judge.kt",
@@ -903,6 +918,7 @@ path = [
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/NetTies.kt",
     "dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/FootprintForm.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/PlacedFootprint.kt",
+    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/TiedPads.kt",
 ]
 SPDX-FileCopyrightText = [
     "2015 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",

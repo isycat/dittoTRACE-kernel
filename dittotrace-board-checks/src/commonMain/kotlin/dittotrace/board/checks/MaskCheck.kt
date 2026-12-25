@@ -8,7 +8,7 @@ import dittotrace.board.Pad
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.isConnected
-import dittotrace.board.rules.tieGroups
+import dittotrace.board.tieGroups
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.ZoneItem

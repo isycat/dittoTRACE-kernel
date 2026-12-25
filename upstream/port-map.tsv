@@ -1748,3 +1748,10 @@ dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ArraysTe
 dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ArraysTest.kt	qa/tests/pcbnew/test_array_pad_name_provider.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Conversions.kt	pcbnew/tools/convert_tool.cpp
 dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ConversionsTest.kt	qa/tests/pcbnew/test_convert_tool.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/TrackCleaning.kt	pcbnew/tracks_cleaner.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeCleaning.kt	pcbnew/graphics_cleaner.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadDrawing.kt	pcbnew/pad.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadDrawing.kt	pcbnew/tools/pad_tool.cpp
+dittotrace-board/src/commonMain/kotlin/dittotrace/board/TiedPads.kt	pcbnew/footprint.cpp
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/CleaningTest.kt	qa/tests/pcbnew/test_tracks_cleaner.cpp
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/CleaningTest.kt	qa/tests/pcbnew/test_issue26015.cpp

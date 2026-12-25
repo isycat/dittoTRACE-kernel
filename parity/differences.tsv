@@ -127,3 +127,7 @@ Which item of an array is the original	The chosen items take the first place and
 Column names after ZZ and at ZA	Letters go on as columns of a spreadsheet do: AZ, BA, ZA, ZZ, AAA. KiCad reads before its alphabet where a letter carries twice.	NamesTest
 Groups in a circular array that are not turned	They go round by the middle of the places of their members. KiCad takes the middle of their outline.	ArraysTest
 Polygons made from closed shapes	Rounded rectangles keep their arcs, and circles can be made into lines and tracks. KiCad makes straight lines of the first and refuses the second.	ConversionsTest
+Tracks made one	Two lines in line are always made one where nothing else ends at their joint. KiCad skips some that touch a track of another width, which ones depends on memory addresses, and joins lines without a net over vias.	CleaningTest
+Tracks inside two pads	A track that is inside several pads is reported once, KiCad reports it for each pad.	CleaningTest
+Vias left alone by a cleaning	A via without a net that is joined to nothing any more goes with what it was joined to. In KiCad that depends on the order.	CleaningTest
+Shapes drawn twice	Lines are the same whichever end they begin at. KiCad compares starts with starts only.	CleaningTest

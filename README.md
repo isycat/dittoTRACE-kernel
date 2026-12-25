@@ -39,7 +39,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-routing` | The router: single tracks and pairs that go around or shove what is in the way, dragging, length tuning and spreading |
 | `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
-| `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, variants, corners and areas of shapes, mirror images, properties copied from item to item, loose shapes joined, arrays, lines made into polygons, zones and tracks and back, and pieces that are copied or pasted |
+| `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, variants, corners and areas of shapes, mirror images, properties copied from item to item, loose shapes joined, arrays, tracks, shapes and pads cleaned up, lines made into polygons, zones and tracks and back, and pieces that are copied or pasted |
 | `dittotrace-solver` | Finds numbers that meet a system of geometric relations, and says which of them contradict or repeat others |
 | `dittotrace-snapping` | Finds what a dragged point or box can snap to, as curves, crossings, tangents, alignments and equal gaps, and the best place that meets several of them at once |
 | `dittotrace-board-snapping` | Finds what a point that is moved on a board snaps to: points and lines of items and their extensions, local grids, angles and guides; and what a dragged item is best held by |
