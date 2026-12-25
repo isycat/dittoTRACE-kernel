@@ -20,7 +20,6 @@ import dittotrace.board.Vector
 import dittotrace.board.Zone
 import dittotrace.drawing.Color
 import dittotrace.drawing.StyledText
-import dittotrace.drawing.TextFormat
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.embeddedFiles
@@ -60,7 +59,7 @@ internal fun KicadReader.embeddedFiles(plain: EmbeddedFiles): EmbeddedFiles {
 }
 
 /** How fields are written that the file does not name. */
-private val UNSAID_FIELD = TextFormat(Point(1_270_000, 1_270_000), isKeptUpright = true)
+private val UNSAID_FIELD = UNSAID_TEXT.copy(isKeptUpright = true)
 
 private class FootprintReader(private val reader: KicadReader, private val frame: ReadFrame) {
     private val head = ItemHead(reader)

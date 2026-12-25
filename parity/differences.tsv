@@ -119,3 +119,7 @@ Items of an added board on a layer that nothing takes the place of	Are left out 
 Snapping an item whose constraints hold it, from far off	Meets the place exactly, solved a second time without the pull of the cursor; KiCad rejects what lies more than a couple of units off	SnapTest.anEndSnapsExactlyToAnEqualGap
 What a point on a board snaps to	All points in reach are tried from the nearest on, and guides and extensions are met together with the grid or a line they cross; KiCad offers only the nearest point, and on a slanted guide the nearest point of the grid beside it	BoardSnappingTest.whatCannotBeReachedGivesWayToTheNext
 Zones, dimensions and texts that are drawn, where snapping to graphics is off	Are not snapped to; KiCad still snaps to their corners	BoardSnappingTest.whatIsSnappedToCanBeChosen
+Copying properties to pads	A pad without a spoke width of its own can give that to others. KiCad refuses the whole copy then.	PropertyCopyingTest
+Copying an automatic text thickness	It is copied as automatic. KiCad fixes the thickness that it comes to for the copied size.	PropertyCopyingTest
+Properties that items share	Tables and generated tables share all line properties, text boxes and cells their margins. Properties that no item of a kind has are not offered.	PropertyCopyingTest
+Joining loose shapes	The nearest end of another shape is found whatever number of ends are in one place, and shapes are taken in their order. KiCad looks at two ends and takes shapes by memory address.	ShapeJoiningTest

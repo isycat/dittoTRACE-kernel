@@ -210,6 +210,9 @@ internal fun opensMask(layers: LayerSet): Boolean = Layer.FRONT_MASK in layers |
 /** The size of texts whose file says how they are written, but not how big. */
 private val SIZE_IN_EFFECTS = Point(1_524_000, 1_524_000)
 
+/** The format of a text that a file does not have. */
+internal val UNSAID_TEXT = TextFormat(Point(1_270_000, 1_270_000))
+
 /** How texts are written whose file does not say so. */
 internal val USUAL_TEXT = TextFormat(Point(1_000_000, 1_000_000), thickness = 150_000)
 

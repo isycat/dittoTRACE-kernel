@@ -619,3 +619,8 @@ BlockDragCapabilityTests/MarkerIsDroppedFromTheExpansion	markers are not items o
 BlockDragPickTests/LassoPickAccumulateAdds	the handles in an area are a set, and a caller adds two sets itself
 EditRelations/PointRelationsExposeTypedSemantics	what ties a handle to another is part of how the item changes, there are no relation objects
 EditRelations/PolygonFixedLengthPreservesEndpoints	a side that keeps its length is moved by its two corners, for which shifted() is there
+MatchProperties/DefaultKeysAreAllSafe	the properties are an enum, which has no unsafe keys, and their labels are the frontend's
+MatchProperties/KeysAreCanonicalAndLabelsAreFriendly	the properties are an enum, which has no unsafe keys, and their labels are the frontend's
+MatchProperties/FamilyAndPropertyLabelsSplitTheKey	the properties are an enum, which has no unsafe keys, and their labels are the frontend's
+Issue24967/ExpansionStaysInsideEnteredGroup	what a click on the screen selects is the frontend's
+Issue24967/ExpansionFromOutsideLeavesGroupIntact	what a click on the screen selects is the frontend's

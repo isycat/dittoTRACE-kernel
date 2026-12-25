@@ -272,7 +272,11 @@ path = [
     "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Exclusions.kt",
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/NetTieTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alignment.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ItemProperties.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyAccess.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyCopying.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeTrimming.kt",
+    "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/PropertyCopyingTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeTrimmingTest.kt",
     "dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/SlidingSide.kt",
     "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/ComponentClassReader.kt",
@@ -604,6 +608,19 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeJoining.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/PatternEdit.kt",
+    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/TuningPattern.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 Alex Shvartzkop <dudesuchamazing@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Variants.kt",
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/ZoneNames.kt",
 ]
@@ -624,6 +641,16 @@ SPDX-FileCopyrightText = [
     "2020 Joshua Redstone redstone at gmail.com",
     "The KiCad Developers, see AUTHORS.TXT for contributors",
     "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeJoiningTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2026 The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
@@ -758,18 +785,6 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/PatternEdit.kt",
-    "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/TuningPattern.kt",
-]
-SPDX-FileCopyrightText = [
-    "2023 Alex Shvartzkop <dudesuchamazing@gmail.com>",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [

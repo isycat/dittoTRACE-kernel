@@ -71,7 +71,7 @@ private class DimensionReader(private val reader: KicadReader, private val frame
                 else -> if (reader.word?.let(head::read) != true) reader.unexpected()
             }
         }
-        val written = text ?: BoardText(head.id, StyledText("", USUAL_TEXT), Point.ZERO, layer)
+        val written = text ?: BoardText(head.id, StyledText("", UNSAID_TEXT), Point.ZERO, layer)
         val format = written.content.format
         val ownText = written.copy(
             id = head.id,

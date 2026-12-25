@@ -1,19 +1,17 @@
 package dittotrace.board.handles
 
 import dittotrace.board.Board
-import dittotrace.board.BoardDrawing
 import dittotrace.board.BoardItem
 import dittotrace.board.BoardShape
-import dittotrace.board.BoardText
 import dittotrace.board.Constraint
 import dittotrace.board.Footprint
 import dittotrace.board.ItemKey
-import dittotrace.board.ReferencePoint
-import dittotrace.board.Zone
 import dittotrace.board.constraints.BlockMove
 import dittotrace.board.constraints.BlockOutcome
 import dittotrace.board.find
+import dittotrace.board.itemAt
 import dittotrace.board.moved
+import dittotrace.board.replace
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PlacedItem
 import dittotrace.drawing.Figure
@@ -106,7 +104,16 @@ class BlockDrag private constructor(private val parts: Parts, private val option
     fun moveBy(way: Point): BlockResult {
         router?.move(at + way)
         val moved = board.edited {
-            for (key in parts.whole) set(key.handle, get(key.handle).with(key, way))
+            for (key in parts.whole) {
+                val own = if (key.part ==
+                    ItemKey.Part.WHOLE
+                ) {
+                    way
+                } else {
+                    (get(key.handle) as Footprint).transform.run { undo(way) - undo(Point.ZERO) }
+                }
+                replace(key, checkNotNull(itemAt(key)).moved(own))
+            }
             for ((item, ids) in parts.reshaped) set(item, handles.getValue(item).shifted(ids, way))
             for (follower in parts.followers) set(follower.end.handle, get(follower.end.handle).following(follower, way))
         }
@@ -183,20 +190,6 @@ class BlockDrag private constructor(private val parts: Parts, private val option
         ): BlockStart = BlockSetup(book, options, at).start(selection, picked)
 
         internal fun of(parts: Parts, options: BlockOptions, at: Point) = BlockDrag(parts, options, at)
-    }
-}
-
-/** This item of a board with the part [key] of it moved by [way], or the whole. */
-private fun BoardItem.with(key: ItemKey, way: Point): BoardItem {
-    if (key.part == ItemKey.Part.WHOLE || this !is Footprint) return moved(way)
-    val own = transform.run { undo(way) - undo(Point.ZERO) }
-    fun <T> List<T>.with(change: (T) -> T) = mapIndexed { i, item -> if (i == key.index) change(item) else item }
-    return when (key.part) {
-        ItemKey.Part.PAD -> copy(pads = pads.with { it.copy(at = it.at + own) })
-        ItemKey.Part.FIELD -> copy(fields = fields.with { it.copy(text = it.text.moved(own) as BoardText) })
-        ItemKey.Part.DRAWING -> copy(drawings = drawings.with { it.moved(own) as BoardDrawing })
-        ItemKey.Part.ZONE -> copy(zones = zones.with { it.moved(own) as Zone })
-        else -> copy(points = points.with { it.moved(own) as ReferencePoint })
     }
 }
 

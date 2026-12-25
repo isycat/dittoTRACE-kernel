@@ -1732,3 +1732,9 @@ dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/HandlePi
 dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/BlockCheckTest.kt	qa/tests/pcbnew/test_block_drag_validation.cpp
 dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/BlockDragTest.kt	qa/tests/pcbnew/test_block_drag_dependents.cpp
 dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/BlockDragTest.kt	qa/tests/pcbnew/test_block_drag_displacement.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ItemProperties.kt	pcbnew/tools/match_properties.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyAccess.kt	pcbnew/tools/match_properties.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyCopying.kt	pcbnew/tools/match_properties.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeJoining.kt	pcbnew/fix_board_shape.cpp
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/PropertyCopyingTest.kt	qa/tests/pcbnew/test_match_properties.cpp
+dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeJoiningTest.kt	qa/tests/pcbnew/test_connect_board_shapes.cpp
