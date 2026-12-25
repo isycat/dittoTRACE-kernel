@@ -737,3 +737,43 @@ DesignBlockIo/EnumFromStrAcceptsLegacyTranslatedToken	the kernel has no translat
 DesignBlockIoMessages/LoadNamesTheBlockNotThePath	the kernel gives failures as values, the host words them
 DesignBlockLibraryAdapter/LoadReportsLibraryNotInTable	the host supplies the files and loads them
 DesignBlockLibraryAdapter/PreloadRequestedWhileRunningLoadsNewRows	the host supplies the files and loads them
+LibPart/AddedFields	The fields and items of a symbol are plain lists
+LibPart/AddedDrawItems	The fields and items of a symbol are plain lists
+LibPart/GetUnitDrawItems	The fields and items of a symbol are plain lists
+SchCommit/ClearsSelectedByDragFlag	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/CommitCanDeferConnectivityUntilExplicitRebuild	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/RevertingCleanupRestoresMergedWireBeforeItsMove	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/RevertRehatchesRestoredShape	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/HeadlessCommitsRetainDirtyScreensAfterCleanup	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/NoOpWireCommitRestoresConnectivityFlags	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+MultiTopLevelSheets/TestVirtualRootCreation	There is no sheet above the top sheets
+FlatHierarchy/TestCreateDefaultScreens	There is no sheet above the top sheets
+FlatHierarchy/TestRootScreen	There is no sheet above the top sheets
+BusAliasWhitespace/ClonePreservesTrimmedValues	An alias is a plain value
+BusAliasWhitespace/ClearMembersWorks	An alias is a plain value
+SchPin/PinDangling	Whether a pin is loose is asked of the nets, not kept in the pin
+PinMapInstanceOverride/BaseOverrideSetGet	The choice of a map is a plain value
+PinMapInstanceOverride/VariantSnapshotsBaseOverride	A variant says only what differs from the design
+PinMap/IsIdentity	Only its dialog asks
+PinMap/LegacyPinMapConversion	It is for libraries in databases
+/HeadlessLoaderRequiresRootProvenanceOnlyWhenRequested	Only the command line refuses files that are no top sheets
+/HeadlessLoaderReportsMalformedModernRootInstance	Only the command line refuses files that are no top sheets
+/HeadlessRootValidationPreservesFlatAndOlderNativeInputs	Only the command line refuses files that are no top sheets
+SchTable/TableCompareByPosition	Nothing sorts tables
+SchTable/TableCompareOrdering	Nothing sorts tables
+SchTable/TableCompareByCellCount	Nothing sorts tables
+SchSymbol/MatchesExcludesFieldText	Searching a schematic is left to the program around the kernel
+SchSymbol/OperatingPointSkipsMissingSymbolPinMappings	The kernel has no simulator
+SchSheet/AddPins	The pins of a sheet are a plain list, told apart by their ids
+SchSheet/PinRenumbering	The pins of a sheet are a plain list, told apart by their ids
+SchSheet/EndconnectionPoints	What is joined at a pin of a sheet is tested with its nets
+SchScreen/TestInProjectPath	Paths are left to the program around the kernel
+SheetSuffixProperties/MissingSuffixIsEditableWithoutChangingTheSheet	It is about rows of a dialog
+SheetSuffixProperties/ExistingSuffixRetainsItsValueAndAppearance	It is about rows of a dialog
+/Issue24044PathFormEquivalence	A pin of a sheet is always read on its own sheet
+SchGroup/CreateGroup	A group is a plain value
+PinMapResolver/SyncSharedLibSymbolCopies	A sheet has one copy of a library symbol, which all its symbols are drawn from
+DerivedSymbolUserFields/UnmodifiedInheritedFieldDetection	It is about rows of a dialog
+AutoplaceFields/JustifyFlipIgnoresBlankVariantText	The way a text is turned does not depend on what it says
+KiMath/TestCalcArcCenter3Pts	It has no cases
+TextEvalRender/GrTextWidthEval	Texts are measured after their formulas are worked out

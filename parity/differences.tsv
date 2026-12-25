@@ -136,3 +136,5 @@ Copies of tracks over the edge of a new channel	KiCad takes the area of the new 
 Areas around curved tracks	KiCad adds the width of a curved track twice to its box, so that areas around channels come out larger. The kernel's boxes fit.	ChannelsTest.areasGoAroundLooseTracksOfTheChannel
 The part that a repeated layout is held by	KiCad takes the first selected part by its place in memory. The kernel takes the first by reference.	ChannelSelectionTest.selectionBecomesLinkedChannels
 A number that is typed with nothing after a semicolon	KiCad takes `1;` for a number that is none. The kernel says that it is wrong.	NumberEntryTest.whatMakesNoSenseIsNoNumber
+Items of one id in a schematic file	The second gets a new id only within its file; KiCad also renames items of other files, which breaks the paths to their sheets	LoadedSheetsTest.itemsOfOneIdGetTheirOwn
+Pins of one number in a symbol	Each pin is told of with the first before it that has its number and body style; KiCad compares neighbours in its order only	SymbolFaultsTest

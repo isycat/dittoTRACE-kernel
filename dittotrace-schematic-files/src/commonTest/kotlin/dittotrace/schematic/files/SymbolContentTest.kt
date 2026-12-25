@@ -1,12 +1,20 @@
 package dittotrace.schematic.files
 
+import dittotrace.files.embeddedFile
+import dittotrace.files.with
+import dittotrace.model.EmbeddedFiles
 import dittotrace.model.LibraryId
+import dittotrace.model.Uuid
 import dittotrace.schematic.BodyStyles
 import dittotrace.schematic.LibraryPin
 import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.PinNumberDisplay
 import dittotrace.schematic.PinType
+import dittotrace.schematic.Schematic
+import dittotrace.schematic.SheetFile
+import dittotrace.schematic.TopSheet
 import dittotrace.schematic.whole
+import dittotrace.testkit.kicadFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -74,5 +82,36 @@ class SymbolContentTest {
         val heir = checkNotNull(back.getValue("Heir").whole { back[it] })
         assertEquals(named, heir.bodyStyles)
         assertEquals(mapOf(2 to "Power"), heir.unitNames)
+    }
+
+    @Test
+    fun orphanedBodyStyleItemsAreNotLoaded() {
+        val gate = readSymbolLibrary(kicadFile("$DATA/libs/4xxx.kicad_sym")).symbols.getValue("4001")
+        assertTrue(gate.items.any { it.bodyStyle > 1 })
+        val back = saveAndLoad(gate.copy(bodyStyles = BodyStyles.One)).getValue("4001")
+        assertEquals(BodyStyles.One, back.bodyStyles)
+        assertTrue(back.items.none { it.bodyStyle > 1 })
+        assertTrue(back.items(1, 1).isNotEmpty())
+        assertEquals(gate.unitCount, back.unitCount)
+    }
+
+    @Test
+    fun derivedSymbolEmbeddedFiles() {
+        fun files(name: String) = EmbeddedFiles.NONE.with(embeddedFile(name, name.encodeToByteArray()))
+        val parent = LibrarySymbol(LibraryId("", "Parent"), files = files("parent.pdf"))
+        val plain = LibrarySymbol(LibraryId("", "Plain"), parent = "Parent")
+        val own = LibrarySymbol(LibraryId("", "Own"), parent = "Parent", files = files("own.pdf"))
+        val back = saveAndLoad(parent, plain, own)
+        assertEquals(setOf("parent.pdf"), back.getValue("Parent").files.files.keys)
+        assertEquals(emptySet(), back.getValue("Plain").files.files.keys)
+        assertEquals(setOf("own.pdf"), back.getValue("Own").files.files.keys)
+        val whole = checkNotNull(back.getValue("Own").whole(back::get))
+        assertEquals(setOf("parent.pdf", "own.pdf"), whole.files.files.keys)
+
+        val id = LibraryId("L", "Own")
+        val sheet = SheetFile(Uuid.random(), symbols = mapOf("$id" to whole.copy(id = id)))
+        val schematic = Schematic(mapOf("main.kicad_sch" to sheet), listOf(TopSheet(sheet.id, "main.kicad_sch")))
+        val placed = reload(saveSchematic(schematic), schematic).schematic.files.values.single().symbols.getValue("$id")
+        assertEquals(whole.files, placed.files)
     }
 }

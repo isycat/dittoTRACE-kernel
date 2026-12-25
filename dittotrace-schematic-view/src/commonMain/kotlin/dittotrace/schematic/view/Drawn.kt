@@ -8,35 +8,37 @@ import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 
-/** What something drawn is a part of. It has the colour of that where it has none of its own. */
+/**
+ * What something drawn is a part of. It has the colour of that where it has none of its own. Each layer covers those before it.
+ */
 enum class Layer {
-    PICTURE,
+    NOTE_BACKGROUND,
     SHEET_BACKGROUND,
     SYMBOL_BACKGROUND,
-    NOTE_BACKGROUND,
+    PICTURE,
     SHEET,
     SYMBOL,
     PIN,
-    PIN_NAME,
-    PIN_NUMBER,
-    REFERENCE,
-    VALUE,
-    FIELD,
-    SHEET_NAME,
-    SHEET_FILE,
+    BUS,
+    WIRE,
+    NOTE,
     SHEET_FIELD,
     SHEET_PIN,
-    WIRE,
-    BUS,
-    JUNCTION,
-    NO_CONNECT,
+    SHEET_NAME,
+    SHEET_FILE,
     LOCAL_LABEL,
     GLOBAL_LABEL,
     HIERARCHICAL_LABEL,
+    NO_CONNECT,
+    JUNCTION,
+    RULE_AREA,
     DIRECTIVE_LABEL,
     PAGE_REFERENCES,
-    NOTE,
-    RULE_AREA,
+    PIN_NAME,
+    PIN_NUMBER,
+    FIELD,
+    VALUE,
+    REFERENCE,
     NOT_FITTED,
     NOT_SIMULATED,
 }

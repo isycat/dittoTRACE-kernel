@@ -101,4 +101,11 @@ class StackedPinsTest {
     fun stackedPinNotationRangeEndingAtLongMax() {
         assertEquals(listOf("${Long.MAX_VALUE}"), pins("[${Long.MAX_VALUE}-${Long.MAX_VALUE}]"))
     }
+
+    @Test
+    fun stackedPinNumberLookup() {
+        assertEquals(listOf("A1", "A12", "B1", "B12"), pins("[A1,A12,B1,B12]"))
+        assertEquals(listOf("1", "2", "3", "4"), pins("[1-4]"))
+        assertEquals(listOf("[A1"), pins("[A1"))
+    }
 }

@@ -1881,7 +1881,7 @@ qa/tests/common/text_eval/test_text_eval_parser_vcs.cpp	TextEvalParserVcs/VcsMix
 qa/tests/common/text_eval/test_text_eval_parser_vcs.cpp	TextEvalParserVcs/VcsContextPathOverride	ported	VersionControlExpressionTest.vcsContextPathOverride
 qa/tests/common/text_eval/test_text_eval_parser_vcs.cpp	TextEvalParserVcs/VcsContextPathSetByLoadProject	not ported	The host answers questions about repositories
 qa/tests/common/text_eval/test_text_eval_parser_vcs.cpp	TextEvalParserVcs/VcsContextClearedWhenSettingsManagerDies	not ported	The host answers questions about repositories
-qa/tests/common/text_eval/test_text_eval_render.cpp	TextEvalRender/GrTextWidthEval	waiting
+qa/tests/common/text_eval/test_text_eval_render.cpp	TextEvalRender/GrTextWidthEval	not ported	Texts are measured after their formulas are worked out
 qa/tests/common/transline_calculations/test_coax.cpp	CoaxCalculations/AirFilled50OhmImpedance	not ported	Calculators are a later plan
 qa/tests/common/transline_calculations/test_coax.cpp	CoaxCalculations/AirFilledTE11Cutoff	not ported	Calculators are a later plan
 qa/tests/common/transline_calculations/test_coax.cpp	CoaxCalculations/TeflonFilled50OhmImpedance	not ported	Calculators are a later plan
@@ -2938,7 +2938,7 @@ qa/tests/eeschema/sch_io/pcad/test_pcad_sch_import.cpp	PcadSchImport/TitleBlock	
 qa/tests/eeschema/sch_io/pcad/test_pcad_sch_import.cpp	PcadSchImport/TextFormatting	not ported	Importing other programs' files is a later plan
 qa/tests/eeschema/sch_io/pcad/test_pcad_sch_import.cpp	PcadSchImport/MetricUnits	not ported	Importing other programs' files is a later plan
 qa/tests/eeschema/sch_io/pcad/test_pcad_sch_import.cpp	PcadSchImport/EnumerateLibrary	not ported	Importing other programs' files is a later plan
-qa/tests/eeschema/sch_io/test_sch_io_cancel.cpp	SchIoCancel/CancelInASubsheetStopsTheWholeLoad	waiting
+qa/tests/eeschema/sch_io/test_sch_io_cancel.cpp	SchIoCancel/CancelInASubsheetStopsTheWholeLoad	ported	LoadedSheetsTest.cancelInASubsheetStopsTheWholeLoad
 qa/tests/eeschema/test_annotation_refdes_tracker_units.cpp	RefDesTrackerUnits/GetNextRefDesForUnits_BasicCases	ported	UsedReferencesTest.getNextRefDesForUnitsBasicCases
 qa/tests/eeschema/test_annotation_refdes_tracker_units.cpp	RefDesTrackerUnits/GetNextRefDesForUnits_EdgeCases	ported	UsedReferencesTest.getNextRefDesForUnitsEdgeCases
 qa/tests/eeschema/test_annotation_refdes_tracker_units.cpp	RefDesTrackerUnits/GetNextRefDesForUnits_UsagePattern	ported	UsedReferencesTest.getNextRefDesForUnitsUsagePattern
@@ -2958,7 +2958,7 @@ qa/tests/eeschema/test_autoplace_fields.cpp	AutoplaceFields/RotatedSymbolBBoxAng
 qa/tests/eeschema/test_autoplace_fields.cpp	AutoplaceFields/RotatedSymbolFieldSizingDimensions	ported	FieldPlacingTest.fieldsOfTurnedSymbolsReadFromTheLeft
 qa/tests/eeschema/test_autoplace_fields.cpp	AutoplaceFields/EffectiveJustifyRoundTripFromCenter	ported	FieldPlacingTest.fieldsBesideASymbolAreSetToIt
 qa/tests/eeschema/test_autoplace_fields.cpp	AutoplaceFields/JustifyFlipMatchesDrawnText	ported	FieldPlacingTest.fieldsBesideASymbolAreSetToIt
-qa/tests/eeschema/test_autoplace_fields.cpp	AutoplaceFields/JustifyFlipIgnoresBlankVariantText	waiting
+qa/tests/eeschema/test_autoplace_fields.cpp	AutoplaceFields/JustifyFlipIgnoresBlankVariantText	not ported	The way a text is turned does not depend on what it says
 qa/tests/eeschema/test_autoplace_fields.cpp	AutoplaceFields/MultiUnitAutoplaceUsesOwnUnitPins	ported	FieldPlacingTest.unitsArePlacedByTheirOwnPins
 qa/tests/eeschema/test_backannotate_unit_swap.cpp	BackannotateUnitSwapPlanner/BackannotateUnitSwapPlanner_DetectsIdentityMapping	ported	UnitSwapsTest.unitsThatAreInPlaceStay
 qa/tests/eeschema/test_backannotate_unit_swap.cpp	BackannotateUnitSwapPlanner/BackannotateUnitSwapPlanner_DetectsSimpleUnitSwap	ported	UnitSwapsTest.twoUnitsAreExchanged
@@ -2970,12 +2970,12 @@ qa/tests/eeschema/test_backannotate_unit_swap.cpp	BackannotateUnitSwapPlanner/Ma
 qa/tests/eeschema/test_backannotate_unit_swap.cpp	BackannotateUnitSwapPlanner/IdentityOverrideKeepsOriginalPinNumbers	ported	SchematicUpdateTest.padsAreThoseThatPinsAreMappedTo
 qa/tests/eeschema/test_backannotate_unit_swap.cpp	BackannotateUnitSwapPlanner/StackedPadsMustAgree	ported	SchematicUpdateTest.padsAreThoseThatPinsAreMappedTo
 qa/tests/eeschema/test_backannotate_unit_swap.cpp	BackannotateUnitSwapPlanner/StackedLogicalPinsUseExpandedNumbers	ported	SchematicUpdateTest.padsAreThoseThatPinsAreMappedTo
-qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/SetNameTrimsWhitespace	waiting
-qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/AddMemberTrimsWhitespace	waiting
-qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/AddMemberRejectsEmpty	waiting
-qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/SetMembersTrimsWhitespace	waiting
-qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/ClonePreservesTrimmedValues	waiting
-qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/ClearMembersWorks	waiting
+qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/SetNameTrimsWhitespace	ported	LoadedSheetsTest.namesOfBusAliasesHaveNoSpacesAround
+qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/AddMemberTrimsWhitespace	ported	LoadedSheetsTest.namesOfBusAliasesHaveNoSpacesAround
+qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/AddMemberRejectsEmpty	ported	LoadedSheetsTest.namesOfBusAliasesHaveNoSpacesAround
+qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/SetMembersTrimsWhitespace	ported	LoadedSheetsTest.namesOfBusAliasesHaveNoSpacesAround
+qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/ClonePreservesTrimmedValues	not ported	An alias is a plain value
+qa/tests/eeschema/test_bus_alias_whitespace.cpp	BusAliasWhitespace/ClearMembersWorks	not ported	An alias is a plain value
 qa/tests/eeschema/test_bus_entry_concurrency.cpp	/BusEntryConcurrency	not ported	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
 qa/tests/eeschema/test_bus_migration_gate.cpp	BusMigrationGate/LegacyFileWithConflictsPrompts	not ported	Asks before KiCad changes files from before version 6, which are not read
 qa/tests/eeschema/test_bus_migration_gate.cpp	BusMigrationGate/JustBelowThresholdPrompts	not ported	Asks before KiCad changes files from before version 6, which are not read
@@ -3056,7 +3056,7 @@ qa/tests/eeschema/test_connectivity_facade.cpp	ConnectivityFacade/RecalculationU
 qa/tests/eeschema/test_connectivity_facade.cpp	ConnectivityFacade/NativePassthroughCommitRebuildsNetChains	ported	KicadNetChainTest.netsCanBeMadeAChainThatNoPartsJoin
 qa/tests/eeschema/test_connectivity_facade.cpp	ConnectivityFacade/StackedPinContactsAreLinear	ported	KicadConnectivityTest.stackedPinsMeetOnce
 qa/tests/eeschema/test_connectivity_facts.cpp	ConnectivityFacts/InputTextDoesNotReadThePreviousNet	ported	KicadConnectivityTest.labelsDoNotNameNetsAfterThemselves
-qa/tests/eeschema/test_connectivity_facts.cpp	ConnectivityFacts/NestedLabelFieldsUseTheExplicitPath	waiting
+qa/tests/eeschema/test_connectivity_facts.cpp	ConnectivityFacts/NestedLabelFieldsUseTheExplicitPath	ported	SchematicTextsTest.nestedLabelFieldsUseTheExplicitPath
 qa/tests/eeschema/test_connectivity_loader.cpp	/DeletedProjectAliasesStayDeletedWhenLegacySheetsReopen	not ported	Asks before KiCad changes files from before version 6, which are not read
 qa/tests/eeschema/test_connectivity_navigation.cpp	ConnectivityNavigation/AliasMemberQueriesMatchNativeMembership	ported	KicadConnectivityTest.aNetLeadsToItsBusesAndABusToItsNets
 qa/tests/eeschema/test_connectivity_navigation.cpp	ConnectivityNavigation/SharedScreenLocalNetsKeepTheirInstanceMembership	ported	KicadConnectivityTest.aFileOnTwoTopSheetsHasItsNetsTwice
@@ -3082,8 +3082,8 @@ qa/tests/eeschema/test_connectivity_text.cpp	ConnectivityText/DerivedPinTokensUs
 qa/tests/eeschema/test_connectivity_text.cpp	ConnectivityText/ConnectionPanelPreservesBusAliasDetails	not ported	The kernel has no panels
 qa/tests/eeschema/test_connectivity_text.cpp	ConnectivityText/LabelNetSearchUsesPublishedSignalsAndBusMembers	ported	KicadConnectivityTest.aNetLeadsToItsBusesAndABusToItsNets
 qa/tests/eeschema/test_crossing_label.cpp	/LabelDrivesCrossingWires	ported	WiringTest.aLabelNamesWiresThatCrossUnderIt
-qa/tests/eeschema/test_design_block_duplicate.cpp	DesignBlockDuplicate/TestMultipleDesignBlocksGroupIntegrity	waiting
-qa/tests/eeschema/test_design_block_duplicate.cpp	DesignBlockDuplicate/TestDesignBlockDuplicateUuidHandling	waiting
+qa/tests/eeschema/test_design_block_duplicate.cpp	DesignBlockDuplicate/TestMultipleDesignBlocksGroupIntegrity	ported	LoadedSheetsTest.groupsOfDesignBlocksStayApart
+qa/tests/eeschema/test_design_block_duplicate.cpp	DesignBlockDuplicate/TestDesignBlockDuplicateUuidHandling	ported	LoadedSheetsTest.itemsOfOneIdGetTheirOwn
 qa/tests/eeschema/test_diff_canvas_context.cpp	SchDiffCanvasContext/ForcedPainterColorIgnoresSchematicLayerColors	not ported	Comparing and merging versions of a design is application code
 qa/tests/eeschema/test_diff_canvas_context.cpp	SchDiffCanvasContext/CollectorIncludesActualSchematicItems	not ported	Comparing and merging versions of a design is application code
 qa/tests/eeschema/test_eagle_plugin.cpp	/FindPlugin	not ported	Importing other programs' files is a later plan
@@ -3121,11 +3121,11 @@ qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3EnumeratesAndLoadsS
 qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/ItemGridClassification	not ported	Snapping the pointer is up to the program around the kernel
 qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutBoundsIgnoreFields	not ported	Snapping the pointer is up to the program around the kernel
 qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutPinsReportEveryPin	not ported	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_item.cpp	EeItem/Move	waiting
-qa/tests/eeschema/test_ee_item.cpp	EeItem/Rotate	waiting
-qa/tests/eeschema/test_ee_item.cpp	EeItem/RotateTextRoundTrip	waiting
-qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorHorizontally	waiting
-qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorVertically	waiting
+qa/tests/eeschema/test_ee_item.cpp	EeItem/Move	ported	TurningTest.moveThereAndBack
+qa/tests/eeschema/test_ee_item.cpp	EeItem/Rotate	ported	TurningTest.rotate
+qa/tests/eeschema/test_ee_item.cpp	EeItem/RotateTextRoundTrip	ported	TurningTest.rotate
+qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorHorizontally	ported	TurningTest.mirrorHorizontally
+qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorVertically	ported	TurningTest.mirrorVertically
 qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/ConstructionSnapKeepsTargetOfReplacedWire	not ported	Snapping the pointer is up to the program around the kernel
 qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/RetainedSnapKeepsTargetOfReplacedWire	not ported	Snapping the pointer is up to the program around the kernel
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/EmptyListYieldsNoConflicts	not ported	KiCad's fields table keeps edits aside; here each edit is a command
@@ -3136,13 +3136,13 @@ qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/ThreeCaseVari
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/MultipleSymbolsWithConflictsAreAllReported	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/DistinctFieldNamesOnSameSymbolYieldNoConflict	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	MandatoryFieldCaseOnLoad/CaseVariantDoesNotOverwriteMandatoryField	not ported	KiCad's fields table keeps edits aside; here each edit is a command
-qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestCreateDefaultScreens	waiting
-qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestAddTopLevelSheets	waiting
-qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestRemoveTopLevelSheet	waiting
-qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestBuildSheetList	waiting
-qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestProjectFileSerialization	waiting
-qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestHierarchyWithMultipleTopLevelSheets	waiting
-qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestRootScreen	waiting
+qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestCreateDefaultScreens	not ported	There is no sheet above the top sheets
+qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestAddTopLevelSheets	ported	TopSheetsTest.hierarchyUpdatesOnSheetOperations
+qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestRemoveTopLevelSheet	ported	TopSheetsTest.hierarchyUpdatesOnSheetOperations
+qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestBuildSheetList	ported	TopSheetsTest.everyTopSheetHasItsSheets
+qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestProjectFileSerialization	ported	WholeSchematicTest.projectNamesItsTopSheets
+qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestHierarchyWithMultipleTopLevelSheets	ported	TopSheetsTest.everyTopSheetHasItsSheets
+qa/tests/eeschema/test_flat_hierarchy.cpp	FlatHierarchy/TestRootScreen	not ported	There is no sheet above the top sheets
 qa/tests/eeschema/test_hierarchy_driver_ranking.cpp	/HierarchyDriverRanking	ported	KicadConnectivityTest.namesHigherInTheHierarchyWin
 qa/tests/eeschema/test_history_autosave_legacy.cpp	SchHistoryAutosave/SavesLegacySheetIntoHistoryPath	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/eeschema/test_history_autosave_legacy.cpp	SchHistoryAutosave/CleanSheetStillSavedWhenLocalHistoryEnabled	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -3237,7 +3237,7 @@ qa/tests/eeschema/test_issue23058_jumper_pin_groups.cpp	/JumperPinGroupStackedPi
 qa/tests/eeschema/test_issue23058_jumper_pin_groups.cpp	/JumperPinGroupAllContactsOfOnePin	ported	WiringTest.aStackOfPinsIsJumperedByAnyOfItsNumbers
 qa/tests/eeschema/test_issue23058_jumper_pin_groups.cpp	/Issue23058FileLoad	ported	WiringTest.jumpersToPinsThatAreNotThereDoNothing
 qa/tests/eeschema/test_issue23143_junction_midpoint.cpp	/JunctionAtWireMidpointConnectsNet	ported	WiringTest.aJunctionInTheMiddleOfAWireJoinsIt
-qa/tests/eeschema/test_issue23403_shared_subsheet_screen.cpp	Issue23403SharedSubsheetScreen/SharedSubSheetScreenReuse	waiting
+qa/tests/eeschema/test_issue23403_shared_subsheet_screen.cpp	Issue23403SharedSubsheetScreen/SharedSubSheetScreenReuse	ported	LoadedSheetsTest.sharedSubSheetScreenReuse
 qa/tests/eeschema/test_issue23687_sim_value_field.cpp	Issue23687SimValueField/ValuePreservedWhenNotStored	ported	InferredModelTest.changesValueOnlyWhereModelIsInIt
 qa/tests/eeschema/test_issue23687_sim_value_field.cpp	Issue23687SimValueField/ValueReplacedWhenStored	ported	InferredModelTest.changesValueOnlyWhereModelIsInIt
 qa/tests/eeschema/test_issue23719_global_label_chain.cpp	/Issue23719	ported	KicadConnectivityTest.aChainOfGlobalLabelsIsOneNet
@@ -3251,8 +3251,8 @@ qa/tests/eeschema/test_issue23743_sync_derived_fields.cpp	SyncDerivedFields/Root
 qa/tests/eeschema/test_issue23743_sync_derived_fields.cpp	SyncDerivedFields/CanUpdateFieldsGate	ported	SymbolInheritanceTest.onlyWhatIsAskedForChanges
 qa/tests/eeschema/test_issue23840_bus_group_to_vector.cpp	/Issue23840BusGroupToVector	ported	KicadConnectivityTest.aGroupMeetsAVectorMemberByMember
 qa/tests/eeschema/test_issue24044_expression_net_names.cpp	/Issue24044ExpressionNetNames	ported	InstancesTest.formulasInSheetPinsAreWorkedOutInsideTheirSheet
-qa/tests/eeschema/test_issue24044_expression_net_names.cpp	/Issue24044PathFormEquivalence	waiting
-qa/tests/eeschema/test_issue24044_expression_net_names.cpp	/IntersheetReferencesUseTheRequestedInstance	waiting
+qa/tests/eeschema/test_issue24044_expression_net_names.cpp	/Issue24044PathFormEquivalence	not ported	A pin of a sheet is always read on its own sheet
+qa/tests/eeschema/test_issue24044_expression_net_names.cpp	/IntersheetReferencesUseTheRequestedInstance	ported	SchematicTextsTest.intersheetReferencesUseTheRequestedInstance
 qa/tests/eeschema/test_issue24072_symbol_arc_edit_mode.cpp	Issue24072SymbolArcEditMode/DefaultValueIsKeepCenter	not ported	A setting of KiCad's editor
 qa/tests/eeschema/test_issue24072_symbol_arc_edit_mode.cpp	Issue24072SymbolArcEditMode/ArcEditModeRoundTripsThroughJson	not ported	A setting of KiCad's editor
 qa/tests/eeschema/test_issue24107_multiunit_grouping.cpp	Issue24107MultiUnitGrouping/UnplacedUnitsAreScopedToLibraryIdentity	ported	UnitSyncingTest.unitsOfOtherPartsAreNotPlacedUnits
@@ -3294,7 +3294,7 @@ qa/tests/eeschema/test_issue24409_cli_hierarchical_instances.cpp	/Issue24409CliH
 qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLoss/SubLibraryQueriesSurviveNetworkLoss	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLoss/SourceDefaultsMatchSettingsDefaults	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLoss/ConnectionReportsInvalidEndpointOnNetworkLoss	not ported	Workspaces, Git, networks and accounts are application code
-qa/tests/eeschema/test_issue24606_derived_symbol_fields.cpp	DerivedSymbolUserFields/UnmodifiedInheritedFieldDetection	waiting
+qa/tests/eeschema/test_issue24606_derived_symbol_fields.cpp	DerivedSymbolUserFields/UnmodifiedInheritedFieldDetection	not ported	It is about rows of a dialog
 qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp	/SheetDNPEffectiveInSymbolFields	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_issue24760_plot_page_numbers.cpp	/Issue24760PlotPageNumbers	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/eeschema/test_issue24858_variant_persistence.cpp	Issue24858VariantPersistence/BaseValueSetCreatesNoEntry	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
@@ -3314,7 +3314,7 @@ qa/tests/eeschema/test_issue24961_group_promotion.cpp	Issue24961GroupPromotion/S
 qa/tests/eeschema/test_issue24961_group_promotion.cpp	Issue24961GroupPromotion/LocateAnyPromotesToGroup	not ported	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
 qa/tests/eeschema/test_issue24961_group_promotion.cpp	Issue24961GroupPromotion/EmptyScanTypesPromoteToGroup	not ported	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
 qa/tests/eeschema/test_issue24961_group_promotion.cpp	Issue24961GroupPromotion/GroupScanTypesPromoteToGroup	not ported	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
-qa/tests/eeschema/test_issue24972_sheet_pin_constrain.cpp	Issue24972SheetPinConstrain/CalcEditClampsToBorder	waiting
+qa/tests/eeschema/test_issue24972_sheet_pin_constrain.cpp	Issue24972SheetPinConstrain/CalcEditClampsToBorder	ported	MovingTest.pinsSlideAlongTheEdge
 qa/tests/eeschema/test_issue25112_shared_sheet_field_scope.cpp	/SheetScopedFieldEditSurvivesApply	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_issue25112_shared_sheet_field_scope.cpp	/SheetScopedFieldClearCanBeReverted	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_issue25112_shared_sheet_field_scope.cpp	/GroupedEditStateChecksEveryItem	not ported	KiCad's fields table keeps edits aside; here each edit is a command
@@ -3354,9 +3354,9 @@ qa/tests/eeschema/test_issue25209_derived_body_styles.cpp	DerivedSymbolBodyStyle
 qa/tests/eeschema/test_issue25223_rule_area_netclass_stale.cpp	Issue25223RuleAreaNetclass/SavedProjectDropsStaleAssignment	not ported	The kernel does not write the classes that labels give into the project
 qa/tests/eeschema/test_issue25280_pin_sync_units.cpp	Issue25280PinSyncUnits/CommonToAllUnitsRemovesSubsumedPins	ported	LibraryEditingTest.pinsOfOtherUnitsAreChangedAlike
 qa/tests/eeschema/test_issue25280_pin_sync_units.cpp	Issue25280PinSyncUnits/PerUnitEditPropagatesWithoutRemoving	ported	LibraryEditingTest.pinsOfOtherUnitsAreChangedAlike
-qa/tests/eeschema/test_issue25469_empty_sheet_pin_name.cpp	Issue25469EmptySheetPinName/LoadsSheetWithUnnamedPin	waiting
+qa/tests/eeschema/test_issue25469_empty_sheet_pin_name.cpp	Issue25469EmptySheetPinName/LoadsSheetWithUnnamedPin	ported	LoadedSheetsTest.loadsSheetWithUnnamedPin
 qa/tests/eeschema/test_issue25508_intersheet_refs_recursion.cpp	/Issue25508	ported	SchematicTextsTest.issue25508
-qa/tests/eeschema/test_issue25583_equidistant_pins.cpp	/Issue25583EquidistantPinsStayDistinct	waiting
+qa/tests/eeschema/test_issue25583_equidistant_pins.cpp	/Issue25583EquidistantPinsStayDistinct	ported	LoadedSheetsTest.issue25583EquidistantPinsStayDistinct
 qa/tests/eeschema/test_issue25606_derived_symbol_footprint.cpp	DerivedSymbolFootprint/InheritedFootprintResolution	ported	SymbolInheritanceTest.wholeSymbolHasWhatItsParentsHave
 qa/tests/eeschema/test_issue25869_variant_lib_symbols.cpp	/Issue25869_VariantAlternateInLibSymbols	ported	KicadNetlistFilesTest.symbolsOfVariantsComeFromTheirLibrary
 qa/tests/eeschema/test_issue25900_delete_base_symbol.cpp	DeleteBaseSymbol/DeleteBaseRemovesBaseAndDerived	ported	LibraryEditingTest.symbolGoesWithThoseMadeFromIt
@@ -3410,30 +3410,30 @@ qa/tests/eeschema/test_legacy_power_symbols.cpp	/LegacyPower4Fixup	not ported	As
 qa/tests/eeschema/test_lib_part.cpp	LibPart/DefaultProperties	not ported	Default values are in the declarations of the types
 qa/tests/eeschema/test_lib_part.cpp	LibPart/DefaultDrawings	not ported	Default values are in the declarations of the types
 qa/tests/eeschema/test_lib_part.cpp	LibPart/DefaultFields	not ported	Default values are in the declarations of the types
-qa/tests/eeschema/test_lib_part.cpp	LibPart/AddedFields	waiting
-qa/tests/eeschema/test_lib_part.cpp	LibPart/AddedDrawItems	waiting
-qa/tests/eeschema/test_lib_part.cpp	LibPart/StackedPinNumberLookup	waiting
-qa/tests/eeschema/test_lib_part.cpp	LibPart/RangeStackedPinNumberLookup	waiting
-qa/tests/eeschema/test_lib_part.cpp	LibPart/SubReference	waiting
+qa/tests/eeschema/test_lib_part.cpp	LibPart/AddedFields	not ported	The fields and items of a symbol are plain lists
+qa/tests/eeschema/test_lib_part.cpp	LibPart/AddedDrawItems	not ported	The fields and items of a symbol are plain lists
+qa/tests/eeschema/test_lib_part.cpp	LibPart/StackedPinNumberLookup	ported	StackedPinsTest.stackedPinNumberLookup
+qa/tests/eeschema/test_lib_part.cpp	LibPart/RangeStackedPinNumberLookup	ported	StackedPinsTest.stackedPinNumberLookup
+qa/tests/eeschema/test_lib_part.cpp	LibPart/SubReference	ported	LibrarySymbolTest.subReference
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeBezierComparisonHandlesUnequalCaches	not ported	Items are values, so that a copy cannot differ
-qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeCapturedDuplicatePinsMatchChecker	waiting
+qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeCapturedDuplicatePinsMatchChecker	ported	SymbolFaultsTest.nativeCapturedDuplicatePinsMatchChecker
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeLibrarySnapshotsMatchLiveComparison	ported	SymbolParityTest.changesOfPinsAreSeen
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeSymbolAttributesMatchCompareFlags	ported	SymbolParityTest.changesOfTheSymbolAreSeen
 qa/tests/eeschema/test_lib_part.cpp	LibPart/Compare	ported	SymbolParityTest.changesOfTheSymbolAreSeen
-qa/tests/eeschema/test_lib_part.cpp	LibPart/GetUnitItems	waiting
-qa/tests/eeschema/test_lib_part.cpp	LibPart/GetUnitDrawItems	waiting
+qa/tests/eeschema/test_lib_part.cpp	LibPart/GetUnitItems	ported	LibrarySymbolTest.getUnitItems
+qa/tests/eeschema/test_lib_part.cpp	LibPart/GetUnitDrawItems	not ported	The fields and items of a symbol are plain lists
 qa/tests/eeschema/test_lib_part.cpp	LibPart/Inheritance	ported	SymbolInheritanceTest.wholeSymbolHasWhatItsParentsHave
 qa/tests/eeschema/test_lib_part.cpp	LibPart/CopyConstructor	not ported	Items are values, so that a copy cannot differ
-qa/tests/eeschema/test_lib_part.cpp	LibPart/IsPowerTest	waiting
+qa/tests/eeschema/test_lib_part.cpp	LibPart/IsPowerTest	ported	LibrarySymbolTest.hiddenPowerPinMakesNoPowerSymbol
 qa/tests/eeschema/test_lib_part.cpp	LibPart/SetUnitCountRejectsInvalidValues	ported	LibraryEditingTest.newUnitsAndBodyStylesAreLikeTheFirst
 qa/tests/eeschema/test_lib_part.cpp	LibPart/DeleteDeMorganBodyStyleDrawItems	ported	LibraryEditingTest.newUnitsAndBodyStylesAreLikeTheFirst
-qa/tests/eeschema/test_lib_part.cpp	LibPart/OrphanedBodyStyleItemsAreNotLoaded	waiting
+qa/tests/eeschema/test_lib_part.cpp	LibPart/OrphanedBodyStyleItemsAreNotLoaded	ported	SymbolContentTest.orphanedBodyStyleItemsAreNotLoaded
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeComparisonDetectsPinTypeChanges	ported	SymbolParityTest.changesOfPinsAreSeen
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeComparisonDetectsAddedPins	ported	SymbolParityTest.changesOfPinsAreSeen
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeComparisonHonorsMissingAndExtraFieldFlags	ported	SymbolParityTest.changesOfFieldsAreSeen
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeComparisonHonorsPinVisibilityFlag	ported	SymbolParityTest.changesOfPinsAreSeen
 qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeComparisonHonorsAlternateDefinitionFlag	ported	SymbolParityTest.changesOfPinsAreSeen
-qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeComparisonSeesShapesWithDisjointCustomProperties	waiting
+qa/tests/eeschema/test_lib_part.cpp	LibPart/NativeComparisonSeesShapesWithDisjointCustomProperties	ported	SymbolParityTest.changesOfPinsAreSeen
 qa/tests/eeschema/test_lib_part.cpp	LibPart/InheritedFootprintFiltersAreNotWritten	ported	SymbolContentTest.filtersOfFootprintsAreWrittenWhereTheyAreOwn
 qa/tests/eeschema/test_lib_part.cpp	LibPart/OwnFootprintFiltersAreWritten	ported	SymbolContentTest.filtersOfFootprintsAreWrittenWhereTheyAreOwn
 qa/tests/eeschema/test_lib_part.cpp	LibPart/ClearingOwnFootprintFiltersReturnsToInheriting	ported	SymbolContentTest.filtersOfFootprintsAreWrittenWhereTheyAreOwn
@@ -3448,13 +3448,13 @@ qa/tests/eeschema/test_mathplot_layers.cpp	MathplotLayers/DataRangeIndependentOf
 qa/tests/eeschema/test_mdw_placed_parts.cpp	MdwPlacedParts/CollectFromSavedSchematicMatchesPlacedSymbols	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/eeschema/test_mdw_placed_parts.cpp	MdwPlacedParts/CollectLeavesTheProjectFileUnchanged	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/eeschema/test_mdw_workspace_row_item.cpp	MdwWorkspaceRowItem/PartDescriptionFallsBackToName	not ported	Workspaces, Git, networks and accounts are application code
-qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestVirtualRootCreation	waiting
-qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestAddTopLevelSheet	waiting
-qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestAddMultipleTopLevelSheets	waiting
-qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestRemoveTopLevelSheet	waiting
-qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestBuildSheetListWithMultipleRoots	waiting
-qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestHierarchyUpdatesOnSheetOperations	waiting
-qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestTopLevelSheetInfoSerialization	waiting
+qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestVirtualRootCreation	not ported	There is no sheet above the top sheets
+qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestAddTopLevelSheet	ported	TopSheetsTest.hierarchyUpdatesOnSheetOperations
+qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestAddMultipleTopLevelSheets	ported	TopSheetsTest.hierarchyUpdatesOnSheetOperations
+qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestRemoveTopLevelSheet	ported	TopSheetsTest.hierarchyUpdatesOnSheetOperations
+qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestBuildSheetListWithMultipleRoots	ported	TopSheetsTest.everyTopSheetHasItsSheets
+qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestHierarchyUpdatesOnSheetOperations	ported	TopSheetsTest.hierarchyUpdatesOnSheetOperations
+qa/tests/eeschema/test_multi_top_level_sheets.cpp	MultiTopLevelSheets/TestTopLevelSheetInfoSerialization	ported	WholeSchematicTest.projectNamesItsTopSheets
 qa/tests/eeschema/test_nc_pin_connectivity.cpp	/StackedNCPins	ported	WiringTest.pinsThatAreNotToBeConnectedStayApart
 qa/tests/eeschema/test_nc_pin_connectivity.cpp	/NCPinStackedWithNormalPin	ported	WiringTest.pinsThatAreNotToBeConnectedStayApart
 qa/tests/eeschema/test_nc_pin_connectivity.cpp	/StackedNCPinsOnSameSymbol	ported	WiringTest.pinsThatAreNotToBeConnectedStayApart
@@ -3493,34 +3493,34 @@ qa/tests/eeschema/test_netlist_exporter_xml_stacked.cpp	/NetlistExporterXML_Uses
 qa/tests/eeschema/test_netlist_exporter_xml_terminal_pins.cpp	/NetlistExporterXML_NetChainTerminalPinsRoundTrip	ported	KicadNetlistFilesTest.chainsOfNetsAreOnlyForBoards
 qa/tests/eeschema/test_netlist_exporter_xml_unit_fields.cpp	/NetlistExporterXML_BlankUnitFieldDoesNotHideText	ported	KicadNetlistFilesTest.fieldsOfAnyUnitSpeakForThePart
 qa/tests/eeschema/test_netlist_exporter_xml_unit_fields.cpp	/NetlistExporterXML_UnitFieldUsesItsOwnSheet	ported	KicadNetlistFilesTest.fieldsOfAnyUnitSpeakForThePart
-qa/tests/eeschema/test_outdated_symbols.cpp	/OutdatedSymbolsListsRevisedInstances	waiting
+qa/tests/eeschema/test_outdated_symbols.cpp	/OutdatedSymbolsListsRevisedInstances	ported	SymbolFaultsTest.outdatedSymbolsListsRevisedInstances
 qa/tests/eeschema/test_pin_map.cpp	PinMap/EntrySetGetClear	not ported	Default values are in the declarations of the types
-qa/tests/eeschema/test_pin_map.cpp	PinMap/IsIdentity	waiting
+qa/tests/eeschema/test_pin_map.cpp	PinMap/IsIdentity	not ported	Only its dialog asks
 qa/tests/eeschema/test_pin_map.cpp	PinMap/SetAddOrReplaceAndFind	not ported	Default values are in the declarations of the types
 qa/tests/eeschema/test_pin_map.cpp	PinMap/SharedNamedMapReuse	ported	PinMapsTest.footprintSaysWhichMapIsUsed
-qa/tests/eeschema/test_pin_map.cpp	PinMap/LegacyPinMapConversion	waiting
+qa/tests/eeschema/test_pin_map.cpp	PinMap/LegacyPinMapConversion	not ported	It is for libraries in databases
 qa/tests/eeschema/test_pin_map.cpp	PinMap/OverrideDefaultsAndDelegate	ported	PinMapsTest.symbolOnTheSheetCanChooseItsMap
 qa/tests/eeschema/test_pin_map.cpp	PinMap/EqualityIsValueBased	not ported	Items are values, so that a copy cannot differ
 qa/tests/eeschema/test_pin_map.cpp	PinMap/CoupledInheritanceThreeLevels	ported	SymbolInheritanceTest.pinMapsComeFromTheNearestSymbolThatHasThem
 qa/tests/eeschema/test_pin_map.cpp	PinMap/FlattenIsSelfContained	ported	SymbolInheritanceTest.pinMapsComeFromTheNearestSymbolThatHasThem
 qa/tests/eeschema/test_pin_map.cpp	PinMap/SharedMapReuseOnSymbol	ported	PinMapsTest.footprintSaysWhichMapIsUsed
-qa/tests/eeschema/test_pin_map.cpp	PinMap/CompareDetectsBundleDifferences	waiting
+qa/tests/eeschema/test_pin_map.cpp	PinMap/CompareDetectsBundleDifferences	ported	SymbolParityTest.changesOfTheSymbolAreSeen
 qa/tests/eeschema/test_pin_map_erc.cpp	PinMapErc/StalePinReferenceFires	ported	SharedSheetChecksTest.mapsOfPinsMustNameWhatIsThere
 qa/tests/eeschema/test_pin_map_erc.cpp	PinMapErc/DuplicatePadFires	ported	SharedSheetChecksTest.mapsOfPinsMustNameWhatIsThere
 qa/tests/eeschema/test_pin_map_erc.cpp	PinMapErc/CleanMapStaysQuiet	ported	SharedSheetChecksTest.mapsOfPinsMustNameWhatIsThere
 qa/tests/eeschema/test_pin_map_erc.cpp	PinMapErc/JumperedDuplicateStaysQuiet	ported	SharedSheetChecksTest.mapsOfPinsMustNameWhatIsThere
 qa/tests/eeschema/test_pin_map_erc.cpp	PinMapErc/StackedSamePinStaysQuiet	ported	SharedSheetChecksTest.mapsOfPinsMustNameWhatIsThere
-qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/BaseOverrideSetGet	waiting
-qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/VariantSnapshotsBaseOverride	waiting
-qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/BaseOverrideRoundTripThroughFile	waiting
-qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/DefaultOverrideEmitsNothing	waiting
+qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/BaseOverrideSetGet	not ported	The choice of a map is a plain value
+qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/VariantSnapshotsBaseOverride	not ported	A variant says only what differs from the design
+qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/BaseOverrideRoundTripThroughFile	ported	LoadedSheetsTest.baseOverrideRoundTripThroughFile
+qa/tests/eeschema/test_pin_map_instance_override.cpp	PinMapInstanceOverride/DefaultOverrideEmitsNothing	ported	LoadedSheetsTest.baseOverrideRoundTripThroughFile
 qa/tests/eeschema/test_pin_map_netlist.cpp	PinMapNetlist/MappedPinEmitsBothStackedPads	ported	KicadNetlistFilesTest.aMappedPinReachesAllItsPads
 qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/ThreeResolutionStates	ported	PinMapsTest.footprintSaysWhichMapIsUsed
 qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/StackedPinResolvesThroughFootprintPads	ported	PinMapsTest.footprintSaysWhichMapIsUsed
 qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/NoFootprintPathAssumesIdentity	ported	PinMapsTest.footprintSaysWhichMapIsUsed
 qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/OverridePrecedence	ported	PinMapsTest.symbolOnTheSheetCanChooseItsMap
 qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/NamedMapOverride	ported	PinMapsTest.footprintSaysWhichMapIsUsed
-qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/SyncSharedLibSymbolCopies	waiting
+qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/SyncSharedLibSymbolCopies	not ported	A sheet has one copy of a library symbol, which all its symbols are drawn from
 qa/tests/eeschema/test_pin_map_resolver.cpp	PinMapResolver/OverrideSurvivesCopyAndAssign	ported	PinMapsTest.symbolOnTheSheetCanChooseItsMap
 qa/tests/eeschema/test_pin_map_roundtrip.cpp	PinMapRoundTrip/RootSymbolWithStackedAndSharedMaps	ported	SymbolLibraryFileTest.rootSymbolWithStackedAndSharedMaps
 qa/tests/eeschema/test_pin_map_roundtrip.cpp	PinMapRoundTrip/EmptyStateProducesNoTokens	ported	SymbolLibraryFileTest.emptyStateProducesNoTokens
@@ -3646,14 +3646,14 @@ qa/tests/eeschema/test_sch_api_proto.cpp	ApiSchProto/SheetVariantManagement	not 
 qa/tests/eeschema/test_sch_api_proto.cpp	ApiSchProto/FocusItemsResolution	not ported	KiCad's interface for other programs
 qa/tests/eeschema/test_sch_biu.cpp	SchInternalUnits/ConvertToInternalUnits	not ported	Units are constants of the length types
 qa/tests/eeschema/test_sch_biu.cpp	SchInternalUnits/ConvertFromInternalUnits	not ported	Units are constants of the length types
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/RecursesThroughGroups	waiting
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/ClearsSelectedByDragFlag	waiting
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/CommitCanDeferConnectivityUntilExplicitRebuild	waiting
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/RevertingCleanupRestoresMergedWireBeforeItsMove	waiting
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/RevertRehatchesRestoredShape	waiting
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/HeadlessCommitsRetainDirtyScreensAfterCleanup	waiting
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/NoOpWireCommitRestoresConnectivityFlags	waiting
-qa/tests/eeschema/test_sch_commit.cpp	SchCommit/SheetPinCommitMatchesFullRebuild	waiting
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/RecursesThroughGroups	ported	EditingTest.groupsAreEditedAsAWhole
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/ClearsSelectedByDragFlag	not ported	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/CommitCanDeferConnectivityUntilExplicitRebuild	not ported	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/RevertingCleanupRestoresMergedWireBeforeItsMove	not ported	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/RevertRehatchesRestoredShape	not ported	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/HeadlessCommitsRetainDirtyScreensAfterCleanup	not ported	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/NoOpWireCommitRestoresConnectivityFlags	not ported	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+qa/tests/eeschema/test_sch_commit.cpp	SchCommit/SheetPinCommitMatchesFullRebuild	ported	ConnectivityTest.sheetPinCommitMatchesFullRebuild
 qa/tests/eeschema/test_sch_differ.cpp	SchDiffer/TwoFreshLoadsAreIdentical	not ported	Comparing and merging versions of a design is application code
 qa/tests/eeschema/test_sch_differ.cpp	SchDiffer/TitleBlockEditSurfacesAsDocumentChange	not ported	Comparing and merging versions of a design is application code
 qa/tests/eeschema/test_sch_differ.cpp	SchDiffer/SymbolFieldEditSurfacesAsProperty	not ported	Comparing and merging versions of a design is application code
@@ -3782,8 +3782,8 @@ qa/tests/eeschema/test_sch_ellipse_roundtrip.cpp	SchEllipseRoundTrip/SchematicEl
 qa/tests/eeschema/test_sch_ellipse_roundtrip.cpp	SchEllipseRoundTrip/SchematicEllipseArcAllFieldsPreserved	ported	ShapeFileTest.schematicEllipseArcAllFieldsPreserved
 qa/tests/eeschema/test_sch_footprint_field_reconciler.cpp	SchFootprintFieldReconciler/EagleFootprintFieldsRelinkToCache	not ported	Libraries come from the program around the kernel
 qa/tests/eeschema/test_sch_group.cpp	SchGroup/Default	not ported	Default values are in the declarations of the types
-qa/tests/eeschema/test_sch_group.cpp	SchGroup/CreateGroup	waiting
-qa/tests/eeschema/test_sch_group.cpp	SchGroup/LoadSchGroups	waiting
+qa/tests/eeschema/test_sch_group.cpp	SchGroup/CreateGroup	not ported	A group is a plain value
+qa/tests/eeschema/test_sch_group.cpp	SchGroup/LoadSchGroups	ported	LoadedSheetsTest.loadSchGroups
 qa/tests/eeschema/test_sch_item_swap_group.cpp	SchItemSwapGroup/SwapItemDataKeepsGroupMembership	not ported	Items are values, so that a copy cannot differ
 qa/tests/eeschema/test_sch_line_ending_io.cpp	SchLineEndingIo/SymbolLibraryLineEndingsRoundTrip	ported	ShapeFileTest.symbolLibraryLineEndingsRoundTrip
 qa/tests/eeschema/test_sch_line_ending_io.cpp	SchLineEndingIo/SymbolLibraryClosedPolygonRoundTrip	ported	ShapeFileTest.symbolLibraryClosedPolygonRoundTrip
@@ -3804,9 +3804,9 @@ qa/tests/eeschema/test_sch_netclass.cpp	SchNetclass/TestMultiNetclasses	ported	K
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/DefaultProperties	not ported	Default values are in the declarations of the types
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/Assign	not ported	Items are values, so that a copy cannot differ
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/Copy	not ported	Items are values, so that a copy cannot differ
-qa/tests/eeschema/test_sch_pin.cpp	SchPin/PinDangling	waiting
-qa/tests/eeschema/test_sch_pin.cpp	SchPin/PinNumbering	waiting
-qa/tests/eeschema/test_sch_pin.cpp	SchPin/PinNumberingPower	waiting
+qa/tests/eeschema/test_sch_pin.cpp	SchPin/PinDangling	not ported	Whether a pin is loose is asked of the nets, not kept in the pin
+qa/tests/eeschema/test_sch_pin.cpp	SchPin/PinNumbering	ported	PinNetNameTest.namesOfPinsAreUsedBeforeTheirNumbers
+qa/tests/eeschema/test_sch_pin.cpp	SchPin/PinNumberingPower	ported	ConnectivityTest.netsFollowTheTypeAndVisibilityOfPins
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/AlternatePinRenameUpdates	ported	SymbolUpdatesTest.usesOfPinsAreFoundAgain
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/AlternatePinTypeReturnsCorrectType	ported	SymbolUpdatesTest.usesOfPinsAreFoundAgain
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/AlternatePinTypePersistsThroughSymbolUpdate	ported	SymbolUpdatesTest.usesOfPinsAreFoundAgain
@@ -3814,8 +3814,8 @@ qa/tests/eeschema/test_sch_pin.cpp	SchPin/ParserCreatedPinWithAlternate	ported	S
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/LibraryPinAlternatesPreservedThroughCopy	ported	SymbolUpdatesTest.usesOfPinsAreFoundAgain
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/GetTypeBeforeLibPinSet	ported	SymbolUpdatesTest.usesOfPinsAreFoundAgain
 qa/tests/eeschema/test_sch_pin.cpp	SchPin/ChangeSymbolFewerPinsNoCrash	ported	SymbolUpdatesTest.usesOfPinsAreFoundAgain
-qa/tests/eeschema/test_sch_pin.cpp	SchPin/HasConnectivityChangesForPowerPinVisibility	waiting
-qa/tests/eeschema/test_sch_pin.cpp	SchPin/HasConnectivityChangesForPinTypeChange	waiting
+qa/tests/eeschema/test_sch_pin.cpp	SchPin/HasConnectivityChangesForPowerPinVisibility	ported	ConnectivityTest.netsFollowTheTypeAndVisibilityOfPins
+qa/tests/eeschema/test_sch_pin.cpp	SchPin/HasConnectivityChangesForPinTypeChange	ported	ConnectivityTest.netsFollowTheTypeAndVisibilityOfPins
 qa/tests/eeschema/test_sch_reference_list.cpp	SchReferenceList/Reannotate	ported	KicadNumberingTest.reannotate
 qa/tests/eeschema/test_sch_reference_list.cpp	SchReferenceList/ReannotateDuplicates	ported	KicadNumberingTest.reannotateDuplicates
 qa/tests/eeschema/test_sch_reference_list.cpp	SchReferenceList/ReferenceListDoesNotMutateEmptyValue	not ported	Listing symbols cannot change them
@@ -3833,14 +3833,14 @@ qa/tests/eeschema/test_sch_rule_area_directive_visibility.cpp	SchRuleAreaDirecti
 qa/tests/eeschema/test_sch_rule_area_directive_visibility.cpp	SchRuleAreaDirectiveVisibility/AreaWithDirectiveAndNoFlagsIsDirectiveLabelOnly	not ported	How areas are shown is up to what draws them
 qa/tests/eeschema/test_sch_rule_area_directive_visibility.cpp	SchRuleAreaDirectiveVisibility/AnyDesignFlagDisqualifiesDirectiveLabelOnly	not ported	How areas are shown is up to what draws them
 qa/tests/eeschema/test_sch_rule_area_directive_visibility.cpp	SchRuleAreaDirectiveVisibility/ClearingFlagsRestoresDirectiveLabelOnly	not ported	How areas are shown is up to what draws them
-qa/tests/eeschema/test_sch_screen.cpp	SchScreen/TestInProjectPath	waiting
-qa/tests/eeschema/test_sch_screen.cpp	SchScreen/TestSharedByMultipleProjects	waiting
-qa/tests/eeschema/test_sch_screen.cpp	SchScreen/TestPlotImageAboveSheetBackground	waiting
+qa/tests/eeschema/test_sch_screen.cpp	SchScreen/TestInProjectPath	not ported	Paths are left to the program around the kernel
+qa/tests/eeschema/test_sch_screen.cpp	SchScreen/TestSharedByMultipleProjects	ported	LoadedSheetsTest.filesSharedByProjectsAreKnown
+qa/tests/eeschema/test_sch_screen.cpp	SchScreen/TestPlotImageAboveSheetBackground	ported	SheetViewTest.picturesCoverSheetsButNoWires
 qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/Default	not ported	Sheets are values without a parent
 qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/SchematicParent	not ported	Sheets are values without a parent
-qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/AddPins	waiting
-qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/PinRenumbering	waiting
-qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/EndconnectionPoints	waiting
+qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/AddPins	not ported	The pins of a sheet are a plain list, told apart by their ids
+qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/PinRenumbering	not ported	The pins of a sheet are a plain list, told apart by their ids
+qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/EndconnectionPoints	not ported	What is joined at a pin of a sheet is tested with its nets
 qa/tests/eeschema/test_sch_sheet.cpp	SchSheet/ComparePageNumIsAntisymmetric	ported	WholeSchematicTest.comparePageNumIsAntisymmetric
 qa/tests/eeschema/test_sch_sheet_list.cpp	SchSheetList/TestSheetListPageProperties	ported	WholeSchematicTest.testSheetListPageProperties
 qa/tests/eeschema/test_sch_sheet_list.cpp	SchSheetList/TestEditPageNumbersInSharedDesign	ported	WholeSchematicTest.testEditPageNumbersInSharedDesign
@@ -3856,7 +3856,7 @@ qa/tests/eeschema/test_sch_sheet_path.cpp	SchSheetPathOrdinal/OrdinalPathIgnores
 qa/tests/eeschema/test_sch_sheet_path.cpp	SchSheetPathOrdinal/OrdinalPathStableInReplicatedHierarchy	ported	WholeSchematicTest.ordinalPathStableInReplicatedHierarchy
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/DefaultProperties	not ported	Symbols are values that are made whole
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/Orientation	ported	SchematicFileTest.symbolsLieAsKicadWritesThem
-qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/DuplicatePinMatchingPreservesStoredOrder	waiting
+qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/DuplicatePinMatchingPreservesStoredOrder	ported	LibrarySymbolTest.idsOfPinsStayWithTheirNumbers
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/SchSymbolVariantTest	ported	VariantEditingTest.variantDiffersOnlyWhereItSaysSo
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/FieldAdditionByName	ported	VariantEditingTest.variantDiffersOnlyWhereItSaysSo
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/UndoSwapItemDataRestoresUnitPinDisplayState	not ported	Undo goes back to an earlier snapshot
@@ -3879,14 +3879,14 @@ qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/FootprintFieldVariantSupport	por
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/FootprintFieldVariantNoOpWhenSame	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/VariantSwitchInvalidatesBoundingBoxCache	not ported	A variant is an argument, so nothing is kept from another
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/VariantAttributeInitFromSymbol	not ported	A variant holds all attributes from the start
-qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/MatchesExcludesFieldText	waiting
-qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/OperatingPointSkipsMissingSymbolPinMappings	waiting
+qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/MatchesExcludesFieldText	not ported	Searching a schematic is left to the program around the kernel
+qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/OperatingPointSkipsMissingSymbolPinMappings	not ported	The kernel has no simulator
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/ExactMembershipAvoidsTextGeometryAndTracksTreeLifetime	not ported	Items are found by handle
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/FieldCustomPropertyWinsOverSymbolProperty	ported	SchematicTextsTest.fieldCustomPropertyWinsOverSymbolProperty
 qa/tests/eeschema/test_sch_symbol.cpp	SchSymbol/SymbolPropertyReferencesUseTheExplicitPath	ported	SchematicTextsTest.symbolPropertyReferencesUseTheExplicitPath
-qa/tests/eeschema/test_sch_table.cpp	SchTable/TableCompareByPosition	waiting
-qa/tests/eeschema/test_sch_table.cpp	SchTable/TableCompareOrdering	waiting
-qa/tests/eeschema/test_sch_table.cpp	SchTable/TableCompareByCellCount	waiting
+qa/tests/eeschema/test_sch_table.cpp	SchTable/TableCompareByPosition	not ported	Nothing sorts tables
+qa/tests/eeschema/test_sch_table.cpp	SchTable/TableCompareOrdering	not ported	Nothing sorts tables
+qa/tests/eeschema/test_sch_table.cpp	SchTable/TableCompareByCellCount	not ported	Nothing sorts tables
 qa/tests/eeschema/test_sch_table.cpp	SchTable/CellAddrCarriesPastZ	ported	CellVariablesTest.addressesGoOnAfterZ
 qa/tests/eeschema/test_sch_table.cpp	SchTable/CellAddrResolvesThroughCellFunction	ported	SchematicTextsTest.cellsOfATableReadEachOther
 qa/tests/eeschema/test_sch_textbox.cpp	SchTextbox/GetMinSizeReturnsHeightOnly	ported	TextBoxSizeTest.boxNeedsTheHeightOfItsLines
@@ -3896,9 +3896,9 @@ qa/tests/eeschema/test_sch_textbox.cpp	SchTextbox/GetMinSizeEmptyText	ported	Tex
 qa/tests/eeschema/test_sch_textbox.cpp	SchTextbox/GetMinSizeVerticalText	ported	TextBoxSizeTest.uprightTextNeedsWidth
 qa/tests/eeschema/test_sch_textbox.cpp	SchTextbox/GetMinSizeAllowsWidthReduction	ported	TextBoxSizeTest.narrowBoxNeedsMoreLines
 qa/tests/eeschema/test_sch_view_layer_order.cpp	SchViewLayerOrder/WiresDrawOverImages	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/eeschema/test_schematic.cpp	Schematic/TestSchematicSharedByMultipleProjects	waiting
-qa/tests/eeschema/test_schematic.cpp	Schematic/TestSchematicIsComplexHierarchy	waiting
-qa/tests/eeschema/test_schematic.cpp	Schematic/BusAliasesKeepLastDefinitionAcrossReset	waiting
+qa/tests/eeschema/test_schematic.cpp	Schematic/TestSchematicSharedByMultipleProjects	ported	LoadedSheetsTest.filesSharedByProjectsAreKnown
+qa/tests/eeschema/test_schematic.cpp	Schematic/TestSchematicIsComplexHierarchy	ported	LoadedSheetsTest.sheetsOfOneFileAreCounted
+qa/tests/eeschema/test_schematic.cpp	Schematic/BusAliasesKeepLastDefinitionAcrossReset	ported	BusSchemaTest.theLastAliasOfANameCounts
 qa/tests/eeschema/test_schematic.cpp	Schematic/DestructionReleasesSharedHierarchySymbols	not ported	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
 qa/tests/eeschema/test_schematic_clipboard_export.cpp	SchematicClipboardExport/ElementCreation_Wires	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/eeschema/test_schematic_clipboard_export.cpp	SchematicClipboardExport/ElementCreation_Buses	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -3913,9 +3913,9 @@ qa/tests/eeschema/test_schematic_clipboard_export.cpp	SchematicClipboardExport/M
 qa/tests/eeschema/test_schematic_clipboard_export.cpp	SchematicClipboardExport/Rectangle_Dimensions	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/eeschema/test_schematic_clipboard_export.cpp	SchematicClipboardExport/Circle_Creation	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/eeschema/test_schematic_clipboard_export.cpp	SchematicClipboardExport/ComplexSchematic_MultipleLayers	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/eeschema/test_schematic_root_input.cpp	/HeadlessLoaderRequiresRootProvenanceOnlyWhenRequested	waiting
-qa/tests/eeschema/test_schematic_root_input.cpp	/HeadlessLoaderReportsMalformedModernRootInstance	waiting
-qa/tests/eeschema/test_schematic_root_input.cpp	/HeadlessRootValidationPreservesFlatAndOlderNativeInputs	waiting
+qa/tests/eeschema/test_schematic_root_input.cpp	/HeadlessLoaderRequiresRootProvenanceOnlyWhenRequested	not ported	Only the command line refuses files that are no top sheets
+qa/tests/eeschema/test_schematic_root_input.cpp	/HeadlessLoaderReportsMalformedModernRootInstance	not ported	Only the command line refuses files that are no top sheets
+qa/tests/eeschema/test_schematic_root_input.cpp	/HeadlessRootValidationPreservesFlatAndOlderNativeInputs	not ported	Only the command line refuses files that are no top sheets
 qa/tests/eeschema/test_schematic_text_var_reactive.cpp	SchematicTextVarReactive/AdapterInstalledOnSchematicConstruction	not ported	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
 qa/tests/eeschema/test_schematic_text_var_reactive.cpp	SchematicTextVarReactive/SchTextItemRegistersOnAdded	not ported	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
 qa/tests/eeschema/test_schematic_text_var_reactive.cpp	SchematicTextVarReactive/SchSymbolFieldsRegisterAsDependents	not ported	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
@@ -3927,8 +3927,8 @@ qa/tests/eeschema/test_schematic_text_var_reactive.cpp	SchematicTextVarReactive/
 qa/tests/eeschema/test_schematic_text_var_reactive.cpp	SchematicTextVarReactive/KiidCrossRefInvalidatedBySymbolChange	not ported	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
 qa/tests/eeschema/test_schematic_text_var_reactive.cpp	SchematicTextVarReactive/UnitRefCrossRefInvalidatedBySymbolChange	not ported	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
 qa/tests/eeschema/test_shape_corner_radius.cpp	/SCHShapeCornerRadius	ported	ShapeFileTest.schShapeCornerRadius
-qa/tests/eeschema/test_sheet_suffix_properties.cpp	SheetSuffixProperties/MissingSuffixIsEditableWithoutChangingTheSheet	waiting
-qa/tests/eeschema/test_sheet_suffix_properties.cpp	SheetSuffixProperties/ExistingSuffixRetainsItsValueAndAppearance	waiting
+qa/tests/eeschema/test_sheet_suffix_properties.cpp	SheetSuffixProperties/MissingSuffixIsEditableWithoutChangingTheSheet	not ported	It is about rows of a dialog
+qa/tests/eeschema/test_sheet_suffix_properties.cpp	SheetSuffixProperties/ExistingSuffixRetainsItsValueAndAppearance	not ported	It is about rows of a dialog
 qa/tests/eeschema/test_smith_chart_math.cpp	SmithChartMath/GammaScreenRoundTrip	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/eeschema/test_smith_chart_math.cpp	SmithChartMath/ZoomAboutPointKeepsGamma	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/eeschema/test_smith_chart_math.cpp	SmithChartMath/ToScreenOverflowSafety	not ported	Drawing on screen and windows belong to the frontend
@@ -3996,10 +3996,10 @@ qa/tests/eeschema/test_symbol_editor_tabs.cpp	SymbolEditorTabs/FreeTransientUndo
 qa/tests/eeschema/test_symbol_editor_tabs.cpp	SymbolEditorTabs/FreeTransientUndoCommandsSparesLiveSymbol	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/eeschema/test_symbol_editor_tabs.cpp	SymbolEditorTabs/ClearTabModifiedStateSyncsContextAndModel	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/eeschema/test_symbol_editor_tabs.cpp	SymbolEditorTabs/LibTreeAutoHiddenRestoreAcrossSchematicEdit	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/eeschema/test_symbol_embedded_files.cpp	SymbolEmbeddedFiles/DerivedSymbolEmbeddedFiles	waiting
+qa/tests/eeschema/test_symbol_embedded_files.cpp	SymbolEmbeddedFiles/DerivedSymbolEmbeddedFiles	ported	SymbolContentTest.derivedSymbolEmbeddedFiles
 qa/tests/eeschema/test_symbol_embedded_files.cpp	SymbolEmbeddedFiles/CopySymbolPreservesEmbeddedFiles	not ported	Items are values, so that a copy cannot differ
 qa/tests/eeschema/test_symbol_embedded_files.cpp	SymbolEmbeddedFiles/AssignmentPreservesEmbeddedFiles	not ported	Items are values, so that a copy cannot differ
-qa/tests/eeschema/test_symbol_embedded_files.cpp	SymbolEmbeddedFiles/AddEmbeddedFileToPlacedSymbolSurvivesSave	waiting
+qa/tests/eeschema/test_symbol_embedded_files.cpp	SymbolEmbeddedFiles/AddEmbeddedFileToPlacedSymbolSurvivesSave	ported	SymbolContentTest.derivedSymbolEmbeddedFiles
 qa/tests/eeschema/test_symbol_import_manager.cpp	SymbolImportManager/LoadKiCadSymbolLibrary	not ported	Libraries come from the program around the kernel
 qa/tests/eeschema/test_symbol_import_manager.cpp	SymbolImportManager/LoadLegacyLibrary	not ported	Libraries come from the program around the kernel
 qa/tests/eeschema/test_symbol_import_manager.cpp	SymbolImportManager/DependencyMapKiCadSym	not ported	Libraries come from the program around the kernel
@@ -4636,9 +4636,9 @@ qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/InCircleDelaunayLegalExact	p
 qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/WordsToDoubleBorrowAndRounding	ported	Int128Test.wordsToDoubleBorrowAndRounding
 qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/RandomAgainstLongDouble	ported	PointTest.randomAgainstLongDouble
 qa/tests/libs/kimath/math/test_wide_int.cpp	WideInt/WordsToDoubleAgainstInt128	ported	Int128Test.wordsToDoubleAgainstInt128
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestCalcArcCenter3Pts	waiting
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsPositiveX	waiting
-qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsNegativeX	waiting
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestCalcArcCenter3Pts	not ported	It has no cases
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsPositiveX	ported	ArcTest.basicCPAGeom
+qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestInterceptsNegativeX	ported	ArcTest.basicCPAGeom
 qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestHash128	ported	PackingTest.hashesAreTheUsualOnes
 qa/tests/libs/kimath/test_kimath.cpp	KiMath/TestMMH3Hash	ported	PackingTest.hashesAreTheUsualOnes
 qa/tests/libs/kinng/test_kinng.cpp	KiNNG/CreateIPCResponder	not ported	Talks to other programs
