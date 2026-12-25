@@ -79,7 +79,7 @@ internal fun layerOf(vararg owners: PropertyOwner): Accesses<Layer> {
     return Accesses(owners.associateWith { access })
 }
 
-private fun BoardItem.withLayer(new: Layer): BoardItem {
+internal fun BoardItem.withLayer(new: Layer): BoardItem {
     val moved = checkNotNull(relayered { new })
     return if (moved is BoardShape && !new.isCopper) moved.copy(net = Nets.NONE) else moved
 }

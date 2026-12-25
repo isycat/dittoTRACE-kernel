@@ -214,8 +214,6 @@ private class ArrayPlaces(board: Board, ids: List<Uuid>) {
     }
 }
 
-private val Pad.canHaveNumber: Boolean get() = kind != Pad.Kind.HOLE && !isAperture
-
 private fun numbers(array: ItemArray, numbering: ArrayNumbering, used: Set<String>): Iterator<String> =
     generateSequence(0) { it + 1 }.map { array.numberOf(it, numbering.first, numbering.second) }
         .filter { !numbering.skipsUsed || it !in used }.iterator()

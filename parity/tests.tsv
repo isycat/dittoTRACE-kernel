@@ -5245,7 +5245,7 @@ qa/tests/pcbnew/constraints/test_pcb_snap_pipeline.cpp	PcbSnapPipeline/Rectangle
 qa/tests/pcbnew/constraints/test_pcb_snap_pipeline.cpp	PcbSnapPipeline/ChainedSegmentReleasesGuideAtSnapOut	ported	BoardSnappingTest.aChainOfSegmentsLeavesTheGuideOfTheLast
 qa/tests/pcbnew/constraints/test_pcb_snap_pipeline.cpp	PcbSnapPipeline/AngleBranchRetentionEndsWithItsOrigin	ported	BoardSnappingTest.anAngleIsHeldOnlyWhileItsOriginStays
 qa/tests/pcbnew/constraints/test_planegcs_smoke.cpp	PlanegcsSmokeSolve/ParallelDistancePinnedSegment	ported	RelationSystemTest.aLineIsMadeParallelAndLongEnough
-qa/tests/pcbnew/constraints/test_snap_inference.cpp	SnapInference/GroupDefaultsPreserveConservativeInference	waiting
+qa/tests/pcbnew/constraints/test_snap_inference.cpp	SnapInference/GroupDefaultsPreserveConservativeInference	not ported	Which snapping aids are on is for the frontend to say
 qa/tests/pcbnew/constraints/test_snap_inference.cpp	SnapInference/FiniteSegmentsRejectExtensionOnlyIntersection	ported	SnapSceneTest.segmentsCrossPastTheirEndsOnlyWhenExtended
 qa/tests/pcbnew/constraints/test_snap_inference.cpp	SnapInference/IntersectionBranchIdentityDoesNotFollowCursorDistance	ported	SnapSceneTest.crossingsKeepTheirNamesWhereverThePointIs
 qa/tests/pcbnew/constraints/test_snap_inference.cpp	SnapInference/IntersectionBranchIdentitySurvivesSiblingRadiusFiltering	ported	SnapSceneTest.crossingsKeepTheirNamesWhereverThePointIs
@@ -5439,154 +5439,154 @@ qa/tests/pcbnew/drc/test_drc_return_path_reference_net.cpp	DRCReturnPathReferenc
 qa/tests/pcbnew/drc/test_drc_return_path_reference_net.cpp	DRCReturnPathReferenceNet/ReferenceNetWildcardNoMatch	ported	ChainChecksTest.aReturnPathCanBeAskedOfCertainNets
 qa/tests/pcbnew/drc/test_drc_return_path_reference_net.cpp	DRCReturnPathReferenceNet/ReferenceNetWildcardMatch	ported	ChainChecksTest.aReturnPathCanBeAskedOfCertainNets
 qa/tests/pcbnew/drc/test_drc_return_path_zone_bbox.cpp	DRCReturnPathZoneBBox/ZoneSpatialFilterFiresForUnshadowedChain	ported	ChainChecksTest.aChainOverAZoneHasAReturnPath
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/UneditedRulesRoundTripVerbatim	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AddingARuleLeavesTheOthersUntouched	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AMergedRuleIsWrittenBackAsOneRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/MoveSwapsWithTheNeighbourOfTheSameConstraint	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TextOnlyRuleListsUnderEachConstraintItSets	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ImportingFromABoardWithoutARulesFileChangesNothing	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ImportingFromABoardWithRulesReplacesThem	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TypographicQuotesInAFileOnDiskStillParse	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ARangeWithOneEndIsNotGivenAnInventedBound	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ARangeWithBothEndsStillReachesItsPanel	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AnEditedTextRuleKeepsItsIndent	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AWidthOrGapMissingABoundIsKeptAsWritten	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ASplitRuleKeepsThePredicateItsPartsShare	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AConditionThePanelCannotWriteBackIsKeptAsWritten	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AViaTypeChosenForASplitRuleNarrowsOnlyTheViaPart	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/RenamingOneConstraintRenamesTheWholeRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/RulesAddedSeparatelyStayApartWhenTheyShareAName	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TextRuleMovesAmongTheRulesOfThePageItIsShownOn	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ATextRuleIsListedOnceWhenTwoSectionsShareAConstraintCode	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TextThatDoesNotParseIsKeptAsWritten	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ConstraintCodeMustEndAtADelimiter	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/DuplicateFollowsItsOriginalAsAnIndependentRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/DuplicatingACopyCountsOnFromTheOriginalName	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/RuleNamesAreUniqueWithinAConstraint	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/SplitRuleIsListedOnceOnItsSiblingsPage	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EveryBoardConstraintWithRulesResolvesToAPage	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EveryBoardDefaultIsWrittenByOnePageOnly	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EveryConstraintWithARulePageHasItsDefaultThere	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EachDefaultTravelsWithItsImportGroup	waiting
-qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AConditionedDefaultSitsWithTheConstraintItNarrows	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripViaStyle	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ShowMatchesIgnoresPairTokensInStringLiterals	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripRoutingWidth	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SaveRules	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripPreservesUneditedRuleWithCommentParens	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SaveNumericRules	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SaveBoolRules	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ParseRulesCategories	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/FactoryRegistration	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleInvalidMinGreaterThanMax	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleInvalidNegativeValues	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/DeletedSplitEntryStaysDeleted	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/EditedRulesKeepTheirLayers	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateDiffPairRejectsNegativeOptimums	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/FactoryOverwrite	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/EditedViaStyleRuleKeepsOptimums	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RegeneratedRuleWithoutLayerClauseStaysOnAllLayers	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/MovedRuleKeepsItsOwnComment	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ViaStyleWithoutMaximumRoundTrips	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleBothNegative	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAbsLengthTwoValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAbsLengthTwoInvalid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateDiffPairValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateDiffPairInvalid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidatePermittedLayersValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidatePermittedLayersInvalid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateNumericInputValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateNumericInputInvalidNegative	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateRoutingWidthValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateRoutingWidthInvalidToleranceTooLarge	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAllowedOrientationValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAllowedOrientationInvalid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateBoolInputValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateMinTxtHtThValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateMinTxtHtThInvalid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateCustomRuleValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateCustomRuleInvalid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherExactMatchViaStyle	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherPartialMatchViaDiameter	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherSplitRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherPriorityDiffPairOverRoutingWidth	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherDiffPairWithOptionalUncoupled	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherTrackWidthOnly	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherTextHeightAndThickness	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherLengthConstraint	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherLengthAndSkewConstraint	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherEmptyRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherCanPanelLoad	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherGetPanelForConstraint	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderViaStyleFromText	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderRoutingWidthFromText	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderDiffPairFromText	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderSplitRuleFromText	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderVmeWrenClearanceUnderFpga	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTextHeightThicknessFromText	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTextLineWidthWithMaxFallsBackToCustom	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderAbsoluteLengthFromText	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthWithSkew	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthRoundTrip	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthWithinDiffPairs	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthWithoutWithinDiffPairs	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderWithCondition	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMultipleRules	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderEmptyRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderInvalidText	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderNumericConstraints	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderHoleRatioRoundTrip	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverBasicGeneration	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverRoundTripPreservation	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverEditedRuleRegenerated	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverViaStyleRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverMultipleEntries	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverWithCondition	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverEmptyEntries	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverNullConstraintData	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverLoadSaveRoundTrip	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverKeepsUneditedFileIntact	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverPreservesQuotedNameWithSpaces	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverPreservesBareSymbolNameUnquoted	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverQuotesNameStartingWithDigit	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverPreservesUnicodeName	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverDiffPairRule	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationLoadHoleClearanceRules	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationLoadEdgeClearanceWithSeverity	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationLoadConnectionWidthRules	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationSaveLoadRoundTripMultipleRules	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationSaveLoadViaStyleRoundTrip	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationSplitRulePreservesOrder	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SelectorConditionKeepsWholeTest	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupBuildSingleCondition	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeAndOperator	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeOrOperator	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeAndNotOperator	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeComplexExpression	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ItemFilterExcludesNetInfoAndGenerator	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSoldermaskWithCondition	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSoldermaskNoExtraCondition	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSilkBothLayers	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSilkFrontOnly	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSilkWithCondition	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViasUnderSmdValid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViasUnderSmdInvalid	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ViasUnderSmdClauseGeneration	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationViasUnderSmdRoundTrip	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderNonStandardOrientationFallsBackToCustom	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderStandardOrientationLoadsStructured	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderAllowAllOrientationLoadsStructured	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderPermittedLayersInnerLayerFallsBackToCustom	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderPermittedLayersStandardLoadsStructured	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/CustomPropertyHelperMatches	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/HasCustomPropertyHelperMatches	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTimeDomainLengthLoadsStructured	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripTimeDomainLength	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripLengthWithoutOpt	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleBodyExcludesCommentLines	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTimeDomainSkewStillFallsBackToCustom	waiting
-qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderSpatialLengthStaysStructured	waiting
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/UneditedRulesRoundTripVerbatim	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AddingARuleLeavesTheOthersUntouched	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AMergedRuleIsWrittenBackAsOneRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/MoveSwapsWithTheNeighbourOfTheSameConstraint	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TextOnlyRuleListsUnderEachConstraintItSets	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ImportingFromABoardWithoutARulesFileChangesNothing	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ImportingFromABoardWithRulesReplacesThem	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TypographicQuotesInAFileOnDiskStillParse	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ARangeWithOneEndIsNotGivenAnInventedBound	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ARangeWithBothEndsStillReachesItsPanel	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AnEditedTextRuleKeepsItsIndent	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AWidthOrGapMissingABoundIsKeptAsWritten	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ASplitRuleKeepsThePredicateItsPartsShare	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AConditionThePanelCannotWriteBackIsKeptAsWritten	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AViaTypeChosenForASplitRuleNarrowsOnlyTheViaPart	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/RenamingOneConstraintRenamesTheWholeRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/RulesAddedSeparatelyStayApartWhenTheyShareAName	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TextRuleMovesAmongTheRulesOfThePageItIsShownOn	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ATextRuleIsListedOnceWhenTwoSectionsShareAConstraintCode	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/TextThatDoesNotParseIsKeptAsWritten	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/ConstraintCodeMustEndAtADelimiter	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/DuplicateFollowsItsOriginalAsAnIndependentRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/DuplicatingACopyCountsOnFromTheOriginalName	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/RuleNamesAreUniqueWithinAConstraint	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/SplitRuleIsListedOnceOnItsSiblingsPage	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EveryBoardConstraintWithRulesResolvesToAPage	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EveryBoardDefaultIsWrittenByOnePageOnly	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EveryConstraintWithARulePageHasItsDefaultThere	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/EachDefaultTravelsWithItsImportGroup	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_document.cpp	DRC_RULE_DOCUMENT_TESTS/AConditionedDefaultSitsWithTheConstraintItNarrows	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripViaStyle	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ShowMatchesIgnoresPairTokensInStringLiterals	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripRoutingWidth	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SaveRules	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripPreservesUneditedRuleWithCommentParens	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SaveNumericRules	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SaveBoolRules	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ParseRulesCategories	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/FactoryRegistration	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleInvalidMinGreaterThanMax	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleInvalidNegativeValues	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/DeletedSplitEntryStaysDeleted	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/EditedRulesKeepTheirLayers	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateDiffPairRejectsNegativeOptimums	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/FactoryOverwrite	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/EditedViaStyleRuleKeepsOptimums	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RegeneratedRuleWithoutLayerClauseStaysOnAllLayers	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/MovedRuleKeepsItsOwnComment	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ViaStyleWithoutMaximumRoundTrips	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViaStyleBothNegative	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAbsLengthTwoValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAbsLengthTwoInvalid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateDiffPairValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateDiffPairInvalid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidatePermittedLayersValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidatePermittedLayersInvalid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateNumericInputValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateNumericInputInvalidNegative	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateRoutingWidthValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateRoutingWidthInvalidToleranceTooLarge	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAllowedOrientationValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateAllowedOrientationInvalid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateBoolInputValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateMinTxtHtThValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateMinTxtHtThInvalid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateCustomRuleValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateCustomRuleInvalid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherExactMatchViaStyle	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherPartialMatchViaDiameter	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherSplitRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherPriorityDiffPairOverRoutingWidth	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherDiffPairWithOptionalUncoupled	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherTrackWidthOnly	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherTextHeightAndThickness	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherLengthConstraint	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherLengthAndSkewConstraint	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherEmptyRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherCanPanelLoad	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/PanelMatcherGetPanelForConstraint	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderViaStyleFromText	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderRoutingWidthFromText	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderDiffPairFromText	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderSplitRuleFromText	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderVmeWrenClearanceUnderFpga	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTextHeightThicknessFromText	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTextLineWidthWithMaxFallsBackToCustom	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderAbsoluteLengthFromText	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthWithSkew	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthRoundTrip	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthWithinDiffPairs	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMatchedLengthWithoutWithinDiffPairs	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderWithCondition	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderMultipleRules	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderEmptyRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderInvalidText	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderNumericConstraints	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderHoleRatioRoundTrip	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverBasicGeneration	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverRoundTripPreservation	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverEditedRuleRegenerated	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverViaStyleRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverMultipleEntries	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverWithCondition	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverEmptyEntries	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverNullConstraintData	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverLoadSaveRoundTrip	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverKeepsUneditedFileIntact	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverPreservesQuotedNameWithSpaces	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverPreservesBareSymbolNameUnquoted	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverQuotesNameStartingWithDigit	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverPreservesUnicodeName	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverDiffPairRule	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationLoadHoleClearanceRules	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationLoadEdgeClearanceWithSeverity	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationLoadConnectionWidthRules	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationSaveLoadRoundTripMultipleRules	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationSaveLoadViaStyleRoundTrip	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationSplitRulePreservesOrder	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/SelectorConditionKeepsWholeTest	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupBuildSingleCondition	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeAndOperator	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeOrOperator	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeAndNotOperator	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ConditionGroupTokenizeComplexExpression	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ItemFilterExcludesNetInfoAndGenerator	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSoldermaskWithCondition	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSoldermaskNoExtraCondition	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSilkBothLayers	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSilkFrontOnly	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleSaverSilkToSilkWithCondition	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViasUnderSmdValid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ValidateViasUnderSmdInvalid	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/ViasUnderSmdClauseGeneration	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/IntegrationViasUnderSmdRoundTrip	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderNonStandardOrientationFallsBackToCustom	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderStandardOrientationLoadsStructured	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderAllowAllOrientationLoadsStructured	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderPermittedLayersInnerLayerFallsBackToCustom	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderPermittedLayersStandardLoadsStructured	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/CustomPropertyHelperMatches	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/HasCustomPropertyHelperMatches	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTimeDomainLengthLoadsStructured	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripTimeDomainLength	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RoundTripLengthWithoutOpt	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleBodyExcludesCommentLines	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderTimeDomainSkewStillFallsBackToCustom	not ported	The dialog that edits rules is part of the frontend
+qa/tests/pcbnew/drc/test_drc_rule_editor.cpp	DRC_RULE_EDITOR/RuleLoaderSpatialLengthStaysStructured	not ported	The dialog that edits rules is part of the frontend
 qa/tests/pcbnew/drc/test_drc_schematic_parity_issue25687.cpp	/DRCSchematicParityFieldTextVarIssue25687	ported	ParityCheckTest.fieldsAreComparedAsTheyAreShown
 qa/tests/pcbnew/drc/test_drc_schematic_parity_issue25687.cpp	/DRCSchematicParityValueTextVarIssue25687	ported	ParityCheckTest.fieldsAreComparedAsTheyAreShown
 qa/tests/pcbnew/drc/test_drc_schematic_parity_issue25687.cpp	/DRCSchematicParityFieldMismatchIssue25687	ported	ParityCheckTest.fieldsAreComparedAsTheyAreShown
@@ -5698,7 +5698,7 @@ qa/tests/pcbnew/drc/test_solder_mask_bridging.cpp	/DRCTrackToPadBridgeTest	porte
 qa/tests/pcbnew/drc/test_solder_mask_bridging.cpp	/DRCSolderMaskNPTHBridge	ported	MaskTest.anOpeningOverTwoNetsIsABridge
 qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/HealthyGroups	ported	SaveBoardTest.savingAgainChangesNothing
 qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/SingleMemberGroupsSaved	ported	SaveBoardTest.onlyGroupsWithMembersAreSaved
-qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/InvalidGroups	waiting
+qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/InvalidGroups	ported	KnownItemsTest.groupsAreNotInEachOther
 qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/DeepCloneGroupMembership	not ported	items are values here and name their members by id, so a clone shares nothing that can change
 qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/DeepCloneNestedGeneratorMembership	not ported	items are values here and name their members by id, so a clone shares nothing that can change
 qa/tests/pcbnew/group_saveload.cpp	GroupSaveLoad/DeepDuplicateGeneratorMembersAreDeepCopied	ported	BoardPiecesTest.groupsAreCopiedWithTheirMembers
@@ -6336,26 +6336,26 @@ qa/tests/pcbnew/pcb_io/sprint_layout/test_sprint_layout_import.cpp	SprintLayoutI
 qa/tests/pcbnew/test_3d_viewer_layer_presets.cpp	Viewer3DLayerPresets/PresetLayerVisibilityRoundTrip	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/pcbnew/test_active_layer_update.cpp	DisplayOptionsRecache/ColorAndAlphaChangesSkipRecache	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/pcbnew/test_active_layer_update.cpp	DisplayOptionsRecache/GeometryChangesRequireRecache	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsNullBoardIsNoop	waiting
-qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsIncludesItemsButNotChildren	waiting
-qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsIsAdditive	waiting
+qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsNullBoardIsNoop	not ported	Comparing and merging files is not part of the kernel
+qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsIncludesItemsButNotChildren	not ported	Comparing and merging files is not part of the kernel
+qa/tests/pcbnew/test_applier_helpers.cpp	ApplierHelpers/CollectTopLevelIdsIsAdditive	not ported	Comparing and merging files is not part of the kernel
 qa/tests/pcbnew/test_array_pad_name_provider.cpp	ArrayPadNumberProv/FootprintCases	ported	ArraysTest.padsOfAnArrayGetFreeNumbers
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/TopBackdrillUsesSecondaryDrill	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/BottomBackdrillUsesTertiaryDrill	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/DialogToPanelRoundTrip	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/EditingSizePreservesSlotAndValue	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ClearingModeRemovesBackdrill	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ReadsLegacyV10SlotLayout	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ReadsLegacyV10TopOnly	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/EditingLegacyBackdrillStaysInPlaceAndReadable	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ClearingMustCutRemovesBackdrill	waiting
-qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ClearingCollapsesDuplicateSideSlots	waiting
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/TopBackdrillUsesSecondaryDrill	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/BottomBackdrillUsesTertiaryDrill	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/DialogToPanelRoundTrip	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/EditingSizePreservesSlotAndValue	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ClearingModeRemovesBackdrill	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ReadsLegacyV10SlotLayout	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ReadsLegacyV10TopOnly	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/EditingLegacyBackdrillStaysInPlaceAndReadable	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ClearingMustCutRemovesBackdrill	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_backdrill_properties.cpp	BackdrillProperties/ClearingCollapsesDuplicateSideSlots	not ported	It tests the list of properties in KiCad's window
 qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeWriteRead	ported	SaveItemsTest.barcodes
 qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeFootprintWriteRead	ported	SaveItemsTest.barcodes
-qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodePositioningAlignment	waiting
-qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeTextVariableExpansion	waiting
-qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeUndefinedVariable	waiting
-qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeCode39UndefinedVariable	waiting
+qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodePositioningAlignment	ported	BarcodesTest.codesAreWhereTheyShouldBe
+qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeTextVariableExpansion	ported	BarcodesTest.variablesAreInTheCode
+qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeUndefinedVariable	ported	BarcodesTest.namesOfUnknownVariablesAreInCodesThatCanHoldThem
+qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeCode39UndefinedVariable	ported	BarcodesTest.namesOfUnknownVariablesAreInCodesThatCanHoldThem
 qa/tests/pcbnew/test_bbox_3d.cpp	BBox3D/MaxDimensionUsesLongestAxis	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_block_drag_capability.cpp	BlockDragCapabilityTests/RouterItemsInBoardEditor	ported	DragKindsTest.theRouterDragsTracksAndFootprintsOfABoard
 qa/tests/pcbnew/test_block_drag_capability.cpp	BlockDragCapabilityTests/FootprintHolderHasNoRouter	ported	DragKindsTest.nothingIsRoutedInAFootprintThatIsEdited
@@ -6431,19 +6431,19 @@ qa/tests/pcbnew/test_block_drag_validation.cpp	BlockDragValidationTests/PreBroke
 qa/tests/pcbnew/test_block_drag_validation.cpp	BlockDragValidationTests/PreInvalidZoneDoesNotReject	ported	BlockCheckTest.aZoneThatWasBrokenMayStaySo
 qa/tests/pcbnew/test_block_drag_validation.cpp	BlockDragValidationTests/UncarriedOutlineDamageDoesNotReject	ported	BlockCheckTest.theEdgeOfTheBoardStaysClosed
 qa/tests/pcbnew/test_block_drag_validation.cpp	BlockDragValidationTests/FootprintHolderOutlineIsNotProtected	ported	BlockCheckTest.theEdgeOfTheBoardStaysClosed
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RecursesThroughGroups	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RemovedFootprintChildLeavesConnectivity	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/MakeImageCreatesTransientCopy	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/ReturnsBoardFromManager	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RemoveFootprintTextFromBoardEditor	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/ReusedCommitModifyAfterAdd	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RemoveFootprintPrunesSelectedChildren	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/LayerChangeOffEdgeCutsUpdatesBoardOutline	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertAfterDraggingAViaStackRestoresItsHops	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RegeneratingAViaStackDoesNotDoubleStageItsHops	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/UpdateOutsideAnEditIsInert	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertedCommitStagesTheSameItemAgain	waiting
-qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertToCheckpointKeepsEarlierItemsStaged	waiting
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RecursesThroughGroups	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RemovedFootprintChildLeavesConnectivity	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/MakeImageCreatesTransientCopy	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/ReturnsBoardFromManager	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RemoveFootprintTextFromBoardEditor	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/ReusedCommitModifyAfterAdd	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RemoveFootprintPrunesSelectedChildren	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/LayerChangeOffEdgeCutsUpdatesBoardOutline	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertAfterDraggingAViaStackRestoresItsHops	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RegeneratingAViaStackDoesNotDoubleStageItsHops	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/UpdateOutsideAnEditIsInert	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertedCommitStagesTheSameItemAgain	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
+qa/tests/pcbnew/test_board_commit.cpp	BoardCommit/RevertToCheckpointKeepsEarlierItemsStaged	not ported	It tests KiCad's object that collects changes; a change to a board makes a new board
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedItems_IncludesFootprintShapes	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/AllConnectedItems_IncludesFootprintZones	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MapNets_RemapsFootprintShapes	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
@@ -6453,7 +6453,7 @@ qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_DropsNetWhenFillModeBecomesThieving	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_ReducesToSingleLayerWhenFillModeBecomesThieving	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/ThievingZone_SetLayerSetClampsToOneLayer	ported	ZoneTest.thievingCopperHasNoNetAndOneLayer
-qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/SolidCopperZone_AcceptsNetCodeViaBasePointer	waiting
+qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/SolidCopperZone_AcceptsNetCodeViaBasePointer	not ported	It tests a base class for items with nets
 qa/tests/pcbnew/test_board_connected_items.cpp	BoardConnectedItems/MissingNetCodeFallsBackToUnconnected	not ported	About pointers from items to the nets of a board. Items of the kernel are values that name their net by its handle
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/NegativeSilkClearanceRoundTrip	ported	RuleSettingsReaderTest.sizesAreReadInMillimetres
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/BiggestClearanceIncludesPhysicalHoleClearance	ported	JudgeTest.theBookKnowsItsWidestValue
@@ -6468,155 +6468,155 @@ qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/MigratedSaveD
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LoadTimeConvertedKeysDropOnSave	ported	RuleSettingsReaderTest.oldSwitchesForCourtyardsBecomeSeverities
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LaterBoardReadsOldHoleSeverity	ported	RuleSettingsReaderTest.namesOfOlderFilesStillCount
 qa/tests/pcbnew/test_board_design_settings.cpp	BoardDesignSettings/LegacyProjectImportKeepsCourtyardRulesAndFillets	not ported	Projects from before version 6 are left out
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EmptyBoardIsClean	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseIsLoweredForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseKeptForNewerTarget	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseTransformedToPolygon	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnfilledEllipseKeepsOutline	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseArcKeepsInk	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/KnockoutTextBoxLoweredForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TableCellKnockoutLoweredForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintTableCellKnockoutLowered	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/RoundedRectangleLoweredForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CustomFootprintStackupBlocksKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NonComponentPadBlocksOlderTargets	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ZoneLayerPropertiesDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BoardZoneDefaultsRoundTripAndDowngrade	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ScaledFootprintBlocksExport	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ViaProtectionDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DielectricModelDroppedForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GroupDesignBlockLinkDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExtrudedBodyDroppedForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ThievingZoneBlocksKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BackdrillBlocksKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BoardExportIgnoresAPredictableStagingSymlink	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BlockedBoardExportWritesNothing	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PadSimTypeDroppedForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PostMachiningDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PressFitDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SkipViaLoweredForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportToKicad10PreservesGeometry	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportToKicad9PreservesGeometry	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BuriedViaLoweredForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ZoneDefaultsDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BarcodeLoweredToPolygonsForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BarcodeProjectVariablesResolvedBeforeExport	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintBarcodeLoweredForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileDowngradeRoundTrips	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileV10RoundTrips	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintPressFitDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SaveWithTargetVersionStampsOlder	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NullFieldSlotDoesNotCrashV9Writer	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/StaleGroupMemberNotWrittenForV10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SkipViaModeWrittenForV9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ImageScaleMigratedForV9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/RotatedReferenceImageBlocks	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ReferenceImageOpacityIsDropped	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/VerifyGateCatchesUnsupportedTokens	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesFilterForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LineWidthRuleDowngradesToTextThickness	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DroppedRulesStayInTheFileAsComments	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentedRuleStartsAndEndsOnItsOwnLine	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentedRuleKeepsItsOwnCommentsAndLineEndings	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnknownTopLevelBlockIsCommentedOut	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportedRulesFileDowngradesAgainUnchanged	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRuleNamesAndExpressionLiteralsDoNotTriggerDrops	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SpacedTimeAndAngleUnitsAreDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesFilterForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesWithCommentsRemainIntact	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentsAboveTheVersionHeaderAreKept	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/MissingVersionHeaderIsWrittenOnItsOwnLine	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HeaderGluedToTheFirstRuleStaysGlued	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/InlineCommentBetweenRulesFailsClosed	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnitInsideAConditionIsChecked	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TextVariableInsideACommentIsIgnored	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FunctionNamesAreMatchedWithoutCase	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ComponentClassSelectorIsDroppedForEveryTarget	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnquotedExpressionsAreScanned	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/QuotedConstraintItemsAreChecked	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/StringSpanningLinesFailsClosed	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentBetweenParenthesisAndHeadIsKept	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/InvalidDrcCommentAndUnbalancedSyntaxFailClosed	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesMatchIndependentOlderReferences	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/VariantFlattenedIntoBoard	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ProjectFileDowngradeForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EmptyNativeProjectSectionsDoNotRequireConsent	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SavedProjectTuningAndClassChoicesStillRequireConsent	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FutureComponentClassSchemaBlocksWithoutMutation	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/WrongShapeProjectFileDoesNotThrow	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EmptyNetChainClassesSilent	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NonDefaultTuningModelSettingsAreReportedForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ProjectFileDowngradeForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseArcRingHasNoHoles	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintImageScaleCompensatedOnBoard	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintImageScaleCompensatedInLibrary	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DuplicatePadJumperFlagDroppedForKicad9	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileKeepsZoneLayers	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LibraryFilesDowngradeFailsClosed	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DesignFileFilter	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DenylistCoversCurrentFormat	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DenylistCoversCurrentFootprintLibFormat	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsOmitsGraphicsWithoutReplacements	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsOmitsFillAndCellContentsOnly	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HatchedCopperAndInkFillsAreReportedSeparately	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsKeepsHatchedCopperAsSolidFill	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsOmitsRoundedPadPrimitives	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ViaApproximationsSurviveDropPolicy	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsKeepsTargetSupportedFeatures	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsCannotBypassBlockRules	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LibraryReplacementsWaitForTheDesignTransaction	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DirectoryDestinationStopsAllTransactionReplacements	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ConcurrentTransactionsUseDifferentOwnedStagingFiles	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TransactionSymlinkReplacementLeavesLinkedSourcesUnchanged	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GeometricConstraintsDropWithoutMovingBoardOrFootprintGeometry	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GridAndDrillDrawingLossesAreReportedBeforeRemoval	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/StackupTableLowersToAStaticTable	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportedStackupTableIsAPlainTable	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewGeneratorsLoseEditabilityAndKeepCopperAndOuterGroups	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeViaGeneratorFixtureExportsCopperAndOwnershipForBothTargetsAndPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeTuningFixturesPreserveCopperAndEraEditabilityForBothPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnreviewedTuningPropertiesBlockBothTargetsAndPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HistoricalTuningWritersRejectUnsafeDirectSerialization	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HistoricalWritersRejectDirectViaGeneratorsAtomically	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeGroupPlacementFixtureKeepsGeometryAndOwnershipForBothPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GroupPlacementLinkageUsesTheSameFootprintPolicy	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GroupPlacementGuardIgnoresOrdinaryGroupsAndQuotedText	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/InertGroupPlacementMetadataDoesNotRequireConsent	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnreviewedGeneratorKindBlocksBothPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LineEndingsLowerPrintedInkOrDropOnlyEmbellishments	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DashedEndedLinesBlockApproximationButAllowDroppingEndings	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CustomPropertiesBakeOnlyAffectedVariablesBeforeRemoval	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnresolvedPropertyVariablesBlockBothPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UsedProjectVariablesBakeInFootprintContextAndUnusedDefinitionsDoNotBlock	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CachedBoardVariableDependenciesBakeInFootprintContext	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/MixedPropertyTextKeepsEscapedLiteralsAndSupportedVariables	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewExpressionUnitAliasIsBakedWithoutFreezingOtherVariables	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnresolvedAffectedExpressionsBlockBothPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EscapedTextControlsBlockKicad9AndRemainLiteralInKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TitleBlockExpressionsBakeBeforeDependentFootprintText	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TitleBlockUnresolvablePropertyContextBlocksBothPolicies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TitleBlockSelfReferenceDoesNotHideUsedProjectDependencies	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/AffectedTableExpressionsUseNativeCellCoordinates	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileUsesTheSamePostMasterPoliciesAsBoardFootprints	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SimulationExclusionsFollowSelectedVariantAndReportTheirLoss	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LegacyBoldWidthsPreserveNestedTextAndDoNotMutateSource	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ComplexPadstackFrontAndInnerCustomOptionsRoundTripToKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CurrentProjectSchemasAndSupportedDrcExclusionsMigrateForBothTargets	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LineWidthSettingsDowngradeToTextThickness	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnrepresentableDrcExclusionsDropWithReports	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PostMasterProjectSettingsReportOnlyMeaningfulLosses	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewTuningBridgeDelayIsRemovedAndReportedForKicad10	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeNetChainClassMapReportsOnlyNonemptyMappings	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ReleaseVocabularyKeepsEveryRuleTheReleaseCouldRead	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EveryDowngradeTargetHasARuleVocabulary	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PropertiesTheReleaseCannotEvaluateAreDropped	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SpacedUnitsAreNotMistakenForKeywords	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnitsAndTextVariablesFollowWhatTheReleaseParses	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/WordsAddedInAPointReleaseAreNotInTheSeriesVocabulary	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnquotedLayerNamesAreNotMistakenForKeywords	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/MissingRuleVocabularyFailsClosed	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewDrcConstraintsAndFunctionsAreFilteredWithoutLiteralFalsePositives	waiting
-qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcPostTargetPropertiesAreGuardedInConditionsAndAssertions	waiting
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EmptyBoardIsClean	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseIsLoweredForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseKeptForNewerTarget	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseTransformedToPolygon	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnfilledEllipseKeepsOutline	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseArcKeepsInk	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/KnockoutTextBoxLoweredForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TableCellKnockoutLoweredForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintTableCellKnockoutLowered	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/RoundedRectangleLoweredForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CustomFootprintStackupBlocksKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NonComponentPadBlocksOlderTargets	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ZoneLayerPropertiesDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BoardZoneDefaultsRoundTripAndDowngrade	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ScaledFootprintBlocksExport	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ViaProtectionDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DielectricModelDroppedForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GroupDesignBlockLinkDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExtrudedBodyDroppedForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ThievingZoneBlocksKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BackdrillBlocksKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BoardExportIgnoresAPredictableStagingSymlink	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BlockedBoardExportWritesNothing	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PadSimTypeDroppedForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PostMachiningDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PressFitDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SkipViaLoweredForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportToKicad10PreservesGeometry	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportToKicad9PreservesGeometry	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BuriedViaLoweredForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ZoneDefaultsDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BarcodeLoweredToPolygonsForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/BarcodeProjectVariablesResolvedBeforeExport	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintBarcodeLoweredForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileDowngradeRoundTrips	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileV10RoundTrips	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintPressFitDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SaveWithTargetVersionStampsOlder	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NullFieldSlotDoesNotCrashV9Writer	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/StaleGroupMemberNotWrittenForV10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SkipViaModeWrittenForV9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ImageScaleMigratedForV9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/RotatedReferenceImageBlocks	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ReferenceImageOpacityIsDropped	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/VerifyGateCatchesUnsupportedTokens	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesFilterForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LineWidthRuleDowngradesToTextThickness	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DroppedRulesStayInTheFileAsComments	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentedRuleStartsAndEndsOnItsOwnLine	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentedRuleKeepsItsOwnCommentsAndLineEndings	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnknownTopLevelBlockIsCommentedOut	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportedRulesFileDowngradesAgainUnchanged	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRuleNamesAndExpressionLiteralsDoNotTriggerDrops	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SpacedTimeAndAngleUnitsAreDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesFilterForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesWithCommentsRemainIntact	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentsAboveTheVersionHeaderAreKept	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/MissingVersionHeaderIsWrittenOnItsOwnLine	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HeaderGluedToTheFirstRuleStaysGlued	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/InlineCommentBetweenRulesFailsClosed	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnitInsideAConditionIsChecked	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TextVariableInsideACommentIsIgnored	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FunctionNamesAreMatchedWithoutCase	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ComponentClassSelectorIsDroppedForEveryTarget	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnquotedExpressionsAreScanned	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/QuotedConstraintItemsAreChecked	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/StringSpanningLinesFailsClosed	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CommentBetweenParenthesisAndHeadIsKept	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/InvalidDrcCommentAndUnbalancedSyntaxFailClosed	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcRulesMatchIndependentOlderReferences	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/VariantFlattenedIntoBoard	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ProjectFileDowngradeForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EmptyNativeProjectSectionsDoNotRequireConsent	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SavedProjectTuningAndClassChoicesStillRequireConsent	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FutureComponentClassSchemaBlocksWithoutMutation	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/WrongShapeProjectFileDoesNotThrow	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EmptyNetChainClassesSilent	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NonDefaultTuningModelSettingsAreReportedForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ProjectFileDowngradeForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EllipseArcRingHasNoHoles	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintImageScaleCompensatedOnBoard	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintImageScaleCompensatedInLibrary	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DuplicatePadJumperFlagDroppedForKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileKeepsZoneLayers	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LibraryFilesDowngradeFailsClosed	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DesignFileFilter	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DenylistCoversCurrentFormat	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DenylistCoversCurrentFootprintLibFormat	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsOmitsGraphicsWithoutReplacements	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsOmitsFillAndCellContentsOnly	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HatchedCopperAndInkFillsAreReportedSeparately	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsKeepsHatchedCopperAsSolidFill	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsOmitsRoundedPadPrimitives	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ViaApproximationsSurviveDropPolicy	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsKeepsTargetSupportedFeatures	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DropApproximationsCannotBypassBlockRules	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LibraryReplacementsWaitForTheDesignTransaction	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DirectoryDestinationStopsAllTransactionReplacements	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ConcurrentTransactionsUseDifferentOwnedStagingFiles	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TransactionSymlinkReplacementLeavesLinkedSourcesUnchanged	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GeometricConstraintsDropWithoutMovingBoardOrFootprintGeometry	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GridAndDrillDrawingLossesAreReportedBeforeRemoval	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/StackupTableLowersToAStaticTable	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ExportedStackupTableIsAPlainTable	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewGeneratorsLoseEditabilityAndKeepCopperAndOuterGroups	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeViaGeneratorFixtureExportsCopperAndOwnershipForBothTargetsAndPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeTuningFixturesPreserveCopperAndEraEditabilityForBothPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnreviewedTuningPropertiesBlockBothTargetsAndPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HistoricalTuningWritersRejectUnsafeDirectSerialization	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/HistoricalWritersRejectDirectViaGeneratorsAtomically	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeGroupPlacementFixtureKeepsGeometryAndOwnershipForBothPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GroupPlacementLinkageUsesTheSameFootprintPolicy	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/GroupPlacementGuardIgnoresOrdinaryGroupsAndQuotedText	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/InertGroupPlacementMetadataDoesNotRequireConsent	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnreviewedGeneratorKindBlocksBothPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LineEndingsLowerPrintedInkOrDropOnlyEmbellishments	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DashedEndedLinesBlockApproximationButAllowDroppingEndings	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CustomPropertiesBakeOnlyAffectedVariablesBeforeRemoval	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnresolvedPropertyVariablesBlockBothPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UsedProjectVariablesBakeInFootprintContextAndUnusedDefinitionsDoNotBlock	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CachedBoardVariableDependenciesBakeInFootprintContext	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/MixedPropertyTextKeepsEscapedLiteralsAndSupportedVariables	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewExpressionUnitAliasIsBakedWithoutFreezingOtherVariables	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnresolvedAffectedExpressionsBlockBothPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EscapedTextControlsBlockKicad9AndRemainLiteralInKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TitleBlockExpressionsBakeBeforeDependentFootprintText	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TitleBlockUnresolvablePropertyContextBlocksBothPolicies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/TitleBlockSelfReferenceDoesNotHideUsedProjectDependencies	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/AffectedTableExpressionsUseNativeCellCoordinates	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/FootprintFileUsesTheSamePostMasterPoliciesAsBoardFootprints	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SimulationExclusionsFollowSelectedVariantAndReportTheirLoss	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LegacyBoldWidthsPreserveNestedTextAndDoNotMutateSource	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ComplexPadstackFrontAndInnerCustomOptionsRoundTripToKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/CurrentProjectSchemasAndSupportedDrcExclusionsMigrateForBothTargets	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/LineWidthSettingsDowngradeToTextThickness	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnrepresentableDrcExclusionsDropWithReports	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PostMasterProjectSettingsReportOnlyMeaningfulLosses	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewTuningBridgeDelayIsRemovedAndReportedForKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NativeNetChainClassMapReportsOnlyNonemptyMappings	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/ReleaseVocabularyKeepsEveryRuleTheReleaseCouldRead	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/EveryDowngradeTargetHasARuleVocabulary	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/PropertiesTheReleaseCannotEvaluateAreDropped	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/SpacedUnitsAreNotMistakenForKeywords	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnitsAndTextVariablesFollowWhatTheReleaseParses	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/WordsAddedInAPointReleaseAreNotInTheSeriesVocabulary	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/UnquotedLayerNamesAreNotMistakenForKeywords	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/MissingRuleVocabularyFailsClosed	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/NewDrcConstraintsAndFunctionsAreFilteredWithoutLiteralFalsePositives	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_board_downgrade.cpp	BoardDowngrade/DrcPostTargetPropertiesAreGuardedInConditionsAndAssertions	not ported	Files are written in KiCad's current format only
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/Type	ported	ItemMovesTest.itemsComeBackToWhereTheyWere
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/Move	ported	ItemMovesTest.itemsComeBackToWhereTheyWere
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/Rotate	ported	ItemMovesTest.itemsComeBackToWhereTheyWere
@@ -6631,26 +6631,26 @@ qa/tests/pcbnew/test_board_item.cpp	PcbItem/Issue23234_CustomPadstackFlip	not po
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/Issue24696_SwapItemDataKeepsGroupMembership	not ported	Items do not know their group, only groups know their items
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/RecordDRCExclusionsSkipsMarkerWithoutRCItem	not ported	Violations are results of a check and no items of the board
 qa/tests/pcbnew/test_board_item.cpp	PcbItem/LinearShapeCoverageAreaIsWidthSquared	not ported	How much of the board an item covers is only asked by the app's selection tool. Picking orders items by their own measure
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/ResolveItemIdentityCachePurgedOnDestruction	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/UncachedItemSurvivesBoardDestruction	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/IndexedItemSurvivesBoardDestruction	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/SwapItemDataReindexesFootprintChildren	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/AttachedItemUuidRewriteDropsOldAlias	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/ResolvingNewUuidPurgesStaleOldAlias	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/RebindItemUuidUpdatesCacheAtomically	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/AttachedChildSetUuidRebindsCache	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/CacheItemByIdCanonicalizesRewrittenUuid	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/RepairDuplicateItemUuidsKeepsEarlierTraversalWinner	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/RemovingResolvedChildEvictsCacheOnFootprintHolder	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/TableCellResolvesToTheCellNotItsTable	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/FootprintTableCellResolvesByItsOwnId	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/UnbindingForeignSubtreesDoesNotScanTheIndex	waiting
-qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/UnbindingThroughAnotherBoardKeepsTheOwner	waiting
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/ResolveItemIdentityCachePurgedOnDestruction	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/UncachedItemSurvivesBoardDestruction	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/IndexedItemSurvivesBoardDestruction	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/SwapItemDataReindexesFootprintChildren	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/AttachedItemUuidRewriteDropsOldAlias	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/ResolvingNewUuidPurgesStaleOldAlias	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/RebindItemUuidUpdatesCacheAtomically	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/AttachedChildSetUuidRebindsCache	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/CacheItemByIdCanonicalizesRewrittenUuid	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/RepairDuplicateItemUuidsKeepsEarlierTraversalWinner	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/RemovingResolvedChildEvictsCacheOnFootprintHolder	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/TableCellResolvesToTheCellNotItsTable	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/FootprintTableCellResolvesByItsOwnId	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/UnbindingForeignSubtreesDoesNotScanTheIndex	not ported	It tests KiCad's index from ids to pointers; items are found by handles
+qa/tests/pcbnew/test_board_item_index.cpp	BoardItemIndex/UnbindingThroughAnotherBoardKeepsTheOwner	not ported	It tests KiCad's index from ids to pointers; items are found by handles
 qa/tests/pcbnew/test_board_loader.cpp	/BoardLoaderWithInit	not ported	About KiCad's projects and folders. The host gives the kernel the files
 qa/tests/pcbnew/test_board_loader.cpp	/BoardLoaderWithoutInit	not ported	About KiCad's projects and folders. The host gives the kernel the files
-qa/tests/pcbnew/test_board_loader.cpp	/CollinearTrackArcLoadsAsTrack	waiting
+qa/tests/pcbnew/test_board_loader.cpp	/CollinearTrackArcLoadsAsTrack	ported	KnownItemsTest.arcsThatDoNotTurnAreLines
 qa/tests/pcbnew/test_board_loader.cpp	/LegacyPadNumericNetNameLoads	ported	SaveBoardTest.netsCanHaveNamesThatAreNumbers
-qa/tests/pcbnew/test_board_net_settings_listener.cpp	BoardNetSettingsListener/NotifiesOnlyOnChange	waiting
+qa/tests/pcbnew/test_board_net_settings_listener.cpp	BoardNetSettingsListener/NotifiesOnlyOnChange	not ported	It tests KiCad's class for net settings, which calls listeners
 qa/tests/pcbnew/test_board_netlist_updater_fpid_change.cpp	BoardNetlistUpdaterFpidChange/RelinkKeepsFootprintOnFpidChange	ported	BoardUpdateTest.aFootprintIsExchangedOnlyWhenAsked
 qa/tests/pcbnew/test_board_netlist_updater_fpid_change.cpp	BoardNetlistUpdaterFpidChange/UuidMatchKeepsFootprintOnFpidChange	ported	BoardUpdateTest.aFootprintIsExchangedOnlyWhenAsked
 qa/tests/pcbnew/test_board_netlist_updater_fpid_change.cpp	BoardNetlistUpdaterFpidChange/FpidChangeDoesNotForceDnp	ported	BoardUpdateTest.aFootprintIsExchangedOnlyWhenAsked
@@ -6660,30 +6660,30 @@ qa/tests/pcbnew/test_board_netlist_updater_nested_groups.cpp	BoardNetlistUpdater
 qa/tests/pcbnew/test_board_netlist_updater_nested_groups.cpp	BoardNetlistUpdaterNestedGroups/UnnestedSchematicGroupUnnestsOnBoard	ported	BoardUpdateTest.groupsAreTakenOverWithinEachOther
 qa/tests/pcbnew/test_board_netlist_updater_nested_groups.cpp	BoardNetlistUpdaterNestedGroups/SchematicParentHoldingOnlyGroupsIsCreatedOnBoard	ported	BoardUpdateTest.groupsAreTakenOverWithinEachOther
 qa/tests/pcbnew/test_board_netlist_updater_nested_groups.cpp	BoardNetlistUpdaterNestedGroups/DryRunDoesNotCreateTheMissingParent	not ported	An update gives a new board and leaves the old one, so there is no dry run
-qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/DrillCompareStrictWeakOrderingPlated	waiting
-qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/DrillCompareStrictWeakOrderingViaPad	waiting
-qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/FormatReportWithDensity	waiting
-qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/FormatJsonWithDensity	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillBoardDefaultsCreateProtectionFiles	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/ExcellonToolAttributesUseGerberDrillFunctions	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberPadBackdrillUsesBackDrillFunction	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberNpthHolesUseMechanicalDrillFunction	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberBackdrillDoesNotInheritViaProtection	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/BackdrillCamOutputs	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/FrontAndBackBackdrillCamOutputs	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DualBackdrillSameViaCamOutputs	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/PadBackdrillCamOutputs	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OffStackPadBackdrillIsSkipped	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillPrecision	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillFileLayerOrderInFilename	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportNullReporter	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportWithTools	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledRectangleOnSilk	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpDegenerateTrackArc	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleAnnulus	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleWithoutHole	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpPlatedSlotDrill	waiting
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportBackdrillHoleCount	waiting
+qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/DrillCompareStrictWeakOrderingPlated	not ported	A report of what a board has is for the frontend to write
+qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/DrillCompareStrictWeakOrderingViaPad	not ported	A report of what a board has is for the frontend to write
+qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/FormatReportWithDensity	not ported	A report of what a board has is for the frontend to write
+qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/FormatJsonWithDensity	not ported	A report of what a board has is for the frontend to write
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillBoardDefaultsCreateProtectionFiles	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/ExcellonToolAttributesUseGerberDrillFunctions	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberPadBackdrillUsesBackDrillFunction	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberNpthHolesUseMechanicalDrillFunction	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberBackdrillDoesNotInheritViaProtection	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/BackdrillCamOutputs	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/FrontAndBackBackdrillCamOutputs	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DualBackdrillSameViaCamOutputs	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/PadBackdrillCamOutputs	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OffStackPadBackdrillIsSkipped	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillPrecision	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillFileLayerOrderInFilename	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportNullReporter	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportWithTools	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledRectangleOnSilk	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpDegenerateTrackArc	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleAnnulus	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleWithoutHole	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpPlatedSlotDrill	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportBackdrillHoleCount	not ported	Fabrication files are not written yet
 qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_ArcStartsAtPadCenter	waiting
 qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_TwoArcsFromPadCenter	waiting
 qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/StraightTrace_ForwardBackwardAgree	waiting
@@ -6707,7 +6707,7 @@ qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ClustersAndR
 qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneUpdateKeepsViaOnItsOwnZone	ported	ConnectivityTest.viaKeepsItsNetWhereAZoneOfAnotherComesOverIt
 qa/tests/pcbnew/test_connectivity_clusters.cpp	ConnectivityClusters/ZoneMovedOffViaTakesRemainingZoneNet	ported	ConnectivityTest.viaTakesTheNetOfTheZoneThatIsLeft
 qa/tests/pcbnew/test_convert_tool.cpp	ConvertTool/CreatePolygonFromSplineOutline	ported	ConversionsTest.curvesAndLinesCloseToOneArea
-qa/tests/pcbnew/test_creepage_groove_order.cpp	/CreepageCrossingOrderUsesCorrectAxis	waiting
+qa/tests/pcbnew/test_creepage_groove_order.cpp	/CreepageCrossingOrderUsesCorrectAxis	ported	CreepageTest.narrowGroovesDoNotCount
 qa/tests/pcbnew/test_cross_probe_selection.cpp	CrossProbeSelection/SheetSelectionFindsItsFootprints	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/pcbnew/test_cross_probe_selection.cpp	CrossProbeSelection/SiblingSheetsDoNotOverlap	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/pcbnew/test_cross_probe_selection.cpp	CrossProbeSelection/RootSheetUuidIsIgnored	not ported	Drawing on screen and windows belong to the frontend
@@ -6726,48 +6726,48 @@ qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundT
 qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/PadPositionAndOrientationRoundTripStable	ported	SaveItemsTest.partsOfTurnedFootprints
 qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/PadDeltaRoundTripStable	ported	SaveItemsTest.partsOfTurnedFootprints
 qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/PadOffsetRoundTripStable	ported	SaveItemsTest.partsOfTurnedFootprints
-qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/FootprintPointRoundTripStable	waiting
+qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/FootprintPointRoundTripStable	ported	KnownItemsTest.aPointInATurnedAndScaledFootprintStaysThere
 qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/RotatedPadSizeRoundTripStable	ported	SaveItemsTest.partsOfTurnedFootprints
-qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/PadSizeScalesAlongFootprintAxisRegardlessOfPadOrientation	waiting
+qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/PadSizeScalesAlongFootprintAxisRegardlessOfPadOrientation	ported	FormsTest.padsGrowAlongTheAxesOfTheirFootprint
 qa/tests/pcbnew/test_custom_property_roundtrip.cpp	CustomPropertyRoundTrip/EveryBoardItemKeepsItsCustomProperty	ported	SaveItemsTest.ownPropertiesOfAllItems
 qa/tests/pcbnew/test_d356_export.cpp	/ExportD356MidpointFlag	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_d356_export.cpp	/ExportD356BlindVias	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_diff_canvas_context.cpp	PcbDiffCanvasContext/ForcedPainterColorIgnoresPcbLayerColors	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_diff_canvas_context.cpp	PcbDiffCanvasContext/CollectorIncludesFootprintChildren	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_dimension_zero_suppression.cpp	/DimensionZeroSuppressionPreservesIntegerMagnitude	ported	FormsTest.zeroesOfWholeMeasuresAreNotDropped
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardToKicad9UsesOnlyKnownTokens	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardToKicad10UsesOnlyKnownTokens	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/TransformedBoardToKicad9UsesOnlyKnownTokens	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/TransformedBoardToKicad10UsesOnlyKnownTokens	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMatchesNativeKicad9Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMatchesNativeKicad10Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/LoweredGraphicsMatchNativeKicad9Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/GraphicsMatchNativeKicad10Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/DroppedGraphicsMatchNativeKicad9Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/DropApproximationsKeepsNativeKicad10GraphicsGolden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/CustomPadArcSurvivesExportToKicad9	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/CustomPadArcSurvivesExportToKicad10	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/ModernBoardMetadataMatchesNativeKicad9Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/ModernBoardMetadataMatchesNativeKicad10Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMetadataMatchesNativeKicad9Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMetadataMatchesNativeKicad10Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/FootprintMatchesNativeKicad9Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/FootprintMatchesNativeKicad10Golden	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/RequiredReleaseLookupFailsForMissingId	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/GoldenComparisonDetectsDesignAndSettingsChanges	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalPlotSettingsDoNotUseCurrentFormatters	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalCustomPaperUsesReleasePrecision	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/UnsupportedPlotSelectionIsReportedAndReset	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalTextEffectsKeepReleaseHideAndAttributes	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalTextThicknessKeepsAutomaticZeroAndExplicitWidths	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalDefaultTextFormattingKeepsNative10AutomaticWidthPredicate	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalTitleAndStrokeKeepPinnedCommonGrammar	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesKeepEmptyReleasePolicy	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesKeepValidDataAndNativeChunkDelimiters	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRestoreReleaseChecksumsForAllTailLengths	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesDecodeEncodedOnlyAttachmentsWithoutMutatingSource	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRejectMalformedEncodedOnlyAttachments	waiting
-qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRestoreCommittedWorksheetChecksums	waiting
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardToKicad9UsesOnlyKnownTokens	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardToKicad10UsesOnlyKnownTokens	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/TransformedBoardToKicad9UsesOnlyKnownTokens	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/TransformedBoardToKicad10UsesOnlyKnownTokens	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMatchesNativeKicad9Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMatchesNativeKicad10Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/LoweredGraphicsMatchNativeKicad9Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/GraphicsMatchNativeKicad10Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/DroppedGraphicsMatchNativeKicad9Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/DropApproximationsKeepsNativeKicad10GraphicsGolden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/CustomPadArcSurvivesExportToKicad9	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/CustomPadArcSurvivesExportToKicad10	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/ModernBoardMetadataMatchesNativeKicad9Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/ModernBoardMetadataMatchesNativeKicad10Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMetadataMatchesNativeKicad9Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/BoardMetadataMatchesNativeKicad10Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/FootprintMatchesNativeKicad9Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/FootprintMatchesNativeKicad10Golden	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/RequiredReleaseLookupFailsForMissingId	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/GoldenComparisonDetectsDesignAndSettingsChanges	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalPlotSettingsDoNotUseCurrentFormatters	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalCustomPaperUsesReleasePrecision	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/UnsupportedPlotSelectionIsReportedAndReset	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalTextEffectsKeepReleaseHideAndAttributes	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalTextThicknessKeepsAutomaticZeroAndExplicitWidths	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalDefaultTextFormattingKeepsNative10AutomaticWidthPredicate	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalTitleAndStrokeKeepPinnedCommonGrammar	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesKeepEmptyReleasePolicy	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesKeepValidDataAndNativeChunkDelimiters	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRestoreReleaseChecksumsForAllTailLengths	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesDecodeEncodedOnlyAttachmentsWithoutMutatingSource	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRejectMalformedEncodedOnlyAttachments	not ported	Files are written in KiCad's current format only
+qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRestoreCommittedWorksheetChecksums	not ported	Files are written in KiCad's current format only
 qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupsHolesBySizeAndPlating	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DoubleClickSelectsOriginalRowAfterDisambiguation	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsCellIdentity	not ported	Plotters and fabrication outputs are a later plan
@@ -6830,26 +6830,26 @@ qa/tests/pcbnew/test_extruded_body_load_save.cpp	ExtrudedBodyLoadSave/NoExtruded
 qa/tests/pcbnew/test_fab_pad_geometry.cpp	/FabPadLayerMatchesPlotterOnRealBoards	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_fab_pin.cpp	/FabPinRoles	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_fab_stackup.cpp	/FabStackupSnapshotsRealBoard	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UntouchedMissingPresetFieldRemainsAbsent	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExplicitEmptyValueCreatesField	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExistingEmptyFieldCanBeCleared	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UserAddedColumnCreatesEmptyField	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExcludeFromSimulationAttributeIsEditable	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExcludeFromSimulationAttributeIsVariantAware	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RenameAcrossComputedBoundaryResetsStoredValue	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RefreshMergesLiveFieldsWithoutLosingStagedEdits	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RefreshPreservesClearAndExplicitEmptyCreation	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/VariantSwitchStagesAllEditsUntilApply	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/DiscardingModelAfterVariantSwitchLeavesBoardUnchanged	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/CopyUsesStagedSourceValuesForDefaultAndNamedVariants	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/CopyGroupedCellPreservesEachFootprintsSourceValue	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ApplyingBaseEditDoesNotCreateUntouchedVariantOverride	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/FieldClearIsSharedWithNewVariantAndCanBeReverted	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UndoRestoresEditsInTheirVariantsAndPreservesExternalChanges	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RefreshMergesInactiveVariantAndExternalFieldRemoval	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RevertingVariantRetainsOtherVariantsEdits	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/MixedVariablesUseStagedFieldsForDisplayAndExport	waiting
-qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/MixedVariablesRespectClearEmptyAndMissingFields	waiting
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UntouchedMissingPresetFieldRemainsAbsent	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExplicitEmptyValueCreatesField	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExistingEmptyFieldCanBeCleared	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UserAddedColumnCreatesEmptyField	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExcludeFromSimulationAttributeIsEditable	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExcludeFromSimulationAttributeIsVariantAware	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RenameAcrossComputedBoundaryResetsStoredValue	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RefreshMergesLiveFieldsWithoutLosingStagedEdits	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RefreshPreservesClearAndExplicitEmptyCreation	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/VariantSwitchStagesAllEditsUntilApply	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/DiscardingModelAfterVariantSwitchLeavesBoardUnchanged	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/CopyUsesStagedSourceValuesForDefaultAndNamedVariants	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/CopyGroupedCellPreservesEachFootprintsSourceValue	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ApplyingBaseEditDoesNotCreateUntouchedVariantOverride	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/FieldClearIsSharedWithNewVariantAndCanBeReverted	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UndoRestoresEditsInTheirVariantsAndPreservesExternalChanges	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RefreshMergesInactiveVariantAndExternalFieldRemoval	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/RevertingVariantRetainsOtherVariantsEdits	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/MixedVariablesUseStagedFieldsForDisplayAndExport	not ported	It tests the window with the table of fields
+qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/MixedVariablesRespectClearEmptyAndMissingFields	not ported	It tests the window with the table of fields
 qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintCourtyardAndHull	ported	FormsTest.courtyardAndHullMoveWithTheFootprint
 qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintCloneSharesEmbeddedFiles	not ported	Footprints are plain data that does not change, so a copy always shares its files
 qa/tests/pcbnew/test_footprint.cpp	Footprint/FootprintBoundingBoxWithoutMandatoryFields	not ported	The box of a footprint is that of the items it has, no field is looked up for it
@@ -6880,30 +6880,30 @@ qa/tests/pcbnew/test_footprint_import_reconciler.cpp	FootprintImportReconciler/C
 qa/tests/pcbnew/test_footprint_import_reconciler.cpp	FootprintImportReconciler/SameNameFromDifferentLibrariesKeepsBothDefinitions	not ported	Boards of other programs are not read
 qa/tests/pcbnew/test_footprint_import_reconciler.cpp	FootprintImportReconciler/ExistingUserRowIsNotRepurposed	not ported	Boards of other programs are not read
 qa/tests/pcbnew/test_footprint_import_reconciler.cpp	FootprintImportReconciler/ReconciledFootprintsResolveViaNetlistUpdater	not ported	Boards of other programs are not read
-qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/CustomPadPrimitiveGeometryCounts	waiting
-qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/TextBoxSizeCounts	waiting
-qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/ZoneLayersCount	waiting
-qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/PadNumberCounts	waiting
-qa/tests/pcbnew/test_footprint_lib_table_reload.cpp	FootprintLibTableReload/CvpcbWaitsForThePreload	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/IsFootprintLibWritableHandlesFailedLoad	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/SaveFootprintReadOnlyFilePropagatesError	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/SavedFootprintCacheDoesNotRetainBoardNets	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/ConcurrentPluginAccessIsSerialized	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/RefreshChangedLibrariesPicksUpExternalAddition	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/RefreshChangedLibrariesSkipsUnchangedLibraries	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/EditorRoundTripKeepsFileUuids	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/RemovedLibraryStopsServingPreloadedFootprints	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/SaveKeepsUserFieldUuids	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/GlobalTableReloadKeepsUnchangedLibraries	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/ChangedGlobalTableReloadKeepsLoadedLibraries	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/CancelledLoadIsNotCached	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/ShadowedGlobalLibraryKeepsItsOwnPreloadedFootprints	waiting
-qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/GlobalProjectRelativeLibraryReloadsForNewProject	waiting
+qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/CustomPadPrimitiveGeometryCounts	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/TextBoxSizeCounts	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/ZoneLayersCount	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_footprint_item_equality.cpp	FootprintItemEquality/PadNumberCounts	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_footprint_lib_table_reload.cpp	FootprintLibTableReload/CvpcbWaitsForThePreload	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/IsFootprintLibWritableHandlesFailedLoad	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/SaveFootprintReadOnlyFilePropagatesError	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/SavedFootprintCacheDoesNotRetainBoardNets	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/ConcurrentPluginAccessIsSerialized	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/RefreshChangedLibrariesPicksUpExternalAddition	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/RefreshChangedLibrariesSkipsUnchangedLibraries	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/EditorRoundTripKeepsFileUuids	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/RemovedLibraryStopsServingPreloadedFootprints	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/SaveKeepsUserFieldUuids	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/GlobalTableReloadKeepsUnchangedLibraries	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/ChangedGlobalTableReloadKeepsLoadedLibraries	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/CancelledLoadIsNotCached	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/ShadowedGlobalLibraryKeepsItsOwnPreloadedFootprints	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_footprint_library_adapter.cpp	FootprintLibraryAdapter/GlobalProjectRelativeLibraryReloadsForNewProject	not ported	Folders of libraries and their caches belong to the host
 qa/tests/pcbnew/test_footprint_load_save.cpp	/FootprintLoadSave	ported	SaveBoardTest.placedFootprintsKeepTheirPlace
 qa/tests/pcbnew/test_footprint_load_save.cpp	/FootprintFieldLockRoundTrip	ported	SaveItemsTest.locksAndAutomaticThicknessOfFields
 qa/tests/pcbnew/test_footprint_load_save.cpp	/FootprintUserFieldKeepsAutoThickness	ported	SaveItemsTest.locksAndAutomaticThicknessOfFields
 qa/tests/pcbnew/test_footprint_load_save.cpp	/LegacyFootprintPropertyTakesBoardDefaults	ported	SaveItemsTest.fieldsOfOldFiles
-qa/tests/pcbnew/test_footprint_load_save.cpp	/FootprintEmbedsAnExtractedFontOnce	waiting
+qa/tests/pcbnew/test_footprint_load_save.cpp	/FootprintEmbedsAnExtractedFontOnce	not ported	Embedded fonts are read from memory and never copied to files
 qa/tests/pcbnew/test_footprint_net_tie.cpp	FootprintNetTieCheck/PadsInDifferentGroupsOnOuterLayerExpandingStackup	ported	NetTieTest.copperMayNotJoinPadsOfTwoGroups
 qa/tests/pcbnew/test_footprint_net_tie.cpp	FootprintNetTieCheck/PadsInDifferentGroupsOnInnerLayerExpandingStackup	ported	NetTieTest.copperMayNotJoinPadsOfTwoGroups
 qa/tests/pcbnew/test_footprint_net_tie.cpp	FootprintNetTieCheck/PadsInDifferentGroupsOnInnerLayerCustomStackup	ported	NetTieTest.copperMayNotJoinPadsOfTwoGroups
@@ -6915,13 +6915,13 @@ qa/tests/pcbnew/test_footprint_net_tie.cpp	FootprintNetTieCheck/PadWithEscapedCo
 qa/tests/pcbnew/test_footprint_net_tie.cpp	FootprintNetTieCheck/PadInThreeGroupsIsReportedOnce	ported	NetTieTest.aPadIsInOneGroupOnly
 qa/tests/pcbnew/test_footprint_net_tie.cpp	FootprintNetTieCheck/PadRepeatedInOneGroupIsNotReported	ported	NetTieTest.aPadIsInOneGroupOnly
 qa/tests/pcbnew/test_footprint_net_tie.cpp	FootprintNetTieCheck/UnknownPadNumberIsReportedOnce	ported	NetTieTest.aPadIsInOneGroupOnly
-qa/tests/pcbnew/test_footprint_pad_fixup.cpp	FootprintPadFixup/PthPadExpandsToAllCopperLayers	waiting
+qa/tests/pcbnew/test_footprint_pad_fixup.cpp	FootprintPadFixup/PthPadExpandsToAllCopperLayers	ported	PinCountTest.platedHolesGoThroughAllCopper
 qa/tests/pcbnew/test_footprint_realignment.cpp	FootprintRealignment/TestSelfToSelfCases	ported	AlignmentTest.aFootprintIsAlignedWithItself
 qa/tests/pcbnew/test_footprint_realignment.cpp	FootprintRealignment/TestAllCases	ported	AlignmentTest.footprintsAreAlignedByTheirPads
-qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/OrphanLayerCheckIgnoresRescue	waiting
-qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/OrphanLayerCheckAllowsAllUserLayers	waiting
-qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/Issue24045Footprint	waiting
-qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/Issue25608ThroughHoleFootprint	waiting
+qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/OrphanLayerCheckIgnoresRescue	not ported	It tests a dialog
+qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/OrphanLayerCheckAllowsAllUserLayers	not ported	It tests a dialog
+qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/Issue24045Footprint	not ported	It tests a dialog
+qa/tests/pcbnew/test_footprint_rescue_layer.cpp	FootprintRescueLayer/Issue25608ThroughHoleFootprint	not ported	It tests a dialog
 qa/tests/pcbnew/test_footprint_transform_sync.cpp	FootprintTransformSync/DefaultIsIdentity	ported	FootprintPlacingTest.partsStayTogetherWhateverHappensToTheirFootprint
 qa/tests/pcbnew/test_footprint_transform_sync.cpp	FootprintTransformSync/BoardlessFootprintFlip	ported	FootprintPlacingTest.turningOverTwiceChangesNothing
 qa/tests/pcbnew/test_footprint_transform_sync.cpp	FootprintTransformSync/SetPositionUpdatesTransform	ported	FootprintPlacingTest.partsStayTogetherWhateverHappensToTheirFootprint
@@ -7155,7 +7155,7 @@ qa/tests/pcbnew/test_group_load_save.cpp	/GroupsLoadSave	ported	SaveBoardTest.sa
 qa/tests/pcbnew/test_group_mirror.cpp	GroupMirror/GroupWithFootprintIsLeftIntact	ported	MirroringTest.aGroupIsMirroredWholeOrNotAtAll
 qa/tests/pcbnew/test_group_mirror.cpp	GroupMirror/GroupWithoutFootprintStillMirrors	ported	MirroringTest.aGroupIsMirroredWholeOrNotAtAll
 qa/tests/pcbnew/test_group_mirror.cpp	GroupMirror/GroupWithDimensionStillMirrors	ported	MirroringTest.dimensionsAreMirroredWithTheirGroup
-qa/tests/pcbnew/test_group_save_perf.cpp	GroupSavePerformance/SaveScalesLinearlyWithGroupCount	waiting
+qa/tests/pcbnew/test_group_save_perf.cpp	GroupSavePerformance/SaveScalesLinearlyWithGroupCount	not ported	It measures how fast KiCad's own code is
 qa/tests/pcbnew/test_headless_pcb_context.cpp	/HeadlessBoardContextBasics	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/SaveToHistoryWithNullProjectDoesNotCrash	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/SaveToHistoryUnsavedBoardProducesNothing	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -7180,7 +7180,7 @@ qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/ProjectSnapshotDoes
 qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/ProjectSnapshotTracksRulesAndLibTables	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_idf_export.cpp	IdfExport/FootprintCutoutIsExported	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_idf_export.cpp	IdfExport/RotatedPolygonCutoutIsExported	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_import_design_rules.cpp	ImportDesignRules/NamelessBoardWritesNothing	waiting
+qa/tests/pcbnew/test_import_design_rules.cpp	ImportDesignRules/NamelessBoardWritesNothing	not ported	Folders of libraries and their caches belong to the host
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/RenamePreservesConnectedItemsAndBothNetIndexes	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/FootprintFieldsAreFilledNotOverwritten	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/ReferencesTakeTheSchematicSpelling	not ported	Importing other programs' files is a later plan
@@ -7188,35 +7188,35 @@ qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/InvalidMappingsLeaveE
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/SimultaneousNameSwapPreservesNetIdentity	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/ExactNetclassAssignmentsFollowRenamedNets	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/NetColorAssignmentsFollowRenamedNets	not ported	Importing other programs' files is a later plan
-qa/tests/pcbnew/test_io_mgr.cpp	IOMGR/FindBoardPluginType	waiting
-qa/tests/pcbnew/test_io_mgr.cpp	IOMGR/GuessLibraryPluginType	waiting
-qa/tests/pcbnew/test_io_mgr.cpp	IOMGR/CheckCanReadBoard	waiting
-qa/tests/pcbnew/test_io_mgr.cpp	Issue23291NestedTableMigrate/NestedTableRejectedByConvertLibrary	waiting
-qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/CachedFootprintsStayWithPlugin	waiting
-qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/ConvertLibraryCreatesExtensionlessTarget	waiting
-qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/ConvertLibraryCreatesMissingParents	waiting
-qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/ConvertLibrarySkipsMalformedGedaFootprint	waiting
-qa/tests/pcbnew/test_issue24735.cpp	Issue24735/EmbeddedZoneHatchFollowsFootprint	waiting
-qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFieldDoesNotPinFootprint	waiting
-qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedGraphicDoesNotPinFootprint	waiting
-qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedMemberPinsGroup	waiting
-qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFootprintPinsGroup	waiting
-qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFieldDoesNotPinGroupHoldingFootprint	waiting
+qa/tests/pcbnew/test_io_mgr.cpp	IOMGR/FindBoardPluginType	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_io_mgr.cpp	IOMGR/GuessLibraryPluginType	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_io_mgr.cpp	IOMGR/CheckCanReadBoard	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_io_mgr.cpp	Issue23291NestedTableMigrate/NestedTableRejectedByConvertLibrary	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/CachedFootprintsStayWithPlugin	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/ConvertLibraryCreatesExtensionlessTarget	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/ConvertLibraryCreatesMissingParents	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_io_mgr.cpp	ConvertLibraryOwnership/ConvertLibrarySkipsMalformedGedaFootprint	not ported	Folders of libraries and their caches belong to the host
+qa/tests/pcbnew/test_issue24735.cpp	Issue24735/EmbeddedZoneHatchFollowsFootprint	ported	FormsTest.hatchingOfZonesInFootprintsIsWhereTheyAre
+qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFieldDoesNotPinFootprint	ported	PinCountTest.lockedMembersHoldAGroupButNotAFootprint
+qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedGraphicDoesNotPinFootprint	ported	PinCountTest.lockedMembersHoldAGroupButNotAFootprint
+qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedMemberPinsGroup	ported	PinCountTest.lockedMembersHoldAGroupButNotAFootprint
+qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFootprintPinsGroup	ported	PinCountTest.lockedMembersHoldAGroupButNotAFootprint
+qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFieldDoesNotPinGroupHoldingFootprint	ported	PinCountTest.lockedMembersHoldAGroupButNotAFootprint
 qa/tests/pcbnew/test_issue24967.cpp	Issue24967/ExpansionStaysInsideEnteredGroup	not ported	what a click on the screen selects is the frontend's
 qa/tests/pcbnew/test_issue24967.cpp	Issue24967/ExpansionFromOutsideLeavesGroupIntact	not ported	what a click on the screen selects is the frontend's
-qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberFormatSupportsPopulationFilters	waiting
-qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberPlaceFileHonorsExclusions	waiting
-qa/tests/pcbnew/test_issue25010.cpp	Issue25010/NegateBottomXMirrorsRotation	waiting
+qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberFormatSupportsPopulationFilters	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberPlaceFileHonorsExclusions	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_issue25010.cpp	Issue25010/NegateBottomXMirrorsRotation	not ported	Fabrication files are not written yet
 qa/tests/pcbnew/test_issue25074_odb_knockout_textbox.cpp	/OdbKnockoutTextboxExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDashedLineHasGaps	waiting
-qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDottedLineIsEvenlySpaced	waiting
-qa/tests/pcbnew/test_issue25474.cpp	Issue25474/PadsCopperShapeConnectsPad	waiting
-qa/tests/pcbnew/test_issue25521.cpp	Issue25521/ZoneManagerKeepsZoneNames	waiting
+qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDashedLineHasGaps	not ported	The renderer breaks lines into dashes
+qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDottedLineIsEvenlySpaced	not ported	The renderer breaks lines into dashes
+qa/tests/pcbnew/test_issue25474.cpp	Issue25474/PadsCopperShapeConnectsPad	not ported	Files of PADS are not read
+qa/tests/pcbnew/test_issue25521.cpp	Issue25521/ZoneManagerKeepsZoneNames	not ported	It tests a dialog
 qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp	ViaFlashingContactLayer/ViaTouchingPadOnFrontOnlyHasNoInnerRings	ported	RingTest.viaOnTheWideFrontOfAPadHasNoInnerRings
 qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp	ViaFlashingContactLayer/ViaKeepsTheRingOnTheLayerItsTrackIsOn	ported	RingTest.viaKeepsTheRingWhereItsTrackIs
-qa/tests/pcbnew/test_issue25650_collinear_arc.cpp	Issue25650/CollinearArcLoadsAsSegment	waiting
-qa/tests/pcbnew/test_issue25650_collinear_arc.cpp	Issue25650/ShallowArcIsNotStraight	waiting
-qa/tests/pcbnew/test_issue25880.cpp	Issue25880/SaveKeepsFootprintTextLibrarySize	waiting
+qa/tests/pcbnew/test_issue25650_collinear_arc.cpp	Issue25650/CollinearArcLoadsAsSegment	ported	KnownItemsTest.arcsThatDoNotTurnAreLines
+qa/tests/pcbnew/test_issue25650_collinear_arc.cpp	Issue25650/ShallowArcIsNotStraight	ported	KnownItemsTest.arcsThatDoNotTurnAreLines
+qa/tests/pcbnew/test_issue25880.cpp	Issue25880/SaveKeepsFootprintTextLibrarySize	ported	KnownItemsTest.textsOfAScaledFootprintKeepTheirOwnSize
 qa/tests/pcbnew/test_issue26015.cpp	Issue26015/RoundRectPadRoundTripsThroughPadEditMode	ported	CleaningTest.padsComeBackAsTheyWere
 qa/tests/pcbnew/test_issue26111.cpp	/Issue26111_UpdatedFootprintStaysGroupedThroughUndoRedo	ported	FootprintExchangeTest.aFootprintStaysInItsGroup
 qa/tests/pcbnew/test_lib_table_diff_merge.cpp	LibTableDiffMerge/NoSiblingFilesEmitsNoDelta	not ported	Comparing and merging versions of a design is application code
@@ -7254,14 +7254,14 @@ qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/AssertionExpressionFa
 qa/tests/pcbnew/test_libeval_compiler.cpp	Libeval_Compiler/PairItemDependency	ported	RuleConditionTest.knowsWhenItNeedsPairs
 qa/tests/pcbnew/test_line_ending_load_save.cpp	PcbLineEndingIo/FootprintLineEndingsRoundTrip	ported	SaveItemsTest.lineEndings
 qa/tests/pcbnew/test_line_ending_load_save.cpp	PcbLineEndingIo/FootprintLineEndingEqualLengthWidthRoundTrip	ported	SaveItemsTest.lineEndings
-qa/tests/pcbnew/test_lset.cpp	LSet/FmtHex	waiting
-qa/tests/pcbnew/test_lset.cpp	LSet/FmtBin	waiting
-qa/tests/pcbnew/test_lset.cpp	LSet/LSETNamePredefinedLayers	waiting
-qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameToLayerInternalCuLayers	waiting
-qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameToLayerUserDefinedLayers	waiting
-qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameToLayerPredefinedLayers	waiting
-qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameUserDefinedLayers	waiting
-qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameInternalCuLayers	waiting
+qa/tests/pcbnew/test_lset.cpp	LSet/FmtHex	not ported	Forms for reading in a debugger. LayerSet.toHex writes the form that files have
+qa/tests/pcbnew/test_lset.cpp	LSet/FmtBin	not ported	Forms for reading in a debugger. LayerSet.toHex writes the form that files have
+qa/tests/pcbnew/test_lset.cpp	LSet/LSETNamePredefinedLayers	ported	LayerTest.namesGoBothWays
+qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameToLayerInternalCuLayers	ported	LayerTest.namesGoBothWays
+qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameToLayerUserDefinedLayers	ported	LayerTest.namesGoBothWays
+qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameToLayerPredefinedLayers	ported	LayerTest.namesGoBothWays
+qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameUserDefinedLayers	ported	LayerTest.namesGoBothWays
+qa/tests/pcbnew/test_lset.cpp	LSet/LSETNameInternalCuLayers	ported	LayerTest.namesGoBothWays
 qa/tests/pcbnew/test_match_properties.cpp	MatchProperties/CompatibleFamiliesAndTargets	ported	PropertyCopyingTest.itemsOfOtherKindsShareProperties
 qa/tests/pcbnew/test_match_properties.cpp	MatchProperties/UnrelatedKindsAreNotCompatible	ported	PropertyCopyingTest.itemsOfOtherKindsShareProperties
 qa/tests/pcbnew/test_match_properties.cpp	MatchProperties/CommonPropertyCopiesAcrossKinds	ported	PropertyCopyingTest.itemsOfOtherKindsShareProperties
@@ -7348,38 +7348,38 @@ qa/tests/pcbnew/test_netlist_group_instances.cpp	NetlistGroupInstances/BareUuidM
 qa/tests/pcbnew/test_odb_dimension_export.cpp	/OdbDimensionExport	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_odb_drill_tools.cpp	/OdbNonPlatedDrillTools	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_odb_soldermask_shape_export.cpp	/OdbSolderMaskShapeExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pad_check.cpp	PadCheck/PadCheckCases	waiting
-qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyPadWithHole	waiting
-qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyInnerPadNeedsCustomStackup	waiting
+qa/tests/pcbnew/test_pad_check.cpp	PadCheck/PadCheckCases	ported	PadCheckTest.layersHaveToSuitTheKindOfAPad
+qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyPadWithHole	ported	PadCheckTest.copperAloneHasNoHole
+qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyInnerPadNeedsCustomStackup	ported	PadCheckTest.copperOnAnInnerLayerNeedsLayersOfItsOwn
 qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/PadsInSameFootprintDoNotForceInnerLayerFlashing	ported	RingTest.padsOfOneFootprintNeedNoInnerRingsForEachOther
 qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/PadsInDifferentFootprintsDoNotForceInnerLayerFlashing	ported	RingTest.padsOfTwoFootprintsNeedNoInnerRingsForEachOther
 qa/tests/pcbnew/test_pad_flashing.cpp	PadFlashing/TechLayersPullFromAppropriateSide	ported	PlacedTest.mouthsOfTheMaskAreAsTheCopperOfTheirSide
-qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/CanNumber	waiting
-qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/TestPadCounting	waiting
-qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/TestUSBcPadCounting	waiting
-qa/tests/pcbnew/test_pad_roundtrip.cpp	PadRoundTrip/CopperOnlyPad	waiting
-qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetSizeXOnCirclePadUpdatesY	waiting
-qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetSizeYOnCirclePadUpdatesX	waiting
-qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetSizeXOnRectPadLeavesYAlone	waiting
-qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetAttributeClearsAllDrilling	waiting
-qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapPadsWithoutOffset	waiting
-qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapPadsWhenOneHasShapeOffset	waiting
-qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapPadsWithDifferentOffsets	waiting
-qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapIsInvolutiveForTwoPads	waiting
-qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapIsInvolutiveForTwoPadsSwappedOnBackLayer	waiting
+qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/CanNumber	ported	PinCountTest.holesAndOpeningsHaveNoNumber
+qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/TestPadCounting	ported	PinCountTest.padsWithNumbersArePins
+qa/tests/pcbnew/test_pad_numbering.cpp	PadNumbering/TestUSBcPadCounting	ported	PinCountTest.padsWithNumbersArePins
+qa/tests/pcbnew/test_pad_roundtrip.cpp	PadRoundTrip/CopperOnlyPad	ported	KnownItemsTest.padsNotForPartsStayOnTheirInnerLayer
+qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetSizeXOnCirclePadUpdatesY	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetSizeYOnCirclePadUpdatesX	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetSizeXOnRectPadLeavesYAlone	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_pad_setters.cpp	PadSetters/SetAttributeClearsAllDrilling	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapPadsWithoutOffset	ported	SwappingTest.padsWithTheirCopperOnTheHoleSwap
+qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapPadsWhenOneHasShapeOffset	ported	SwappingTest.theCopperOfPadsSwapsAndNotTheHole
+qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapPadsWithDifferentOffsets	ported	SwappingTest.theCopperOfPadsSwapsAndNotTheHole
+qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapIsInvolutiveForTwoPads	ported	SwappingTest.theCopperOfPadsSwapsAndNotTheHole
+qa/tests/pcbnew/test_pad_swap_positions.cpp	PadSwapPositions/SwapIsInvolutiveForTwoPadsSwappedOnBackLayer	ported	SwappingTest.aLayerChoosesTheCopperOfPadsWithMany
 qa/tests/pcbnew/test_pad_tenting.cpp	PadTenting/DefaultTentingNotSerialized	ported	SaveBoardTest.padsSayTheirMaskOnlyWhereItDiffers
 qa/tests/pcbnew/test_pad_tenting.cpp	PadTenting/ExplicitTentingSerialized	ported	SaveBoardTest.padsSayTheirMaskOnlyWhereItDiffers
 qa/tests/pcbnew/test_pad_tenting.cpp	PadTenting/NpthDefaultTentingNotSerialized	ported	SaveBoardTest.padsSayTheirMaskOnlyWhereItDiffers
 qa/tests/pcbnew/test_pad_tenting.cpp	PadTenting/ViaDefaultTentingNotSerialized	ported	SaveBoardTest.padsSayTheirMaskOnlyWhereItDiffers
 qa/tests/pcbnew/test_pad_tenting.cpp	PadTenting/ViaExplicitTentingSerialized	ported	SaveBoardTest.padsSayTheirMaskOnlyWhereItDiffers
-qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/InnerLayerKeepsInheritedSize	waiting
-qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/NewLayerOwnsItsPrimitives	waiting
-qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/CustomLayerEditKeepsInheritedSize	waiting
-qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/HalfTurnedPadComparison	waiting
-qa/tests/pcbnew/test_padstack_equality.cpp	PadstackEquality/CustomModeComparesInheritedLayers	waiting
-qa/tests/pcbnew/test_padstack_equality.cpp	PadstackEquality/ProxyPrimitiveDiffersFromCopper	waiting
-qa/tests/pcbnew/test_padstack_equality.cpp	PadstackEquality/CompareIsAntisymmetric	waiting
-qa/tests/pcbnew/test_pcb_control_rehatch.cpp	PcbControlRehatch/RehatchOnlyTouchesHatchedShapes	waiting
+qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/InnerLayerKeepsInheritedSize	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/NewLayerOwnsItsPrimitives	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/CustomLayerEditKeepsInheritedSize	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_padstack_clone.cpp	PadstackClone/HalfTurnedPadComparison	ported	FootprintComparisonTest.aPadIsTheSameAfterHalfATurnWhereItIsEven
+qa/tests/pcbnew/test_padstack_equality.cpp	PadstackEquality/CustomModeComparesInheritedLayers	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_padstack_equality.cpp	PadstackEquality/ProxyPrimitiveDiffersFromCopper	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_padstack_equality.cpp	PadstackEquality/CompareIsAntisymmetric	not ported	Values are replaced as a whole and compared by value, so no part can be left out
+qa/tests/pcbnew/test_pcb_control_rehatch.cpp	PcbControlRehatch/RehatchOnlyTouchesHatchedShapes	not ported	It tests when the window draws hatching again
 qa/tests/pcbnew/test_pcb_differ.cpp	PcbDiffer/TwoFreshLoadsAreIdentical	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_pcb_differ.cpp	PcbDiffer/RemovingAnItemSurfacesAsRemoved	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_pcb_differ.cpp	PcbDiffer/WidthChangeProducesPropertyDelta	not ported	Comparing and merging versions of a design is application code
@@ -7393,14 +7393,14 @@ qa/tests/pcbnew/test_pcb_differ.cpp	PcbDiffer/DiffOutputIsDeterministic	not port
 qa/tests/pcbnew/test_pcb_differ.cpp	PcbDiffer/DiffJsonRoundTrip	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_pcb_differ.cpp	PcbDiffer/ExtractedGeometryCarriesBoardLayers	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_pcb_differ.cpp	PcbDiffer/DiffReportsEvery64ItemsAndFootprintParts	not ported	Comparing and merging versions of a design is application code
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/FootprintDynamicPropertyOrder	waiting
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/DynamicSkipsStaticFields	waiting
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/FootprintFieldGetterAbsentVsEmpty	waiting
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/ApplyResolvesDynamicFieldProperty	waiting
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/ApplyFailsForNonexistentField	waiting
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/DynamicPropertyCacheStable	waiting
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/DynamicPropertyLookupCaseInsensitive	waiting
-qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/CustomPropertiesExposedAsDynamic	waiting
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/FootprintDynamicPropertyOrder	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/DynamicSkipsStaticFields	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/FootprintFieldGetterAbsentVsEmpty	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/ApplyResolvesDynamicFieldProperty	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/ApplyFailsForNonexistentField	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/DynamicPropertyCacheStable	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/DynamicPropertyLookupCaseInsensitive	not ported	It tests the list of properties in KiCad's window
+qa/tests/pcbnew/test_pcb_dynamic_properties.cpp	PcbDynamicProperties/CustomPropertiesExposedAsDynamic	not ported	It tests the list of properties in KiCad's window
 qa/tests/pcbnew/test_pcb_grid_helper.cpp	PCBGridHelperTest/DefaultConstructor	not ported	checks the state of a helper object; here what was snapped to before is an argument
 qa/tests/pcbnew/test_pcb_grid_helper.cpp	PCBGridHelperTest/FootprintLayoutBoundsExcludeText	ported	ItemAnchorsTest.aFootprintIsArrangedWithoutItsTexts
 qa/tests/pcbnew/test_pcb_grid_helper.cpp	PCBGridHelperTest/DragReferenceClassificationFollowsChosenPoint	ported	SnapGridTest.aBoxIsHeldByItsNearestSides
@@ -7460,10 +7460,10 @@ qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeHeightAtLeastTextHeigh
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeEmptyText	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeRotated90	ported	FormsTest.aTurnedTextBoxNeedsWidth
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/GetMinSizeAllowsWidthReduction	ported	FormsTest.aTextBoxNeedsRoomForItsLinesOnly
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/ThirtyDegreeIncrementsToCardinalKeepsVisualRotated	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationDoesNotCrash	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/CardinalRotationsRoundTrip	waiting
-qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationKeepsLibShapeRectangle	waiting
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/ThirtyDegreeIncrementsToCardinalKeepsVisualRotated	ported	FormsTest.threeTurnsByThirtyDegreesPutATextBoxUpright
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationDoesNotCrash	ported	FormsTest.aTextBoxTurnedBackIsAsBefore
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/CardinalRotationsRoundTrip	ported	FormsTest.aTextBoxTurnedBackIsAsBefore
+qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationKeepsLibShapeRectangle	ported	FormsTest.aTextBoxTurnedBackIsAsBefore
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/EmptyKnockoutPlotsTheBox	ported	FormsTest.aTextBoxCutOutWithoutTextIsTheBox
 qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentOutputPath	not ported	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentTrailingDisabledLayers	not ported	Plotters and fabrication outputs are a later plan
@@ -7539,23 +7539,23 @@ qa/tests/pcbnew/test_pns_rule_sizes.cpp	/MicroviaDiameterFollowsTheViaType	porte
 qa/tests/pcbnew/test_pns_tuning_path_through_pad.cpp	/TuningPathWalksThroughInlinePad	ported	TunerTest.aWayGoesOnThroughAPad
 qa/tests/pcbnew/test_pns_via_layer_span.cpp	/DiffPairThroughViaSpansWholeBoard	ported	TunerTest.throughViasOfAPairGoThroughAllLayers
 qa/tests/pcbnew/test_pns_via_layer_span.cpp	/SyncedViaHoleLayersMatchCopperLayers	ported	BoardWorldTest.holesOfViasGoThroughTheLayersOfTheVia
-qa/tests/pcbnew/test_poly_simplify.cpp	PolySimplify/Issue22597SimplifyPolygon	waiting
-qa/tests/pcbnew/test_prettifier.cpp	/BoardAndFootprintPrettifier	waiting
+qa/tests/pcbnew/test_poly_simplify.cpp	PolySimplify/Issue22597SimplifyPolygon	ported	KnownItemsTest.polygonsAreSimplifiedByATolerance
+qa/tests/pcbnew/test_prettifier.cpp	/BoardAndFootprintPrettifier	ported	SyntaxWriterTest.filesAreLaidOutAsKicadDoes
 qa/tests/pcbnew/test_project_file_implicit_save.cpp	ProjectFileImplicitSave/OpeningAndClosingAnOlderProjectLeavesItsFileUntouched	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_project_file_implicit_save.cpp	ProjectFileImplicitSave/RealSettingChangePersistsMigration	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/pcbnew/test_ref_suffix_split.cpp	RefSuffixSplit/CopiesShareTheFirstPagesBase	waiting
-qa/tests/pcbnew/test_ref_suffix_split.cpp	RefSuffixSplit/NumericSuffixNeedsTheSchematic	waiting
+qa/tests/pcbnew/test_ref_suffix_split.cpp	RefSuffixSplit/CopiesShareTheFirstPagesBase	ported	RenumberingTest.copiesOnReusedSheetsShareANumber
+qa/tests/pcbnew/test_ref_suffix_split.cpp	RefSuffixSplit/NumericSuffixNeedsTheSchematic	ported	RenumberingTest.aNumberForASuffixNeedsTheSchematic
 qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImageLoading	ported	SaveBoardTest.picturesKeepTheirPlaceAndSize
-qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImageFlipLayer	waiting
-qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImagePpiScaleMigration	waiting
-qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImageRotateTransformOrigin	waiting
-qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImageStoresRotation	waiting
-qa/tests/pcbnew/test_remove_layer_items.cpp	RemoveLayerItems/RemovingMaskLayerClosesCopperOpenings	waiting
+qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImageFlipLayer	ported	KnownItemsTest.picturesAreTurnedOverInPlace
+qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImagePpiScaleMigration	ported	KnownItemsTest.picturesOfOlderFilesGrowByTheirRoundedDensity
+qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImageRotateTransformOrigin	not ported	The point that a picture is turned about is kept by the frontend
+qa/tests/pcbnew/test_reference_image_load.cpp	/ReferenceImageStoresRotation	ported	FormsTest.theBoxOfAPictureTurnsWithIt
+qa/tests/pcbnew/test_remove_layer_items.cpp	RemoveLayerItems/RemovingMaskLayerClosesCopperOpenings	ported	LayerClearingTest.openingsInAMaskCloseWithIt
 qa/tests/pcbnew/test_save_load.cpp	/RegressionSaveLoadTests	ported	SaveBoardTest.savingAgainChangesNothing
 qa/tests/pcbnew/test_save_load.cpp	/HiddenFootprintTextKeepsUuid	ported	SaveBoardTest.hiddenTextOfAFootprintKeepsItsName
 qa/tests/pcbnew/test_save_load.cpp	/ResaveIsIdempotent	ported	SaveBoardTest.savingAgainChangesNothing
-qa/tests/pcbnew/test_save_load.cpp	/ResaveKeepsFlattenedPolyArcs	waiting
-qa/tests/pcbnew/test_save_load.cpp	/SavedPolyMatchesLibraryWithoutClosingVertex	waiting
+qa/tests/pcbnew/test_save_load.cpp	/ResaveKeepsFlattenedPolyArcs	ported	KnownItemsTest.arcsThatWereMadeCornersStayCorners
+qa/tests/pcbnew/test_save_load.cpp	/SavedPolyMatchesLibraryWithoutClosingVertex	ported	FootprintComparisonTest.aClosingCornerIsNoDifference
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeCornerRadius	not ported	A figure keeps the radius it is given, and its outline limits it to half of the shorter side. What a form accepts is up to the app
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeCornerRadiusValidation	not ported	A figure keeps the radius it is given, and its outline limits it to half of the shorter side. What a form accepts is up to the app
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeCornerRadiusBreaksLibraryParity	ported	FootprintComparisonTest.theCornersOfRectanglesCount
@@ -7565,19 +7565,19 @@ qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeLineEndingRTreeQuery	porte
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeHitTestHitsLineEnding	ported	PickingTest.endingsOfLinesArePicked
 qa/tests/pcbnew/test_shape_corner_radius.cpp	/PCBShapeShortLineHitTestHitsConsumedBodyEnding	ported	PickingTest.endingsOfLinesArePicked
 qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/UserLayerIgnoresCourtyard	ported	FormsTest.hatchingLeavesTheCourtyardAlone
-qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/CourtyardLayerKnocksOutCourtyard	waiting
+qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/CourtyardLayerKnocksOutCourtyard	ported	FormsTest.shapesOnTheCourtyardAreHatchedAroundCourtyards
 qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/HatchingIsBuiltWithoutRendering	ported	FormsTest.hatchingLeavesTheCourtyardAlone
 qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/CrossHatchingIsBuiltWithoutRendering	ported	FormsTest.hatchingLeavesTheCourtyardAlone
 qa/tests/pcbnew/test_shape_hatch_knockout.cpp	PcbShapeHatchKnockout/BoardlessShapeHasNoKnockouts	ported	FormsTest.hatchingLeavesTheCourtyardAlone
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportQuoteInField	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportDuplicateEmptyRefs	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportRotatedFootprintKeepout	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraImportAllegroPolyWire	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraImportSkipsInvalidWireLayer	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraDsnExportParseable	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraDsnExportContent	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportReporterCapturesOutlineWarning	waiting
-qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportKeepsTrackPrecision	waiting
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportQuoteInField	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportDuplicateEmptyRefs	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportRotatedFootprintKeepout	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraImportAllegroPolyWire	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraImportSkipsInvalidWireLayer	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraDsnExportParseable	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraDsnExportContent	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportReporterCapturesOutlineWarning	not ported	Files of Specctra are not read or written yet
+qa/tests/pcbnew/test_specctra_export.cpp	/SpecctraExportKeepsTrackPrecision	not ported	Files of Specctra are not read or written yet
 qa/tests/pcbnew/test_stacked_pin_netlist.cpp	StackedPinNetlist/TestStackedPinNetMatch	ported	BoardUpdateTest.padsTakeTheirPinOutOfAStack
 qa/tests/pcbnew/test_stacked_pin_netlist.cpp	StackedPinNetlist/TestStackedPinRangeMatch	ported	BoardUpdateTest.padsTakeTheirPinOutOfAStack
 qa/tests/pcbnew/test_stacked_pin_netlist.cpp	StackedPinNetlist/TestStackedPinMixedMatch	ported	BoardUpdateTest.padsTakeTheirPinOutOfAStack
@@ -7622,7 +7622,7 @@ qa/tests/pcbnew/test_text_variable_resolution.cpp	TextVariableResolution/PcbText
 qa/tests/pcbnew/test_tracks_cleaner.cpp	/FailedToCleanRegressionTests	ported	CleaningTest.boardsOfUsersAreCleaned
 qa/tests/pcbnew/test_tracks_cleaner.cpp	/TrackCleanerRegressionTests	ported	CleaningTest.cleaningLeavesNothingToClean
 qa/tests/pcbnew/test_tracks_cleaner.cpp	/CleanupKeepsAnUnlandedMicroviaStack	ported	CleaningTest.viasOfAStackStayBeforeAnythingIsRoutedToThem
-qa/tests/pcbnew/test_triangulation.cpp	/RegressionTriangulationTests	waiting
+qa/tests/pcbnew/test_triangulation.cpp	/RegressionTriangulationTests	ported	KnownItemsTest.trianglesCoverTheFillsOfZones
 qa/tests/pcbnew/test_tuning_pattern_layer.cpp	/SetLayerPropagatesToMemberTracks	ported	TuningPatternTest.tracksAreOnTheLayerOfTheirPattern
 qa/tests/pcbnew/test_tuning_pattern_layer.cpp	/RecoverBaselineFollowsMovedLayer	ported	TuningPatternTest.straightTracksAreOnTheLayerOfTheirPattern
 qa/tests/pcbnew/test_variant.cpp	Variant/FootprintVariantBasics	ported	VariantsTest.aVariantTakesTheWordOfTheFootprintWhereItSaysNothing
@@ -7677,7 +7677,7 @@ qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/CreateFromItemsReje
 qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/CreateFromItemsRejectsMixedDimensions	ported	ViaStackTest.viasThatDifferAreNoStack
 qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/AnUnknownLayerNameLeavesTheSpanAlone	ported	ViaStackTest.layersThatDoNotExistAreNotTaken
 qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/ViaStackPlacesOnlyFromItsTerminals	ported	ViaStackTest.aStackIsBegunOnlyFromItsEnds
-qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/CreateFromItemsTakesOnlyTheTracesLinkingItsHops	waiting
+qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/CreateFromItemsTakesOnlyTheTracesLinkingItsHops	ported	ViaStackTest.onlyTracksFromViaToViaBelongToAStack
 qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/CreateFromItemsRejectsViasOwnedByAGenerator	ported	ViaStackTest.viasThatDifferAreNoStack
 qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/ExpandMultiHopMicrovia	ported	ViaStackTest.aViaThroughManyLayersBecomesAStack
 qa/tests/pcbnew/test_via_stack_saveload.cpp	ViaStackSaveLoad/ExpansionThroughACommitIsUndoable	ported	ViaStackTest.aViaThroughManyLayersBecomesAStack
@@ -7740,14 +7740,14 @@ qa/tests/pcbnew/test_via_stitch.cpp	ViaStitch/SharedCellKeepsLowestUuid	ported	V
 qa/tests/pcbnew/test_via_stitch.cpp	ViaStitch/RetiredNetClearsStaleNetCode	ported	ViaStitchTest.aNetThatIsGoneHasNoVias
 qa/tests/pcbnew/test_via_stitch.cpp	ViaStitch/InPlaceRenameKeepsNetBinding	ported	ViaStitchTest.aNetThatIsGoneHasNoVias
 qa/tests/pcbnew/test_via_stitch.cpp	ViaStitch/SchematicRenameRebindsStitch	ported	BoardUpdateTest.viaStitchingFollowsItsNet
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/WellFormedViaPasses	waiting
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/DrillNotSmallerThanDiameterFails	waiting
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/TooSmallGeometryFails	waiting
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/PartialSizeSpecificationFails	waiting
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/CoincidentLayersFail	waiting
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/InvalidLayersFail	waiting
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/BackdrillSizeIsValidated	waiting
-qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/BackdrillLayersAreValidated	waiting
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/WellFormedViaPasses	ported	ViaDraftTest.sizesHaveToFit
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/DrillNotSmallerThanDiameterFails	ported	ViaDraftTest.sizesHaveToFit
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/TooSmallGeometryFails	ported	ViaDraftTest.sizesHaveToFit
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/PartialSizeSpecificationFails	ported	ViaDraftTest.sizesHaveToFit
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/CoincidentLayersFail	ported	ViaDraftTest.layersHaveToBeCopperOfTheBoard
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/InvalidLayersFail	ported	ViaDraftTest.layersHaveToBeCopperOfTheBoard
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/BackdrillSizeIsValidated	ported	ViaDraftTest.widerHolesHaveToFit
+qa/tests/pcbnew/test_via_validation.cpp	ViaValidation/BackdrillLayersAreValidated	ported	ViaDraftTest.layersHaveToBeCopperOfTheBoard
 qa/tests/pcbnew/test_zone.cpp	Zone/SingleLayer	not ported	A zone here is plain data with a set of layers and an outline
 qa/tests/pcbnew/test_zone.cpp	Zone/MultipleLayers	not ported	A zone here is plain data with a set of layers and an outline
 qa/tests/pcbnew/test_zone.cpp	Zone/RescuedLayers	not ported	A zone here is plain data with a set of layers and an outline

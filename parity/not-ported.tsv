@@ -624,3 +624,69 @@ MatchProperties/KeysAreCanonicalAndLabelsAreFriendly	the properties are an enum,
 MatchProperties/FamilyAndPropertyLabelsSplitTheKey	the properties are an enum, which has no unsafe keys, and their labels are the frontend's
 Issue24967/ExpansionStaysInsideEnteredGroup	what a click on the screen selects is the frontend's
 Issue24967/ExpansionFromOutsideLeavesGroupIntact	what a click on the screen selects is the frontend's
+LSet/FmtHex	Forms for reading in a debugger. LayerSet.toHex writes the form that files have
+LSet/FmtBin	Forms for reading in a debugger. LayerSet.toHex writes the form that files have
+PadstackEquality/*	Values are replaced as a whole and compared by value, so no part can be left out
+PadSetters/*	Values are replaced as a whole and compared by value, so no part can be left out
+FootprintItemEquality/*	Values are replaced as a whole and compared by value, so no part can be left out
+PadstackClone/InnerLayerKeepsInheritedSize	Values are replaced as a whole and compared by value, so no part can be left out
+PadstackClone/NewLayerOwnsItsPrimitives	Values are replaced as a whole and compared by value, so no part can be left out
+PadstackClone/CustomLayerEditKeepsInheritedSize	Values are replaced as a whole and compared by value, so no part can be left out
+DRC_RULE_EDITOR/*	The dialog that edits rules is part of the frontend
+DRC_RULE_DOCUMENT_TESTS/*	The dialog that edits rules is part of the frontend
+FootprintFieldsTablePresence/*	It tests the window with the table of fields
+PcbDynamicProperties/*	It tests the list of properties in KiCad's window
+BackdrillProperties/*	It tests the list of properties in KiCad's window
+BoardDowngrade/*	Files are written in KiCad's current format only
+DowngradeOracle/*	Files are written in KiCad's current format only
+ApplierHelpers/*	Comparing and merging files is not part of the kernel
+BoardItemIndex/*	It tests KiCad's index from ids to pointers; items are found by handles
+BoardNetSettingsListener/*	It tests KiCad's class for net settings, which calls listeners
+BoardConnectedItems/*	It tests a base class for items with nets
+FootprintLibraryAdapter/*	Folders of libraries and their caches belong to the host
+FootprintLibTableReload/*	Folders of libraries and their caches belong to the host
+IOMGR/*	Folders of libraries and their caches belong to the host
+Issue23291NestedTableMigrate/*	Folders of libraries and their caches belong to the host
+ConvertLibraryOwnership/*	Folders of libraries and their caches belong to the host
+ImportDesignRules/*	Folders of libraries and their caches belong to the host
+GroupSavePerformance/*	It measures how fast KiCad's own code is
+PcbControlRehatch/*	It tests when the window draws hatching again
+Issue25521/*	It tests a dialog
+FootprintRescueLayer/*	It tests a dialog
+Issue25474/*	Files of PADS are not read
+Issue25010/*	Fabrication files are not written yet
+/GerberDrillBoardDefaultsCreateProtectionFiles	Fabrication files are not written yet
+/ExcellonToolAttributesUseGerberDrillFunctions	Fabrication files are not written yet
+/GerberPadBackdrillUsesBackDrillFunction	Fabrication files are not written yet
+/GerberNpthHolesUseMechanicalDrillFunction	Fabrication files are not written yet
+/GerberBackdrillDoesNotInheritViaProtection	Fabrication files are not written yet
+/BackdrillCamOutputs	Fabrication files are not written yet
+/FrontAndBackBackdrillCamOutputs	Fabrication files are not written yet
+/DualBackdrillSameViaCamOutputs	Fabrication files are not written yet
+/PadBackdrillCamOutputs	Fabrication files are not written yet
+/OffStackPadBackdrillIsSkipped	Fabrication files are not written yet
+/GerberDrillPrecision	Fabrication files are not written yet
+/DrillFileLayerOrderInFilename	Fabrication files are not written yet
+/DrillReportNullReporter	Fabrication files are not written yet
+/DrillReportWithTools	Fabrication files are not written yet
+/OdbPpUnfilledRectangleOnSilk	Fabrication files are not written yet
+/OdbPpDegenerateTrackArc	Fabrication files are not written yet
+/OdbPpUnfilledCircleAnnulus	Fabrication files are not written yet
+/OdbPpUnfilledCircleWithoutHole	Fabrication files are not written yet
+/OdbPpPlatedSlotDrill	Fabrication files are not written yet
+/DrillReportBackdrillHoleCount	Fabrication files are not written yet
+/SpecctraExportQuoteInField	Files of Specctra are not read or written yet
+/SpecctraExportDuplicateEmptyRefs	Files of Specctra are not read or written yet
+/SpecctraExportRotatedFootprintKeepout	Files of Specctra are not read or written yet
+/SpecctraImportAllegroPolyWire	Files of Specctra are not read or written yet
+/SpecctraImportSkipsInvalidWireLayer	Files of Specctra are not read or written yet
+/SpecctraDsnExportParseable	Files of Specctra are not read or written yet
+/SpecctraDsnExportContent	Files of Specctra are not read or written yet
+/SpecctraExportReporterCapturesOutlineWarning	Files of Specctra are not read or written yet
+/SpecctraExportKeepsTrackPrecision	Files of Specctra are not read or written yet
+/ReferenceImageRotateTransformOrigin	The point that a picture is turned about is kept by the frontend
+/FootprintEmbedsAnExtractedFontOnce	Embedded fonts are read from memory and never copied to files
+Issue25110/*	The renderer breaks lines into dashes
+SnapInference/GroupDefaultsPreserveConservativeInference	Which snapping aids are on is for the frontend to say
+BoardStatistics/*	A report of what a board has is for the frontend to write
+BoardCommit/*	It tests KiCad's object that collects changes; a change to a board makes a new board

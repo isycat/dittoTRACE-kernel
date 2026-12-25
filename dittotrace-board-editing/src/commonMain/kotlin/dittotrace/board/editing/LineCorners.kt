@@ -153,8 +153,7 @@ private class CornerChanger(private val board: Board, private val style: CornerS
     private class Inserted(val figures: List<Figure>, val first: Point, val second: Point, val holds: List<Pair<Int, Constraint.Anchor>>)
 
     private fun inserted(a: Segment, b: Segment): Inserted? = when (style) {
-        is CornerStyle.Round -> Arc.fillet(a, b, style.radius)
-            ?.takeIf { a.nearestPoint(it.start).distanceTo(it.start) < NEAR && b.nearestPoint(it.end).distanceTo(it.end) < NEAR }
+        is CornerStyle.Round -> Arc.fillet(a, b, style.radius)?.takeIf { it.touches(a, b) }
             ?.let { arc -> arc.figure().let { Inserted(listOf(it), arc.start, arc.end, it.holds(0, arc)) } }
         is CornerStyle.Cut -> chamfer(a, b, style.first, style.second)?.piece?.let {
             val ends = listOf(0 to Constraint.Anchor.START, 0 to Constraint.Anchor.END)
@@ -184,9 +183,11 @@ private class CornerChanger(private val board: Board, private val style: CornerS
         val anchors = listOf(piece to Constraint.Anchor.START, piece to Constraint.Anchor.END)
         return if ((this as? Figure.Arc)?.start == arc.start) anchors else anchors.reversed()
     }
-
-    private companion object {
-        /** An arc that is not this near to a line is not on it. */
-        const val NEAR = 4
-    }
 }
+
+/** An arc that is not this near to a line is not on it. */
+private const val NEAR = 4
+
+/** Whether this arc between two lines that it carries on starts on [first] and ends on [second]. */
+internal fun Arc.touches(first: Segment, second: Segment): Boolean =
+    first.nearestPoint(start).distanceTo(start) < NEAR && second.nearestPoint(end).distanceTo(end) < NEAR

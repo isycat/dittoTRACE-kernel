@@ -184,11 +184,11 @@ private fun BoardItem.onNets(change: (Int) -> Int): BoardItem = when (this) {
     else -> this
 }
 
-private fun Footprint.withReference(reference: String): Footprint =
+internal fun Footprint.withReference(reference: String): Footprint =
     copy(fields = fields.map { if (it.name == FootprintField.REFERENCE) it.withValue(reference) else it })
 
 /** The footprints among [items] with the next higher numbers that are free where their references are [taken]. */
-private fun renumbered(items: List<BoardItem>, taken: MutableSet<String>): List<BoardItem> {
+internal fun renumbered(items: List<BoardItem>, taken: MutableSet<String>): List<BoardItem> {
     val order = Comparator<Footprint> { a, b -> compareNatural(a.reference, b.reference, ignoreCase = true) }
         .thenByDescending { it.at.y }.thenBy { it.at.x }.thenBy { it.id }
     val references = items.filterIsInstance<Footprint>().sortedWith(order).associate { footprint ->

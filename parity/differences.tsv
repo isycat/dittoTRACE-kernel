@@ -131,3 +131,4 @@ Tracks made one	Two lines in line are always made one where nothing else ends at
 Tracks inside two pads	A track that is inside several pads is reported once, KiCad reports it for each pad.	CleaningTest
 Vias left alone by a cleaning	A via without a net that is joined to nothing any more goes with what it was joined to. In KiCad that depends on the order.	CleaningTest
 Shapes drawn twice	Lines are the same whichever end they begin at. KiCad compares starts with starts only.	CleaningTest
+Groups in each other in a circle	KiCad deletes one of the groups, the kernel takes one out of the group that it is in	KnownItemsTest.groupsAreNotInEachOther

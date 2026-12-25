@@ -6,6 +6,7 @@ import dittotrace.board.Generator.Flag
 import dittotrace.board.Generator.Path
 import dittotrace.board.Generator.Place
 import dittotrace.board.Generator.Text
+import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
@@ -51,6 +52,13 @@ data class ViaStack(
         val step = (places[places.lastIndex] - places[places.lastIndex - 1]).resized(pitch)
         val isStuck = step == Point.ZERO
         return if (isStuck) at + Point(pitch, 0) * number else places.last() + step * (number - places.lastIndex)
+    }
+
+    /** Those of [tracks] that join vias of the stack in [board], and so belong to it. */
+    fun links(tracks: List<TrackSegment>, net: Int, board: Board): List<TrackSegment> {
+        val layers = layers(board).drop(1).dropLast(1)
+        val places = if (isStaggered) places.toSet() else setOf(at)
+        return tracks.filter { it.net == net && it.layer in layers && it.start != it.end && it.start in places && it.end in places }
     }
 
     /** The stack with [pitch] from each via to the next, in the direction they have. */

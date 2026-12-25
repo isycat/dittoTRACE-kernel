@@ -14,6 +14,7 @@ import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.board.Zone
+import dittotrace.board.ZoneStyle
 import dittotrace.board.box
 import dittotrace.board.hole
 import dittotrace.board.ring
@@ -155,6 +156,21 @@ class ZoneItem(key: ItemKey, override val item: Zone, parent: FootprintItem? = n
 
     val outline: PolygonSet = item.outline?.let { PolygonSet(mutableListOf(it)) } ?: PolygonSet()
 
+    /** The slanted lines that show where the zone is: along its outline, or all over it. */
+    val hatchLines: List<Segment> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val step = item.style.edgePitch
+        val slopes = when {
+            item.teardrop != null -> TEARDROP_SLOPES
+            layers.first().id and 1 == 1 -> RISING
+            else -> FALLING
+        }
+        when {
+            step == 0 || item.style.edge == ZoneStyle.Edge.PLAIN || item.outline == null -> emptyList()
+            item.style.edge == ZoneStyle.Edge.FULLY_HATCHED -> outline.hatchLines(slopes, 2 * step)
+            else -> outline.hatchLines(slopes, step, step)
+        }
+    }
+
     override fun shape(layer: Layer): Shape? = item.fills[layer]?.polygons
 
     override fun addTo(target: PolygonSet, layer: Layer, clearance: Int, error: Int, side: ErrorSide) {
@@ -183,6 +199,9 @@ class ZoneItem(key: ItemKey, override val item: Zone, parent: FootprintItem? = n
 
     private companion object {
         const val LEAST_REACH = 100_000
+        val RISING = listOf(1.0)
+        val FALLING = listOf(-1.0)
+        val TEARDROP_SLOPES = listOf(0.7, -0.7)
     }
 }
 

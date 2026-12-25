@@ -13,6 +13,7 @@ import dittotrace.board.Dimension
 import dittotrace.board.DrillMap
 import dittotrace.board.Footprint
 import dittotrace.board.GeneratedTable
+import dittotrace.board.ItemKey
 import dittotrace.board.LocalGrid
 import dittotrace.board.Pad
 import dittotrace.board.ReferencePoint
@@ -21,7 +22,11 @@ import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.board.Zone
+import dittotrace.board.find
+import dittotrace.board.itemAt
 import dittotrace.board.members
+import dittotrace.board.moved
+import dittotrace.board.replace
 import dittotrace.board.withMembers
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
@@ -70,3 +75,23 @@ private fun Figure.place(): Point? = when (this) {
 }
 
 private fun Polyline.start(): Point? = if (size == 0) null else points[0]
+
+/** Where the item [key] is on the board, also where it is in a footprint. */
+internal fun Board.placeOf(key: ItemKey): Point? {
+    if (key.part == ItemKey.Part.WHOLE) return items.find(key.handle)?.let(::placeOf)
+    return items.find(key)?.ownPlace()?.let((items[key.handle] as Footprint).transform::apply)
+}
+
+/** Moves the item [key], with its members, by [way] on the board. */
+internal fun Board.withMoved(key: ItemKey, way: Point): Board = when {
+    way == Point.ZERO -> this
+
+    key.part == ItemKey.Part.WHOLE -> edited {
+        withMembers(listOf(items[key.handle].id)).forEach { set(it, items[it].moved(way)) }
+    }
+
+    else -> edited {
+        val frame = (get(key.handle) as Footprint).transform
+        replace(key, checkNotNull(itemAt(key)).moved(frame.undo(way + frame.offset)))
+    }
+}

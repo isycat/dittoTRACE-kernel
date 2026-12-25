@@ -13,7 +13,6 @@ import dittotrace.board.flipped
 import dittotrace.board.moved
 import dittotrace.board.renewed
 import dittotrace.board.rotated
-import dittotrace.drawing.addTo
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
@@ -176,6 +175,18 @@ class ViaStackTest {
         val stack = assertIs<ViaStack.Found.Stack>(found(*vias, copper = 6)).stack
         assertTrue(stack.isStaggered)
         assertEquals(listOf(at, at, aside), stack.places)
+    }
+
+    @Test
+    fun onlyTracksFromViaToViaBelongToAStack() {
+        val board = bookOf(copper = 4).facts.board
+        val next = at + mm(0.35, 0.0)
+        val vias = listOf(micro(at, Layer.FRONT_COPPER, Layer.IN_1, 1), micro(next, Layer.IN_1, Layer.IN_2, 1))
+        val stack = assertIs<ViaStack.Found.Stack>(ViaStack.of(vias, board)).stack
+        fun track(to: Point, layer: Layer = Layer.IN_1, net: Int = 1) = TrackSegment(Uuid.random(random), at, to, mm(0.1), layer, net)
+        val link = track(next)
+        val others = listOf(track(next, Layer.IN_2), track(next, net = 2), track(at + mm(4.0, 0.0)), track(at))
+        assertEquals(listOf(link), stack.links(others + link, 1, board))
     }
 
     @Test

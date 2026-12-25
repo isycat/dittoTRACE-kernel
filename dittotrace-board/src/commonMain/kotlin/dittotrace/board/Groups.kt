@@ -136,6 +136,9 @@ fun Board.withMembers(ids: Collection<Uuid>): Set<Int> {
     return found
 }
 
+/** Whether the item at [handle] or anything in the group that it is can not move. What is locked in a footprint moves with that. */
+fun Board.isHeld(handle: Int): Boolean = withMembers(listOf(items[handle].id)).any { items[it].isLocked }
+
 /** The items that a group or a generator is made of; none for anything else. */
 val BoardItem.members: List<Uuid> get() = when (this) {
     is Group -> members

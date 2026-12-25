@@ -504,9 +504,25 @@ private class FootprintReader(private val reader: KicadReader, private val frame
     }
 }
 
-/** The [groups] with only members that are [inside] too. An item is in the last group that names it. */
+/** The [groups] with only members that are [inside] too. An item is in the last group that names it, and no group in itself. */
 internal fun resolved(groups: List<Group>, inside: Set<Uuid>): List<Group> {
     val owners = HashMap<Uuid, Int>()
     groups.forEachIndexed { i, group -> for (member in group.members) if (member in inside && member != group.id) owners[member] = i }
+    openCircles(groups, owners)
     return groups.mapIndexed { i, group -> group.copy(members = group.members.distinct().filter { owners[it] == i }) }
+}
+
+/** Takes one group of each circle of groups that are in each other out of the group it is in. */
+private fun openCircles(groups: List<Group>, owners: MutableMap<Uuid, Int>) {
+    // The group from which each was met first, on the way from it outwards.
+    val metFrom = IntArray(groups.size) { -1 }
+    for (start in groups.indices) {
+        var at = start
+        while (metFrom[at] < 0) {
+            metFrom[at] = start
+            val outer = owners[groups[at].id] ?: break
+            if (metFrom[outer] == start) owners.remove(groups[at].id)
+            at = outer
+        }
+    }
 }

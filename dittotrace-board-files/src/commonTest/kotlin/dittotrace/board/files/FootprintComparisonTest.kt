@@ -31,6 +31,7 @@ import dittotrace.model.LibraryId
 import dittotrace.model.Uuid
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** In what footprints of a board are not as those of the library. */
 class FootprintComparisonTest {
@@ -118,6 +119,33 @@ class FootprintComparisonTest {
         }
         assertEquals(emptyList(), custom(MM / 10).differsIn(custom(MM / 10)))
         assertEquals(listOf(What.PAD_PRIMITIVES), custom(3 * MM / 10).differsIn(custom(MM / 10)))
+    }
+
+    @Test
+    fun aPadIsTheSameAfterHalfATurnWhereItIsEven() {
+        fun of(offset: Int, angle: Double, mode: PadStack.Mode = PadStack.Mode.SAME): Footprint {
+            val shape = PadShape(PadShape.Kind.RECTANGLE, Point(2 * MM, MM), Point(offset, 0))
+            val stack = PadStack(mapOf(Layer.FRONT_COPPER to shape), mode)
+            return footprint(
+                pads = listOf(Pad(Uuid.random(), "1", Pad.Kind.PLATED_HOLE, Point.ZERO, stack, LayerSet.copper(2), Angle(angle))),
+            )
+        }
+        assertEquals(emptyList(), of(0, 180.0).differsIn(of(0, 0.0)))
+        assertTrue(of(MM / 2, 180.0).differsIn(of(MM / 2, 0.0)).isNotEmpty())
+        assertTrue(of(0, 180.0, PadStack.Mode.FRONT_INNER_BACK).differsIn(of(0, 0.0)).isNotEmpty())
+    }
+
+    @Test
+    fun aClosingCornerIsNoDifference() {
+        val id = Uuid.parse("f410c44d-8f16-44fd-a119-76d6c2be81cc")
+        val placed = kicadBoard("component_classes").all<Footprint>().single { part -> part.drawings.any { it.id == id } }
+        fun BoardShape.opened(): BoardShape {
+            val line = (graphic.figure as Figure.Polygon).line
+            assertEquals(4, line.size)
+            return copy(graphic = graphic.copy(figure = Figure.Polygon(Polyline(List(3) { i -> line[i] }, closed = true))))
+        }
+        val opened = placed.copy(drawings = placed.drawings.map { if (it is BoardShape && it.id == id) it.opened() else it })
+        assertEquals(emptyList(), opened.differsIn(placed, 2))
     }
 
     @Test

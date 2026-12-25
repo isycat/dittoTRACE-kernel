@@ -61,6 +61,16 @@ class SyntaxWriterTest {
     }
 
     @Test
+    fun filesAreLaidOutAsKicadDoes() {
+        val names = listOf("Reverb_BTDR-1V#.kicad_mod", "group_and_image#.kicad_pcb") +
+            "Samtec_HLE-133-02-xx-DV-PE-LC_2x33_P2.54mm_Horizontal#.kicad_mod"
+        for (name in names.map { "qa/data/pcbnew/prettifier/$it" }) {
+            val formatted = kicadFile(name.replace("#", "_formatted")).decodeToString()
+            assertSameText(formatted, rewritten(kicadFile(name.replace("#", ""))), name)
+        }
+    }
+
+    @Test
     fun rowsOfALibraryTableStayOnTheirLine() {
         val table = "(sym_lib_table\n\t(version 7)\n\t(lib (name \"a\") (type \"KiCad\") (uri \"b\") (options \"\") (descr \"\"))\n)\n"
         assertEquals(table, rewritten(table.encodeToByteArray(), Layout.LIBRARY_TABLE))

@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 
 private const val MM = 1_000_000
 
-private object StillWorld : Surroundings {
+internal object StillWorld : Surroundings {
     override fun now(): Long = 0
 
     override fun clockOffset(time: Long): Int = 0

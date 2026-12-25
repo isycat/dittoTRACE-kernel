@@ -9,20 +9,20 @@ import dittotrace.board.GeneratedTable
 import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.board.Nets
-import dittotrace.board.Pad
 import dittotrace.board.Track
 import dittotrace.board.Zone
+import dittotrace.board.fittedTo
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.embeddedFiles
 import dittotrace.files.paper
 import dittotrace.files.titleBlock
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Layer
 import dittotrace.model.Table
 import dittotrace.model.Uuid
-import dittotrace.syntax.Token
 
 /** What was read from a file, and what of the file could not be. */
 class ReadResult<T>(val value: T, val warnings: List<String>)
@@ -223,7 +223,7 @@ private class BoardReader(private val reader: KicadReader, private val frame: Re
             Word.SEGMENT, Word.ARC -> reader.track(frame) ?: return true
             Word.VIA -> reader.via(frame)
             Word.ZONE -> readZone() ?: return true
-            Word.FOOTPRINT, Word.MODULE -> forBoard(reader.footprint(frame))
+            Word.FOOTPRINT, Word.MODULE -> reader.footprint(frame).fittedTo(layers.enabled.copper)
             Word.GR_TEXT -> reader.boardText(frame)
             Word.GR_TEXT_BOX -> reader.textBox(frame)
             Word.DRILL_CHART -> reader.generatedTable(GeneratedTable.Holes(), frame)
@@ -251,17 +251,6 @@ private class BoardReader(private val reader: KicadReader, private val frame: Re
         val zone = reader.zone(frame) ?: return null
         if (zone.teardrop != null && reader.version < Versions.TEARDROPS_FOR_PADS) hasOldTeardrops = true
         return zone
-    }
-
-    /** The [footprint] with its holes through all copper of the board, where it is not made for a number of layers. */
-    private fun forBoard(footprint: Footprint): Footprint {
-        if (footprint.stackup != null) return footprint
-        val copper = layers.enabled.copper
-        return footprint.copy(
-            pads = footprint.pads.map {
-                if (it.kind == Pad.Kind.PLATED_HOLE) it.copy(layers = it.layers or copper) else it
-            },
-        )
     }
 
     private fun addGroups() {
