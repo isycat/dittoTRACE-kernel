@@ -1365,6 +1365,7 @@ path = [
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/Hatching.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/Knockouts.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/NearbyCorners.kt",
+    "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/SpokeEnds.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/ThermalReliefs.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/ZoneFiller.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/ZoneFrame.kt",

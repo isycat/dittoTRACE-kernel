@@ -217,17 +217,11 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         keepRejected: Boolean,
     ): List<Spoke> {
         if (spokes.isEmpty()) return emptyList()
-        val copper = fill.copy()
-        copper.subtract(holes)
-        copper.subtract(others)
-        if (half > 0) {
-            copper.deflate(half, CornerStyle.CHAMFERED, error)
-            copper.inflate(half, CornerStyle.CHAMFERED, error)
-        }
-        val index = RowIndex(copper)
+        val ends = spokes.map { it.end }
+        val isOnCopper = SpokeEnds(fill, holes, others, half, error).areOnCopper(ends)
         val tree = BoxTree.of(spokes.map { it.outline.box })
-        return spokes.filter { spoke ->
-            var isOfUse = index.contains(spoke.end, 1)
+        return spokes.filterIndexed { i, spoke ->
+            var isOfUse = isOnCopper[i]
             if (!isOfUse) {
                 tree.forEach(Box.ofCorners(spoke.end, spoke.end).inflated(1)) {
                     val other = spokes[it]

@@ -136,6 +136,10 @@ class RowIndex(set: PolygonSet) {
         return false
     }
 
+    /** Whether a side of an outline or of a hole is within [distance] of [p]. */
+    fun hasSideNear(p: Point, distance: Int): Boolean =
+        anySide(Box.ofCorners(p, p).inflated(distance)) { it.squaredDistanceTo(p) <= distance.toLong() * distance }
+
     /** Whether [shape] lies wholly in the area, touching no side of it. */
     fun holds(shape: Shape): Boolean = !anySide(shape.box) { shape.collides(it) } && contains(shape.somePlace())
 

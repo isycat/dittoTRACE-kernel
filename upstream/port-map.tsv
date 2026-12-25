@@ -1903,3 +1903,5 @@ dittotrace-bench/src/commonMain/kotlin/dittotrace/bench/Designs.kt	-
 dittotrace-bench/src/nativeMain/kotlin/dittotrace/bench/NativeMain.kt	-
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CopperPieces.kt	-
 dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/CopperPiecesTest.kt	-
+dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/SpokeEnds.kt	pcbnew/zone_filler.cpp
+dittotrace-board-zones/src/commonTest/kotlin/dittotrace/board/zones/SpokeEndsTest.kt	-
