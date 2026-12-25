@@ -1,6 +1,7 @@
 package dittotrace.board.files
 
 import dittotrace.board.Nets
+import dittotrace.board.RepeatOptions
 import dittotrace.board.RuleArea
 import dittotrace.board.RuleArea.PlacementSource
 import dittotrace.board.Zone
@@ -224,20 +225,21 @@ private class ZoneReader(private val reader: KicadReader, private val frame: Rea
     }
 
     private fun repetition(): RuleArea.Repetition {
-        var repetition = RuleArea.Repetition(reader.anyId())
+        val link = reader.anyId()
+        var options = RepeatOptions()
         reader.lists {
-            repetition = when (it) {
-                Word.PLACEMENT -> repetition.copy(placement = reader.onlyFlag())
-                Word.ROUTING -> repetition.copy(routing = reader.onlyFlag())
-                Word.CONNECTED_ROUTING -> repetition.copy(onlyConnectedRouting = reader.onlyFlag())
-                Word.OTHER_ITEMS -> repetition.copy(otherItems = reader.onlyFlag())
-                Word.GROUP_ITEMS -> repetition.copy(groupsItems = reader.onlyFlag())
-                Word.LOCKED_ITEMS -> repetition.copy(lockedItems = reader.onlyFlag())
-                Word.ANCHOR -> repetition.copy(anchor = reader.anyId().also { reader.close() })
+            options = when (it) {
+                Word.PLACEMENT -> options.copy(placement = reader.onlyFlag())
+                Word.ROUTING -> options.copy(routing = reader.onlyFlag())
+                Word.CONNECTED_ROUTING -> options.copy(onlyConnectedRouting = reader.onlyFlag())
+                Word.OTHER_ITEMS -> options.copy(otherItems = reader.onlyFlag())
+                Word.GROUP_ITEMS -> options.copy(groupsItems = reader.onlyFlag())
+                Word.LOCKED_ITEMS -> options.copy(lockedItems = reader.onlyFlag())
+                Word.ANCHOR -> options.copy(anchor = reader.anyId().also { reader.close() })
                 else -> reader.unexpected()
             }
         }
-        return repetition
+        return RuleArea.Repetition(link, options)
     }
 
     private fun readStyle() = reader.parts {

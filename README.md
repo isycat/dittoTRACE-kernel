@@ -44,6 +44,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-snapping` | Finds what a dragged point or box can snap to, as curves, crossings, tangents, alignments and equal gaps, and the best place that meets several of them at once |
 | `dittotrace-board-snapping` | Finds what a point that is moved on a board snaps to: points and lines of items and their extensions, local grids, angles and guides; and what a dragged item is best held by |
 | `dittotrace-board-handles` | Changes items of a board by their corners, sides and other handles, with what constraints tie to them, and drags whole blocks with the lines that join them and their tracks |
+| `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks |
 | `dittotrace-board-constraints` | Geometric constraints between the shapes of a board: met again after each change and drag, and checked for contradictions |
 | `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, and a sign to stop it |

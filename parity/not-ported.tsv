@@ -690,3 +690,4 @@ Issue25110/*	The renderer breaks lines into dashes
 SnapInference/GroupDefaultsPreserveConservativeInference	Which snapping aids are on is for the frontend to say
 BoardStatistics/*	A report of what a board has is for the frontend to write
 BoardCommit/*	It tests KiCad's object that collects changes; a change to a board makes a new board
+MultichannelTool/FindIsomorphismCancellation	The search for equal circuits is bounded and takes milliseconds, so there is nothing to cancel

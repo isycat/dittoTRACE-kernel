@@ -132,3 +132,6 @@ Tracks inside two pads	A track that is inside several pads is reported once, KiC
 Vias left alone by a cleaning	A via without a net that is joined to nothing any more goes with what it was joined to. In KiCad that depends on the order.	CleaningTest
 Shapes drawn twice	Lines are the same whichever end they begin at. KiCad compares starts with starts only.	CleaningTest
 Groups in each other in a circle	KiCad deletes one of the groups, the kernel takes one out of the group that it is in	KnownItemsTest.groupsAreNotInEachOther
+Copies of tracks over the edge of a new channel	KiCad takes the area of the new channel itself for copper and leaves out what crosses its edge. The kernel copies it, unless it touches copper of another net.	ChannelSelectionTest.tracksThatStandOutOfTheAreaAreCopied
+Areas around curved tracks	KiCad adds the width of a curved track twice to its box, so that areas around channels come out larger. The kernel's boxes fit.	ChannelsTest.areasGoAroundLooseTracksOfTheChannel
+The part that a repeated layout is held by	KiCad takes the first selected part by its place in memory. The kernel takes the first by reference.	ChannelSelectionTest.selectionBecomesLinkedChannels

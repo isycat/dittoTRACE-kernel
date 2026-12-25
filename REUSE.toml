@@ -43,59 +43,20 @@ SPDX-License-Identifier = "BSD-3-Clause AND MIT"
 
 [[annotations]]
 path = [
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/BanCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CopperClearanceCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CourtyardCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/EdgeCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/HoleCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/JointChecks.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/LibraryCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/MaskCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/MaskOpenings.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/NoteChecks.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/PhysicalClearanceCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/SilkCheck.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/SizeChecks.kt",
-    "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/ParityCheck.kt",
-    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/FootprintComparison.kt",
-    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/ReplayTest.kt",
-    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/RouteLog.kt",
-]
-SPDX-FileCopyrightText = [
-    "The KiCad Developers",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/BoardOutlineCheck.kt",
-]
-SPDX-FileCopyrightText = [
-    "2015 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
-    "2017 Jean-Pierre Charras, jp.charras at wanadoo.fr",
-    "The KiCad Developers",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/BoardReport.kt",
-    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CheckScope.kt",
-]
-SPDX-FileCopyrightText = [
-    "2004-2019 Jean-Pierre Charras, jp.charras at wanadoo.fr",
-    "2014 Dick Hollenbeck, dick@softplc.com",
-    "The KiCad Developers",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/AreaOutline.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/Channel.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/ChannelBoard.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/ChannelMatching.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/ChannelSelection.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/Channels.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/Circuit.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/CircuitMatcher.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/LayoutCopying.kt",
+    "dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/TwinSearch.kt",
+    "dittotrace-board-channels/src/commonTest/kotlin/dittotrace/board/channels/BlockLayoutTest.kt",
+    "dittotrace-board-channels/src/commonTest/kotlin/dittotrace/board/channels/ChannelSelectionTest.kt",
+    "dittotrace-board-channels/src/commonTest/kotlin/dittotrace/board/channels/ChannelsTest.kt",
+    "dittotrace-board-channels/src/commonTest/kotlin/dittotrace/board/channels/CircuitTest.kt",
     "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Check.kt",
     "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/FootprintChecks.kt",
     "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/PadCheck.kt",
@@ -246,6 +207,59 @@ path = [
     "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt",
 ]
 SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/BanCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CopperClearanceCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CourtyardCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/EdgeCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/HoleCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/JointChecks.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/LibraryCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/MaskCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/MaskOpenings.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/NoteChecks.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/PhysicalClearanceCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/SilkCheck.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/SizeChecks.kt",
+    "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/ParityCheck.kt",
+    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/FootprintComparison.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/ReplayTest.kt",
+    "dittotrace-routing/src/commonTest/kotlin/dittotrace/routing/RouteLog.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/BoardOutlineCheck.kt",
+]
+SPDX-FileCopyrightText = [
+    "2015 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2017 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/BoardReport.kt",
+    "dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CheckScope.kt",
+]
+SPDX-FileCopyrightText = [
+    "2004-2019 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2014 Dick Hollenbeck, dick@softplc.com",
+    "The KiCad Developers",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

@@ -40,9 +40,16 @@ fun Board.piece(ids: Collection<Uuid>): Board {
     return copy(items = Table.of(kept + held), nets = nets.only(used))
 }
 
+/** This board without the nets that nothing is on. */
+fun Board.withoutUnusedNets(): Board {
+    val used = HashSet<Int>()
+    items.forEach { _, item -> used += item.nets() }
+    return copy(nets = nets.only(used))
+}
+
 private fun Nets.only(used: Set<Int>): Nets {
     val others = ArrayList<Int>()
-    table.forEach { handle, _ -> if (handle !in used) others += handle }
+    table.forEach { handle, _ -> if (handle != Nets.NONE && handle !in used) others += handle }
     return edited { others.forEach(::remove) }
 }
 

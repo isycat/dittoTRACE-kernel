@@ -20,7 +20,7 @@ fun BoardItem.renewed(idOf: (Uuid) -> Uuid): BoardItem = when (this) {
 /** Zones that are linked to each other stay so where [idOf] names their link the same for all of them. */
 fun Zone.renewed(idOf: (Uuid) -> Uuid): Zone {
     val repetition = rule?.repetition ?: return copy(id = idOf(id))
-    val renewed = repetition.copy(link = idOf(repetition.link), anchor = repetition.anchor?.let(idOf))
+    val renewed = RuleArea.Repetition(idOf(repetition.link), repetition.options.run { copy(anchor = anchor?.let(idOf)) })
     return copy(id = idOf(id), rule = rule.copy(repetition = renewed))
 }
 
