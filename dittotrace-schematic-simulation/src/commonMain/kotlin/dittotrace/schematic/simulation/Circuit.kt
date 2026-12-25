@@ -2,6 +2,7 @@ package dittotrace.schematic.simulation
 
 import dittotrace.netlist.NetlistSource
 import dittotrace.netlist.NetlistUse
+import dittotrace.netlist.partsById
 import dittotrace.schematic.Label
 import dittotrace.schematic.LabelShape
 import dittotrace.schematic.Note
@@ -124,12 +125,12 @@ private class CircuitBuilder(private val source: NetlistSource, files: LibraryFi
             val item = SpiceItem(reference, named.model, named.name)
             return item.with(modelName = if (item.needsModelLine) modelNames.fresh(item.ownModelName) else item.ownModelName)
         }
-        if (named.model.type != ModelType.SUBCKT || named.name.isEmpty()) {
+        val isSubcircuit = named.model.type == ModelType.SUBCKT && named.name.isNotEmpty()
+        if (!isSubcircuit) {
             problems += "Symbol '$reference' uses repeat-per-unit decomposition, which requires a named subcircuit model."
-            return null
         }
-        val pins = units.unitPins(it, problems) ?: return null
-        val model = RepeatedModel.of(named.model, named.name, pins, decomposition.sharedPins, problems) ?: return null
-        return SpiceItem(reference, model, model.name, model.name)
+        val pins = (if (isSubcircuit) units.unitPins(it, problems) else null) ?: return null
+        return RepeatedModel.of(named.model, named.name, pins, decomposition.sharedPins, problems)
+            ?.let { model -> SpiceItem(reference, model, model.name, model.name) }
     }
 }

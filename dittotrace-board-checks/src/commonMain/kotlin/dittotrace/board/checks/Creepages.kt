@@ -6,6 +6,9 @@ import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.isConnected
+import dittotrace.board.rules.readsItems
+import dittotrace.board.rules.readsOthers
+import dittotrace.board.rules.readsPlaces
 import dittotrace.board.shape
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
@@ -33,6 +36,7 @@ import dittotrace.geometry.nearestPoints
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Severity
+import dittotrace.model.copperStack
 import dittotrace.work.mapInParallel
 import kotlin.math.max
 import kotlin.math.min

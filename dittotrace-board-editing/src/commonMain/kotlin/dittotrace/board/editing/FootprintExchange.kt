@@ -203,10 +203,8 @@ private class Exchanger(
         val same = old.indices.groupByTo(HashMap()) { old[it].renewed { NO_ID } }
         for (j in new.indices) same[new[j].renewed { NO_ID }]?.removeFirstOrNull()?.let { pair(it, j) }
         val pairs = ArrayList<Triple<Int, Int, Int>>()
-        for (j in new.indices) {
-            if (matches[j] < 0) for (i in left) alike(old[i], new[j]).let { if (it > 0) pairs += Triple(it, i, j) }
-        }
-        for ((_, i, j) in pairs.sortedWith(compareBy({ -it.first }, { it.second }, { it.third }))) {
+        for (j in new.indices.filter { matches[it] < 0 }) left.mapTo(pairs) { i -> Triple(alike(old[i], new[j]), i, j) }
+        for ((_, i, j) in pairs.filter { it.first > 0 }.sortedWith(compareBy({ -it.first }, { it.second }, { it.third }))) {
             if (i in left && matches[j] < 0) pair(i, j)
         }
         return new.indices.map { new[it] to old.getOrNull(matches[it]) }

@@ -26,6 +26,7 @@ import dittotrace.geometry.collides
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.model.copperStack
 import kotlin.random.Random
 
 /** The items that [generator] made. */
@@ -45,7 +46,8 @@ fun BoardView.netAt(p: Point, layers: LayerSet): Int = layers.copperStack().firs
 private fun BoardView.netOfFill(p: Point, layer: Layer): Int {
     var net = Nets.NONE
     forEach(layer, Box(p.x, p.y, p.x, p.y)) { item ->
-        if (net == Nets.NONE && item is ZoneItem && item.item.rule == null && item.shape(layer)?.collides(p, 0) == true) net = item.net
+        val isFill = item is ZoneItem && item.item.rule == null
+        if (net == Nets.NONE && isFill && item.shape(layer)?.collides(p, 0) == true) net = item.net
     }
     return net
 }

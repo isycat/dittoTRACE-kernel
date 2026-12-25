@@ -44,22 +44,22 @@ internal class Numbers(val system: RelationSystem, private val origin: Point) {
 
     fun add(p: Point): PointAt = system.addPoint(x(p.x), y(p.y))
 
-    fun addLength(value: Double): Int = system.add(length(value))
-
     fun xAt(number: Int): Int = (system[number] * UNIT + origin.x).rounded()
 
     fun yAt(number: Int): Int = (system[number] * UNIT + origin.y).rounded()
 
     fun pointAt(at: PointAt): Point = Point(xAt(at.x), yAt(at.y))
 
-    fun lengthAt(number: Int): Double = system[number] * UNIT
-
-    fun distance(a: PointAt, b: PointAt): Double = hypot(system[b.x] - system[a.x], system[b.y] - system[a.y])
-
     companion object {
         const val UNIT = 1e6
     }
 }
+
+internal fun Numbers.addLength(value: Double): Int = system.add(length(value))
+
+internal fun Numbers.lengthAt(number: Int): Double = system[number] * Numbers.UNIT
+
+internal fun Numbers.distance(a: PointAt, b: PointAt): Double = hypot(system[b.x] - system[a.x], system[b.y] - system[a.y])
 
 /** An item as numbers of a system. */
 internal sealed class Body(val held: HeldItem) {

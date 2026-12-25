@@ -26,7 +26,7 @@ internal class NumberScanner {
         exponent = 0
         var i = start
         negative = i < limit && bytes[i].toInt() == MINUS
-        if (i < limit && (negative || bytes[i].toInt() == PLUS)) i++
+        if (isSign(i, limit)) i++
         var sawDigit = false
         var places = 0
         var sawPoint = false
@@ -46,14 +46,17 @@ internal class NumberScanner {
         }
         end = if (sawDigit) i else start
         exponent = -places
-        if (sawDigit && i < limit && bytes[i].toInt() or LOWER_CASE == 'e'.code) readExponent(i + 1, limit)
+        if (sawDigit) readExponent(i, limit)
         return sawDigit
     }
 
+    private fun isSign(i: Int, limit: Int) = i < limit && (bytes[i].toInt() == MINUS || bytes[i].toInt() == PLUS)
+
     private fun readExponent(from: Int, limit: Int) {
-        var i = from
+        if (from >= limit || bytes[from].toInt() or LOWER_CASE != 'e'.code) return
+        var i = from + 1
         val isNegative = i < limit && bytes[i].toInt() == MINUS
-        if (i < limit && (isNegative || bytes[i].toInt() == PLUS)) i++
+        if (isSign(i, limit)) i++
         val first = i
         var value = 0
         while (i < limit && bytes[i].toInt() in ZERO..NINE) {

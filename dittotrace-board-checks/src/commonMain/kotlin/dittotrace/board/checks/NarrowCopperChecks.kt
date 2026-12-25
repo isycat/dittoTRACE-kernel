@@ -3,6 +3,7 @@ package dittotrace.board.checks
 import dittotrace.board.CURVE_ERROR
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
+import dittotrace.board.rules.leastValues
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem

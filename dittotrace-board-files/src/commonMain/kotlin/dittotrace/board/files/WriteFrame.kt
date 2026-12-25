@@ -1,18 +1,18 @@
 package dittotrace.board.files
 
 import dittotrace.board.Board
-import dittotrace.board.BoardItem
 import dittotrace.board.Footprint
 import dittotrace.board.Nets
-import dittotrace.files.flag
-import dittotrace.files.id
-import dittotrace.files.properties
+import dittotrace.files.int
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.copperStack
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** What the items being written are in: a board, a footprint, or a footprint on a board. */
 internal class WriteFrame(val board: Board?, val footprint: Footprint? = null) {
@@ -54,21 +54,6 @@ internal fun SyntaxWriter.int(name: String, value: Int): Unit = list(name) { int
 
 internal fun SyntaxWriter.word(name: String, value: String): Unit = list(name) { word(value) }
 
-internal fun SyntaxWriter.lockedFlag(item: BoardItem) {
-    if (item.isLocked) flag("locked", true)
-}
-
-/** Writes what most items end with. */
-internal fun SyntaxWriter.ending(item: BoardItem) {
-    id(item.id)
-    properties(item.properties)
-}
-
-internal fun SyntaxWriter.layer(layer: Layer, isKnockout: Boolean = false): Unit = list("layer") {
-    string(layer.fileName)
-    if (isKnockout) word("knockout")
-}
-
 internal val PAIRS = listOf(
     "*.Adhes" to LayerSet.of(Layer.BACK_ADHESIVE) + Layer.FRONT_ADHESIVE,
     "*.Paste" to LayerSet.of(Layer.BACK_PASTE) + Layer.FRONT_PASTE,
@@ -77,26 +62,6 @@ internal val PAIRS = listOf(
     "*.CrtYd" to LayerSet.of(Layer.BACK_COURTYARD) + Layer.FRONT_COURTYARD,
     "*.Fab" to LayerSet.of(Layer.BACK_FABRICATION) + Layer.FRONT_FABRICATION,
 )
-
-/** Writes [layers], those that come in pairs or sets under one name unless each [isNamed]. */
-internal fun SyntaxWriter.layers(layers: LayerSet, frame: WriteFrame, isNamed: Boolean = false): Unit = list("layers") {
-    var left = layers
-    if (!isNamed) {
-        if (layers.containsAll(frame.copper)) {
-            string("*.Cu")
-            left -= LayerSet.ALL_COPPER
-        } else if (layers and frame.copper == LayerSet.OUTER_COPPER) {
-            string("*.Cu")
-            left -= LayerSet.OUTER_COPPER
-        }
-        for ((name, pair) in PAIRS) {
-            if (!left.containsAll(pair)) continue
-            string(name)
-            left -= pair
-        }
-    }
-    left.forEach { string(it.fileName) }
-}
 
 /** Writes the corners and arcs of [line]. */
 internal fun SyntaxWriter.outline(line: Polyline): Unit = list("pts") {

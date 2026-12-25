@@ -58,8 +58,8 @@ internal fun SheetFile.withMembers(handles: Collection<Int>): Set<Int> {
     items.forEach { handle, item -> handleOf[item.id] = handle }
     val waiting = ArrayDeque(all)
     while (waiting.isNotEmpty()) {
-        val group = items.find(waiting.removeFirst()) as? Group ?: continue
-        for (member in group.members) handleOf[member]?.let { if (all.add(it)) waiting += it }
+        val members = (items.find(waiting.removeFirst()) as? Group)?.members.orEmpty()
+        members.mapNotNull(handleOf::get).filterTo(waiting, all::add)
     }
     return all
 }

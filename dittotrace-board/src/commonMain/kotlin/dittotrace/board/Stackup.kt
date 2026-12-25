@@ -2,6 +2,7 @@ package dittotrace.board
 
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.copperStack
 
 /** How a dielectric changes with the frequency. */
 enum class DielectricModel { CONSTANT, DJORDJEVIC_SARKAR }

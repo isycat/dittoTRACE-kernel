@@ -85,8 +85,6 @@ internal class ChannelBoard(val facts: BoardFacts) {
     /** The group or generator that the item is in. */
     fun holder(handle: Int): Int? = holders[board.items[handle].id]
 
-    fun isMade(handle: Int): Boolean = holder(handle)?.let { board.items[it] is Generator } == true
-
     /** The groups that the item is in, the innermost first. */
     fun groupsAround(handle: Int): Sequence<Int> =
         generateSequence(holder(handle), ::holder).take(MOST_NESTED).filter { board.items[it] is Group }
@@ -109,21 +107,8 @@ internal class ChannelBoard(val facts: BoardFacts) {
         return found
     }
 
-    /** The groups that have the name, in which * and ? stand for other letters. */
-    fun groupsNamed(name: String): List<Int> {
-        val found = ArrayList<Int>()
-        board.items.forEach { handle, item -> if (item is Group && matchesWildcards(name, item.name)) found += handle }
-        return found
-    }
-
-    /** Whether the net is one of the parts alone, or joins them to no more than one other. */
-    fun isOwnNet(net: Int, parts: Set<Int>): Boolean = owners[net].orEmpty().count { it !in parts } <= 1
-
     fun holds(condition: RuleCondition, item: PlacedItem): Boolean =
         condition.holds(RuleQuestion(memo, item, item, item.layers.firstOrNull() ?: Layer.UNDEFINED))
-
-    /** The boxes around the items, footprints without their texts. */
-    fun boxes(items: Collection<Int>, margin: Int): List<Box> = items.mapNotNull { box(it)?.inflated(margin) }
 
     fun box(handle: Int): Box? = when (val item = board.items[handle]) {
         is Footprint -> (placed(handle) as? FootprintItem)?.form?.boxWithoutTexts
@@ -138,3 +123,18 @@ internal class ChannelBoard(val facts: BoardFacts) {
 
 /** Whether the item is part of the wiring: a track, a via or something drawn in copper. */
 internal val BoardItem.isWiring: Boolean get() = this is Conductor || (this is NetItem && this !is Zone && layers.copper.isNotEmpty())
+
+/** Whether the net is one of the parts alone, or joins them to no more than one other. */
+internal fun ChannelBoard.isOwnNet(net: Int, parts: Set<Int>): Boolean = owners[net].orEmpty().count { it !in parts } <= 1
+
+/** The groups that have the name, in which * and ? stand for other letters. */
+internal fun ChannelBoard.groupsNamed(name: String): List<Int> {
+    val found = ArrayList<Int>()
+    board.items.forEach { handle, item -> if (item is Group && matchesWildcards(name, item.name)) found += handle }
+    return found
+}
+
+internal fun ChannelBoard.isMade(handle: Int): Boolean = holder(handle)?.let { board.items[it] is Generator } == true
+
+/** The boxes around the items, footprints without their texts. */
+internal fun ChannelBoard.boxes(items: Collection<Int>, margin: Int): List<Box> = items.mapNotNull { box(it)?.inflated(margin) }

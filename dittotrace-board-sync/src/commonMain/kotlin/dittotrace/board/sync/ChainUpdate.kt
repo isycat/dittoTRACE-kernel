@@ -15,21 +15,26 @@ fun NetClasses.withChainsOf(netlist: Netlist): NetClasses = copy(
     chainNetClasses = netlist.chains.filter { it.chain.netClass.isNotEmpty() }.associate { it.chain.name to it.chain.netClass },
 )
 
+/** The pads that chains end at, under their nets and whether that is the first end. [chainOf] gives the chain of a net. */
+private fun Board.chainEnds(netlist: Netlist, chainOf: Map<String, String>): Map<Pair<Int, Boolean>, Uuid> {
+    if (netlist.chains.isEmpty()) return emptyMap()
+    val ends = HashMap<Pair<Int, Boolean>, Uuid>()
+    val byReference = all<Footprint>().asReversed().associateBy { it.reference }
+    for ((chain) in netlist.chains) {
+        for ((isFirst, end) in listOf(true to chain.from, false to chain.to)) {
+            val pad = end?.let { byReference[it.reference]?.outermostPad(it) }
+            if (pad != null && chainOf[nets.name(pad.net)] == chain.name) ends[pad.net to isFirst] = pad.id
+        }
+    }
+    return ends
+}
+
 /** This with its nets in the chains of the design, and the pads that those end at. */
 internal fun Board.withChains(log: UpdateLog): Board {
     val chainOf = HashMap<String, String>()
     for ((chain) in log.design.netlist.chains) for (net in chain.nets) chainOf[net] = chain.name
-    val ends = HashMap<Pair<Int, Boolean>, Uuid>()
-    val chainsWithEnd = HashSet<Pair<String, Boolean>>()
-    val byReference = if (log.design.netlist.chains.isEmpty()) emptyMap() else all<Footprint>().asReversed().associateBy { it.reference }
-    for ((chain) in log.design.netlist.chains) {
-        for ((isFirst, end) in listOf(true to chain.from, false to chain.to)) {
-            val pad = end?.let { byReference[it.reference]?.outermostPad(it) } ?: continue
-            if (chainOf[nets.name(pad.net)] != chain.name) continue
-            ends[pad.net to isFirst] = pad.id
-            chainsWithEnd += chain.name to isFirst
-        }
-    }
+    val ends = chainEnds(log.design.netlist, chainOf)
+    val chainsWithEnd = ends.keys.mapTo(HashSet()) { (net, isFirst) -> chainOf[nets.name(net)] to isFirst }
     return copy(
         nets = nets.edited {
             nets.table.forEach { handle, net ->

@@ -133,7 +133,8 @@ private class ParameterReader(private val text: String) {
 
     private fun name(): String {
         val start = at
-        while (at < text.length && (text[at] == '_' || text[at].isAsciiLetter() || (at > start && text[at] in '0'..'9'))) at++
+        fun isOfName(c: Char) = c == '_' || c.isAsciiLetter() || (at > start && c in '0'..'9')
+        while (at < text.length && isOfName(text[at])) at++
         return text.substring(start, at)
     }
 

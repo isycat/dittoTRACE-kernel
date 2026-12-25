@@ -14,6 +14,7 @@ import dittotrace.drawing.LineEnding
 import dittotrace.drawing.StrokeFont
 import dittotrace.drawing.TextFormat
 import dittotrace.drawing.VerticalAlign
+import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 
 private val Figure.isOpen: Boolean get() = when (this) {
@@ -85,26 +86,28 @@ private fun ends(figure: Figure): Pair<Point, Point>? = when (figure) {
     is Figure.Circle, is Figure.Ellipse, is Figure.Polygon -> null
 }
 
+private inline fun <reified F : Figure> PropertySection<BoardShape>.sayOf(
+    name: String,
+    isPlace: Boolean = false,
+    crossinline value: (F) -> RuleValue,
+) = say(name, isPlace) { shape -> (shape.figure as? F)?.let { value(it) } ?: RuleValue.Missing }
+
 private fun PropertySection<BoardShape>.addMeasures() {
-    fun circle(name: String, isPlace: Boolean, value: (Figure.Circle) -> Int) =
-        say(name, isPlace) { (it.figure as? Figure.Circle)?.let { figure -> of(value(figure)) } ?: RuleValue.Missing }
-    circle("Center X", true) { it.center.x }
-    circle("Center Y", true) { it.center.y }
-    circle("Radius", false) { it.radius }
-    fun rectangle(name: String, value: (Figure.Rectangle) -> Int) =
-        say(name) { (it.figure as? Figure.Rectangle)?.let { figure -> of(value(figure)) } ?: RuleValue.Missing }
-    rectangle("Width") { it.end.x - it.start.x }
-    rectangle("Height") { it.end.y - it.start.y }
-    rectangle("Corner Radius") { it.cornerRadius }
-    fun ellipse(name: String, value: (Figure.Ellipse) -> RuleValue) =
-        say(name) { (it.figure as? Figure.Ellipse)?.let(value) ?: RuleValue.Missing }
-    ellipse("Major Radius") { of(it.majorRadius) }
-    ellipse("Minor Radius") { of(it.minorRadius) }
-    ellipse("Ellipse Rotation") { of(it.rotation.degrees) }
-    ellipse("Arc Start Angle") { it.startAngle?.let { angle -> of(angle.degrees) } ?: RuleValue.Missing }
-    ellipse("Arc End Angle") { it.endAngle?.let { angle -> of(angle.degrees) } ?: RuleValue.Missing }
-    say("Angle") { (it.figure as? Figure.Arc)?.let { arc -> of(arc.sweep.degrees) } ?: RuleValue.Missing }
+    sayOf<Figure.Circle>("Center X", isPlace = true) { of(it.center.x) }
+    sayOf<Figure.Circle>("Center Y", isPlace = true) { of(it.center.y) }
+    sayOf<Figure.Circle>("Radius") { of(it.radius) }
+    sayOf<Figure.Rectangle>("Width") { of(it.end.x - it.start.x) }
+    sayOf<Figure.Rectangle>("Height") { of(it.end.y - it.start.y) }
+    sayOf<Figure.Rectangle>("Corner Radius") { of(it.cornerRadius) }
+    sayOf<Figure.Ellipse>("Major Radius") { of(it.majorRadius) }
+    sayOf<Figure.Ellipse>("Minor Radius") { of(it.minorRadius) }
+    sayOf<Figure.Ellipse>("Ellipse Rotation") { of(it.rotation.degrees) }
+    sayOf<Figure.Ellipse>("Arc Start Angle") { angle(it.startAngle) }
+    sayOf<Figure.Ellipse>("Arc End Angle") { angle(it.endAngle) }
+    sayOf<Figure.Arc>("Angle") { of(it.sweep.degrees) }
 }
+
+private fun angle(angle: Angle?): RuleValue = if (angle == null) RuleValue.Missing else of(angle.degrees)
 
 private fun fill(fill: Fill): RuleValue = of(
     when (fill.kind) {

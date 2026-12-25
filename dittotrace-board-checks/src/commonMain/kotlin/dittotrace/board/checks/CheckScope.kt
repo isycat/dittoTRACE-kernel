@@ -21,6 +21,8 @@ import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleSettings
+import dittotrace.board.rules.strictest
+import dittotrace.board.rules.widest
 import dittotrace.board.view.BoardOutline
 import dittotrace.board.view.BoardView
 import dittotrace.board.view.DrawnItem

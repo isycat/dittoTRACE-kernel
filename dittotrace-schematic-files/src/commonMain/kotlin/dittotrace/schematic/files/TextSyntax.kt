@@ -8,12 +8,17 @@ import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.effects
 import dittotrace.files.fill
+import dittotrace.files.length
+import dittotrace.files.onlyAngle
+import dittotrace.files.onlyPoint
+import dittotrace.files.point
 import dittotrace.files.stroke
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.maths.rounded
 import dittotrace.schematic.TextBoxContent
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.list
 
 /** Collects what a list says of a text box or a cell. The lists it does not know are for the caller to read. */
 internal class TextBoxReader(private val reader: KicadReader, text: String, private val isUpsideDown: Boolean) {

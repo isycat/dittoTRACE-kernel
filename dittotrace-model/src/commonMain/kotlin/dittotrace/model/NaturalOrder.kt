@@ -6,26 +6,29 @@ fun compareNatural(first: String, second: String, ignoreCase: Boolean = false): 
     var j = 0
     while (i < first.length && j < second.length) {
         if (first[i].isDecimal() && second[j].isDecimal()) {
-            var a = 0
-            var b = 0
-            while (i < first.length && first[i].isDecimal()) a = a * TEN + (first[i++] - '0')
-            while (j < second.length && second[j].isDecimal()) b = b * TEN + (second[j++] - '0')
-            if (a != b) return if (a < b) -1 else 1
+            val a = first.numberAt(i)
+            val b = second.numberAt(j)
+            if (a != b) return a.compareTo(b)
+            i = first.endOfNumber(i)
+            j = second.endOfNumber(j)
         }
-        val c = first.getOrElse(i) { NOTHING }
-        val d = second.getOrElse(j) { NOTHING }
-        val a = if (ignoreCase) c.uppercaseChar() else c
-        val b = if (ignoreCase) d.uppercaseChar() else d
+        val a = first.letterAt(i++, ignoreCase)
+        val b = second.letterAt(j++, ignoreCase)
         if (a != b) return if (a < b) -1 else 1
-        if (i < first.length) i++
-        if (j < second.length) j++
     }
-    return when {
-        j < second.length -> -1
-        i < first.length -> 1
-        else -> 0
-    }
+    // One of them may have ended with a number, which the other one did too.
+    return (first.length - i).coerceAtLeast(0).compareTo(0) - (second.length - j).coerceAtLeast(0).compareTo(0)
 }
+
+private fun String.endOfNumber(from: Int): Int {
+    var end = from
+    while (end < length && this[end].isDecimal()) end++
+    return end
+}
+
+private fun String.numberAt(from: Int): Int = (from until endOfNumber(from)).fold(0) { number, i -> number * TEN + (this[i] - '0') }
+
+private fun String.letterAt(i: Int, ignoreCase: Boolean): Char = getOrElse(i) { NOTHING }.let { if (ignoreCase) it.uppercaseChar() else it }
 
 /** [compareNatural], telling apart names that differ only in the zeros before a number. */
 val NATURAL_ORDER: Comparator<String> = Comparator { a, b ->

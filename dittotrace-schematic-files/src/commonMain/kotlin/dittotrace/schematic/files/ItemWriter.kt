@@ -6,6 +6,7 @@ import dittotrace.files.color
 import dittotrace.files.effects
 import dittotrace.files.flag
 import dittotrace.files.id
+import dittotrace.files.int
 import dittotrace.files.lineEnding
 import dittotrace.files.properties
 import dittotrace.files.quotedBase64
@@ -32,33 +33,57 @@ import dittotrace.schematic.Symbol
 import dittotrace.schematic.TextBox
 import dittotrace.schematic.TextTable
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 private val SHAPE_NAMES = LABEL_SHAPES.entries.associate { (word, shape) -> shape to word.spelling }
 
 private val SIDE_ANGLES = SIDES.entries.associate { (angle, side) -> side to angle }
 
-/** The place of an item in a file: KiCad writes the kinds of items one after the other. */
-internal fun orderOf(item: SchematicItem): Int = when (item) {
-    is Drawing -> 0
-    is Note -> 1
-    is TextBox -> 2
-    is Junction -> 3
-    is NoConnect -> 4
-    is BusEntry -> if (item.joinsBuses) 6 else 5
-    is Line -> 7
-    is Picture -> 8
-    is TextTable -> 9
-    is Label -> when (item.kind) {
-        Label.Kind.LOCAL -> 10
-        Label.Kind.GLOBAL -> 11
-        Label.Kind.HIERARCHICAL -> 12
-        Label.Kind.DIRECTIVE -> 14
-    }
-    is RuleArea -> 13
-    is Symbol -> 15
-    is Group -> 16
-    is Sheet -> 17
+/** The kinds of items in the order in which KiCad writes them, one after the other. */
+private enum class KindOrder {
+    DRAWING,
+    NOTE,
+    TEXT_BOX,
+    JUNCTION,
+    NO_CONNECT,
+    WIRE_ENTRY,
+    BUS_ENTRY,
+    LINE,
+    PICTURE,
+    TABLE,
+    LOCAL_LABEL,
+    GLOBAL_LABEL,
+    HIERARCHICAL_LABEL,
+    RULE_AREA,
+    DIRECTIVE,
+    SYMBOL,
+    GROUP,
+    SHEET,
 }
+
+/** The place of an item in a file among those of other kinds. */
+internal fun orderOf(item: SchematicItem): Int = when (item) {
+    is Drawing -> KindOrder.DRAWING
+    is Note -> KindOrder.NOTE
+    is TextBox -> KindOrder.TEXT_BOX
+    is Junction -> KindOrder.JUNCTION
+    is NoConnect -> KindOrder.NO_CONNECT
+    is BusEntry -> if (item.joinsBuses) KindOrder.BUS_ENTRY else KindOrder.WIRE_ENTRY
+    is Line -> KindOrder.LINE
+    is Picture -> KindOrder.PICTURE
+    is TextTable -> KindOrder.TABLE
+    is Label -> when (item.kind) {
+        Label.Kind.LOCAL -> KindOrder.LOCAL_LABEL
+        Label.Kind.GLOBAL -> KindOrder.GLOBAL_LABEL
+        Label.Kind.HIERARCHICAL -> KindOrder.HIERARCHICAL_LABEL
+        Label.Kind.DIRECTIVE -> KindOrder.DIRECTIVE
+    }
+    is RuleArea -> KindOrder.RULE_AREA
+    is Symbol -> KindOrder.SYMBOL
+    is Group -> KindOrder.GROUP
+    is Sheet -> KindOrder.SHEET
+}.ordinal
 
 internal fun SyntaxWriter.item(item: SchematicItem) {
     when (item) {

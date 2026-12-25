@@ -109,25 +109,38 @@ class BoardView private constructor(
         for (layer in layers) {
             trees[layer.id].value.forEach(area) { handle ->
                 val item = placed[handle]
-                if (item is FootprintItem) {
-                    if (footprints.add(handle) && test(item)) found[item.key] = item
-                    item.forEachPart(area) { part ->
-                        val isSeen = layer in part.layers && (part as? DrawnItem)?.isVisible != false
-                        if (isSeen && part.key !in found && test(part)) found[part.key] = part
-                    }
-                } else if (item.key !in found && test(item)) {
-                    found[item.key] = item
+                val isNew = if (item is FootprintItem) footprints.add(handle) else item.key !in found
+                if (isNew && test(item)) found[item.key] = item
+                (item as? FootprintItem)?.forEachPart(area) { part ->
+                    val isSeen = layer in part.layers && (part as? DrawnItem)?.isVisible != false
+                    if (isSeen && part.key !in found && test(part)) found[part.key] = part
                 }
             }
         }
         return found.values.sortedWith(compareBy({ it.box.width.toDouble() * it.box.height }, { it.key }))
     }
 
+    /** The least that a text must ask for to be another one in [new] than on this board. */
+    private fun leastAsking(new: Board): Asking = when {
+        new.titleBlock != board.titleBlock || new.variables != board.variables -> Asking.BOARD
+        new.layers != board.layers || new.variants != board.variants -> Asking.BOARD
+        new.nets !== board.nets -> Asking.NETS
+        else -> Asking.FOOTPRINTS
+    }
+
+    /** The items whose texts may read otherwise on [board], where [hasChanges] says if there are changed items. */
+    private fun askingAgain(board: Board, texts: BoardTexts, hasChanges: Boolean): Set<Int> {
+        val least = leastAsking(board)
+        return when {
+            least == Asking.FOOTPRINTS && !hasChanges -> emptySet()
+            texts.hasNestedVariables -> asking.keys
+            else -> asking.filterValues { it >= least }.keys
+        }
+    }
+
     /** The view of [board], a later state of this one's, with the same project and variant. */
     fun of(board: Board): BoardView {
         val texts = texts.of(board)
-        val isAsked = board.titleBlock != this.board.titleBlock || board.variables != this.board.variables ||
-            board.layers != this.board.layers || board.variants != this.board.variants
         val changed = LinkedHashMap<Int, Pair<PlacedItem?, PlacedItem?>>()
         val placed = placed.edited {
             fun change(handle: Int, item: BoardItem?) {
@@ -144,14 +157,10 @@ class BoardView private constructor(
             if (board.setup.vias != this@BoardView.board.setup.vias) {
                 board.items.forEach { handle, item -> if (handle !in changed && item is Via) change(handle, item) }
             }
-            val least = when {
-                isAsked -> Asking.BOARD
-                board.nets !== this@BoardView.board.nets -> Asking.NETS
-                else -> Asking.FOOTPRINTS
-            }
-            if (least != Asking.FOOTPRINTS || changed.isNotEmpty()) {
-                val all = if (texts.hasNestedVariables) asking.keys else asking.filterValues { it >= least }.keys
-                for (handle in all) if (handle !in changed) board.items.find(handle)?.let { change(handle, it) }
+            for (handle in askingAgain(board, texts, changed.isNotEmpty()) - changed.keys) {
+                board.items.find(handle)?.let {
+                    change(handle, it)
+                }
             }
         }
         val asking = asking.changed(changed)

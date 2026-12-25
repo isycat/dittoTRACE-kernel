@@ -26,8 +26,7 @@ internal class PadRoutes(private val connectivity: Connectivity) {
     fun between(from: String, to: String): Set<ItemKey> {
         val goals = ends.filter { matchesWildcards(to, it.name) }.groupingBy { it.pad }.eachCount()
         val found = HashSet<ItemKey>()
-        for (end in ends) {
-            if (!matchesWildcards(from, end.name)) continue
+        for (end in ends.filter { matchesWildcards(from, it.name) }) {
             val start = connectivity.nodes(end.pad).firstOrNull() ?: continue
             val reached = reachable(start).filter { it != end.pad && it in goals }
             val goal = reached.singleOrNull()?.takeIf { goals[it] == 1 } ?: continue

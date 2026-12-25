@@ -3,13 +3,18 @@ package dittotrace.schematic.files
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.flag
+import dittotrace.files.lists
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyText
 import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.model.LibraryId
 import dittotrace.model.UuidPath
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.PinMapChoice
 import dittotrace.schematic.Variant
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.list
 
 /** Reads the lists of an item's places in each project. [read] takes the rest of the list that starts with a path. */
 internal inline fun KicadReader.instances(read: (project: String, path: UuidPath) -> Unit) = lists { list ->

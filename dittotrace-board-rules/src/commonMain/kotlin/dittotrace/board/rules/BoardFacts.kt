@@ -66,20 +66,7 @@ class BoardFacts(
 
     fun netClass(net: Int): NetClassSum = classOfNet[net] ?: defaultClass
 
-    /** The other net of the pair that [net] is one of; null where it is in none. */
-    fun partner(net: Int): Int? = PairName.of(netName(net))?.let { board.nets.find(it.partner) }
-
-    /** Whether [net] is the one of a pair whose name ends in a `+` or a `P`. */
-    fun isPositive(net: Int): Boolean = PairName.of(netName(net))?.isPositive == true
-
     fun layerName(layer: Layer): String = if (layer.isOnBoard) board.layers.name(layer) else ""
-
-    internal fun layer(layer: Layer): RuleValue = RuleValue.OnLayer(layer, layerName(layer))
-
-    /** The layers that [pattern] fits by a name they have in KiCad or on this board. */
-    fun layers(pattern: String): LayerSet = LayerSet.of(
-        LayerSet.ALL.filter { matchesWildcards(pattern, it.fileName) || matchesWildcards(pattern, layerName(it)) },
-    )
 
     private val classesOfFootprint: Map<Uuid, List<String>> by lazy {
         val memo = RuleMemo(this)
@@ -185,3 +172,16 @@ class RuleQuestion(
         problems?.add(problem)
     }
 }
+
+/** Whether [net] is the one of a pair whose name ends in a `+` or a `P`. */
+fun BoardFacts.isPositive(net: Int): Boolean = PairName.of(netName(net))?.isPositive == true
+
+/** The other net of the pair that [net] is one of; null where it is in none. */
+fun BoardFacts.partner(net: Int): Int? = PairName.of(netName(net))?.let { board.nets.find(it.partner) }
+
+/** The layers that [pattern] fits by a name they have in KiCad or on this board. */
+fun BoardFacts.layers(pattern: String): LayerSet = LayerSet.of(
+    LayerSet.ALL.filter { matchesWildcards(pattern, it.fileName) || matchesWildcards(pattern, layerName(it)) },
+)
+
+internal fun BoardFacts.layer(layer: Layer): RuleValue = RuleValue.OnLayer(layer, layerName(layer))

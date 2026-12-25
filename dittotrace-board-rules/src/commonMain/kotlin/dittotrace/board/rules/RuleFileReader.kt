@@ -187,8 +187,10 @@ internal class RuleFileReader(text: String, private val layersNamed: (String) ->
     /** The condition in the list that was begun, up to its end. */
     private fun expression(what: String): RuleCondition? {
         advance()
-        if (mark.kind == Token.CLOSE) fault("Missing $what expression.").also { return null }
-        if (!isName) unexpected("quoted expression").also { return null }
+        val isMissing = mark.kind == Token.CLOSE
+        if (isMissing) fault("Missing $what expression.")
+        if (!isMissing && !isName) unexpected("quoted expression")
+        if (!isName) return null
         if (hasOpenVariable()) advance().also { return null }
         val text = mark.text
         val parsed = RuleCondition.parse(text)
@@ -224,13 +226,8 @@ internal class RuleFileReader(text: String, private val layersNamed: (String) ->
     private fun constraint(others: List<Constraint>): Constraint? {
         advance()
         if (hasOpenVariable()) return null
-        if (mark.kind == Token.CLOSE || mark.kind == Token.END) fault("Missing constraint type. Expected $KINDS.").also { return null }
-        val word = mark.text
-        val kind = ConstraintKind.find(word)?.takeIf { mark.kind == Token.WORD } ?: return null.also { unexpected(KINDS) }
-        if (word != kind.word && word != THICKNESS) {
-            advice += RuleFileFault("The '$word' keyword has been deprecated. Please use '${kind.word}' instead.", mark.line, mark.column)
-        }
-        if (others.any { it.kind == kind }) fault("Rule already has a '$word' constraint.")
+        val kind = constraintKind() ?: return null
+        if (others.any { it.kind == kind }) fault("Rule already has a '${mark.text}' constraint.")
         return when (kind) {
             ConstraintKind.DISALLOW -> banned()
             ConstraintKind.RETURN_PATH -> returnPath()
@@ -239,6 +236,19 @@ internal class RuleFileReader(text: String, private val layersNamed: (String) ->
             ConstraintKind.ASSERTION -> Constraint(kind, assertion = expression("assertion"))
             else -> limits(kind)
         }
+    }
+
+    private fun constraintKind(): ConstraintKind? {
+        val word = mark.text
+        val kind = ConstraintKind.find(word)?.takeIf { mark.kind == Token.WORD }
+        if (mark.kind == Token.CLOSE || mark.kind == Token.END) {
+            fault("Missing constraint type. Expected $KINDS.")
+        } else if (kind == null) {
+            unexpected(KINDS)
+        } else if (word != kind.word && word != THICKNESS) {
+            advice += RuleFileFault("The '$word' keyword has been deprecated. Please use '${kind.word}' instead.", mark.line, mark.column)
+        }
+        return kind
     }
 
     private fun banned(): Constraint? {
@@ -284,38 +294,39 @@ internal class RuleFileReader(text: String, private val layersNamed: (String) ->
     }
 
     private fun limits(kind: ConstraintKind): Constraint {
-        var limits = Limits()
-        var isTime = false
-        var isWithinPairs = false
+        var constraint = Constraint(kind, Limits())
         while (advance() != Token.CLOSE && mark.kind != Token.END) {
             open()
-            val word = mark.text
-            if (mark.kind == Token.END) {
-                fault(INCOMPLETE)
-            } else if (word == "within_diff_pairs") {
-                if (kind == ConstraintKind.SKEW) isWithinPairs = true else fault("within_diff_pairs option invalid for constraint type.")
-                close()
-            } else if (word != "min" && word != "opt" && word != "max") {
-                unexpected("min, max, opt, or within_diff_pairs")
-            } else {
-                val value = value(word, kind) ?: continue
-                val isOfTime = value.unit?.isTime == true
-                if (isOfTime &&
-                    kind.measure != ConstraintKind.Measure.LENGTH_OR_TIME
-                ) {
-                    fault("Time based units not allowed for constraint type.")
+            when {
+                mark.kind == Token.END -> fault(INCOMPLETE)
+                mark.text in LIMIT_WORDS -> constraint = constraint.withLimit(mark.text)
+                mark.text == "within_diff_pairs" -> {
+                    if (kind == ConstraintKind.SKEW) {
+                        constraint = constraint.copy(isWithinPairs = true)
+                    } else {
+                        fault("within_diff_pairs option invalid for constraint type.")
+                    }
+                    close()
                 }
-                if (!limits.isEmpty && isTime != isOfTime) fault("Mixed units for constraint values.")
-                isTime = isOfTime
-                val number = (if (kind.measure == ConstraintKind.Measure.RATIO) value.value * RATIO else value.value).rounded()
-                limits = when (word) {
-                    "min" -> limits.copy(least = number)
-                    "opt" -> limits.copy(wanted = number)
-                    else -> limits.copy(most = number)
-                }
+                else -> unexpected("min, max, opt, or within_diff_pairs")
             }
         }
-        return Constraint(kind, limits, isTime, isWithinPairs)
+        return constraint
+    }
+
+    /** This with the limit that [word] names, which is read. */
+    private fun Constraint.withLimit(word: String): Constraint {
+        val value = value(word, kind) ?: return this
+        val isOfTime = value.unit?.isTime == true
+        if (isOfTime && kind.measure != ConstraintKind.Measure.LENGTH_OR_TIME) fault("Time based units not allowed for constraint type.")
+        if (!limits.isEmpty && isTime != isOfTime) fault("Mixed units for constraint values.")
+        val number = (if (kind.measure == ConstraintKind.Measure.RATIO) value.value * RATIO else value.value).rounded()
+        val changed = when (word) {
+            "min" -> limits.copy(least = number)
+            "opt" -> limits.copy(wanted = number)
+            else -> limits.copy(most = number)
+        }
+        return copy(limits = changed, isTime = isOfTime)
     }
 
     /** The value after `min`, `opt` or `max`: all up to the end of its list, as one calculation. */
@@ -345,6 +356,7 @@ internal class RuleFileReader(text: String, private val layersNamed: (String) ->
 
     private companion object {
         const val NEWEST = 20_200_610
+        private val LIMIT_WORDS = setOf("min", "opt", "max")
         const val RATIO = 1000.0
         const val INCOMPLETE = "Incomplete statement."
         const val UNCLOSED = "Missing ')'."

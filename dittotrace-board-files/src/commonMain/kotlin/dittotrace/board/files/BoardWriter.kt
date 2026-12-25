@@ -21,6 +21,8 @@ import dittotrace.files.titleBlock
 import dittotrace.model.Uuid
 import dittotrace.model.compareNatural
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.flag
+import dittotrace.syntax.list
 
 /** Writes a `.kicad_pcb` file. */
 fun writeBoard(board: Board): ByteArray {

@@ -83,10 +83,9 @@ internal class ArcHandles<T>(figure: Figure.Arc, private val hold: ArcHold, priv
         // Beyond the fixed end the arc is the mirror image of one on this side.
         val isBeyond = goal.dot(along) > radius
         val x = goal.dot(along).let { if (isBeyond) 2 * radius - it else it }
-        if (x == radius || abs(y / (radius - x)) > STEEPEST) return null
         val shift = (radius * radius - x * x - y * y) / (2 * x - 2 * radius)
         val way = if (isBeyond) 2 * radius + shift else -shift
-        return (center.toReal() + along * way).rounded()
+        return if (x == radius || abs(y / (radius - x)) > STEEPEST) null else (center.toReal() + along * way).rounded()
     }
 
     private companion object {

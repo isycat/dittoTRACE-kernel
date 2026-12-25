@@ -14,9 +14,15 @@ import dittotrace.schematic.Symbol
 import dittotrace.schematic.TextOwner
 import dittotrace.schematic.connectivity.Connectable
 import dittotrace.schematic.connectivity.Connectable.Kind
+import dittotrace.schematic.hasDifferentUnits
 
 /** Checks labels and the pins of sheets against what is on the sheets above and below. */
 internal fun SheetScope.checkHierarchy() {
+    checkHierarchicalLabels()
+    checkSheetPins()
+}
+
+private fun SheetScope.checkHierarchicalLabels() {
     val labels = wiring.items.filter { it.kind == Kind.HIERARCHICAL_LABEL }.groupBy(::nameOf)
     val parent = place.parent
     if (parent == null) {
@@ -34,6 +40,9 @@ internal fun SheetScope.checkHierarchy() {
             report(Check.SHEET_PIN_MISMATCH, all[0], text = text)
         }
     }
+}
+
+private fun SheetScope.checkSheetPins() {
     for (i in wiring.items.indices) {
         val item = wiring.items[i]
         if (item.kind == Kind.SHEET_PIN && wiring.isAnyEndLoose(i)) report(Check.PIN_NOT_CONNECTED, item)

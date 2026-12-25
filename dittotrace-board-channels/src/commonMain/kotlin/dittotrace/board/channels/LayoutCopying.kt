@@ -45,6 +45,7 @@ import dittotrace.model.LayerSet
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.model.compareNatural
+import dittotrace.model.containsAll
 import kotlin.random.Random
 
 /** Where copies go: turned by [turn] around the origin and then moved by [shift]. */
@@ -160,15 +161,16 @@ internal class LayoutCopying(private val on: ChannelBoard, private val random: R
 
         private fun isReference(handle: Int) = isWithin && reference.chosen?.contains(handle) == true
 
+        /** Whether the footprint [own] is one that the reference is about. */
+        private fun isInReference(own: Int) = reference.chosen != null || reference.linkedGroup != null ||
+            from.placed(own)?.isPickedBy(reference.outline, whole = false) == true
+
         fun place() {
             for ((own, other) in pairs) {
                 val source = from.footprint(own)
-                if (source.layer !in reference.layers || source.layer !in target.layers) continue
                 val old = items[other] as Footprint
-                if (old.isKept()) continue
-                val isInside = reference.chosen != null || reference.linkedGroup != null ||
-                    from.placed(own)?.isPickedBy(reference.outline, whole = false) == true
-                if (!isInside) continue
+                val isOnLayers = source.layer in reference.layers && source.layer in target.layers
+                if (!isOnLayers || old.isKept() || !isInReference(own)) continue
                 val new = old.laidOutLike(way.of(source) as Footprint, on.board.layers.copperCount)
                 items[other] = new
                 placed += other
@@ -243,16 +245,25 @@ internal class LayoutCopying(private val on: ChannelBoard, private val random: R
         }
 
         fun draw() {
-            val takesAll = isBlock && target.group != null
-            fun fits(item: BoardItem, layers: LayerSet) =
-                takesAll || (if (item is Zone) layers.containsAll(item.layers) else layers.intersects(item.layers))
             for (handle in target.others()) {
                 val item = on.board.items[handle]
-                if (handle in removed || isReference(handle) || item.isKept() || !fits(item, target.layers)) continue
+                val isGone = handle in removed || isReference(handle)
+                if (isGone || item.isKept() || !fits(item, target.layers)) continue
                 changed += item.id
                 if (item is Zone) zoneNames -= item.name
                 remove(handle)
             }
+            copyOthers()
+        }
+
+        /** Whether [item] can be on [layers], a zone with all of its own. A whole block is taken as it is. */
+        private fun fits(item: BoardItem, layers: LayerSet) = when {
+            isBlock && target.group != null -> true
+            item is Zone -> layers.containsAll(item.layers)
+            else -> layers.intersects(item.layers)
+        }
+
+        private fun copyOthers() {
             for (handle in reference.others()) {
                 val item = from.board.items[handle]
                 if (item.isKept() || !fits(item, reference.layers) || !fits(item, target.layers)) continue
@@ -319,22 +330,26 @@ internal class LayoutCopying(private val on: ChannelBoard, private val random: R
             added += item.box to item
         }
 
+        private fun PlacedItem.touches(other: PlacedItem): Boolean {
+            if (other.net == net || other.item is Zone || !box.intersects(other.box)) return false
+            return (layers and other.layers and LayerSet.ALL_COPPER).any { layer ->
+                shape(layer)?.let { other.shape(layer)?.collides(it) } == true
+            }
+        }
+
         /** Whether the copper of [copy] would touch some of another net, which keeps copies that leave the outline from being made. */
         private fun touchesOther(copy: PlacedItem): Boolean {
-            fun touches(other: PlacedItem) = other.net != copy.net && other.item !is Zone && copy.box.intersects(other.box) &&
-                (copy.layers and other.layers and LayerSet.ALL_COPPER).any { layer ->
-                    copy.shape(layer)?.let { shape -> other.shape(layer)?.collides(shape) } == true
-                }
             var isTouched = false
             for (layer in copy.layers.copper) {
                 on.facts.view.forEach(layer, copy.box) { other ->
                     val handle = other.key.handle
                     val isWire = other is TrackItem || other is ViaItem || other is PadItem
-                    if (!isTouched && isWire && handle !in removed && handle !in placed) isTouched = touches(other)
+                    val isThere = handle !in removed && handle !in placed
+                    isTouched = isTouched || (isWire && isThere && copy.touches(other))
                 }
             }
             return isTouched || added.any { (box, other) ->
-                box.intersects(copy.box) && if (other is FootprintItem) other.pads.any(::touches) else touches(other)
+                box.intersects(copy.box) && if (other is FootprintItem) other.pads.any { copy.touches(it) } else copy.touches(other)
             }
         }
     }

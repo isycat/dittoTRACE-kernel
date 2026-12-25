@@ -5,6 +5,14 @@ import dittotrace.board.Dimension
 import dittotrace.drawing.StyledText
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyText
+import dittotrace.files.flagOr
+import dittotrace.files.nextPart
+import dittotrace.files.onlyInt
+import dittotrace.files.onlyLength
+import dittotrace.files.open
+import dittotrace.files.parts
+import dittotrace.files.unexpected
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.syntax.Token

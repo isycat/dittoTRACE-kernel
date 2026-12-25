@@ -4,6 +4,7 @@ import dittotrace.model.Bytes
 import dittotrace.model.EmbeddedFile
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
+import dittotrace.syntax.list
 
 private val KINDS = EmbeddedFile.Kind.entries.associateBy { Word.valueOf(it.name) }
 

@@ -1,9 +1,13 @@
 package dittotrace.schematic.connectivity
 
-/** A net as it runs through a bus. It is told from others by the item whose name declares it and its place in that name. */
+/** What tells a net in a bus from others: the item whose name declares it, and its place in that name. */
+internal data class SlotId(val item: PlacedId, val index: Int) : Comparable<SlotId> {
+    override fun compareTo(other: SlotId): Int = item.compareTo(other.item).let { if (it != 0) it else index.compareTo(other.index) }
+}
+
+/** A net as it runs through a bus. */
 internal class BusSlot(
-    val item: PlacedId,
-    val index: Int,
+    val id: SlotId,
     val claim: Claim,
 
     /** The net's name without its sheet and without that of the bus. */
@@ -14,9 +18,9 @@ internal class BusSlot(
     val looseKeys: List<NetKey>,
     val netClasses: List<String>,
 ) : Comparable<BusSlot> {
-    override fun compareTo(other: BusSlot): Int = item.compareTo(other.item).let { if (it != 0) it else index.compareTo(other.index) }
+    override fun compareTo(other: BusSlot): Int = id.compareTo(other.id)
 
-    fun isSame(other: BusSlot): Boolean = item == other.item && index == other.index && claim == other.claim &&
+    fun isSame(other: BusSlot): Boolean = id == other.id && claim == other.claim &&
         nameInBus == other.nameInBus && keys == other.keys && looseKeys == other.looseKeys && netClasses == other.netClasses
 }
 

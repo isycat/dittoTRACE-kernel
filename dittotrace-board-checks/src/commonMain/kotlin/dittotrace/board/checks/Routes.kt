@@ -8,12 +8,14 @@ import dittotrace.board.lengths.totalLength
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.Rule
+import dittotrace.board.rules.readsOthers
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
 import dittotrace.board.view.ViaItem
 import dittotrace.model.Layer
+import dittotrace.model.copperStack
 import dittotrace.work.mapInParallel
 
 /** What of a net a rule asks the length of. */

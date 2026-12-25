@@ -50,9 +50,8 @@ private fun parseEntry(text: String): PinRange? {
     val to = unescapedPin(text.substring(dash + 1)).trim()
     val prefix = from.trimEnd(Char::isDecimal)
     val first = from.substring(prefix.length).toLongOrNull()
-    val last = to.substring(to.trimEnd(Char::isDecimal).length).toLongOrNull()
-    if (prefix != to.trimEnd(Char::isDecimal) || first == null || last == null || first > last) return null
-    return PinRange(null, prefix, first, last)
+    val last = if (prefix == to.trimEnd(Char::isDecimal)) to.substring(prefix.length).toLongOrNull() else null
+    return if (first == null || last == null || first > last) null else PinRange(null, prefix, first, last)
 }
 
 /** The pins a pin's number stands for. `[1,3-5]` is four pins at one place, and any number without brackets is one. */
@@ -77,18 +76,20 @@ class StackedPins private constructor(
         fun parse(number: String): StackedPins {
             val isList = number.length > 1 && number.first() == '[' && number.last() == ']'
             if (!isList) return StackedPins(number, emptyList(), 1, isValid = '[' !in number && ']' !in number)
-            val invalid = StackedPins(number, emptyList(), 1, isValid = false)
-            var count = 0L
-            val ranges = mutableListOf<PinRange>()
-            for (entry in entries(number.substring(1, number.length - 1))) {
-                if (entry.isBlank()) continue
-                val range = parseEntry(entry.trim()) ?: return invalid
-                val span = range.last - range.first
-                if (span >= Int.MAX_VALUE - count) return invalid
-                count += span + 1
-                ranges += range
+            val entries = entries(number.substring(1, number.length - 1)).filter(String::isNotBlank)
+            val ranges = entries.map { parseEntry(it.trim()) }.takeWhile { it != null }.filterNotNull().toList()
+            val count = ranges.sumOf { minOf(it.last - it.first, Int.MAX_VALUE.toLong()) + 1 }
+            val isValid = ranges.isNotEmpty() && ranges.size == entries.count() && count <= Int.MAX_VALUE
+            return if (isValid) {
+                StackedPins(
+                    number,
+                    ranges,
+                    count.toInt(),
+                    isValid = true,
+                )
+            } else {
+                StackedPins(number, emptyList(), 1, isValid = false)
             }
-            return if (ranges.isEmpty()) invalid else StackedPins(number, ranges, count.toInt(), isValid = true)
         }
 
         /** The number of a pin that stands for all [numbers]: those of one prefix together, and three or more in a row as a run. */

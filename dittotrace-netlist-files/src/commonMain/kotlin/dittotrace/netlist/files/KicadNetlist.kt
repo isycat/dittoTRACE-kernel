@@ -101,17 +101,7 @@ private class KicadNetlistWriter(
         fields(part.fields + fixed.map { (name, text) -> NamedText(name, text) })
         val source = part.source
         sink.element("libsource", "lib" to source.library, "part" to source.name, "description" to part.sourceDescription)
-        for ((name, text) in part.properties + part.sheetProperties) property(name, text)
-        for ((name, isSet) in ATTRIBUTES) if (isSet(part.attributes)) sink.element("property", "name" to name)
-        if (part.variants.isNotEmpty()) sink.element("variants") { part.variants.forEach { variant(it, part.attributes) } }
-        if (part.keywords.isNotEmpty()) property("ki_keywords", part.keywords)
-        if (part.footprintFilters.isNotEmpty()) property("ki_fp_filters", part.footprintFilters.joinToString(" "))
-        if (part.joinsPinsOfOneNumber) sink.element("duplicate_pin_numbers_are_jumpers", "1")
-        if (part.joinedPins.isNotEmpty()) {
-            sink.element("jumper_pin_groups") {
-                for (group in part.joinedPins) sink.element("group") { group.forEach { sink.element("pin", it) } }
-            }
-        }
+        properties(part)
         sink.element("sheetpath", "names" to part.sheetName, "tstamps" to part.sheet.ofSheet)
         if (part.classes.isNotEmpty()) {
             sink.element("component_classes") { part.classes.forEach { sink.element("class", unescaped(it)) } }
@@ -125,6 +115,20 @@ private class KicadNetlistWriter(
                 sink.element("unit", "name" to unit.name) {
                     sink.element("pins") { unit.pins.forEach { sink.element("pin", "num" to it) } }
                 }
+            }
+        }
+    }
+
+    private fun properties(part: NetlistPart) {
+        for ((name, text) in part.properties + part.sheetProperties) property(name, text)
+        for ((name, isSet) in ATTRIBUTES) if (isSet(part.attributes)) sink.element("property", "name" to name)
+        if (part.variants.isNotEmpty()) sink.element("variants") { part.variants.forEach { variant(it, part.attributes) } }
+        if (part.keywords.isNotEmpty()) property("ki_keywords", part.keywords)
+        if (part.footprintFilters.isNotEmpty()) property("ki_fp_filters", part.footprintFilters.joinToString(" "))
+        if (part.joinsPinsOfOneNumber) sink.element("duplicate_pin_numbers_are_jumpers", "1")
+        if (part.joinedPins.isNotEmpty()) {
+            sink.element("jumper_pin_groups") {
+                for (group in part.joinedPins) sink.element("group") { group.forEach { sink.element("pin", it) } }
             }
         }
     }

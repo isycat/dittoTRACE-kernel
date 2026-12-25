@@ -14,6 +14,16 @@ import dittotrace.board.UnusedRings
 import dittotrace.board.Via
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyText
+import dittotrace.files.flagOr
+import dittotrace.files.lists
+import dittotrace.files.onlyDouble
+import dittotrace.files.onlyInt
+import dittotrace.files.onlyLength
+import dittotrace.files.onlyPoint
+import dittotrace.files.optionalFlag
+import dittotrace.files.parts
+import dittotrace.files.unexpected
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.isStraightArc
@@ -234,21 +244,9 @@ internal fun KicadReader.via(frame: ReadFrame): Via {
     }
     sizes[Layer.FRONT_COPPER] = size
     val shapes = sizes.mapValues { PadShape(size = Point(it.value, it.value)) }
-    val stack = PadStack(shapes, mode, if (drill > 0) Drill(Point(drill, drill), false, first, last) else null)
-    return Via(
-        head.id,
-        at,
-        hole.of(stack, isVia = true),
-        kind,
-        first,
-        last,
-        net,
-        isFree,
-        hole.zoneLayers,
-        teardrops,
-        head.isLocked,
-        head.properties,
-    )
+    val holed = PadStack(shapes, mode, if (drill > 0) Drill(Point(drill, drill), false, first, last) else null)
+    val stack = hole.of(holed, isVia = true)
+    return Via(head.id, at, stack, kind, first, last, net, isFree, hole.zoneLayers, teardrops, head.isLocked, head.properties)
 }
 
 /** Reads the shapes of a pad or a via on single layers, each with [read], and gives which layers have their own. */

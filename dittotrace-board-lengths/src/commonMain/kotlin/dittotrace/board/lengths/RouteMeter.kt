@@ -20,6 +20,7 @@ import dittotrace.geometry.Polyline
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.model.copperStack
 import kotlin.math.truncate
 
 /** Measures ways on the board of [facts]. */

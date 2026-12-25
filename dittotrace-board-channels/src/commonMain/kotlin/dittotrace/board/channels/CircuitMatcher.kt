@@ -101,40 +101,36 @@ internal class CircuitMatcher(private val reference: Circuit, private val target
     }
 
     private fun faultOf(part: Part, other: Part): Mismatch? {
-        fun fault(text: String) = Mismatch(text, part.reference, other.reference)
-        if (part.pins.size != other.pins.size) {
-            return fault("Component ${part.reference} has ${part.pins.size} pads but candidate ${other.reference} has ${other.pins.size}.")
+        val text = when {
+            part.pins.size != other.pins.size ->
+                "Component ${part.reference} has ${part.pins.size} pads but candidate ${other.reference} has ${other.pins.size}."
+            part.kind.isLikeKnown(other.kind) -> part.pins.indices.firstNotNullOfOrNull { pinFault(part, other, it) }
+            part.kind.isNamedLike(other.kind) ->
+                "Library link mismatch: ${part.reference} expects '${part.sourceName}' but candidate ${other.reference} is " +
+                    "'${other.sourceName}'."
+            else ->
+                "Reference prefix mismatch: ${part.reference} uses prefix '${part.kind.prefix}' but candidate ${other.reference} " +
+                    "uses '${other.kind.prefix}'."
         }
-        if (!part.kind.isLikeKnown(other.kind)) {
-            return fault(
-                if (part.kind.isNamedLike(other.kind)) {
-                    "Library link mismatch: ${part.reference} expects '${part.sourceName}' but candidate ${other.reference} is " +
-                        "'${other.sourceName}'."
-                } else {
-                    "Reference prefix mismatch: ${part.reference} uses prefix '${part.kind.prefix}' but candidate ${other.reference} " +
-                        "uses '${other.kind.prefix}'."
-                },
-            )
+        return text?.let { Mismatch(it, part.reference, other.reference) }
+    }
+
+    /** Why pin [index] of [part] cannot be the one of [other], null where it can. */
+    private fun pinFault(part: Part, other: Part, index: Int): String? {
+        val pin = part.pins[index]
+        val its = other.pins[index]
+        val names = "Pad ${pin.number} of ${part.reference}"
+        val around = target.around(other, its)
+        val isAlike = reference.around(part, pin).all { joined ->
+            joined in around || around.any { it.number == joined.number && joined.part.isLikeKnown(it.part) }
         }
-        for (i in part.pins.indices) {
-            val pin = part.pins[i]
-            val its = other.pins[i]
-            val names = "Pad ${pin.number} of ${part.reference}"
-            if (reference.joints(pin) != target.joints(its)) {
-                return fault(
-                    "$names connects to ${reference.joints(pin)} pads, but candidate pad ${its.number} of ${other.reference} " +
-                        "connects to ${target.joints(its)}.",
-                )
-            }
-            val around = target.around(other, its)
-            val isAlike = reference.around(part, pin).all { joined ->
-                joined in around || around.any { it.number == joined.number && joined.part.isLikeKnown(it.part) }
-            }
-            if (!isAlike) {
-                return fault("$names cannot match candidate pad ${its.number} of ${other.reference} due to differing connectivity.")
-            }
+        return when {
+            reference.joints(pin) != target.joints(its) ->
+                "$names connects to ${reference.joints(pin)} pads, but candidate pad ${its.number} of ${other.reference} " +
+                    "connects to ${target.joints(its)}."
+            !isAlike -> "$names cannot match candidate pad ${its.number} of ${other.reference} due to differing connectivity."
+            else -> null
         }
-        return null
     }
 
     /** Whether pads of [part] on one net are on one net in [other] too. */
@@ -155,10 +151,7 @@ internal class CircuitMatcher(private val reference: Circuit, private val target
             val mark = struck.size
             val mapped = ArrayList<Int>()
             paired[first] = place
-            if (narrow(first, place, mapped)) {
-                val next = next()
-                if (next < 0 || pair(next)) return true
-            }
+            if (narrow(first, place, mapped) && pairRest()) return true
             paired[first] = -1
             mapped.forEach(nets::remove)
             while (struck.size > mark) {
@@ -167,10 +160,12 @@ internal class CircuitMatcher(private val reference: Circuit, private val target
                 isAlive[part][at] = true
                 alive[part]++
             }
-            if (tries >= MOST_TRIES) return false
+            if (tries >= MOST_TRIES) break
         }
         return false
     }
+
+    private fun pairRest(): Boolean = next().let { it < 0 || pair(it) }
 
     /** The part with the fewest candidates that is not paired yet; -1 where all are. */
     private fun next(): Int {
@@ -194,16 +189,15 @@ internal class CircuitMatcher(private val reference: Circuit, private val target
             if (net in open || its[i].net in open || net in nets) continue
             nets[net] = its[i].net
             mapped += net
-            for (other in partsOnNet.getValue(net)) {
-                if (paired[other] >= 0) continue
-                for (at in candidates[other].indices) {
-                    if (!isAlive[other][at]) continue
-                    val fault = netFault(parts[other], others[candidates[other][at]], net) ?: continue
-                    if (!strike(other, at, fault)) return false
-                }
-            }
+            if (!partsOnNet.getValue(net).all { paired[it] >= 0 || strikeOffNet(it, net) }) return false
         }
         return true
+    }
+
+    /** Strikes the candidates of part [other] that do not fit what [net] is paired with. Returns whether any are left. */
+    private fun strikeOffNet(other: Int, net: Int): Boolean = candidates[other].indices.all { at ->
+        val fault = if (isAlive[other][at]) netFault(parts[other], others[candidates[other][at]], net) else null
+        fault == null || strike(other, at, fault)
     }
 
     /** Strikes out a candidate of [part]. False where it was the last. */

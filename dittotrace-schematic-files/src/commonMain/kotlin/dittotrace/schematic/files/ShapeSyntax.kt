@@ -8,13 +8,22 @@ import dittotrace.drawing.LineStyle
 import dittotrace.drawing.Stroke
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.angle
 import dittotrace.files.fill
 import dittotrace.files.flag
 import dittotrace.files.id
 import dittotrace.files.lineEnding
+import dittotrace.files.lists
+import dittotrace.files.onlyAngle
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyId
+import dittotrace.files.onlyLength
+import dittotrace.files.onlyPoint
 import dittotrace.files.properties
 import dittotrace.files.property
+import dittotrace.files.restOfLists
 import dittotrace.files.stroke
+import dittotrace.files.unexpected
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
@@ -23,6 +32,7 @@ import dittotrace.geometry.arcCenter
 import dittotrace.model.Uuid
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
+import dittotrace.syntax.list
 
 /** The width of lines where a file does not say. */
 internal val PLAIN_STROKE = Stroke(width = 6 * MIL)
@@ -121,7 +131,8 @@ internal class ShapeReader(private val reader: KicadReader, private val word: Wo
         Word.RECTANGLE -> Figure.Rectangle(start, end, if (radius > 1) radius else 0)
         Word.BEZIER -> {
             if (points.size != BEZIER_POINTS) reader.fail("a Bézier curve has four points")
-            Figure.Bezier(points[0], points[1], points[2], points[3])
+            val (start, first, second, end) = List(BEZIER_POINTS) { points[it] }
+            Figure.Bezier(start, first, second, end)
         }
         Word.ELLIPSE -> Figure.Ellipse(center, majorRadius, minorRadius, rotation)
         Word.ELLIPSE_ARC -> Figure.Ellipse(center, majorRadius, minorRadius, rotation, startAngle, endAngle)
@@ -156,7 +167,7 @@ internal class ShapeReader(private val reader: KicadReader, private val word: Wo
     private fun polygon(): Figure {
         if (points.isEmpty()) reader.fail("a line has points")
         val isFilled = fill.kind != Fill.Kind.NONE
-        if (isFilled && points.size >= 3 && points.last() == points[points.size - 2]) points[points.size - 1] = points.first()
+        if (isFilled && points.size > 2 && points.last() == points[points.size - 2]) points[points.size - 1] = points.first()
         val isPlain = startEnding.style == LineEnding.Style.NONE && endEnding.style == LineEnding.Style.NONE
         val isClosed = isPlain && points.size >= CLOSED_POINTS && points.first() == points.last()
         if (isClosed) points.removeLast()

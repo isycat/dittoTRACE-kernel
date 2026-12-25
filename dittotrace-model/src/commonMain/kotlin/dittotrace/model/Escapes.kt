@@ -76,22 +76,21 @@ fun withBracedOverbars(text: String): String {
             val c = text[i++]
             val next = text.getOrNull(i)
             when {
-                c == '~' && next == '~' -> {
+                c != '~' -> {
+                    val isEnd = isOver && c in " })"
+                    if (isEnd) append('}')
+                    isOver = isOver && !isEnd
+                    append(c)
+                }
+                next == '{' -> return text
+                next == '~' -> {
                     val isBrace = text.getOrNull(i + 1) == '{'
                     append(if (isBrace) "~~{}" else "~")
                     if (!isBrace) i++
                 }
-                c == '~' && next == '{' -> return text
-                c == '~' -> {
+                else -> {
                     append(if (isOver) "}" else "~{")
                     isOver = !isOver
-                }
-                else -> {
-                    if (isOver && c in " })") {
-                        append('}')
-                        isOver = false
-                    }
-                    append(c)
                 }
             }
         }

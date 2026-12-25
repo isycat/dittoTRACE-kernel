@@ -11,7 +11,18 @@ import dittotrace.board.ZoneJoin
 import dittotrace.drawing.Fill
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyText
+import dittotrace.files.currentName
+import dittotrace.files.lists
 import dittotrace.files.oneOf
+import dittotrace.files.onlyAngle
+import dittotrace.files.onlyDouble
+import dittotrace.files.onlyInt
+import dittotrace.files.onlyLength
+import dittotrace.files.onlyPoint
+import dittotrace.files.parts
+import dittotrace.files.point
+import dittotrace.files.unexpected
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
@@ -159,18 +170,16 @@ private class PadReader(private val reader: KicadReader, private val frame: Read
 
     private fun readDrill() {
         var hasWidth = false
-        reader.run {
-            while (next() != Token.CLOSE) {
-                if (token == Token.NUMBER) {
-                    val size = currentLength()
-                    drillSize = if (hasWidth) Point(drillSize.x, size) else Point(size, size)
-                    hasWidth = true
-                    continue
-                }
-                if (token == Token.OPEN) next()
-                when (word) {
-                    Word.OVAL -> isSlot = true
-                    Word.OFFSET -> main = main.copy(offset = onlyPoint())
+        while (reader.next() != Token.CLOSE) {
+            if (reader.token == Token.OPEN) reader.next()
+            reader.run {
+                when {
+                    token == Token.NUMBER -> {
+                        drillSize = Point(if (hasWidth) drillSize.x else currentLength(), currentLength())
+                        hasWidth = true
+                    }
+                    word == Word.OVAL -> isSlot = true
+                    word == Word.OFFSET -> main = main.copy(offset = onlyPoint())
                     else -> unexpected()
                 }
             }

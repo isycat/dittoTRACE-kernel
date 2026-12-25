@@ -8,6 +8,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.mirrored
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.flipped
 
 /** How a board is turned over: which way, and how many copper layers it has. */
 class TurnOver(val flip: Flip, val copperLayers: Int) {

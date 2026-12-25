@@ -125,17 +125,19 @@ internal class StitchPlacer(
     private fun isClearOf(item: ViaItem, ring: Disc, hole: Disc, other: PlacedItem, layer: Layer): Boolean {
         if (other is ZoneItem) return isClearOfZone(item, ring, hole, other, layer)
         val isSameNet = other.net == item.net
-        if (isSameNet && other !is PadItem && other !is ViaItem) return true
-        val shape = other.shape(layer) ?: return true
-        if (shape.collides(ring, least(ConstraintKind.CLEARANCE, item, other, layer), null)) return false
-        return isSameNet || !shape.collides(hole, least(ConstraintKind.HOLE_CLEARANCE, item, other, layer), null)
+        val shape = other.shape(layer)
+        val hasHole = other is PadItem || other is ViaItem
+        if (shape == null || (isSameNet && !hasHole)) return true
+        return !shape.collides(ring, least(ConstraintKind.CLEARANCE, item, other, layer), null) &&
+            (isSameNet || !shape.collides(hole, least(ConstraintKind.HOLE_CLEARANCE, item, other, layer), null))
     }
 
     /** A zone of another net makes room for the via inside its outline when it is filled again, but a teardrop does not. */
     private fun isClearOfZone(item: ViaItem, ring: Disc, hole: Disc, zone: ZoneItem, layer: Layer): Boolean {
         zone.item.rule?.let { return !it.forbidsVias || !zone.outline.collides(ring, 0, null) }
-        if (zone.net == item.net || (zone.item.teardrop == null && zone.outline.contains(item.item.at))) return true
-        val fill = zone.shape(layer) ?: return true
+        val fill = zone.shape(layer)
+        val isWithin = zone.net == item.net || (zone.item.teardrop == null && zone.outline.contains(item.item.at))
+        if (fill == null || isWithin) return true
         return !fill.collides(ring, least(ConstraintKind.CLEARANCE, item, zone, layer), null) &&
             !fill.collides(hole, least(ConstraintKind.HOLE_CLEARANCE, item, zone, layer), null)
     }
@@ -146,7 +148,7 @@ internal class StitchPlacer(
         val columns = (box.left - shift.x).floorDiv(pitch)..(box.right - shift.x).floorDiv(pitch)
         val cells = LinkedHashSet<Point>()
         for (row in rows) {
-            for (column in columns) Point(column, row).let { if (fits(stitch.place(it))) cells += it }
+            for (column in columns) if (fits(stitch.place(Point(column, row)))) cells += Point(column, row)
         }
         return cells
     }
@@ -160,10 +162,8 @@ internal class StitchPlacer(
         val places = LinkedHashSet<Point>()
         for (row in tiles(box.top, box.bottom, top)) {
             for (column in tiles(box.left, box.right, left)) {
-                for (spot in TILE) {
-                    val p = Point(((column + spot.x) * size + left).roundToInt(), ((row + spot.y) * size + top).roundToInt())
-                    if (p in box && fits(p)) places += p
-                }
+                TILE.map { Point(((column + it.x) * size + left).roundToInt(), ((row + it.y) * size + top).roundToInt()) }
+                    .filterTo(places) { it in box && fits(it) }
             }
         }
         return places
@@ -175,7 +175,8 @@ internal class StitchPlacer(
         val way = PolygonSet()
         val tracks = PolygonSet()
         view.forEach { item ->
-            if (item.net != guarded || (item !is TrackItem && item !is ViaItem) || !item.box.intersects(field)) return@forEach
+            val isWire = item is TrackItem || item is ViaItem
+            if (!isWire || item.net != guarded || !item.box.intersects(field)) return@forEach
             val layer = if (item is TrackItem) item.item.layer else Layer.FRONT_COPPER
             val gap = radius + least(ConstraintKind.CLEARANCE, probe, item, layer) + ERROR + SLACK
             item.addTo(way, layer, gap, ERROR, ErrorSide.OUTSIDE)

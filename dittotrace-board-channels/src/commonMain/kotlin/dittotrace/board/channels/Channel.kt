@@ -81,13 +81,11 @@ class Channel internal constructor(
         if (isInsideOnly || linkedGroup != null) return inside
         val all = LinkedHashSet(inside)
         val connectivity = on.facts.connectivity.value
-        for (handle in inside) {
-            for (node in connectivity.nodesOfItem(handle)) {
-                for (next in connectivity.neighbours(node)) {
-                    val other = next.key.handle
-                    val item = board.items[other]
-                    if (item is Conductor && item.net == node.net && !on.isMade(other)) all += other
-                }
+        for (node in inside.flatMap(connectivity::nodesOfItem)) {
+            for (next in connectivity.neighbours(node)) {
+                val other = next.key.handle
+                val item = board.items[other]
+                if (item is Conductor && item.net == node.net && !on.isMade(other)) all += other
             }
         }
         return all
@@ -116,8 +114,8 @@ class Channel internal constructor(
         for (layer in layers) {
             on.facts.view.forEach(layer, outline.box) { item ->
                 val handle = item.key.handle
-                if (item.key.part != ItemKey.Part.WHOLE || item is FootprintItem || handle == area || !seen.add(handle)) return@forEach
-                if (item.box !in outline.box) return@forEach
+                val isCandidate = item.key.part == ItemKey.Part.WHOLE && item !is FootprintItem && handle != area
+                if (!isCandidate || !seen.add(handle) || item.box !in outline.box) return@forEach
                 val isInside = if (condition != null) on.holds(condition, item) else item.isInside(shape)
                 if (isInside) action(item)
             }

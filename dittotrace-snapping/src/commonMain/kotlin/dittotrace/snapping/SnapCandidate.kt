@@ -45,16 +45,16 @@ data class SnapCandidate(
 
     /** What it is, where one with a lower [rank] goes before the others of its tier. */
     enum class Nature(internal val rank: Int) {
-        ANCHOR(0),
-        CONSTRUCTED_POINT(1),
-        CROSSING(1),
-        CONTACT(2),
-        LAYOUT(3),
-        CURVE(4),
-        EXTENSION(5),
-        ANGLE_BRANCH(0),
-        GRID_AXIS(0),
-        CURSOR(0),
+        ANCHOR(rank = 0),
+        CONSTRUCTED_POINT(rank = 1),
+        CROSSING(rank = 1),
+        CONTACT(rank = 2),
+        LAYOUT(rank = 3),
+        CURVE(rank = 4),
+        EXTENSION(rank = 5),
+        ANGLE_BRANCH(rank = 0),
+        GRID_AXIS(rank = 0),
+        CURSOR(rank = 0),
     }
 }
 

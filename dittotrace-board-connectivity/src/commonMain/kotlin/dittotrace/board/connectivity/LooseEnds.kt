@@ -5,18 +5,19 @@ import dittotrace.board.Nets
 import dittotrace.geometry.Point
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
+import dittotrace.model.copperStack
 
 /** Whether nothing [joint] is on goes on from there. */
 fun Connectivity.isLoose(joint: Joint): Boolean {
     val node = joint.node
     val joined = neighbours(node)
-    val reach = when (node) {
+    val width = when (node) {
         is Node.ViaNode -> return joined.size < 2
-        is Node.PadNode, is Node.Island -> return joined.isEmpty()
-        is Node.TrackNode -> (node.track.width / 2.0).rounded()
-        is Node.ShapeNode -> if (node.joints.size == 1) return joined.isEmpty() else (node.shape.graphic.stroke.width / 2.0).rounded()
-    }
-    return joined.none { it.covers(joint.at, reach) }
+        is Node.TrackNode -> node.track.width
+        is Node.ShapeNode -> node.shape.graphic.stroke.width.takeIf { node.joints.size > 1 }
+        is Node.PadNode, is Node.Island -> null
+    } ?: return joined.isEmpty()
+    return joined.none { it.covers(joint.at, (width / 2.0).rounded()) }
 }
 
 /**

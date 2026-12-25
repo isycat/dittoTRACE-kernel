@@ -12,39 +12,51 @@ import dittotrace.schematic.SheetPlace
 /** The way of a net through a bus: the claim that the bus makes for it, and what it is called on the sheets it joins there. */
 class BusWay internal constructor(val claim: Claim, val names: List<Pair<NetPlace, String>>)
 
+/** The [name] of a net, what of it comes before the [number] that tells it from others, and its name in the bus that names it. */
+internal class NameParts(val name: String = "", val base: String = "", val number: Int = 0, val inBus: String? = null)
+
+/** How a net and buses go together. See the members of [Net] of these names. */
+internal class NetInBuses(
+    val isBus: Boolean = false,
+    val members: List<Int> = emptyList(),
+    val buses: List<Int> = emptyList(),
+    val otherMembers: List<Int> = emptyList(),
+    val ways: List<BusWay> = emptyList(),
+)
+
 /** A net, or a bus of nets. */
 class Net internal constructor(
     /** Tells the net from others for as long as it is there, whatever its name is. */
     val id: Int,
-
-    /** The name that no other net has; empty where nothing on the net has a name to give. */
-    val name: String,
-
-    /** The [name] before a number was added to tell it from others, and that number, or 0. */
-    val baseName: String,
-    val number: Int,
+    private val naming: NameParts,
 
     /** The claim that names it. For a net that is named by a bus this is the claim of the bus. */
     val claim: Claim?,
-    val isBus: Boolean,
 
     /** Its parts, each on one sheet, by the paths of the sheets. */
     val subnets: List<Subnet>,
 
     /** The classes that labels and rule areas put it in, by name. */
     val netClasses: List<String>,
+    private val inBuses: NetInBuses,
+) {
+    /** The name that no other net has; empty where nothing on the net has a name to give. */
+    val name: String get() = naming.name
+
+    /** The [name] before a number was added to tell it from others, and that number, or 0. */
+    val baseName: String get() = naming.base
+    val number: Int get() = naming.number
+    val isBus: Boolean get() = inBuses.isBus
 
     /** The nets of a bus, in its order. */
-    val members: List<Int>,
+    val members: List<Int> get() = inBuses.members
 
     /** The buses it runs in, and nets that run in this bus only by another of its names. */
-    val buses: List<Int>,
-    val otherMembers: List<Int>,
+    val buses: List<Int> get() = inBuses.buses
+    val otherMembers: List<Int> get() = inBuses.otherMembers
 
     /** Its ways through those buses. */
-    val ways: List<BusWay>,
-    private val memberName: String?,
-) {
+    val ways: List<BusWay> get() = inBuses.ways
     val schema: BusSchema? get() = claim?.bus
 
     /** The best names on the sheets that hold more than one subnet joined by names, for those subnets. */
@@ -73,7 +85,7 @@ class Net internal constructor(
         val own = subnet.claims.firstOrNull()
         val winner = winners[subnet]?.takeIf { own?.item?.id != item } ?: own ?: claim
         val name = when {
-            own == null -> memberName ?: claim?.name.orEmpty()
+            own == null -> naming.inBus ?: claim?.name.orEmpty()
             own.source == NameSource.PIN && claim?.source == NameSource.PIN -> baseName
             else -> winner?.name.orEmpty()
         }

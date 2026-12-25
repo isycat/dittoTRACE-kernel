@@ -40,9 +40,9 @@ class PlacedSymbols(val schematic: Schematic, val variant: String = "", val font
         }
     }
 
-    private val hasSuffixes get() = schematic.settings.usesReferenceSuffixes && schematic.hierarchy.hasReferenceSuffixes
+    internal val hasSuffixes get() = schematic.settings.usesReferenceSuffixes && schematic.hierarchy.hasReferenceSuffixes
 
-    private val packages by lazy(LazyThreadSafetyMode.PUBLICATION) { PackageSuffixes(schematic, all) }
+    internal val packages by lazy(LazyThreadSafetyMode.PUBLICATION) { PackageSuffixes(schematic, all) }
 
     fun drawn(it: PlacedSymbol): LibrarySymbol? = schematic.fileAt(it.place)?.librarySymbol(it.symbol)
 
@@ -53,11 +53,6 @@ class PlacedSymbols(val schematic: Schematic, val variant: String = "", val font
         val other = schematic.fileAt(it.place)?.symbols?.get(id.toString()) ?: return null
         return other.takeIf { _ -> drawn(it)?.mismatchesWith(other)?.isEmpty() != false }
     }
-
-    fun variantOf(it: PlacedSymbol): Variant? = if (variant.isEmpty()) null else it.instance?.variants?.get(variant)
-
-    /** What the symbol itself is left out of. */
-    fun ownAttributes(it: PlacedSymbol): Attributes = variantOf(it)?.attributes ?: it.symbol.attributes
 
     /** What the symbol is left out of, itself or with one of the sheets it is on. */
     fun attributes(it: PlacedSymbol): Attributes = ownAttributes(it) + attributes(it.place)
@@ -112,12 +107,6 @@ class PlacedSymbols(val schematic: Schematic, val variant: String = "", val font
         }
     }
 
-    /** The suffix of a part's reference, which its units share where they are on sheets of different suffixes. */
-    fun partSuffix(it: PlacedSymbol): String = if (hasSuffixes) packages.shared(it) ?: it.place.referenceSuffix else ""
-
-    /** Whether the copies of the symbol on different sheets are different units of its part. */
-    fun hasDifferentUnits(symbol: Symbol): Boolean = symbol.id in packages.split
-
     companion object {
         /** The name of [unit] where they are counted from [first]: a digit counts 1, 2, 3, and a letter A to Z, AA and on. */
         fun unitName(unit: Int, first: Char = 'A'): String {
@@ -143,7 +132,7 @@ class PlacedSymbols(val schematic: Schematic, val variant: String = "", val font
  * The suffixes of parts whose units are on sheets that give different ones. Such a part has the lowest of them, as long as no
  * unit is there twice.
  */
-private class PackageSuffixes(schematic: Schematic, symbols: List<PlacedSymbol>) {
+internal class PackageSuffixes(schematic: Schematic, symbols: List<PlacedSymbol>) {
     private data class Part(val reference: String, val source: String)
 
     private val shared = HashMap<Pair<Uuid, UuidPath>, String>()
@@ -175,3 +164,14 @@ private class PackageSuffixes(schematic: Schematic, symbols: List<PlacedSymbol>)
 
     fun ofUnit(it: PlacedSymbol, unit: Int): String? = units[partOf(it)]?.get(unit)
 }
+
+fun PlacedSymbols.variantOf(it: PlacedSymbol): Variant? = if (variant.isEmpty()) null else it.instance?.variants?.get(variant)
+
+/** What the symbol itself is left out of. */
+fun PlacedSymbols.ownAttributes(it: PlacedSymbol): Attributes = variantOf(it)?.attributes ?: it.symbol.attributes
+
+/** The suffix of a part's reference, which its units share where they are on sheets of different suffixes. */
+fun PlacedSymbols.partSuffix(it: PlacedSymbol): String = if (hasSuffixes) packages.shared(it) ?: it.place.referenceSuffix else ""
+
+/** Whether the copies of the symbol on different sheets are different units of its part. */
+fun PlacedSymbols.hasDifferentUnits(symbol: Symbol): Boolean = symbol.id in packages.split

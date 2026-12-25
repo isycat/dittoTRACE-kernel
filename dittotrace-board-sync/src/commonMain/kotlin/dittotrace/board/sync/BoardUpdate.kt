@@ -11,6 +11,8 @@ import dittotrace.model.Uuid
 import dittotrace.netlist.Netlist
 import kotlin.random.Random
 
+private val USUAL_FORMAT = TextFormat(size = Point(1_000_000, 1_000_000), thickness = 150_000, isKeptUpright = true)
+
 /** What an update of a board from its schematic may change. */
 data class BoardUpdateOptions(
     /** Whether a footprint belongs to the symbol that it names, and not to that of the same reference. */
@@ -27,7 +29,7 @@ data class BoardUpdateOptions(
     val updatesGroups: Boolean = false,
 
     /** How a field looks that a footprint did not have. */
-    val fieldFormat: TextFormat = TextFormat(Point(1_000_000, 1_000_000), thickness = 150_000, isKeptUpright = true),
+    val fieldFormat: TextFormat = USUAL_FORMAT,
     val exchange: FootprintExchange = FootprintExchange(alignsPads = true),
 )
 

@@ -16,7 +16,11 @@ import dittotrace.board.rules.PairName
 import dittotrace.board.rules.Rule
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.Verdict
+import dittotrace.board.rules.hasUserRules
+import dittotrace.board.rules.isPositive
 import dittotrace.board.rules.isTiedTo
+import dittotrace.board.rules.partner
+import dittotrace.board.rules.readsPlaces
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem

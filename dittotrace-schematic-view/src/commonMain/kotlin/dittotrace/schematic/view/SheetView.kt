@@ -64,22 +64,22 @@ class SheetView(
         if (isStarted && schematic === this.schematic) return true
         val next = schematic.hierarchy[path] ?: return false
         val nextFile = schematic.fileAt(next) ?: return false
-        val before = if (isStarted) this.schematic else null
-        val last = if (isStarted) file else null
+        val isAsBefore = isMeasured && this.schematic.isDrawnLike(schematic) && file.symbols == nextFile.symbols
+        val last = if (isAsBefore) file else null
         texts = SchematicTexts(PlacedSymbols(schematic, variant, fonts), surroundings, nets)
         place = next
         file = nextFile
         isStarted = true
         pens = Pens(schematic.settings.style, schematic.settings.netClasses.default)
-        if (!isMeasured) return true
-        if (last == null || before == null || !before.isDrawnLike(schematic) || last.symbols != nextFile.symbols) {
-            isMeasured = false
-            return true
-        }
+        isMeasured = isAsBefore
+        if (last != null) showChanged(last, nextFile)
+        return true
+    }
+
+    private fun showChanged(last: SheetFile, nextFile: SheetFile) {
         val old = dependent.toList()
         nextFile.items.changesSince(last.items) { handle, _, after -> if (after == null) hide(handle) else show(handle, after) }
         for (handle in old) nextFile.items.find(handle)?.let { if (it === last.items.find(handle)) show(handle, it) }
-        return true
     }
 
     private fun Schematic.isDrawnLike(other: Schematic) = settings === other.settings || settings == other.settings

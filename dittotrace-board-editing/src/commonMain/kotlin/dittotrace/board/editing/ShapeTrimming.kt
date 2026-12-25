@@ -45,9 +45,17 @@ fun Board.withShapeChanged(handle: Int, change: ShapeChange.Done, random: Random
 
 /** This shape without the part at [at], up to the nearest places on either side where one of [boundaries] on its layer meets it. */
 fun BoardShape.trimmed(at: Point, boundaries: List<BoardShape>): ShapeChange {
-    if (figure.curve() == null || figure is Figure.Ellipse) return ShapeChange.Refused(ShapeChange.Fault.NOT_EDITABLE)
-    if (isLocked) return ShapeChange.Refused(ShapeChange.Fault.LOCKED)
-    val way = way(at) ?: return ShapeChange.Refused(ShapeChange.Fault.DEGENERATE)
+    val way = way(at)
+    val fault = when {
+        figure.curve() == null || figure is Figure.Ellipse -> ShapeChange.Fault.NOT_EDITABLE
+        isLocked -> ShapeChange.Fault.LOCKED
+        way == null -> ShapeChange.Fault.DEGENERATE
+        else -> null
+    }
+    return if (way == null || fault != null) ShapeChange.Refused(checkNotNull(fault)) else trimmed(way, at, boundaries)
+}
+
+private fun BoardShape.trimmed(way: Way, at: Point, boundaries: List<BoardShape>): ShapeChange {
     val cuts = ArrayList<Cut>()
     var isMet = false
     var isAlong = false
@@ -57,23 +65,28 @@ fun BoardShape.trimmed(at: Point, boundaries: List<BoardShape>): ShapeChange {
         val isInside = way.isClosed || (position > NEAR_END && position < 1.0 - NEAR_END)
         if (isInside && cuts.none { isSamePlace(it.at, p) }) cuts += Cut(position, p, boundary)
     }
-    if (!isMet) return ShapeChange.Refused(if (isAlong) ShapeChange.Fault.UNCLEAR else ShapeChange.Fault.NOTHING_MET)
-    if (way.isClosed && cuts.size < 2) return ShapeChange.Refused(ShapeChange.Fault.NOTHING_MET)
     val pointed = way.pointedAt(at)
-    if (cuts.any { abs(it.position - pointed) <= NEAR_END }) return ShapeChange.Refused(ShapeChange.Fault.UNCLEAR)
-    cuts.sortBy { it.position }
-    val before = cuts.lastOrNull { it.position < pointed } ?: cuts.lastOrNull().takeIf { way.isClosed }
-    val after = cuts.firstOrNull { it.position > pointed } ?: cuts.firstOrNull().takeIf { way.isClosed }
-    val start = way.start
-    val end = way.end
-    val left = if (way.isClosed) {
-        listOf(way.between(after!!.at, before!!.at))
+    val fault = when {
+        !isMet && isAlong -> ShapeChange.Fault.UNCLEAR
+        !isMet || (way.isClosed && cuts.size < 2) -> ShapeChange.Fault.NOTHING_MET
+        cuts.any { abs(it.position - pointed) <= NEAR_END } -> ShapeChange.Fault.UNCLEAR
+        else -> null
+    }
+    return if (fault != null) ShapeChange.Refused(fault) else way.cutAt(pointed, cuts.sortedBy { it.position })
+}
+
+/** What is left without the piece that is [pointed] at, between the [cuts] on its two sides. */
+private fun Way.cutAt(pointed: Double, cuts: List<Cut>): ShapeChange {
+    val before = cuts.lastOrNull { it.position < pointed } ?: cuts.lastOrNull().takeIf { isClosed }
+    val after = cuts.firstOrNull { it.position > pointed } ?: cuts.firstOrNull().takeIf { isClosed }
+    val left = if (isClosed) {
+        listOf(between(after!!.at, before!!.at))
     } else {
-        listOfNotNull(before?.let { way.between(start, it.at) }, after?.let { way.between(it.at, end) })
+        listOfNotNull(before?.let { between(start, it.at) }, after?.let { between(it.at, end) })
     }
     return ShapeChange.Done(
-        left + way.others.map { Figure.Segment(it.a, it.b) },
-        way.between(before?.at ?: start, after?.at ?: end),
+        left + others.map { Figure.Segment(it.a, it.b) },
+        between(before?.at ?: start, after?.at ?: end),
         listOfNotNull(before?.boundary, after?.boundary).distinct(),
     )
 }
@@ -81,9 +94,14 @@ fun BoardShape.trimmed(at: Point, boundaries: List<BoardShape>): ShapeChange {
 /** This line or arc drawn out from its end, or [fromStart] from its start, to the next of [boundaries]. An arc that meets none closes. */
 fun BoardShape.extended(fromStart: Boolean, boundaries: List<BoardShape>): ShapeChange {
     val figure = figure
-    if (figure !is Figure.Segment && figure !is Figure.Arc) return ShapeChange.Refused(ShapeChange.Fault.NOT_EDITABLE)
-    if (isLocked) return ShapeChange.Refused(ShapeChange.Fault.LOCKED)
-    val reach = reach(fromStart) ?: return ShapeChange.Refused(ShapeChange.Fault.DEGENERATE)
+    val reach = reach(fromStart)
+    val fault = when {
+        figure !is Figure.Segment && figure !is Figure.Arc -> ShapeChange.Fault.NOT_EDITABLE
+        isLocked -> ShapeChange.Fault.LOCKED
+        reach == null -> ShapeChange.Fault.DEGENERATE
+        else -> null
+    }
+    if (reach == null || fault != null) return ShapeChange.Refused(checkNotNull(fault))
     var nearest: Cut? = null
     forEachMeeting(reach.curve, boundaries, {}) { boundary, p ->
         val distance = if (isSamePlace(p, reach.from)) null else reach.distanceTo(p)

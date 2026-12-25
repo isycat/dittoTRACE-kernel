@@ -73,31 +73,27 @@ private class VectorParser(text: String) : NameParser(text) {
 
     fun parse(): BusVector? {
         if (!name() || ++at >= text.length) return null
-        val first = number() ?: return null
-        if (!text.startsWith("..", at)) return null
-        at += 2
-        val last = number() ?: return null
-        if (text.getOrNull(at++) != ']') return null
-        val ending = ending() ?: return null
-        if (first == last) return null
+        val first = number()
+        val last = if (take("..")) number() else null
+        val ending = if (take("]")) ending() else null
+        if (first == null || last == null || ending == null || first == last) return null
         return BusVector(name.toString(), minOf(first, last), maxOf(first, last), if (isPadded) digits else 0, ending)
     }
+
+    private fun take(mark: String): Boolean = text.startsWith(mark, at).also { if (it) at += mark.length }
 
     private fun name(): Boolean {
         while (at < text.length) {
             if (takeQuoted(name)) continue
-            when (text[at]) {
-                '{' -> if (isMarkup) depth++ else return false
-                '}' -> depth--
-                ' ', ']' -> return false
-                '[' -> {
-                    if (depth > 0) endMarkup()
-                    return true
-                }
-                else -> Unit
-            }
-            name.append(text[at++])
+            if (text[at] == '[') break
+            val c = text[at]
+            if (c == ' ' || c == ']' || (c == '{' && !isMarkup)) return false
+            if (c == '{') depth++
+            if (c == '}') depth--
+            name.append(c)
+            at++
         }
+        if (at < text.length && depth > 0) endMarkup()
         return true
     }
 

@@ -89,7 +89,9 @@ private class Digest(size: Int) {
     /** The number with its bytes the other way round, as the hash lies in memory. */
     private fun turned(value: Long): Long {
         var result = 0L
-        for (at in 0 until Long.SIZE_BYTES) result = (result shl Byte.SIZE_BITS) or ((value ushr (at * Byte.SIZE_BITS)) and 0xFF)
+        for (at in 0 until Long.SIZE_BYTES) result = (result shl Byte.SIZE_BITS) or ((value ushr (at * Byte.SIZE_BITS)) and BYTE)
         return result
     }
 }
+
+private const val BYTE = 0xFFL

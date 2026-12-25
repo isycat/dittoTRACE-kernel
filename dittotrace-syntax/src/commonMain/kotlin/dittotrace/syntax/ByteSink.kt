@@ -1,7 +1,7 @@
 package dittotrace.syntax
 
 /** Bytes written one after another. */
-class ByteSink(capacity: Int = 1 shl 16) {
+class ByteSink(capacity: Int = FIRST_ROOM) {
     private var bytes = ByteArray(capacity)
 
     var size: Int = 0
@@ -58,6 +58,7 @@ internal fun ByteSink.number(value: Double) {
     }
 }
 
+private const val FIRST_ROOM = 1 shl 16
 internal const val TEN_DIGITS = 10
 internal const val SIX_DIGITS = 6
 private const val TINY = 0.0001

@@ -27,6 +27,7 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.collides
 import dittotrace.model.Layer
+import dittotrace.model.containsAll
 import kotlin.math.max
 
 /** Whether copper of different nets keeps apart, and off holes. */

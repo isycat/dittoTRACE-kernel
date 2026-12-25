@@ -153,7 +153,7 @@ internal class SpiceScanner(val text: String) {
 
     private fun bareValue(from: Int): Int {
         var at = from
-        while (!isEnd(at) && text[at] !in VALUE_ENDS && lineEnd(at) == NONE && backslashes(at) == NONE) at++
+        while (!isEnd(at) && text[at] !in VALUE_ENDS && maxOf(lineEnd(at), backslashes(at)) == NONE) at++
         return at
     }
 

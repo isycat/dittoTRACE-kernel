@@ -37,14 +37,15 @@ private fun Circuit.body(requests: SpiceRequests, includePath: (String) -> Strin
     val simulated = items.filter { it.model.isEnabled }
     val defined = HashSet<String>()
     for (item in simulated) if (item.model !is RepeatedModel || defined.add(item.modelName)) append(item.modelLines())
-    if (items.isNotEmpty()) {
-        if (requests.savesVoltages) append(".save all\n")
-        if (requests.savesCurrents) append(".probe alli\n")
-        if (requests.savesPowers) {
-            // ngspice cannot measure the power of its code models, whose names start with A.
-            for (item in items) if (item.model.pins.size >= 2 && !item.name.startsWith('A')) append(".probe p(${item.name})\n")
-        }
-        for (directive in directives) if (requests.hasCommands || !isCommand(directive)) append(directive).append('\n')
-    }
+    if (items.isNotEmpty()) append(directives(requests))
     for (item in simulated) append(item.itemLines())
+}
+
+private fun Circuit.directives(requests: SpiceRequests): String = buildString {
+    if (requests.savesVoltages) append(".save all\n")
+    if (requests.savesCurrents) append(".probe alli\n")
+    // ngspice cannot measure the power of its code models, whose names start with A.
+    val measured = if (requests.savesPowers) items.filter { it.model.pins.size >= 2 && !it.name.startsWith('A') } else emptyList()
+    for (item in measured) append(".probe p(${item.name})\n")
+    for (directive in directives) if (requests.hasCommands || !isCommand(directive)) append(directive).append('\n')
 }

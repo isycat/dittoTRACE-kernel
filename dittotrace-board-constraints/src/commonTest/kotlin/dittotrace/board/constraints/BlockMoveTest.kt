@@ -178,7 +178,11 @@ class BlockMoveTest {
                 assertEquals(BlockOutcome.DONE, model.moveBlock(listOf(id.corner(i) to before[i] + at(3, 2)), emptySet(), Point.ZERO))
                 val after = Bench(bench.board.with(model)).cornersOf(id)
                 assertEquals(before[i] + at(3, 2), after[i])
-                if (id == polygon) for (other in points.indices) if (other != i) assertEquals(before[other], after[other])
+                if (id ==
+                    polygon
+                ) {
+                    assertEquals(before.filterIndexed { other, _ -> other != i }, after.filterIndexed { other, _ -> other != i })
+                }
             }
         }
     }

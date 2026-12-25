@@ -20,6 +20,7 @@ import dittotrace.schematic.editing.addJunction
 import dittotrace.schematic.editing.missingJunctions
 import dittotrace.schematic.mapItems
 import dittotrace.schematic.renamed
+import dittotrace.schematic.withPages
 import dittotrace.syntax.SyntaxError
 import kotlin.random.Random
 
@@ -191,8 +192,8 @@ private class SchematicUpdate(private var schematic: Schematic, private val firs
     /** Power symbols once gave their net the name of a hidden pin, and now give it their value. */
     private fun namePowerSymbols() = mapSymbols { _, sheet, symbol ->
         val library = sheet.librarySymbol(symbol)
-        val pin = library?.pins?.firstOrNull()
-        if (pin == null || library.power != PowerScope.GLOBAL || pin.type != PinType.POWER_INPUT || pin.isVisible) return@mapSymbols symbol
+        val pin = library?.pins?.firstOrNull()?.takeIf { it.type == PinType.POWER_INPUT && !it.isVisible }
+        if (pin == null || library.power != PowerScope.GLOBAL) return@mapSymbols symbol
         symbol.copy(fields = symbol.fields.map { if (it.kind == FieldKind.VALUE) it.withText(pin.name) else it })
     }
 
@@ -233,14 +234,9 @@ private class SchematicUpdate(private var schematic: Schematic, private val firs
 
     private fun nameVariants() {
         val names = HashSet<String>()
-        for (sheet in schematic.files.values) {
-            sheet.items.forEach { _, item ->
-                when (item) {
-                    is Symbol -> item.instances.forEach { names += it.variants.keys }
-                    is Sheet -> item.instances.forEach { names += it.variants.keys }
-                    else -> Unit
-                }
-            }
+        for (item in schematic.files.values.flatMap { it.items.items }) {
+            if (item is Symbol) item.instances.flatMapTo(names) { it.variants.keys }
+            if (item is Sheet) item.instances.flatMapTo(names) { it.variants.keys }
         }
         val settings = schematic.settings
         if (!settings.variants.keys.containsAll(names)) {
@@ -308,69 +304,11 @@ private class SuffixRemoval(private val schematic: Schematic) {
         changes[symbol.id to instance.path] = changed
     }
 
-    private fun without(reference: String, suffix: String): String? =
-        if (suffix.isEmpty() || reference.length <= suffix.length || reference.endsWith('?') || !reference.endsWith(suffix)) {
-            null
-        } else {
-            reference.removeSuffix(suffix)
-        }
+    private fun without(reference: String, suffix: String): String? {
+        val isSuffixed = suffix.isNotEmpty() && reference.length > suffix.length && reference.endsWith(suffix)
+        return if (isSuffixed && !reference.endsWith('?')) reference.removeSuffix(suffix) else null
+    }
 }
 
 /** The bytes of every file of [schematic], by path. */
 fun saveSchematic(schematic: Schematic): Map<String, ByteArray> = schematic.files.mapValues { saveSheet(schematic, it.key) }
-
-/** The bytes of the file at [path]. The first sheet at the top also holds the chains of nets and the embedded files. */
-fun saveSheet(schematic: Schematic, path: String): ByteArray {
-    val hierarchy = schematic.hierarchy
-    val speaker = hierarchy.first(path)?.path
-    val valid = hierarchy.showing(path).mapTo(HashSet()) { it.path }
-    val tops = schematic.tops.mapTo(HashSet()) { it.id }
-    val project = schematic.settings.project
-
-    fun isOwn(place: UuidPath) = place.steps.firstOrNull() in tops
-
-    fun suffix(place: UuidPath) = if (schematic.settings.usesReferenceSuffixes) hierarchy[place]?.referenceSuffix.orEmpty() else ""
-
-    fun saved(symbol: Symbol): Symbol {
-        val first = speaker?.let(symbol::instance)
-        val instances = symbol.instances.filter { !isOwn(it.path) || it.path in valid }.map {
-            if (!isOwn(it.path)) return@map it
-            it.copy(project = project, reference = if (it.reference.endsWith('?')) it.reference else it.reference + suffix(it.path))
-        }
-        return symbol.copy(
-            instances = instances,
-            unit = first?.unit ?: symbol.unit,
-            fields = if (first ==
-                null
-            ) {
-                symbol.fields
-            } else {
-                symbol.fields.map { if (it.kind == FieldKind.REFERENCE) it.withText(first.reference) else it }
-            },
-        )
-    }
-
-    fun saved(sheet: Sheet): Sheet = sheet.copy(
-        instances = sheet.instances.filter {
-            !isOwn(it.path) || it.path in valid
-        }.map { if (isOwn(it.path)) it.copy(project = project) else it },
-    )
-    val sheet = schematic.files.getValue(path).mapItems { item ->
-        when (item) {
-            is Symbol -> saved(item)
-            is Sheet -> saved(item)
-            else -> item
-        }
-    }
-    val top = schematic.tops.find { it.file == path }
-    val isFirst = top != null && top === schematic.tops.first()
-    return writeSchematicFile(
-        SchematicFile(
-            sheet,
-            page = top?.page,
-            files = if (isFirst) schematic.embedded else EmbeddedFiles.NONE,
-            netChains = if (isFirst) schematic.netChains else emptyList(),
-        ),
-        hasEmbeddedFiles = isFirst,
-    )
-}

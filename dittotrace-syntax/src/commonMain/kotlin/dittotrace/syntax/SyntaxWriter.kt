@@ -69,12 +69,6 @@ class SyntaxWriter(private val layout: Layout = Layout.PLAIN, private val sink: 
         last = Last.CLOSE
     }
 
-    inline fun list(name: String, content: SyntaxWriter.() -> Unit) {
-        open(name)
-        content()
-        close()
-    }
-
     private fun breakLine() {
         sink.byte('\n'.code)
         repeat(depth) { sink.byte('\t'.code) }
@@ -104,8 +98,6 @@ class SyntaxWriter(private val layout: Layout = Layout.PLAIN, private val sink: 
     /** A bare word, whose text needs no quotes. */
     fun word(text: String): Unit = atom { bytes(text.encodeToByteArray()) }
 
-    fun flag(value: Boolean): Unit = word(if (value) "yes" else "no")
-
     /** [text] in quotes, with KiCad's four escapes. */
     fun string(text: String): Unit = atom {
         byte('"'.code)
@@ -124,21 +116,19 @@ class SyntaxWriter(private val layout: Layout = Layout.PLAIN, private val sink: 
         byte('"'.code)
     }
 
-    fun int(value: Int): Unit = long(value.toLong())
-
     fun long(value: Long): Unit = atom { fixed(value, 0) }
 
     /** [value] / 10^[places], every digit of it. */
     fun units(value: Int, places: Int): Unit = atom { fixed(value.toLong(), places) }
+
+    /** A plain number; one below 0.0001 keeps sixteen places. */
+    fun number(value: Double): Unit = atom { number(value) }
 
     /** A number of ten significant digits, as angles are written. */
     fun tenDigits(value: Double): Unit = atom { significant(value, TEN_DIGITS) }
 
     /** A number of six significant digits, as scales are written. */
     fun sixDigits(value: Double): Unit = atom { significant(value, SIX_DIGITS) }
-
-    /** A plain number; one below 0.0001 keeps sixteen places. */
-    fun number(value: Double): Unit = atom { number(value) }
 
     /** The file, ended with a new line. */
     fun finish(): ByteArray {
@@ -151,4 +141,14 @@ class SyntaxWriter(private val layout: Layout = Layout.PLAIN, private val sink: 
         const val WRAP_COLUMN = 72
         val SHORT_LISTS = setOf("font", "stroke", "fill", "teardrop", "offset", "rotate", "scale")
     }
+}
+
+fun SyntaxWriter.flag(value: Boolean): Unit = word(if (value) "yes" else "no")
+
+fun SyntaxWriter.int(value: Int): Unit = long(value.toLong())
+
+inline fun SyntaxWriter.list(name: String, content: SyntaxWriter.() -> Unit) {
+    open(name)
+    content()
+    close()
 }

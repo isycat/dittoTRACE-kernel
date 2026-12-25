@@ -3,13 +3,20 @@ package dittotrace.schematic.files
 import dittotrace.drawing.StyledText
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.currentName
 import dittotrace.files.embeddedFiles
+import dittotrace.files.lists
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyLength
 import dittotrace.files.property
+import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.LibraryId
 import dittotrace.model.unescaped
+import dittotrace.netlist.text
 import dittotrace.schematic.AssociatedFootprint
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.BodyStyles
@@ -145,14 +152,18 @@ internal class SymbolReader(private val reader: KicadReader) {
         val groups = mutableListOf<Set<String>>()
         while (reader.next() != Token.CLOSE) {
             if (reader.token != Token.OPEN) reader.unexpected()
-            val pins = linkedSetOf<String>()
-            while (reader.next() != Token.CLOSE) {
-                if (reader.token != Token.STRING) reader.unexpected()
-                reader.currentText().let { if (it.isNotEmpty()) pins += it }
-            }
-            if (pins.isNotEmpty()) groups += pins
+            joinedGroup().ifEmpty { null }?.let(groups::add)
         }
         joinedPins = groups
+    }
+
+    private fun joinedGroup(): Set<String> {
+        val pins = linkedSetOf<String>()
+        while (reader.next() != Token.CLOSE) {
+            if (reader.token != Token.STRING) reader.unexpected()
+            pins += reader.currentText()
+        }
+        return pins - ""
     }
 
     /** Keeps [field], or what it says where it is one that KiCad hides other things in. */

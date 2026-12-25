@@ -39,7 +39,8 @@ internal fun LibrarySymbol.pinNumbers(unit: Int): List<String> = pins.filter { i
 internal fun NetlistSource.boardNets(symbol: PlacedSymbol, ofPads: Map<String, String>): Map<String, String>? {
     val nets = HashMap<String, String>()
     for (pin in symbols.drawn(symbol)?.pins.orEmpty()) {
-        if ((pin.unit != 0 && pin.unit != symbol.unit) || (pin.bodyStyle != 0 && pin.bodyStyle != symbol.symbol.bodyStyle)) continue
+        val isDrawn = (pin.unit == 0 || pin.unit == symbol.unit) && (pin.bodyStyle == 0 || pin.bodyStyle == symbol.symbol.bodyStyle)
+        if (!isDrawn) continue
         val net = padsOf(symbol, pin.number).mapTo(HashSet()) { ofPads[it].orEmpty() }.singleOrNull() ?: return null
         for (number in StackedPins.parse(pin.number).expanded()) if (nets.getOrPut(number) { net } != net) return null
     }

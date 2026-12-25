@@ -77,7 +77,8 @@ private fun Joint.nearestOnZones(other: Point, layers: LayerSet, around: List<No
         if (island !is Node.Island || island.layer !in layers) continue
         island.area.outline(0).points.forEach { p ->
             val distance = p.squaredDistanceTo(other)
-            if (distance < least || (distance == least && best.node is Node.Island && p < best.at)) {
+            val isBefore = distance == least && best.node is Node.Island && p < best.at
+            if (distance < least || isBefore) {
                 best = Joint(p, island)
                 least = distance
             }

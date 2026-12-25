@@ -5,6 +5,8 @@ import dittotrace.model.UuidPath
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.PlacedSymbols
+import dittotrace.schematic.hasDifferentUnits
+import dittotrace.schematic.partSuffix
 
 /** One item of one file, wherever it is shown. */
 internal data class SymbolKey(val file: String, val id: Uuid)

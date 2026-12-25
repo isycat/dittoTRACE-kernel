@@ -28,6 +28,15 @@ internal class VariantUpdate(
             log.did("Added ${footprint.reference} 'Do not place' fabrication attribute.")
             updated = updated.copy(attributes = updated.attributes + Footprint.Attribute.NOT_FITTED)
         }
+        val variants = variantsOf(footprint, updated, isBase)
+        for (name in footprint.variants.keys) {
+            if (part.part.variants.any { it.name.equals(name, ignoreCase = true) } && name in variants) continue
+            log.did("Removed variant ${footprint.reference}:$name no longer associated with footprint ${footprint.source}.")
+        }
+        return if (variants == footprint.variants) updated else updated.copy(variants = variants)
+    }
+
+    private fun variantsOf(footprint: Footprint, updated: Footprint, isBase: Boolean): Map<String, FootprintVariant> {
         val variants = LinkedHashMap<String, FootprintVariant>()
         val own = if (isBase) part.footprint else footprint.source
         for (variant in part.part.variants) {
@@ -38,11 +47,7 @@ internal class VariantUpdate(
             val after = ofVariant(updated, before, variant, name, isWanted)
             if (before != null || after != FootprintVariant()) variants[name] = after
         }
-        for (name in footprint.variants.keys) {
-            if (part.part.variants.any { it.name.equals(name, ignoreCase = true) } && name in variants) continue
-            log.did("Removed variant ${footprint.reference}:$name no longer associated with footprint ${footprint.source}.")
-        }
-        return if (variants == footprint.variants) updated else updated.copy(variants = variants)
+        return variants
     }
 
     private fun ofVariant(

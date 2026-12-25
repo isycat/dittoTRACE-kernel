@@ -8,6 +8,7 @@ import dittotrace.geometry.RowIndex
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.model.displayOrder
 
 /** An area that is filled with copper, or for which rules hold where it has a [rule]. */
 data class Zone(

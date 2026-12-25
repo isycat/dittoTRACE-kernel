@@ -3,6 +3,16 @@ package dittotrace.board.files
 import dittotrace.board.Nets
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyId
+import dittotrace.files.anyText
+import dittotrace.files.currentName
+import dittotrace.files.flagOr
+import dittotrace.files.lists
+import dittotrace.files.onlyPoint
+import dittotrace.files.open
+import dittotrace.files.optionalFlag
+import dittotrace.files.parts
+import dittotrace.files.unexpected
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point

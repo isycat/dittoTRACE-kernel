@@ -10,6 +10,9 @@ import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.Rule
+import dittotrace.board.rules.isPositive
+import dittotrace.board.rules.partner
+import dittotrace.board.rules.readsOthers
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem

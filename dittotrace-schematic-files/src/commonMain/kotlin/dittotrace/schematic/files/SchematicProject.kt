@@ -12,6 +12,7 @@ import dittotrace.schematic.Numbering
 import dittotrace.schematic.PageReferences
 import dittotrace.schematic.SchematicSettings
 import dittotrace.schematic.UsedReferences
+import dittotrace.schematic.rememberingReferences
 import dittotrace.syntax.SyntaxError
 
 /** What a project file says about its schematic. [tops] are the sheets it names, with the paths of their files. */
@@ -20,32 +21,20 @@ data class SchematicProject(val settings: SchematicSettings, val tops: List<TopS
 /** Reads the parts of the `.kicad_pro` file at [path] that are about the schematic. */
 fun schematicProject(path: String, file: Json.Object): SchematicProject {
     val folder = path.substringBeforeLast('/', "")
-    val schematic = file["schematic"] as? Json.Object ?: Json.Object(emptyMap())
-    val drawing = schematic["drawing"] as? Json.Object ?: Json.Object(emptyMap())
-    val usual = PageReferences()
+    val schematic = file.part("schematic")
+    val drawing = schematic.part("drawing")
     val settings = SchematicSettings(
         project = path.substringAfterLast('/').substringBeforeLast('.'),
         folder = folder,
         variables = file.members("text_variables").mapNotNull { (name, text) -> (text as? Json.Text)?.let { name to it.value } }.toMap(),
         fieldNames = drawing.list("field_names").mapNotNull { (it as? Json.Object)?.text("name") },
-        unitSeparator = schematic.whole("subpart_id_separator")?.takeIf { it in 1..LAST_SEPARATOR }?.toChar()?.toString().orEmpty(),
-        firstUnit = schematic.whole("subpart_first_id")?.takeIf { it in '1'.code..'z'.code }?.toChar() ?: 'A',
+        unitSeparator = schematic.letter("subpart_id_separator", 1..LAST_SEPARATOR)?.toString().orEmpty(),
+        firstUnit = schematic.letter("subpart_first_id", '1'.code..'z'.code) ?: 'A',
         variants = schematic.list("variants").filterIsInstance<Json.Object>()
             .mapNotNull { entry -> entry.text("name")?.let { it to entry.text("description").orEmpty() } }.toMap(),
         usesReferenceSuffixes = schematic.flag("annotation.reused_sheet_suffixes") ?: false,
-        numbering = Numbering(
-            Numbering.Order.entries.getOrNull(schematic.whole("annotation.sort_order") ?: 0) ?: Numbering.Order.BY_X,
-            Numbering.Start.entries.getOrNull(schematic.whole("annotation.method") ?: 0) ?: Numbering.Start.AFTER_FIRST,
-            schematic.whole("annotate_start_num") ?: 0,
-            schematic.flag("reuse_designators") ?: true,
-            schematic.text("used_designators")?.let(UsedReferences::parse) ?: UsedReferences.NONE,
-        ),
-        pageReferences = PageReferences(
-            drawing.text("intersheets_ref_prefix") ?: usual.prefix,
-            drawing.text("intersheets_ref_suffix") ?: usual.suffix,
-            drawing.flag("intersheets_ref_own_page") ?: usual.hasOwnPage,
-            drawing.flag("intersheets_ref_short") ?: usual.isShort,
-        ),
+        numbering = numbering(schematic),
+        pageReferences = pageReferences(drawing),
         style = drawingStyle(drawing),
         netClasses = (file["net_settings"] as? Json.Object)?.let(::netClasses) ?: NetClasses(),
         busAliases = (schematic["bus_aliases"] as? Json.Object)?.members?.mapNotNull { (name, members) -> alias(name, members) },
@@ -55,6 +44,28 @@ fun schematicProject(path: String, file: Json.Object): SchematicProject {
         schematic.list("top_level_sheets").filterIsInstance<Json.Object>().mapNotNull {
             topSheet(folder, it)
         },
+    )
+}
+
+private fun Json.Object.part(name: String): Json.Object = get(name) as? Json.Object ?: Json.Object(emptyMap())
+
+private fun Json.Object.letter(name: String, range: IntRange): Char? = whole(name)?.takeIf { it in range }?.toChar()
+
+private fun numbering(schematic: Json.Object) = Numbering(
+    Numbering.Order.entries.getOrNull(schematic.whole("annotation.sort_order") ?: 0) ?: Numbering.Order.BY_X,
+    Numbering.Start.entries.getOrNull(schematic.whole("annotation.method") ?: 0) ?: Numbering.Start.AFTER_FIRST,
+    schematic.whole("annotate_start_num") ?: 0,
+    schematic.flag("reuse_designators") ?: true,
+    schematic.text("used_designators")?.let(UsedReferences::parse) ?: UsedReferences.NONE,
+)
+
+private fun pageReferences(drawing: Json.Object): PageReferences {
+    val usual = PageReferences()
+    return PageReferences(
+        drawing.text("intersheets_ref_prefix") ?: usual.prefix,
+        drawing.text("intersheets_ref_suffix") ?: usual.suffix,
+        drawing.flag("intersheets_ref_own_page") ?: usual.hasOwnPage,
+        drawing.flag("intersheets_ref_short") ?: usual.isShort,
     )
 }
 

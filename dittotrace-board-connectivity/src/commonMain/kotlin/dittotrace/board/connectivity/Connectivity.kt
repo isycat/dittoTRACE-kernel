@@ -25,16 +25,17 @@ import dittotrace.work.mapInParallel
  */
 class Connectivity private constructor(
     val board: Board,
-    private val nodes: Table<Node>,
-    private val links: Table<IntArray>,
-    private val tree: BoxTree,
-    /** The nodes of an item of the board, by its handle. */
-    private val byItem: Table<IntArray>,
+    private val graph: Graph,
     private val byNet: Table<IntArray>,
     private val wirings: Table<NetWiring>,
     /** Nodes whose nets may not suit what they are joined to. */
     private val unsettled: IntArray,
 ) {
+    private val nodes: Table<Node> get() = graph.nodes
+    private val links: Table<IntArray> get() = graph.links
+    private val tree: BoxTree get() = graph.tree
+    private val byItem: Table<IntArray> get() = graph.byItem
+
     /** What is joined on [net], and the shortest lines that would join the rest. */
     fun wiring(net: Int): NetWiring = wirings.find(net) ?: NetWiring.NONE
 
@@ -235,20 +236,27 @@ class Connectivity private constructor(
             if (zones.isNotEmpty() && via.net !in zones) setNet(id, zones.min())
         }
 
+        /** All that is joined to [id] other than by zones, itself among them. */
+        private fun joinedTo(id: Int, seen: MutableSet<Int>): IntArray {
+            val group = IntList().apply { add(id) }
+            var next = 0
+            while (next < group.size) {
+                for (other in links[group[next++]]) if (nodes[other] !is Node.Island && seen.add(other)) group.add(other)
+            }
+            return group.toIntArray()
+        }
+
         /** Spreads the nets of pads over all that is joined to them other than by zones, around each of [ids]. */
         fun followPads(ids: IntArray) {
             val seen = HashSet<Int>()
             for (id in ids) {
                 if (nodes.find(id).let { it == null || it is Node.Island } || !seen.add(id)) continue
-                val group = IntList().apply { add(id) }
-                var next = 0
-                while (next < group.size) {
-                    for (other in links[group[next++]]) if (nodes[other] !is Node.Island && seen.add(other)) group.add(other)
-                }
-                val members = group.toIntArray()
-                val net = Cluster(members.map(nodes::get).sorted()).takeUnless { it.isConflicting }?.net ?: continue
-                if (net == Nets.NONE) continue
-                for (member in members) if (nodes[member].let { it.followsNet && it.net != net }) setNet(member, net)
+                val members = joinedTo(id, seen)
+                val cluster = Cluster(members.map(nodes::get).sorted())
+                if (cluster.isConflicting || cluster.net == Nets.NONE) continue
+                members.filter { member ->
+                    nodes[member].let { it.followsNet && it.net != cluster.net }
+                }.forEach { setNet(it, cluster.net) }
             }
         }
 
@@ -269,9 +277,12 @@ class Connectivity private constructor(
             }
             val newBoard = if (isBoardEdited) board.copy(items = items.table()) else board
             val rest = if (isSettled) NO_LINKS else (touched + unsettled.filter { it in newNodes }).toIntArray().also { it.sort() }
-            return Connectivity(newBoard, newNodes, newLinks, tree, byItem.table(), byNet, wirings, rest)
+            return Connectivity(newBoard, Graph(newNodes, newLinks, tree, byItem.table()), byNet, wirings, rest)
         }
     }
+
+    /** The [nodes], which of them are joined by [links], and those of an item of the board, by its handle. */
+    private class Graph(val nodes: Table<Node>, val links: Table<IntArray>, val tree: BoxTree, val byItem: Table<IntArray>)
 
     companion object {
         internal val NO_LINKS = IntArray(0)
@@ -311,7 +322,7 @@ class Connectivity private constructor(
             val wirings = Table<NetWiring>().edited {
                 byNet.forEach { net, ids -> if (net != Nets.NONE) put(net, NetWiring(net, ids, nodes, links)) }
             }
-            return Connectivity(board, nodes, links, tree, byItem, byNet, wirings, IntArray(all.size) { it })
+            return Connectivity(board, Graph(nodes, links, tree, byItem), byNet, wirings, IntArray(all.size) { it })
         }
 
         /** The nodes in [tree] that each of [ids] meets, those of two of them that meet only for one. */
@@ -324,11 +335,8 @@ class Connectivity private constructor(
                 val met = IntList(2)
                 val mine = node(id)
                 tree.forEach(mine.box) { other ->
-                    if ((other < id || other !in own) && other != id &&
-                        meet(mine, node(other))
-                    ) {
-                        met.add(other)
-                    }
+                    val isOther = other < id || (other != id && other !in own)
+                    if (isOther && meet(mine, node(other))) met.add(other)
                 }
                 return met
             }

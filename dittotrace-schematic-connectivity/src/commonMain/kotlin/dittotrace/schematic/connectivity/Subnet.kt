@@ -14,6 +14,7 @@ import dittotrace.schematic.Sheet
 import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.TextOwner
+import dittotrace.schematic.ownAttributes
 
 /** What joins parts of nets that do not touch: they have the same key. */
 internal data class NetKey(val scope: Scope, val place: NetPlace?, val name: String, val isBus: Boolean = false) : Comparable<NetKey> {
@@ -43,9 +44,22 @@ class Subnet internal constructor(
 
     /** The pins that count as one each, without those of power symbols. */
     val countedPins: Int,
-    internal val keys: List<NetKey>,
 ) : Comparable<Subnet> {
     val id: PlacedId = PlacedId(place, members[0].id)
+    internal val keys: List<NetKey> = keysOfClaims()
+
+    private fun keysOfClaims(): List<NetKey> {
+        val keys = LinkedHashSet<NetKey>()
+        for (claim in claims) {
+            if (claim.source.isGlobal) keys += NetKey(NetKey.Scope.DESIGN, null, claim.name)
+            if (claim.source.isStrong) keys += NetKey(NetKey.Scope.SHEET, place, claim.name)
+            val port = if (claim.source == NameSource.HIERARCHICAL_LABEL) place else claim.inside
+            if (port != null) keys += NetKey(NetKey.Scope.SHEET_PIN, port, claim.name, isBus)
+        }
+        return keys.toList()
+    }
+
+    internal val ids: List<PlacedId> get() = members.map { PlacedId(place, it.id) }
 
     val hasNoConnect: Boolean get() = members.any { it.kind == Connectable.Kind.NO_CONNECT }
 
@@ -92,18 +106,7 @@ internal class SubnetBuilder(
         val isBus = if (claims.isEmpty()) island.hasBusLine else claims[0].bus != null
         val classes = if (claims.isEmpty()) emptyList() else members.flatMap { classesOf[it] }.distinct().sortedWith(::compareNames)
         val pins = members.filter { wiring.items[it].pin?.isOfPowerSymbol == false }.distinctBy { wiring.groups[it] }.size
-        return Subnet(place, members.map { wiring.items[it] }, claims, classes, isBus, pins, keysOf(claims, isBus))
-    }
-
-    private fun keysOf(claims: List<Claim>, isBus: Boolean): List<NetKey> {
-        val keys = LinkedHashSet<NetKey>()
-        for (claim in claims) {
-            if (claim.source.isGlobal) keys += NetKey(NetKey.Scope.DESIGN, null, claim.name)
-            if (claim.source.isStrong) keys += NetKey(NetKey.Scope.SHEET, place, claim.name)
-            val port = if (claim.source == NameSource.HIERARCHICAL_LABEL) place else claim.inside
-            if (port != null) keys += NetKey(NetKey.Scope.SHEET_PIN, port, claim.name, isBus)
-        }
-        return keys.toList()
+        return Subnet(place, members.map { wiring.items[it] }, claims, classes, isBus, pins)
     }
 
     private fun claimOf(item: Connectable): Claim? = when (item.kind) {

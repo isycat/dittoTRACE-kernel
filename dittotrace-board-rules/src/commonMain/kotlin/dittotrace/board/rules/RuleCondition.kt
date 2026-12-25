@@ -177,10 +177,14 @@ internal class RuleCompiler(private val units: RuleUnits) {
         val words = name.path.map { it.text }
         if (words.size == 1) return lone(name)
         val field = name.path.last()
-        if (words[0] == "L" && words.size == 2 && field.text.equals("layer", ignoreCase = true)) return layer()
-        val owner = name.path.dropLast(1)
-        val item = if (words[0] == "A" || words[0] == "B") item(owner) else null
-        if (item == null) return fault(name.at, "Unrecognized item '${owner.joinToString(".") { it.text }}'")
+        val isLayer = words[0] == "L" && words.size == 2 && field.text.equals("layer", ignoreCase = true)
+        return if (isLayer) layer() else property(name.path.dropLast(1), field, name.at)
+    }
+
+    /** The property [field] of the item that [owner] names. */
+    private fun property(owner: List<Syntax.Word>, field: Syntax.Word, at: Int): Term {
+        val item = if (owner[0].text == "A" || owner[0].text == "B") item(owner) else null
+        if (item == null) return fault(at, "Unrecognized item '${owner.joinToString(".") { it.text }}'")
         val property = RuleProperty.find(field.text) ?: return fault(field.at, "Unrecognized property '${field.text}'")
         val isOfNet = owner.size == 1 && NET_FIELDS.any { it.equals(field.text, ignoreCase = true) }
         if (!isOfNet) use.moreThanNets = true

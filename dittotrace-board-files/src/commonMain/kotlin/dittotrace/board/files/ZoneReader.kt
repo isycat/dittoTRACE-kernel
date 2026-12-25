@@ -10,7 +10,20 @@ import dittotrace.board.ZoneJoin
 import dittotrace.board.ZoneStyle
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyId
+import dittotrace.files.anyText
+import dittotrace.files.flagOr
+import dittotrace.files.lists
 import dittotrace.files.oneOf
+import dittotrace.files.onlyAngle
+import dittotrace.files.onlyDouble
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyInt
+import dittotrace.files.onlyLength
+import dittotrace.files.onlyText
+import dittotrace.files.open
+import dittotrace.files.parts
+import dittotrace.files.unexpected
 import dittotrace.geometry.CornerStyle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
@@ -20,6 +33,7 @@ import dittotrace.geometry.inflateWithCorridors
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.model.displayOrder
 
 private val EDGES = ZONE_EDGES.entries.associate { Word.valueOf(it.value.uppercase()) to it.key }
 

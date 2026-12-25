@@ -19,6 +19,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
 import dittotrace.geometry.subtract
+import dittotrace.model.containsAll
 
 /** Which tracks and vias are taken away as being of no use. */
 data class TrackCleaning(
@@ -192,17 +193,14 @@ private class TrackCleaner(private var joined: Connectivity, private val cleanin
             val left = ArrayList<Int>()
             for (first in suspects) {
                 val second = partner(first) ?: continue
-                val around = (neighbours(first) + neighbours(second)).map { it.key.handle }
-                if (first in touched || second in touched || around.any { it in touched && board.items[it] is TrackSegment }) {
-                    left += first
-                    continue
-                }
-                merged[first] = checkNotNull(mergedLine(first, second))
-                found += Cleaned(Cleaned.Kind.MERGED_TRACKS, listOf(first, second))
-                touched += first
-                touched += second
+                val pair = listOf(first, second)
+                val around = pair.flatMap(::neighbours).map { it.key.handle }.filter { board.items[it] is TrackSegment }
                 left += first
-                left += around.filter { board.items[it] is TrackSegment }
+                if ((pair + around).any { it in touched }) continue
+                merged[first] = checkNotNull(mergedLine(first, second))
+                found += Cleaned(Cleaned.Kind.MERGED_TRACKS, pair)
+                touched += pair
+                left += around
             }
             if (found.isEmpty()) return
             done += found

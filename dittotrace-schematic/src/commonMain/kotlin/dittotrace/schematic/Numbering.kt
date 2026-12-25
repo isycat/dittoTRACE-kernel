@@ -18,5 +18,5 @@ data class Numbering(
     enum class Order { BY_X, BY_Y }
 
     /** Where the numbers of a sheet start: with all others after [first], or at its page times [step]. */
-    enum class Start(val step: Int) { AFTER_FIRST(0), SHEET_X_100(100), SHEET_X_1000(1000) }
+    enum class Start(val step: Int) { AFTER_FIRST(0), SHEET_X_100(step = 100), SHEET_X_1000(step = 1000) }
 }

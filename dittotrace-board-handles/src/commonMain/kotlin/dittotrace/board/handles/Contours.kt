@@ -87,26 +87,23 @@ private fun Board.withShifted(item: BoardItem, contour: Int, index: Int, by: Int
  */
 fun Board.withCornerAdded(handle: Int, p: Point, random: Random = Random.Default): Board? {
     val item = items[handle]
-    item.polygon?.let { return withCornerOn(handle, it, p) }
-    val shape = item as? BoardShape ?: return null
-    val (first, second) = when (val figure = shape.figure) {
-        is Figure.Segment -> Segment(figure.start, figure.end).nearestPoint(p).let {
-            Figure.Segment(figure.start, it) to
-                Figure.Segment(it, figure.end)
-        }
-        is Figure.Arc -> Arc(figure.start, figure.mid, figure.end, 0).nearestPoint(p).let { at ->
-            Figure.Arc.about(figure.center, figure.start, at) to Figure.Arc.about(figure.center, at, figure.end)
-        }
-        else -> return null
+    val polygon = item.polygon
+    return if (polygon != null) withCornerOn(handle, polygon, p) else (item as? BoardShape)?.let { withLineSplit(handle, it, p, random) }
+}
+
+private fun Figure.splitAt(p: Point): Pair<Figure, Figure>? = when (this) {
+    is Figure.Segment -> Segment(start, end).nearestPoint(p).let { Figure.Segment(start, it) to Figure.Segment(it, end) }
+    is Figure.Arc -> Arc(start, mid, end, 0).nearestPoint(p).let {
+        Figure.Arc.about(center, start, it) to Figure.Arc.about(center, it, end)
     }
+    else -> null
+}
+
+private fun Board.withLineSplit(handle: Int, shape: BoardShape, p: Point, random: Random): Board? {
+    val (first, second) = shape.figure.splitAt(p) ?: return null
     val rest = shape.copy(id = Uuid.random(random), graphic = shape.graphic.copy(figure = second))
-    fun moved(member: Constraint.Member) = if (member ==
-        Constraint.Member(shape.id, Constraint.Anchor.END)
-    ) {
-        member.copy(id = rest.id)
-    } else {
-        member
-    }
+    val end = Constraint.Member(shape.id, Constraint.Anchor.END)
+    fun moved(member: Constraint.Member) = if (member == end) member.copy(id = rest.id) else member
     val constraints = ArrayList<Pair<Int, Constraint>>()
     items.forEach { at, held ->
         if (held is Constraint && held.members.any { moved(it) != it }) constraints += at to held.copy(members = held.members.map(::moved))
@@ -121,11 +118,10 @@ fun Board.withCornerAdded(handle: Int, p: Point, random: Random = Random.Default
 /** This board without the corner [id] of the item [handle]. A hole of three corners goes as a whole. Null where the outline has only three. */
 fun Board.withCornerRemoved(handle: Int, id: HandleId): Board? {
     val item = items[handle]
-    val polygon = item.polygon ?: return null
-    val (contour, corner) = polygon.placeOf(id)?.takeUnless { id.isSide } ?: return null
-    val line = polygon.contours[contour]
+    val (contour, corner) = item.polygon?.placeOf(id)?.takeUnless { id.isSide } ?: return null
+    val contours = checkNotNull(item.polygon).contours.toMutableList()
+    val line = contours[contour]
     if (line.size <= LEAST_CORNERS && contour == 0) return null
-    val contours = polygon.contours.toMutableList()
     if (line.size > LEAST_CORNERS) contours[contour] = line.copy().also { it.remove(corner) } else contours.removeAt(contour)
     return edited { set(handle, item.with(Polygon(contours))) }.withShifted(item, contour, corner, -1)
 }
@@ -133,9 +129,9 @@ fun Board.withCornerRemoved(handle: Int, id: HandleId): Board? {
 /** This board with the corner [id] of the item [handle] cut off. Null where that can not be done. */
 fun Board.withCornerCut(handle: Int, id: HandleId): Board? {
     val item = items[handle]
-    val polygon = item.polygon ?: return null
-    val (contour, corner) = polygon.placeOf(id)?.takeUnless { id.isSide } ?: return null
-    val line = polygon.contours[contour]
+    val (contour, corner) = item.polygon?.placeOf(id)?.takeUnless { id.isSide } ?: return null
+    val contours = checkNotNull(item.polygon).contours.toMutableList()
+    val line = contours[contour]
     val before = Segment(line[(corner + line.size - 1) % line.size], line[corner])
     val after = Segment(line[(corner + 1) % line.size], line[corner])
     val setback = minOf(MOST_CUT.toDouble(), before.length * CUT_PART, after.length * CUT_PART).toInt()
@@ -144,7 +140,7 @@ fun Board.withCornerCut(handle: Int, id: HandleId): Board? {
         it.setPoint(corner, cut.piece.a)
         it.insertAfter(corner, cut.piece.b)
     }
-    val contours = polygon.contours.mapIndexedTo(mutableListOf()) { i, old -> if (i == contour) new else old }
+    contours[contour] = new
     return edited { set(handle, item.with(Polygon(contours))) }
         .withShifted(item, contour, corner + 1, 1).withShifted(item, contour, corner, -1).withShifted(item, contour, corner, 1)
 }

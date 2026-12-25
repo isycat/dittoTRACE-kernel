@@ -83,10 +83,13 @@ path = [
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintDrags.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintGraph.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintModel.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintMoves.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintPlaces.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintRelations.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintSolving.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/DimensionValues.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/FootprintDrawing.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/Wishes.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/BlockMoveTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/BuildingTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DiagnosisTest.kt",
@@ -303,9 +306,12 @@ path = [
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/NetTieTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alignment.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ItemProperties.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ItemStyling.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyAccess.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyCopying.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyGroups.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeTrimming.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ZonePropertyGroups.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/PropertyCopyingTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeTrimmingTest.kt",
     "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/ComponentClassReader.kt",
@@ -836,11 +842,14 @@ path = [
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/FootprintReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/FootprintWriter.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/GroupReader.kt",
+    "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/ItemEnds.kt",
+    "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/LayerWriter.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PadReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PadWriter.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/ReadFrame.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/SetupReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/TableReader.kt",
+    "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/TextReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/Versions.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/WriteFrame.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/ZoneReader.kt",
@@ -954,6 +963,7 @@ path = [
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/Judge.kt",
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/PairName.kt",
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/RuleBook.kt",
+    "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/RuleQueries.kt",
 ]
 SPDX-FileCopyrightText = [
     "2004-2019 Jean-Pierre Charras, jp.charras at wanadoo.fr",
@@ -1876,6 +1886,8 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/DrawingSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/PaperSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/StyledTextSyntax.kt",
 ]
 SPDX-FileCopyrightText = [
     "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
@@ -1890,6 +1902,9 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/KicadReader.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/ListReading.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/OtherReading.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/ValueReading.kt",
     "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxReader.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -2270,6 +2285,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/LayerOrder.kt",
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/LayerSet.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -3006,6 +3022,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/ItemWriter.kt",
+    "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SheetSaving.kt",
 ]
 SPDX-FileCopyrightText = [
     "2014 CERN",

@@ -38,9 +38,10 @@ fun Board.withCorners(shapes: List<Int>, style: CornerStyle, random: Random = Ra
 /** This board with two lines, or two sides of one, drawn out to where they meet; null where they never do or already have. */
 fun Board.withLinesMeeting(first: Int, second: Int): Board? {
     val shapes = listOf(first, second).map { items[it] as BoardShape }
-    val (a, b) = shapes.map { shape -> (shape.figure as? Figure.Segment)?.let { Segment(it.start, it.end) } ?: return null }
-    if (a.isPoint || b.isPoint || a.crossing(b) != null) return null
-    val corner = Segment(a.a, a.b).crossing(b, endless = true) ?: return null
+    val lines = shapes.mapNotNull { shape -> (shape.figure as? Figure.Segment)?.let { Segment(it.start, it.end) } }
+    if (lines.size < 2 || lines.any { it.isPoint }) return null
+    val (a, b) = lines
+    val corner = (if (a.crossing(b) == null) a.crossing(b, endless = true) else null) ?: return null
     fun meeting(shape: BoardShape, line: Segment): BoardShape {
         if (line.contains(corner)) return shape
         val isAtStart = corner.distanceTo(line.a) < corner.distanceTo(line.b)

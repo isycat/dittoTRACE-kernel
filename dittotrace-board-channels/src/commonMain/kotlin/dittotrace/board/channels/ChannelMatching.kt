@@ -61,14 +61,12 @@ private fun pairsBySymbol(own: Map<Int, Footprint>, others: Map<Int, Footprint>)
     if (own.isEmpty() || own.size != others.size) return null
     val byEnd = others.entries.groupBy { it.value.origin.path.steps.lastOrNull() }
     val pairs = HashMap<Int, Int>()
-    val used = HashSet<Int>()
     for ((handle, footprint) in own) {
         val path = footprint.origin.path
-        val candidates = byEnd[path.steps.lastOrNull() ?: return null] ?: return null
-        val longest = candidates.maxOf { path.sharedEnd(it.value.origin.path) }
+        val candidates = path.steps.lastOrNull()?.let(byEnd::get).orEmpty()
+        val longest = candidates.maxOfOrNull { path.sharedEnd(it.value.origin.path) }
         val (found, other) = candidates.singleOrNull { path.sharedEnd(it.value.origin.path) == longest } ?: return null
-        if (footprint.source != other.source || footprint.pads.size != other.pads.size || !used.add(found)) return null
-        pairs[handle] = found
+        if (footprint.source == other.source && footprint.pads.size == other.pads.size) pairs[handle] = found
     }
-    return pairs
+    return pairs.takeIf { it.values.toSet().size == own.size }
 }

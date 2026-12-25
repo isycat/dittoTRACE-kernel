@@ -211,11 +211,11 @@ class ViaStitchTest {
         assertTrue(now.places.size > 100)
         for (via in now.vias) {
             val ring = Disc(Circle(via.at, via.width(via.first) / 2))
-            for (layer in listOf(Layer.FRONT_COPPER, Layer.BACK_COPPER)) {
-                now.facts.view.forEach(layer, Box(via.at.x, via.at.y, via.at.x, via.at.y).inflated(ring.circle.radius)) { item ->
-                    if (item is PadItem) assertFalse(item.shape(layer).collides(ring, 0, null), "${via.at}")
-                }
+            val around = Box(via.at.x, via.at.y, via.at.x, via.at.y).inflated(ring.circle.radius)
+            val shapes = listOf(Layer.FRONT_COPPER, Layer.BACK_COPPER).flatMap { layer ->
+                buildList { now.facts.view.forEach(layer, around) { if (it is PadItem) add(it.shape(layer)) } }
             }
+            assertTrue(shapes.none { it.collides(ring, 0, null) }, "${via.at}")
         }
     }
 

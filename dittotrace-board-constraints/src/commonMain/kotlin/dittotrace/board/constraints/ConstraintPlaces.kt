@@ -33,9 +33,9 @@ class ConstraintPlaces(val board: Board, visible: LayerSet? = null, private val 
     init {
         val shown = ArrayList<BoardItem>()
         fun add(item: BoardItem) {
-            if (item.isConstrainable && (visible == null || item.layers.intersects(visible)) && (layer == null || layer in item.layers)) {
-                shown += item
-            }
+            val isShown = visible == null || item.layers.intersects(visible)
+            val isOnLayer = layer == null || layer in item.layers
+            if (item.isConstrainable && isShown && isOnLayer) shown += item
         }
         board.items.forEach { _, item -> if (item !is Footprint) add(item) }
         board.items.forEach { _, item ->
@@ -158,16 +158,14 @@ class ConstraintPlaces(val board: Board, visible: LayerSet? = null, private val 
     private fun bestPair(id: Uuid, start: Point, end: Point, distance: Double): Pair<Constraint.Member, Constraint.Member>? {
         var least = Double.POSITIVE_INFINITY
         var best: Pair<Constraint.Member, Constraint.Member>? = null
-        for (place in near(byAnchors, start, distance)) {
-            if (place.item.id == id) continue
+        for (place in near(byAnchors, start, distance).filter { it.item.id != id }) {
             val anchors = place.anchors
             val toEnd = anchors.map { distance(it.at, end) }
             val atEnd = anchors.indices.filter { toEnd[it] <= distance }.sortedBy { toEnd[it] }.take(2)
             for (i in anchors.indices) {
                 val toStart = distance(anchors[i].at, start)
-                if (toStart > distance) continue
-                val j = atEnd.firstOrNull { it != i } ?: continue
-                if (toStart + toEnd[j] >= least) continue
+                val j = atEnd.firstOrNull { it != i }
+                if (j == null || toStart > distance || toStart + toEnd[j] >= least) continue
                 least = toStart + toEnd[j]
                 best = anchors[i].of(place.item) to anchors[j].of(place.item)
             }
@@ -190,15 +188,16 @@ class ConstraintPlaces(val board: Board, visible: LayerSet? = null, private val 
         var least = Double.POSITIVE_INFINITY
         var best: BoardShape? = null
         for (place in near(byAnchors, center, distance)) {
-            val shape = place.item as? BoardShape ?: continue
-            val radius = shape.figure.roundRadius ?: continue
+            val shape = place.item as? BoardShape
+            val radius = shape?.figure?.roundRadius ?: continue
             val middle = place.anchors.last().at
             val fromCenter = distance(middle, center)
             val fromRim = abs(distance(rim, middle) - radius)
-            if (fromCenter > distance || fromRim > distance || fromCenter + fromRim >= least) continue
-            if ((shape.figure as? Figure.Arc)?.isBeside(rim, distance) == false) continue
-            least = fromCenter + fromRim
-            best = shape
+            val isNear = fromCenter <= distance && fromRim <= distance && fromCenter + fromRim < least
+            if (isNear && (shape.figure as? Figure.Arc)?.isBeside(rim, distance) != false) {
+                least = fromCenter + fromRim
+                best = shape
+            }
         }
         return best
     }

@@ -11,6 +11,7 @@ import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleFile
 import dittotrace.board.rules.RuleSettings
+import dittotrace.board.rules.layers
 import dittotrace.board.view.BoardTexts
 import dittotrace.board.view.BoardView
 import dittotrace.board.view.FootprintItem

@@ -4,15 +4,27 @@ import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.currentName
 import dittotrace.files.effects
 import dittotrace.files.flag
+import dittotrace.files.flagOrBare
+import dittotrace.files.int
+import dittotrace.files.lists
+import dittotrace.files.onlyAngle
+import dittotrace.files.onlyFlag
+import dittotrace.files.point
 import dittotrace.files.properties
 import dittotrace.files.property
+import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.geometry.Point
 import dittotrace.model.withBracedOverbars
+import dittotrace.netlist.text
 import dittotrace.schematic.Field
 import dittotrace.schematic.FieldKind
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** The size texts have where a file does not say, 50 thousandths of an inch. */
 internal val PLAIN_TEXT = TextFormat(Point(50 * MIL, 50 * MIL))
@@ -51,25 +63,7 @@ private val OLD_NAMES = mapOf(
  * own, but for that of a global label, where the last counts.
  */
 internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
-    next()
-    val isPrivate = word == Word.PRIVATE
-    if (isPrivate) next()
-    var name = currentName()
-    if (name.isEmpty()) fail("a field without a name")
-    val isOnLabel = owner == FieldOwner.LABEL || owner == FieldOwner.GLOBAL_LABEL
-    if (isOnLabel && name in NET_CLASS_NAMES) name = NET_CLASS_NAME
-    val named = kindOf(owner, name)
-    val isTaken = owner != FieldOwner.GLOBAL_LABEL && named != null && taken.any { it.kind == named }
-    val kind = if (isTaken) null else named
-    val text = tildeText().let { if (kind == null) it else it.trim { c -> c <= ' ' } }
-    val plain = StyledText(text, PLAIN_TEXT)
-    var field = Field(
-        kind ?: FieldKind.USER,
-        kind?.fixedName ?: freeName(name, taken, isTaken),
-        plain,
-        isPrivate =
-        isPrivate && kind == null,
-    )
+    var field = emptyField(owner, taken)
     val properties = mutableMapOf<String, String>()
     val isInLibrary = owner == FieldOwner.LIBRARY_SYMBOL
     lists {
@@ -85,7 +79,7 @@ internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
             }
             Word.HIDE -> field.copy(isVisible = !onlyFlag())
             Word.EFFECTS -> {
-                val (content, isVisible) = schematicEffects(field.content, areOverbarsOld = kind == FieldKind.VALUE)
+                val (content, isVisible) = schematicEffects(field.content, areOverbarsOld = field.kind == FieldKind.VALUE)
                 field.copy(content = content, isVisible = isVisible ?: field.isVisible)
             }
             Word.SHOW_NAME -> field.copy(isNameShown = flagOrBare())
@@ -95,6 +89,22 @@ internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
         }
     }
     return if (properties.isEmpty()) field else field.copy(properties = properties)
+}
+
+/** Reads the name and the text of a field. */
+private fun KicadReader.emptyField(owner: FieldOwner, taken: List<Field>): Field {
+    next()
+    val isPrivate = word == Word.PRIVATE
+    if (isPrivate) next()
+    val given = currentName()
+    if (given.isEmpty()) fail("a field without a name")
+    val isOnLabel = owner == FieldOwner.LABEL || owner == FieldOwner.GLOBAL_LABEL
+    val name = if (isOnLabel && given in NET_CLASS_NAMES) NET_CLASS_NAME else given
+    val named = kindOf(owner, name)
+    val isTaken = owner != FieldOwner.GLOBAL_LABEL && named != null && taken.any { it.kind == named }
+    val text = StyledText(tildeText(), PLAIN_TEXT)
+    if (named == null || isTaken) return Field(FieldKind.USER, freeName(name, taken, isTaken), text, isPrivate = isPrivate)
+    return Field(named, named.fixedName ?: freeName(name, taken, isTaken), text.copy(text = text.text.trim { it <= ' ' }))
 }
 
 private fun kindOf(owner: FieldOwner, name: String): FieldKind? = owner.kinds.find { it.fixedName.equals(name, ignoreCase = true) }

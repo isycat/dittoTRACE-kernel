@@ -19,6 +19,7 @@ import dittotrace.schematic.Symbol
 import dittotrace.schematic.SymbolParity
 import dittotrace.schematic.Variant
 import dittotrace.schematic.files.readSymbolLibrary
+import dittotrace.schematic.withPages
 import dittotrace.testkit.kicadFile
 import kotlin.test.Test
 import kotlin.test.assertEquals

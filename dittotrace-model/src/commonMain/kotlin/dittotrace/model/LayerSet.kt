@@ -4,7 +4,7 @@ package dittotrace.model
 operator fun Layer.plus(other: Layer): LayerSet = LayerSet.of(this) + other
 
 /** A set of board layers, one bit each. */
-class LayerSet private constructor(private val low: Long, private val high: Long) : Iterable<Layer> {
+class LayerSet private constructor(internal val low: Long, internal val high: Long) : Iterable<Layer> {
     val size: Int get() = low.countOneBits() + high.countOneBits()
 
     fun isEmpty(): Boolean = low or high == 0L
@@ -15,8 +15,6 @@ class LayerSet private constructor(private val low: Long, private val high: Long
         if (!layer.isOnBoard) return false
         return (if (layer.id < WORD) low else high) ushr layer.id and 1L != 0L
     }
-
-    fun containsAll(other: LayerSet): Boolean = other.low and low.inv() == 0L && other.high and high.inv() == 0L
 
     fun intersects(other: LayerSet): Boolean = low and other.low or (high and other.high) != 0L
 
@@ -57,59 +55,15 @@ class LayerSet private constructor(private val low: Long, private val high: Long
     val copper: LayerSet get() = this and ALL_COPPER
     val nonCopper: LayerSet get() = this - ALL_COPPER
 
-    /** The copper layers from the front to the back. */
-    fun copperStack(): List<Layer> = buildList {
-        val inner = low and INNER_COPPER.low
-        if (Layer.FRONT_COPPER in this@LayerSet) add(Layer.FRONT_COPPER)
-        var left = inner
-        while (left != 0L) {
-            add(Layer(left.countTrailingZeroBits()))
-            left = left and left - 1
-        }
-        if (Layer.BACK_COPPER in this@LayerSet) add(Layer.BACK_COPPER)
-    }
-
-    private fun userDefined() = (this and USER_DEFINED).toList()
-
-    private fun inOrder(order: List<Layer>) = order.filter { it in this }
-
-    /** The layers as a list of layers shows them: copper, then the layers of both sides in pairs, then the user's. */
-    fun displayOrder(): List<Layer> = copperStack() + inOrder(DISPLAY_ORDER) + userDefined()
-
-    /** The layers from the top of the stack to its bottom, with [selected] ahead of them all. */
-    fun topToBottom(selected: Layer = Layer.UNDEFINED): List<Layer> {
-        val order = inOrder(TOP_ORDER) + userDefined() + inOrder(FRONT_ORDER) + copperStack() + inOrder(BACK_ORDER)
-        return if (selected in order) listOf(selected) + (order - selected) else order
-    }
-
-    /** The layers in the order they are plotted, one over the last. */
-    fun plotOrder(): List<Layer> = inOrder(PLOT_BACK_ORDER) + (copperStack() - Layer.BACK_COPPER).reversed() + inOrder(PLOT_FRONT_ORDER) +
-        inOrder(PLOT_USER_ORDER) + userDefined().reversed() + inOrder(listOf(Layer.MARGIN, Layer.EDGE_CUTS))
-
-    /** The set after a board of [copperLayers] is turned over. */
-    fun flipped(copperLayers: Int = 0): LayerSet {
-        if (!intersects(SIDED) && !intersects(INNER_COPPER)) return this
-        return fold(NONE) { set, layer -> set + layer.flipped(copperLayers) }
-    }
-
-    /** The one layer of the set; null where it has none or several. */
-    fun single(): Layer? = if (size == 1) first() else null
-
     override fun equals(other: Any?): Boolean = other is LayerSet && other.low == low && other.high == high
 
     override fun hashCode(): Int = low.hashCode() * HASH_FACTOR + high.hashCode()
 
     override fun toString(): String = joinToString(" ", "[", "]")
 
-    /** The set as KiCad's files hold a mask of layers: 32 hexadecimal digits in groups of eight. */
-    fun toHex(): String = (high.toULong().toString(HEX).padStart(HEX, '0') + low.toULong().toString(HEX).padStart(HEX, '0'))
-        .chunked(HEX_GROUP).joinToString("_")
-
     companion object {
         private const val WORD = 64
         private const val HASH_FACTOR = 31
-        private const val HEX = 16
-        private const val HEX_GROUP = 8
         private const val EVEN_BITS = 0x5555555555555555L
 
         val NONE: LayerSet = LayerSet(0, 0)
@@ -127,14 +81,6 @@ class LayerSet private constructor(private val low: Long, private val high: Long
 
         /** The copper layers of a board that has [count] of them. */
         fun copper(count: Int): LayerSet = of((1..count - 2).map(Layer::inner)) or if (count > 1) OUTER_COPPER else of(Layer.FRONT_COPPER)
-
-        private val FRONT_ORDER = listOf(35, 5, 13, 9, 1, 31).map(::Layer)
-        private val BACK_ORDER = listOf(29, 3, 11, 15, 7, 33).map(::Layer)
-        private val TOP_ORDER = listOf(25, 27, 17, 19, 21, 23).map(::Layer)
-        private val DISPLAY_ORDER = listOf(9, 11, 13, 15, 5, 7, 1, 3, 17, 19, 21, 23, 25, 27, 31, 29, 35, 33).map(::Layer)
-        private val PLOT_BACK_ORDER = listOf(2, 3, 15, 7, 11, 29, 33).map(::Layer)
-        private val PLOT_FRONT_ORDER = listOf(1, 13, 5, 9, 31, 35).map(::Layer)
-        private val PLOT_USER_ORDER = listOf(17, 19, 21, 23).map(::Layer)
 
         /** The layers of one side that are neither copper nor the user's. */
         val FRONT_TECHNICAL: LayerSet = of(FRONT_ORDER)

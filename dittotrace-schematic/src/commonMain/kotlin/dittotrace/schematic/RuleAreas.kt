@@ -31,19 +31,16 @@ class RuleAreas(private val texts: SchematicTexts) {
     private val ofSheets = HashMap<UuidPath, Effect>()
 
     init {
-        val drawn = HashMap<String, List<RuleArea>>()
+        val drawn = HashMap<String?, List<RuleArea>>()
         val under = schematic.hierarchy.places.groupBy { it.parent }
         for (place in schematic.hierarchy.places) {
-            val path = place.file ?: continue
-            val file = schematic.files[path] ?: continue
-            val areas = drawn.getOrPut(path) {
-                file.items.items.filterIsInstance<RuleArea>()
-            }.ifEmpty { continue }.map { placed(it, place, file) }
+            val file = schematic.fileAt(place)
+            val own = file?.let { drawn.getOrPut(place.file) { it.items.items.filterIsInstance<RuleArea>() } }
+            if (own.isNullOrEmpty()) continue
+            val areas = own.map { placed(it, place, file) }
             for (item in file.items.items) {
-                if (item is Symbol) {
-                    val symbol = PlacedSymbol(place, item)
-                    effect(areas, texts.extent(symbol))?.let { ofSymbols[place.path to item.id] = it }
-                }
+                val symbol = PlacedSymbol(place, item as? Symbol ?: continue)
+                effect(areas, texts.extent(symbol))?.let { ofSymbols[place.path to item.id] = it }
             }
             for (below in under[place].orEmpty()) effect(areas, texts.extent(below))?.let { ofSheets[below.path] = it }
         }

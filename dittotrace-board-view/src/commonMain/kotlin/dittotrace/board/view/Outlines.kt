@@ -290,17 +290,19 @@ private class OutlineMaker(
         return if (a.collides(b, Int.MAX_VALUE / 2, contact)) contact.at else null
     }
 
+    /** For each contour the others that it lies in. */
+    private fun parents(contours: List<Polyline>, tree: BoxTree): List<List<Int>> = contours.mapIndexed { i, contour ->
+        val p = contour.first()
+        val around = mutableListOf<Int>()
+        tree.forEach(Box(p.x, p.y, p.x, p.y)) { if (it != i && contours[it].contains(p)) around += it }
+        around.sorted()
+    }
+
     /** The contours as outlines and, where they are inside an odd number of others, as holes. */
     private fun nested(contours: List<Polyline>): PolygonSet {
         val boxes = contours.map { it.box }
         val tree = BoxTree.of(boxes)
-        val parents = contours.mapIndexed { i, contour ->
-            val p = contour.first()
-            mutableListOf<Int>().also { around ->
-                tree.forEach(Box(p.x, p.y, p.x, p.y)) { if (it != i && contours[it].contains(p)) around += it }
-                around.sort()
-            }
-        }
+        val parents = parents(contours, tree)
         val crossing = if (keepsArcs) BooleanArray(contours.size) else crossing(contours, boxes, tree)
         val area = PolygonSet()
         val outlineOf = IntArray(contours.size) { -1 }

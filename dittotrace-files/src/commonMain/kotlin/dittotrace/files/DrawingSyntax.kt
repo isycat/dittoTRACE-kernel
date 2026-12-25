@@ -8,14 +8,14 @@ import dittotrace.drawing.LineStyle
 import dittotrace.drawing.Paper
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
-import dittotrace.drawing.TextFormat
 import dittotrace.drawing.TitleBlock
 import dittotrace.drawing.VerticalAlign
-import dittotrace.geometry.Point
 import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.syntax.SyntaxWriter
-import dittotrace.syntax.Token
+import dittotrace.syntax.flag
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** Reads a word that stands for one of [values]. */
 fun <T> KicadReader.oneOf(values: Map<Word, T>): T {
@@ -104,60 +104,6 @@ fun SyntaxWriter.lineEnding(name: String, ending: LineEnding, places: Int) {
     }
 }
 
-/** Reads how a text is written, on top of [plain], and gives it with whether the text shows, where the file says so. */
-fun KicadReader.effects(plain: StyledText, boldIsWider: Boolean): Pair<StyledText, Boolean?> {
-    var format = plain.format.copy(horizontal = HorizontalAlign.CENTER, vertical = VerticalAlign.CENTER)
-    var link = plain.link
-    var isVisible: Boolean? = null
-    while (next() != Token.CLOSE) {
-        val isList = token == Token.OPEN
-        if (isList) next()
-        when (word) {
-            Word.FONT -> format = font(format)
-            Word.JUSTIFY -> format = justification(format)
-            Word.HREF -> link = onlyText()
-            Word.HIDE -> isVisible = isList && !flagOrBare()
-            else -> unexpected()
-        }
-    }
-    return StyledText(plain.text, if (boldIsWider) format.withoutBoldThickness() else format, link) to isVisible
-}
-
-private fun KicadReader.font(plain: TextFormat): TextFormat {
-    var format = plain
-    while (next() != Token.CLOSE) {
-        // A word without brackets means that it is so.
-        val isList = token == Token.OPEN
-        if (isList) next()
-        format = when (word) {
-            Word.FACE -> format.copy(face = onlyText())
-            Word.SIZE -> onlyPoint().let { format.copy(size = Point(it.y, it.x)) }
-            Word.THICKNESS -> format.copy(thickness = onlyLength())
-            Word.BOLD -> format.copy(isBold = !isList || flagOrBare())
-            Word.ITALIC -> format.copy(isItalic = !isList || flagOrBare())
-            Word.COLOR -> format.copy(color = onlyColor())
-            Word.LINE_SPACING -> format.copy(lineSpacing = double().also { close() })
-            else -> unexpected()
-        }
-    }
-    return format
-}
-
-private fun KicadReader.justification(plain: TextFormat): TextFormat {
-    var format = plain
-    while (next() != Token.CLOSE) {
-        format = when (word) {
-            Word.LEFT -> format.copy(horizontal = HorizontalAlign.LEFT)
-            Word.RIGHT -> format.copy(horizontal = HorizontalAlign.RIGHT)
-            Word.TOP -> format.copy(vertical = VerticalAlign.TOP)
-            Word.BOTTOM -> format.copy(vertical = VerticalAlign.BOTTOM)
-            Word.MIRROR -> format.copy(isMirrored = true)
-            else -> unexpected()
-        }
-    }
-    return format
-}
-
 fun SyntaxWriter.effects(content: StyledText, places: Int): Unit = list("effects") {
     val format = content.format
     list("font") {
@@ -203,20 +149,6 @@ fun SyntaxWriter.properties(properties: Map<String, String>) {
     }
 }
 
-/** Reads the paper of a sheet, its own size between the two limits. */
-fun KicadReader.paper(smallest: Double, largest: Double): Paper {
-    val size = Paper.Size.of(text()) ?: fail("an unknown size of paper")
-    if (size == Paper.Size.USER) {
-        val paper = Paper.ofMillimetres(double().coerceIn(smallest, largest), double().coerceIn(smallest, largest))
-        close()
-        return paper
-    }
-    if (next() == Token.CLOSE) return Paper(size)
-    if (word != Word.PORTRAIT) unexpected()
-    close()
-    return Paper(size, isPortrait = true)
-}
-
 fun SyntaxWriter.paper(paper: Paper): Unit = list("paper") {
     string(paper.size.label)
     if (paper.size == Paper.Size.USER) {
@@ -225,26 +157,6 @@ fun SyntaxWriter.paper(paper: Paper): Unit = list("paper") {
     } else if (paper.isPortrait) {
         word("portrait")
     }
-}
-
-fun KicadReader.titleBlock(): TitleBlock {
-    var block = TitleBlock.NONE
-    lists {
-        block = when (it) {
-            Word.TITLE -> block.copy(title = anyText())
-            Word.DATE -> block.copy(date = anyText())
-            Word.REV -> block.copy(revision = anyText())
-            Word.COMPANY -> block.copy(company = anyText())
-            Word.COMMENT -> {
-                val number = int()
-                if (number !in 1..TitleBlock.COMMENTS) fail("no comment has this number")
-                block.withComment(number, anyText())
-            }
-            else -> unexpected()
-        }
-        close()
-    }
-    return block
 }
 
 fun SyntaxWriter.titleBlock(block: TitleBlock) {

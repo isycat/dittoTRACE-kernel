@@ -17,7 +17,7 @@ import dittotrace.geometry.ThickSegment
 class TableForm(val body: TableBody, val cells: List<TextBoxForm>) : Form {
     class Line(val segment: Segment, val stroke: Stroke)
 
-    val lines: List<Line> by lazy(LazyThreadSafetyMode.PUBLICATION) { cellLines() + outerLines() }
+    val lines: List<Line> by lazy(LazyThreadSafetyMode.PUBLICATION) { columnLines() + rowLines() + outerLines() }
 
     private fun corners(row: Int, column: Int): List<Point> = cells[row * body.columnCount + column].corners
 
@@ -40,24 +40,32 @@ class TableForm(val body: TableBody, val cells: List<TextBoxForm>) : Form {
     fun outerCorners(): List<Point> {
         val lastRow = body.rowCount - 1
         val lastColumn = body.columnCount - 1
-        return listOf(corners(0, 0)[0], corners(0, lastColumn)[1], corners(lastRow, lastColumn)[2], corners(lastRow, 0)[3])
+        return listOf(
+            corners(0, 0)[0],
+            corners(0, lastColumn)[1],
+            corners(lastRow, lastColumn)[LOWER_RIGHT],
+            corners(lastRow, 0)[LOWER_LEFT],
+        )
     }
 
-    private fun cellLines(): List<Line> = buildList {
+    private fun columnLines(): List<Line> = buildList {
         for (column in 0 until body.columnCount - 1) {
             for (row in 0 until body.rowCount) {
                 val stroke = stroke(row, body.hasColumnLines) ?: continue
                 val span = body.cell(row, column).columnSpan
                 if (span == 0 || column + span == body.columnCount) continue
-                corners(row, column).let { add(Line(Segment(it[1], it[2]), stroke)) }
+                corners(row, column).let { add(Line(Segment(it[1], it[LOWER_RIGHT]), stroke)) }
             }
         }
+    }
+
+    private fun rowLines(): List<Line> = buildList {
         for (row in 0 until body.rowCount - 1) {
             val stroke = stroke(row, body.hasRowLines) ?: continue
             for (column in 0 until body.columnCount) {
                 val span = body.cell(row, column).rowSpan
                 if (span == 0 || row + span == body.rowCount) continue
-                corners(row, column).let { add(Line(Segment(it[2], it[3]), stroke)) }
+                corners(row, column).let { add(Line(Segment(it[LOWER_RIGHT], it[LOWER_LEFT]), stroke)) }
             }
         }
     }
@@ -72,5 +80,10 @@ class TableForm(val body: TableBody, val cells: List<TextBoxForm>) : Form {
         if (!body.hasBorder || body.border.width < 0) return emptyList()
         val corners = outerCorners()
         return corners.indices.map { Line(Segment(corners[it], corners[(it + 1) % corners.size]), body.border) }
+    }
+
+    private companion object {
+        const val LOWER_RIGHT = 2
+        const val LOWER_LEFT = 3
     }
 }

@@ -14,11 +14,14 @@ import dittotrace.drawing.Color
 import dittotrace.files.embeddedFiles
 import dittotrace.files.flag
 import dittotrace.files.id
+import dittotrace.files.int
 import dittotrace.files.properties
 import dittotrace.files.text
 import dittotrace.geometry.Transform
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.formatPlaces
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 internal val ATTRIBUTES = mapOf(
     Footprint.Attribute.BOARD_ONLY to "board_only",
@@ -56,6 +59,16 @@ internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = l
     origin(footprint)
     overrides(footprint)
     attributes(footprint)
+    padRules(footprint)
+    children(footprint, frame)
+    for (name in footprint.variants.keys.sorted()) variant(footprint, name, footprint.variants.getValue(name))
+    flag("embedded_fonts", footprint.embedded.hasFonts)
+    embeddedFiles(footprint.embedded.files, withContent = frame.board == null)
+    models(footprint)
+    properties(footprint.properties)
+}
+
+private fun SyntaxWriter.padRules(footprint: Footprint) {
     footprint.stackup?.let { layers -> list("stackup") { for (layer in layers) layer(layer) } }
     if (footprint.privateLayers.isNotEmpty()) {
         list("private_layers") { for (layer in footprint.privateLayers) string(layer.fileName) }
@@ -65,12 +78,6 @@ internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = l
     if (footprint.jumpers.isNotEmpty()) {
         list("jumper_pad_groups") { for (group in footprint.jumpers) list("") { group.sorted().forEach { string(it) } } }
     }
-    children(footprint, frame)
-    for (name in footprint.variants.keys.sorted()) variant(footprint, name, footprint.variants.getValue(name))
-    flag("embedded_fonts", footprint.embedded.hasFonts)
-    embeddedFiles(footprint.embedded.files, withContent = frame.board == null)
-    models(footprint)
-    properties(footprint.properties)
 }
 
 private fun SyntaxWriter.origin(footprint: Footprint) {

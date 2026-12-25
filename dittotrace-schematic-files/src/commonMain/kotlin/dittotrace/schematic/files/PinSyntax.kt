@@ -5,11 +5,19 @@ import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.effects
 import dittotrace.files.flag
+import dittotrace.files.int
+import dittotrace.files.lists
 import dittotrace.files.oneOf
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyLength
+import dittotrace.files.point
 import dittotrace.files.properties
 import dittotrace.files.property
+import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.geometry.Point
 import dittotrace.model.withBracedOverbars
+import dittotrace.netlist.text
 import dittotrace.schematic.LibraryPin
 import dittotrace.schematic.PinAlternate
 import dittotrace.schematic.PinDirection
@@ -18,6 +26,8 @@ import dittotrace.schematic.PinShape
 import dittotrace.schematic.PinType
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 private val TYPES = mapOf(
     Word.INPUT to PinType.INPUT,

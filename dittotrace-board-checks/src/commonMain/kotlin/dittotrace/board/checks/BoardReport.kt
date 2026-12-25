@@ -4,6 +4,7 @@ import dittotrace.board.ItemKey
 import dittotrace.board.UnusedRings
 import dittotrace.board.connectivity.Node
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.readsOthers
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem

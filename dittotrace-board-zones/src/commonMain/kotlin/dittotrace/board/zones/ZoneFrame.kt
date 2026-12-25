@@ -5,6 +5,8 @@ import dittotrace.board.ZoneStyle
 import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.hasUserRules
+import dittotrace.board.rules.strictest
 import dittotrace.board.view.BoardOutline
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem

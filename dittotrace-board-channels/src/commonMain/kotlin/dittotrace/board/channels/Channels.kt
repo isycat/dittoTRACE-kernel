@@ -196,36 +196,41 @@ class Channels(facts: BoardFacts, private val random: Random) {
         val linked = areas.filter { it.rule?.repetition != null }
         val reference = linked.find { it.area == source } ?: return LinkedUpdate(null, emptyMap())
         val repetition = checkNotNull(reference.rule?.repetition)
-        val uses = linked.flatMap { it.parts }.groupingBy { it }.eachCount()
-        fun sharesParts(channel: Channel) = channel.parts.any { uses.getValue(it) > 1 }
-        fun isOverOther(outline: Polyline, own: Channel) = linked.any { it !== own && it.outline.overlaps(outline) }
-        val overlaps = "The area overlaps another linked one."
-        val isGrouped = reference.linkedGroup != null
-        if (sharesParts(reference) || (!isGrouped && isOverOther(reference.outline, reference))) {
-            return LinkedUpdate(null, mapOf(source to listOf(overlaps)))
-        }
+        val overlaps = listOf("The area overlaps another linked one.")
+        val room = Room(linked, reference.linkedGroup != null)
+        if (!room.isAlone(reference)) return LinkedUpdate(null, mapOf(source to overlaps))
         val problems = LinkedHashMap<Int, List<String>>()
-        val accepted = ArrayList<Polyline>()
         val targets = LinkedHashMap<Channel, ChannelMatch.Same>()
-        for (target in linked) {
-            val area = target.area
-            if (area == null || target === reference || target.rule?.repetition?.link != repetition.link) continue
+        for (target in linked.filter { it !== reference && it.rule?.repetition?.link == repetition.link }) {
+            val area = target.area ?: continue
             when (val match = match(reference, target)) {
                 is ChannelMatch.Different -> problems[area] = match.reasons
                 is ChannelMatch.Same -> {
                     val outline = Way.between(reference, target, match.pairs, repetition.options.anchor).of(reference.outline)
-                    val isAlone = (isGrouped && target.linkedGroup != null) ||
-                        (accepted.none { it.overlaps(outline) } && !isOverOther(target.outline, target) && !isOverOther(outline, target))
-                    if (sharesParts(target) || !isAlone) {
-                        problems[area] = listOf(overlaps)
-                    } else {
-                        accepted += outline
-                        targets[target] = match
-                    }
+                    if (room.takes(target, outline)) targets[target] = match else problems[area] = overlaps
                 }
             }
         }
         return LinkedUpdate(if (targets.isEmpty()) null else withRepeated(reference, targets, repetition.options), problems)
+    }
+
+    /** Which of the [linked] areas overlap. If [isGrouped], those of groups can. */
+    private class Room(private val linked: List<Channel>, private val isGrouped: Boolean) {
+        private val uses = linked.flatMap { it.parts }.groupingBy { it }.eachCount()
+        private val taken = ArrayList<Polyline>()
+
+        private fun sharesParts(channel: Channel) = channel.parts.any { uses.getValue(it) > 1 }
+
+        private fun isFree(outline: Polyline, own: Channel) = linked.none { it !== own && it.outline.overlaps(outline) }
+
+        fun isAlone(channel: Channel): Boolean = !sharesParts(channel) && (isGrouped || isFree(channel.outline, channel))
+
+        /** Gives [target] the new [outline] if nothing else is there. */
+        fun takes(target: Channel, outline: Polyline): Boolean {
+            val isOfGroup = isGrouped && target.linkedGroup != null
+            val isFree = isOfGroup || (taken.none { it.overlaps(outline) } && isFree(target.outline, target) && isFree(outline, target))
+            return (isFree && !sharesParts(target)).also { if (it) taken += outline }
+        }
     }
 
     /** What [handles] of footprints and other items could be repeated for elsewhere on the board. */
@@ -274,8 +279,8 @@ class Channels(facts: BoardFacts, private val random: Random) {
         val source = ChannelBoard(block)
         val all = ArrayList<Int>().also { list -> block.board.items.forEach { handle, _ -> list += handle } }
         val members = board.items[group].members.mapNotNull(board.handles::get)
-        if (all.isEmpty()) return BlockLayout.Failed(listOf("The layout of the design block is empty."))
-        if (members.isEmpty()) return BlockLayout.Failed(listOf("The group has no items."))
+        val lack = if (all.isEmpty()) "The layout of the design block is empty." else "The group has no items."
+        if (all.isEmpty() || members.isEmpty()) return BlockLayout.Failed(listOf(lack))
         val parts = source.footprints.toSet()
         val reference = Channel(source, parts, source.outlineOf(all), chosen = all.toSet(), takesInside = false)
         val target = Channel(on, members.filterTo(LinkedHashSet()) { board.items[it] is Footprint }, on.outlineOf(members), group = group)

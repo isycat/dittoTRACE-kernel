@@ -7,6 +7,7 @@ import dittotrace.schematic.Schematic
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.SymbolInstance
 import dittotrace.schematic.mapItems
+import dittotrace.schematic.rememberingReferences
 
 /** This with symbols called as [references] say, and what that changes. */
 internal fun Schematic.withReferences(references: List<Pair<PlacedSymbol, String>>): NumberingResult.Done {

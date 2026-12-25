@@ -54,6 +54,7 @@ internal object RuleFunctions {
             it.addKinds()
             it.addMemberships()
             it.addNets()
+            it.addChainsAndClasses()
             it.addTexts()
         }
     }
@@ -193,6 +194,9 @@ internal object RuleFunctions {
                 )
             }
         }
+    }
+
+    private fun MutableMap<String, RuleFunction>.addChainsAndClasses() {
         add("inNetChain") {
             RuleFunction(1, listOf("Missing net-chain name argument to $it()"), isAboutNets = true) { question, item, (name) ->
                 yes(question.chain(item).let { chain -> chain.isNotEmpty() && matchesWildcards(name, chain) })
@@ -329,10 +333,8 @@ private fun RuleQuestion.meetsCourtyard(item: FootprintItem, areaLayers: LayerSe
 
 /** Whether nothing of [item] is outside of [area]. */
 private fun RuleQuestion.isInArea(item: PlacedItem, area: ZoneItem): Boolean {
-    if (item !is FootprintItem) {
-        if (!area.layers.intersects(item.layers)) return false
-        if (layer.isOnBoard && layer in item.layers && layer !in area.layers) return false
-    }
+    val isOnOtherLayer = !area.layers.intersects(item.layers) || (layer.isOnBoard && layer in item.layers && layer !in area.layers)
+    if (item !is FootprintItem && isOnOtherLayer) return false
     val covered = PolygonSet()
     when (item) {
         is ZoneItem -> covered.add(item.outline)
@@ -343,8 +345,6 @@ private fun RuleQuestion.isInArea(item: PlacedItem, area: ZoneItem): Boolean {
         }
         else -> item.addTo(covered, layer, 0, RuleMemo.ERROR, ErrorSide.OUTSIDE)
     }
-    if (covered.polygons.isEmpty()) return false
     covered.forgetArcs()
-    covered.subtract(area.outline)
-    return covered.polygons.isEmpty()
+    return covered.polygons.isNotEmpty() && covered.also { it.subtract(area.outline) }.polygons.isEmpty()
 }

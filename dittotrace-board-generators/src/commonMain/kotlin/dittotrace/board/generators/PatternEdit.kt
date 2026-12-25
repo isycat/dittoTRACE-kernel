@@ -12,6 +12,7 @@ import dittotrace.board.lengths.totalLength
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.partner
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
@@ -29,6 +30,7 @@ import dittotrace.routing.Router
 import dittotrace.routing.RoutingLimits
 import dittotrace.routing.TuneMode
 import dittotrace.routing.TuneTarget
+import dittotrace.routing.Tuner
 import kotlin.random.Random
 
 /**
@@ -118,16 +120,22 @@ class PatternEdit(book: RuleBook, private val generator: Generator, private val 
     /** Lays the turns out as [wanted] says. Gives why that is not possible, or null. */
     fun lay(wanted: TuningPattern): RouteRefusal? {
         router.stop()
-        val track = trackAt(wanted.start, router.board.nets.find(wanted.net)) ?: return RouteRefusal.NOTHING_THERE
-        val item = router.itemOf(track) as? LinkedItem ?: return RouteRefusal.NOTHING_THERE
+        val track = trackAt(wanted.start, router.board.nets.find(wanted.net))
+        val item = track?.let(router::itemOf) as? LinkedItem ?: return RouteRefusal.NOTHING_THERE
         val ruled = if (wanted.overridesRules) wanted else wanted.withRuleTargets(track)
         val start = lineOf(track).nearestPoint(wanted.start)
         router.startTuning(start, item, wanted.mode, ruled.settings.copy(keepsEnds = true))?.let { return it }
-        val tuning = checkNotNull(router.tuning)
+        val isLaid = lay(track, start, ruled, checkNotNull(router.tuning))
+        if (!isLaid) router.stop()
+        return if (isLaid) null else RouteRefusal.NOTHING_THERE
+    }
+
+    /** Tunes from [start] to the end of [ruled], and tells whether those are apart. */
+    private fun lay(track: TrackItem, start: Point, ruled: TuningPattern, tuning: Tuner): Boolean {
         val lines = tuning.traces.map { it.path }
         val own = tuning.traces.indexOfFirst { it.net == track.net }
-        val end = lines[own].nearestPoint(wanted.end)
-        if (start == end) return RouteRefusal.NOTHING_THERE.also { router.stop() }
+        val end = lines[own].nearestPoint(ruled.end)
+        if (start == end) return false
         val straight = lines.map { it.splitBetween(it.nearestPoint(start), it.nearestPoint(end)).between }
         router.move(end)
         path = tuning.traces.map { line ->
@@ -137,14 +145,14 @@ class PatternEdit(book: RuleBook, private val generator: Generator, private val 
             start = start,
             end = end,
             line = straight[own],
-            partnerLine = straight.getOrNull(1 - own).takeIf { wanted.mode == TuneMode.PAIR },
+            partnerLine = straight.getOrNull(1 - own).takeIf { ruled.mode == TuneMode.PAIR },
             trackWidth = tuning.form.width,
             gap = tuning.form.gap,
             net = router.board.nets.name(track.net),
             length = if (ruled.settings.isInTime) tuning.result.delay else tuning.result.length,
             fit = tuning.result.fit,
         )
-        return null
+        return true
     }
 
     private fun TuningPattern.withRuleTargets(track: TrackItem): TuningPattern {

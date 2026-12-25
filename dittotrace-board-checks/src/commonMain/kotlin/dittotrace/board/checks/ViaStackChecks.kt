@@ -13,6 +13,7 @@ import dittotrace.board.view.ViaItem
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.intersect
 import dittotrace.model.Layer
+import dittotrace.model.copperStack
 import dittotrace.syntax.formatPlaces
 
 /** Holes that are too deep for their width, and microvias through what no laser gets through. */

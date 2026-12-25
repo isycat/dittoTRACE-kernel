@@ -14,10 +14,19 @@ import dittotrace.drawing.LineStyle
 import dittotrace.drawing.Stroke
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyText
+import dittotrace.files.int
+import dittotrace.files.lists
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyInt
+import dittotrace.files.onlyLength
+import dittotrace.files.onlyPoint
 import dittotrace.files.stroke
+import dittotrace.files.unexpected
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.syntax.Token
+import dittotrace.syntax.int
 
 /** Collects what a file says of the cells and lines of a table. */
 private class TableReader(private val reader: KicadReader, private val frame: ReadFrame) {

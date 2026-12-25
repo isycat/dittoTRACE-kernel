@@ -125,8 +125,8 @@ class SpiceItem(
     /** The model's pins in the order SPICE wants them. */
     private fun orderedPins(): List<ModelPin> = model.pins.run {
         when (model.type) {
-            ModelType.SW_V -> if (size == SWITCH_PINS) listOf(this[2], this[3], this[0], this[1]) else this
-            ModelType.SW_I -> if (size == SWITCH_PINS) listOf(this[2], this[3]) else this
+            ModelType.SW_V -> if (size == SWITCH_PINS) drop(2) + take(2) else this
+            ModelType.SW_I -> if (size == SWITCH_PINS) drop(2) else this
             else -> this
         }
     }

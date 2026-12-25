@@ -10,10 +10,29 @@ import dittotrace.drawing.StyledText
 import dittotrace.drawing.VerticalAlign
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyText
+import dittotrace.files.currentName
+import dittotrace.files.double
+import dittotrace.files.flagOrBare
+import dittotrace.files.int
 import dittotrace.files.lineEnding
+import dittotrace.files.lists
 import dittotrace.files.oneOf
+import dittotrace.files.onlyAngle
+import dittotrace.files.onlyBase64
+import dittotrace.files.onlyColor
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyId
+import dittotrace.files.onlyLength
+import dittotrace.files.onlyPoint
+import dittotrace.files.onlyText
+import dittotrace.files.open
+import dittotrace.files.point
 import dittotrace.files.property
+import dittotrace.files.restOfLists
 import dittotrace.files.stroke
+import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
@@ -21,6 +40,7 @@ import dittotrace.model.Bytes
 import dittotrace.model.LibraryId
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
+import dittotrace.netlist.text
 import dittotrace.schematic.AreaInstance
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.BusEntry
@@ -54,6 +74,7 @@ import dittotrace.schematic.Variant
 import dittotrace.schematic.find
 import dittotrace.schematic.fixedFirst
 import dittotrace.syntax.Token
+import dittotrace.syntax.int
 
 internal val LABEL_SHAPES = mapOf(
     Word.INPUT to LabelShape.INPUT,
@@ -494,6 +515,21 @@ internal class ItemReader(private val reader: KicadReader) {
         return SheetInstance(path, page, project, variants)
     }
 
+    private fun emptyField(kind: FieldKind, at: Point) = Field(kind, checkNotNull(kind.fixedName), StyledText("", PLAIN_TEXT), at)
+
+    private fun List<Field>.withTexts(texts: Map<FieldKind, String>) = map { field ->
+        texts[field.kind]?.let { field.withText(it) } ?: field
+    }
+
+    private fun symbolInstances(symbol: Symbol, instances: MutableList<SymbolInstance>, given: MutableMap<FieldKind, String>) {
+        reader.instances { project, path ->
+            val instance = symbolInstance(project, path, symbol.attributes, given)
+            instances.removeAll { it.path == path }
+            instances += instance
+            if (instances.size == 1) given[FieldKind.REFERENCE] = instance.reference
+        }
+    }
+
     private fun symbol(): Symbol {
         var symbol = Symbol(Uuid.NIL, LibraryId.NONE, at = Point.ZERO)
         val fields = mutableListOf<Field>()
@@ -516,29 +552,18 @@ internal class ItemReader(private val reader: KicadReader) {
                 )
                 Word.FIELDS_AUTOPLACED -> symbol.copy(areFieldsAutoplaced = reader.flagOrBare())
                 Word.DEFAULT_INSTANCE -> symbol.also { symbolInstance("", UuidPath(), symbol.attributes, given) }
-                Word.INSTANCES -> symbol.also {
-                    reader.instances { project, path ->
-                        val instance = symbolInstance(project, path, symbol.attributes, given)
-                        instances.removeAll { it.path == path }
-                        instances += instance
-                        if (instances.size == 1) given[FieldKind.REFERENCE] = instance.reference
-                    }
-                }
+                Word.INSTANCES -> symbol.also { symbolInstances(symbol, instances, given) }
                 Word.PROPERTY -> symbolField(symbol, fields).also { given -= fields.lastOrNull()?.kind ?: FieldKind.USER }
                 Word.PIN -> symbol.also { pins += placedPin() }
                 else -> symbol.copy(attributes = reader.attribute(word, symbol.attributes) ?: reader.unexpected())
             }
         }
-        for (kind in FieldKind.OF_SYMBOLS) {
-            if (fields.find(kind) == null) {
-                fields += Field(kind, checkNotNull(kind.fixedName), StyledText("", PLAIN_TEXT), symbol.at)
-            }
-        }
+        fields += FieldKind.OF_SYMBOLS.filter { fields.find(it) == null }.map { emptyField(it, symbol.at) }
         return symbol.copy(
             id = itemId,
             localName = symbol.localName.takeIf { !it.isNullOrEmpty() && it != symbol.source.toString() },
             unit = instances.firstOrNull()?.unit ?: symbol.unit,
-            fields = fields.map { field -> given[field.kind]?.let { field.withText(it) } ?: field }.fixedFirst(),
+            fields = fields.withTexts(given).fixedFirst(),
             pins = pins,
             instances = instances,
             isLocked = isLocked,

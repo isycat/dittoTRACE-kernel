@@ -14,11 +14,9 @@ fun main(args: Array<String>) {
     val enough = args.firstNotNullOfOrNull { it.toIntOrNull() }?.seconds ?: USUAL_TIME
     val designs = BOARDS.map { it.name }.toSet()
     println("operation\tdesign\tfirst ms\tusual ms\truns")
-    for (design in BOARDS) {
-        if (isWanted(designs, design.name)) {
-            for (case in boardCases(design) + schematicCases(design)) {
-                if (isWanted(OPERATIONS, case.operation)) println("${case.operation}\t${design.name}\t${case.timed(enough)}")
-            }
+    for (design in BOARDS.filter { isWanted(designs, it.name) }) {
+        for (case in boardCases(design) + schematicCases(design)) {
+            if (isWanted(OPERATIONS, case.operation)) println("${case.operation}\t${design.name}\t${case.timed(enough)}")
         }
     }
 }

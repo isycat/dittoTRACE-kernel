@@ -76,14 +76,15 @@ class BusSchemas(aliases: List<BusAlias>) {
 
         fun parse(text: String): BusSchema? {
             val plain = unescaped(text)
-            BusVector.parse(plain)?.let { vector ->
-                val parts = vectorParts(vector, "", emptyList()) ?: return null
-                return BusSchema(true, forNet(vector.name), 0, members, parts)
+            val vector = BusVector.parse(plain)
+            val group = BusGroup.parse(plain)
+            return when {
+                vector != null -> vectorParts(vector, "", emptyList())?.let { BusSchema(true, forNet(vector.name), 0, members, it) }
+                group != null -> nameEnd(text, plain.substring(0, group.nameEnd))?.let { end ->
+                    groupParts(group, "", emptyList())?.let { BusSchema(false, forNet(group.name), end, members, it) }
+                }
+                else -> null
             }
-            val group = BusGroup.parse(plain) ?: return null
-            val nameEnd = nameEnd(text, plain.substring(0, group.nameEnd)) ?: return null
-            val parts = groupParts(group, "", emptyList()) ?: return null
-            return BusSchema(false, forNet(group.name), nameEnd, members, parts)
         }
 
         private fun nameEnd(text: String, name: String): Int? =
@@ -106,11 +107,7 @@ class BusSchemas(aliases: List<BusAlias>) {
          */
         private fun add(text: String, prefix: String, groups: List<String>, parts: MutableList<BusPart>): Boolean {
             val key = keyOf(text)
-            val alias = aliases[key]
-            if (alias == null) {
-                parts += part(text, prefix, groups) ?: return false
-                return true
-            }
+            val alias = aliases[key] ?: return part(text, prefix, groups)?.let(parts::add) == true
             if (!open.add(key)) return false
             val inside = alias.filter { it.isNotBlank() }.map { forNet(it.trim()) }
             val hasOthers = inside.any { keyOf(it) != key }
@@ -129,14 +126,19 @@ class BusSchemas(aliases: List<BusAlias>) {
 
         private fun part(text: String, prefix: String, groups: List<String>): BusPart? {
             val plain = unescaped(text)
-            BusVector.parse(plain)?.let { vector ->
-                val parts = vectorParts(vector, prefix, groups) ?: return null
-                return BusPart(text, BusPart.Kind.VECTOR, forNet(vector.name), parts, -1)
+            val vector = BusVector.parse(plain)
+            val group = BusGroup.parse(plain)
+            return when {
+                vector != null -> vectorParts(vector, prefix, groups)?.let {
+                    BusPart(text, BusPart.Kind.VECTOR, forNet(vector.name), it, -1)
+                }
+                group != null -> {
+                    val name = forNet(group.name)
+                    groupParts(group, prefix, if (name.isEmpty()) groups else groups + name)
+                        ?.let { BusPart(text, BusPart.Kind.GROUP, name, it, -1) }
+                }
+                else -> net(text, plain.replace("\\ ", " "), prefix, groups)
             }
-            val group = BusGroup.parse(plain) ?: return net(text, plain.replace("\\ ", " "), prefix, groups)
-            val name = forNet(group.name)
-            val parts = groupParts(group, prefix, if (name.isEmpty()) groups else groups + name) ?: return null
-            return BusPart(text, BusPart.Kind.GROUP, name, parts, -1)
         }
 
         private fun net(text: String, name: String, prefix: String, groups: List<String>): BusPart {

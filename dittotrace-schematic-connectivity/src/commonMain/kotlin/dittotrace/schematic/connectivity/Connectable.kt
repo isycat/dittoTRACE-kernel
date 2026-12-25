@@ -47,7 +47,6 @@ class SymbolPin internal constructor(val symbol: Symbol, val library: LibraryPin
 
 /** Something on a sheet that can be connected: a wire, a label and so on, or one pin of a symbol or of a sheet. */
 class Connectable private constructor(
-    val id: Uuid,
     val kind: Kind,
     val item: SchematicItem,
     val at: Point,
@@ -55,6 +54,8 @@ class Connectable private constructor(
     val pin: SymbolPin?,
     val sheetPin: SheetPin?,
 ) {
+    val id: Uuid = pin?.placed?.id ?: sheetPin?.id ?: item.id
+
     enum class Kind {
         PIN,
         SHEET_PIN,
@@ -77,8 +78,8 @@ class Connectable private constructor(
         val isLabel: Boolean get() = this in SHEET_PIN..DIRECTIVE
     }
 
-    constructor(pin: SymbolPin, at: Point) : this(pin.placed.id, Kind.PIN, pin.symbol, at, at, pin, null)
-    constructor(sheet: Sheet, pin: SheetPin) : this(pin.id, Kind.SHEET_PIN, sheet, pin.at, pin.at, null, pin)
+    constructor(pin: SymbolPin, at: Point) : this(Kind.PIN, pin.symbol, at, at, pin, null)
+    constructor(sheet: Sheet, pin: SheetPin) : this(Kind.SHEET_PIN, sheet, pin.at, pin.at, null, pin)
 
     val hasTwoEnds: Boolean get() = kind.isLine || kind.isEntry
 
@@ -94,7 +95,7 @@ class Connectable private constructor(
     override fun toString(): String = "$kind $id"
 
     companion object {
-        private fun of(item: SchematicItem, kind: Kind, at: Point, end: Point = at) = Connectable(item.id, kind, item, at, end, null, null)
+        private fun of(item: SchematicItem, kind: Kind, at: Point, end: Point = at) = Connectable(kind, item, at, end, null, null)
 
         /** What of [item] can be connected. Of a symbol, those are the pins of its [unit]. */
         fun forEach(item: SchematicItem, unit: Int, library: LibrarySymbol?, visit: (Connectable) -> Unit) {

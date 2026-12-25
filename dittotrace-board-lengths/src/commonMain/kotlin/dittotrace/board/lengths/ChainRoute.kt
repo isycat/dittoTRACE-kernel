@@ -15,6 +15,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.collides
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
+import dittotrace.model.copperStack
 
 /** The way of a chain of nets from its first end to its last, and what branches off. */
 class ChainRoute private constructor(
@@ -49,11 +50,11 @@ class ChainRoute private constructor(
             spots.lastIndex
         }
 
-        private fun addEdge(a: Int, b: Int, length: Double, delay: Double, item: PlacedItem?, layer: Layer) {
-            if (a == b) return
-            edgesAt[a].add(edges.size)
-            edgesAt[b].add(edges.size)
-            edges += Edge(a, b, length, delay, item, layer)
+        private fun add(edge: Edge) {
+            if (edge.a == edge.b) return
+            edgesAt[edge.a].add(edges.size)
+            edgesAt[edge.b].add(edges.size)
+            edges += edge
         }
 
         private fun add(pad: PadItem) = spotsOf.getOrPut(pad) {
@@ -63,7 +64,7 @@ class ChainRoute private constructor(
         private fun add(item: TrackItem) {
             val track = item.item
             val delay = meter.partOf(item)?.let { meter.measure(listOf(it), profile(item.net)).trackDelay } ?: 0.0
-            addEdge(spot(track.start, track.layer), spot(track.end, track.layer), track.length, delay, item, track.layer)
+            add(Edge(spot(track.start, track.layer), spot(track.end, track.layer), track.length, delay, item, track.layer))
         }
 
         private fun add(item: ViaItem) {
@@ -73,7 +74,7 @@ class ChainRoute private constructor(
             val length = if (whole.vias > 0) whole.vias else heights.sum()
             for ((i, height) in heights.withIndex()) {
                 val delay = whole.viaDelay * (if (length > 0) height / length else 1.0 / heights.size)
-                addEdge(spot(item.item.at, stack[i]), spot(item.item.at, stack[i + 1]), height, delay, item, stack[i])
+                add(Edge(spot(item.item.at, stack[i]), spot(item.item.at, stack[i + 1]), height, delay, item, stack[i]))
             }
         }
 
@@ -84,7 +85,7 @@ class ChainRoute private constructor(
             val side = bridge.a.footprint?.layer ?: Layer.FRONT_COPPER
             val layer = (if (side in common) side else common.copperStack().firstOrNull()) ?: return
             val delay = delayPerMillimetre * bridge.length / RouteMeter.MILLIMETRE
-            addEdge(spot(bridge.a.placed.at, layer), spot(bridge.b.placed.at, layer), bridge.length, delay, null, layer)
+            add(Edge(spot(bridge.a.placed.at, layer), spot(bridge.b.placed.at, layer), bridge.length, delay, null, layer))
         }
 
         /** Joins tracks that end on another between its ends. */
@@ -102,26 +103,32 @@ class ChainRoute private constructor(
             }
         }
 
+        /** How far along the edge [spot] is, from 0 to 1, or 0 where the edge does not touch it. */
+        private fun Edge.partAt(spot: Spot): Double {
+            if (layer != spot.layer || checkNotNull(item).shape(layer)?.collides(spot.at, 0) != true) return 0.0
+            val from = spots[a].at.toReal()
+            val way = spots[b].at.toReal() - from
+            return (spot.at.toReal() - from).dot(way) / way.dot(way)
+        }
+
         private fun split(end: Int, pieces: IntList) {
             val spot = spots[end]
             for (number in pieces.toIntArray()) {
                 val edge = edges[number]
-                if (edge.layer != spot.layer || checkNotNull(edge.item).shape(edge.layer)?.collides(spot.at, 0) != true) continue
-                val from = spots[edge.a].at.toReal()
-                val way = spots[edge.b].at.toReal() - from
-                val t = (spot.at.toReal() - from).dot(way) / way.dot(way)
+                val t = edge.partAt(spot)
                 if (t <= NEAR_END || t >= 1 - NEAR_END) continue
-                val joint = spot((from + way * t).rounded(), spot.layer)
+                val from = spots[edge.a].at.toReal()
+                val joint = spot((from + (spots[edge.b].at.toReal() - from) * t).rounded(), spot.layer)
                 if (joint == edge.a || joint == edge.b) continue
                 val b = edge.b
                 pieces.add(edges.size)
-                addEdge(joint, b, edge.length * (1 - t), edge.delay * (1 - t), edge.item, edge.layer)
+                add(Edge(joint, b, edge.length * (1 - t), edge.delay * (1 - t), edge.item, edge.layer))
                 edgesAt[b] = edgesAt[b].without(number)
                 edgesAt[joint].add(number)
                 edge.b = joint
                 edge.length *= t
                 edge.delay *= t
-                addEdge(end, joint, 0.0, 0.0, null, spot.layer)
+                add(Edge(end, joint, 0.0, 0.0, null, spot.layer))
             }
         }
 
@@ -140,7 +147,7 @@ class ChainRoute private constructor(
             }
             for (bridge in bridges) add(bridge, bridgeDelay)
             splitAtJoints()
-            for (own in spotsOf.values) for (i in 1 until own.size) addEdge(own[0], own[i], 0.0, 0.0, null, spots[own[i]].layer)
+            for (own in spotsOf.values) for (i in 1 until own.size) add(Edge(own[0], own[i], 0.0, 0.0, null, spots[own[i]].layer))
             val root = spotsOf.getValue(first).firstOrNull()
             val goal = spotsOf.getValue(last).firstOrNull()
             return if (root == null || goal == null) ChainRoute(State.WITHOUT_ENDS) else route(root, goal)

@@ -9,6 +9,7 @@ import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
 import dittotrace.model.compareNatural
+import dittotrace.model.copperStack
 
 /** The order in which files hold items, which follows what the items are and not when they were made. */
 object ItemOrder {

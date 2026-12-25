@@ -32,6 +32,7 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
     private val least = book.settings.least
     private val memo = RuleMemo(facts, isFilled)
     private val clauses = arrayOfNulls<Clauses>(ConstraintKind.entries.size * (Layer.COUNT + 1))
+    private val best = Best()
     private val byNets = Array(clauses.size) { null as VerdictMap? }
     private val boardLeast = Verdict(ConstraintKind.CLEARANCE, least = least.clearance, source = "board minimum")
     private val classNumbers = HashMap<Int, Int>()
@@ -51,21 +52,26 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
         ofItems(kind, a, b, layer)?.let { return it }
         val question = RuleQuestion(memo, a, b, layer, kind, isAboutHole, problems)
         val verdict = ofRules(question, kind)
-        if (kind == ConstraintKind.PAIR_GAP && b != null) return withClearance(verdict, a, b, layer)
-        if (verdict.rule?.isImplicit == false) return verdict
         val pad = if (kind in FOR_PADS) a as? PadItem ?: b as? PadItem else null
-        if (pad != null) {
-            val parent = pad.parent
-            val asParent = if (a === pad) question.with(parent, b) else question.with(a, parent)
-            ofRules(asParent, kind).let { if (it.rule?.isImplicit == false) return it }
-            ofBoard(kind)?.let { return it }
+        return when {
+            kind == ConstraintKind.PAIR_GAP && b != null -> withClearance(verdict, a, b, layer)
+            verdict.rule?.isImplicit == false -> verdict
+            else -> pad?.let { ofParent(question, it, kind) } ?: ofItems(verdict, a, b, pad)
         }
-        return when (kind) {
-            ConstraintKind.CLEARANCE -> withLocalClearance(verdict, a, b)
-            ConstraintKind.ZONE_CONNECTION, ConstraintKind.THERMAL_GAP, ConstraintKind.SPOKE_WIDTH ->
-                ofZone(kind, a as? ZoneItem ?: b as? ZoneItem, pad) ?: verdict
-            else -> verdict
-        }
+    }
+
+    /** What a rule of the user says of the footprint of [pad] in place of that, or else what the board does. */
+    private fun ofParent(question: RuleQuestion, pad: PadItem, kind: ConstraintKind): Verdict? {
+        val asParent = if (question.a === pad) question.with(pad.parent, question.b) else question.with(question.a, pad.parent)
+        return ofRules(asParent, kind).takeIf { it.rule?.isImplicit == false } ?: ofBoard(kind)
+    }
+
+    /** The [verdict] of the rules of the board with what the items say themselves. */
+    private fun ofItems(verdict: Verdict, a: PlacedItem, b: PlacedItem?, pad: PadItem?): Verdict = when (verdict.kind) {
+        ConstraintKind.CLEARANCE -> withLocalClearance(verdict, a, b)
+        ConstraintKind.ZONE_CONNECTION, ConstraintKind.THERMAL_GAP, ConstraintKind.SPOKE_WIDTH ->
+            ofZone(verdict.kind, a as? ZoneItem ?: b as? ZoneItem, pad) ?: verdict
+        else -> verdict
     }
 
     /** How [pad] joins [zone], with pads that only get spokes where they have holes told apart. */
@@ -127,67 +133,47 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
     }
 
     /** What of an item matters to rules that only ask about nets. */
-    private fun netKey(item: PlacedItem?): Int = when {
-        item == null -> 0
-        else -> {
-            val flags = (if (item.isConnected) 1 else 0) + (if (item.isOffCopper) 2 else 0) + (if (item.canHaveNet) 4 else 0)
-            ((item.net + 1) shl 3) + flags
-        }
+    private fun netKey(item: PlacedItem?): Int {
+        if (item == null) return 0
+        val connected = if (item.isConnected) 1 else 0
+        val offCopper = if (item.isOffCopper) 1 else 0
+        val ofNet = if (item.canHaveNet) 1 else 0
+        return ((((item.net + 1) shl 1) + connected shl 1) + offCopper shl 1) + ofNet
     }
 
     /** Goes through the clauses from the last on, until all that they can say has been said. */
     private fun find(clauses: Clauses, question: RuleQuestion, kind: ConstraintKind): Verdict {
         val a = question.a
-        val b = question.b
-        if (kind == ConstraintKind.HOLE_TO_HOLE && (a?.hole == null || b?.hole == null)) return Verdict(kind)
-        val isOffCopper = kind == ConstraintKind.CLEARANCE && (a?.isOffCopper == true || b?.isOffCopper == true)
-        if (isOffCopper) return Verdict(kind)
+        if (isOutOfScope(kind, a, question.b)) return Verdict(kind)
         val classA = classNumber(a)
-        val classB = classNumber(b)
-        var last: Clause? = null
-        var least: Clause? = null
-        var wanted: Clause? = null
-        var most: Clause? = null
+        val classB = classNumber(question.b)
+        best.clear()
         var i = clauses.others.size
-        while (--i >= 0) {
+        while (--i >= 0 && !best.isEnough(clauses)) {
             val clause = clauses.others[i]
-            val limits = clause.constraint.limits
-            val isNews = last == null || (least == null && limits.least != null) || (wanted == null && limits.wanted != null) ||
-                (most == null && limits.most != null)
-            if (!isNews) continue
-            if (kind == ConstraintKind.DISALLOW && !clause.isAbout(question)) continue
-            if (!clause.holds(question, classA, classB)) continue
-            if (last == null) last = clause
-            if (least == null && limits.least != null) least = clause
-            if (wanted == null && limits.wanted != null) wanted = clause
-            if (most == null && limits.most != null) most = clause
-            val isDone =
-                (least != null || !clauses.setLeast) && (wanted != null || !clauses.setWanted) && (most != null || !clauses.setMost)
-            if (isDone) break
+            val isAbout = kind != ConstraintKind.DISALLOW || clause.isAbout(question)
+            if (isAbout && best.lacks(clause.constraint.limits) && clause.holds(question, classA, classB)) best.take(clause)
         }
-        if (last == null && clauses.areaTree != null && a != null) last = keepout(clauses, clauses.areaTree, question, a)
-        if (last == null) return Verdict(kind)
-        val lowest = least?.constraint?.limits?.least ?: Verdict.NO_LIMIT
-        return Verdict(
-            kind,
-            last.rule,
-            last.constraint,
-            if (kind in CLEARANCES) min(lowest, WIDEST_CLEARANCE) else lowest,
-            wanted?.constraint?.limits?.wanted ?: Verdict.NO_LIMIT,
-            most?.constraint?.limits?.most ?: Verdict.NO_LIMIT,
-            least?.rule,
-            wanted?.rule,
-            most?.rule,
-            area = last.area,
-        )
+        val last = best.last ?: keepout(clauses, question) ?: return Verdict(kind)
+        return best.verdict(kind, last)
     }
 
-    private fun keepout(clauses: Clauses, areas: BoxTree, question: RuleQuestion, a: PlacedItem): Clause? {
+    private fun isOutOfScope(kind: ConstraintKind, a: PlacedItem?, b: PlacedItem?) = when (kind) {
+        ConstraintKind.HOLE_TO_HOLE -> a?.hole == null || b?.hole == null
+        ConstraintKind.CLEARANCE -> a?.isOffCopper == true || b?.isOffCopper == true
+        else -> false
+    }
+
+    /** Whether a clause that bans things bans what [question] is about, and its condition holds. */
+    private fun Clause.isMet(question: RuleQuestion) = isAbout(question) && condition?.holds(question) != false
+
+    private fun keepout(clauses: Clauses, question: RuleQuestion): Clause? {
+        val a = question.a ?: return null
         var last = -1
-        areas.forEach(a.box) { i ->
+        clauses.areaTree?.forEach(a.box) { i ->
             val clause = clauses.areas[i]
             val isOwn = a === clause.area?.parent
-            if (i > last && !isOwn && clause.isAbout(question) && clause.condition?.holds(question) != false) last = i
+            if (i > last && !isOwn && clause.isMet(question)) last = i
         }
         return clauses.areas.getOrNull(last)
     }
@@ -260,13 +246,13 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
     private fun overriddenClearance(kind: ConstraintKind, a: PlacedItem, b: PlacedItem?): Verdict? {
         val pad = a as? PadItem
         val other = b as? PadItem
-        if (pad == null && other == null) return null
-        val first = if (pad != null && b?.isOffCopper != true) pad.clearanceOverride else null
-        val second = if (other != null && !a.isOffCopper) other.clearanceOverride else null
-        val value = max(first ?: 0, second ?: 0)
+        val first = pad?.clearanceOverride?.takeIf { b?.isOffCopper != true } ?: 0
+        val second = other?.clearanceOverride?.takeIf { !a.isOffCopper } ?: 0
+        val value = max(first, second)
         if (value == 0) return null
         val lowest = if (kind == ConstraintKind.CLEARANCE) least.clearance else least.holeClearance
-        if (value < lowest) return Verdict(kind, least = lowest, source = if (kind == ConstraintKind.CLEARANCE) BOARD else "$BOARD hole")
+        val board = if (kind == ConstraintKind.CLEARANCE) BOARD else "$BOARD hole"
+        if (value < lowest) return Verdict(kind, least = lowest, source = board)
         val by = checkNotNull(if (value == first) pad else other)
         return Verdict(kind, least = value, source = if (by.item.clearance != null) PAD else "footprint ${by.footprint?.reference}")
     }
@@ -292,8 +278,8 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
 
     private fun ofZone(kind: ConstraintKind, zone: ZoneItem?, pad: PadItem?): Verdict? {
         if (kind == ConstraintKind.ZONE_CONNECTION) {
-            pad?.footprint?.overrides?.zoneJoin?.let { return Verdict(kind, source = "footprint", zoneJoin = it) }
-            return zone?.let { Verdict(kind, source = ZONE, zoneJoin = it.item.style.padJoin) }
+            val own = pad?.footprint?.overrides?.zoneJoin?.let { Verdict(kind, source = "footprint", zoneJoin = it) }
+            return own ?: zone?.let { Verdict(kind, source = ZONE, zoneJoin = it.item.style.padJoin) }
         }
         val style = zone?.item?.style ?: return null
         return Verdict(kind, least = if (kind == ConstraintKind.THERMAL_GAP) style.thermalGap else style.spokeWidth, source = ZONE)
@@ -325,6 +311,58 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
         return with(gap) {
             Verdict(kind, rule, constraint, lowest, wanted, most, clearance.leastRule, wantedRule, mostRule, clearance.source)
         }
+    }
+
+    /** The clause that wins for each limit, and the one that wins of all. */
+    private class Best {
+        var last: Clause? = null
+            private set
+        var least: Clause? = null
+            private set
+        var wanted: Clause? = null
+            private set
+        var most: Clause? = null
+            private set
+
+        fun clear() {
+            last = null
+            least = null
+            wanted = null
+            most = null
+        }
+
+        /** Whether a clause with [limits] would say more than those before. */
+        fun lacks(limits: Limits): Boolean = last == null || (least == null && limits.least != null) ||
+            (wanted == null && limits.wanted != null) || (most == null && limits.most != null)
+
+        fun take(clause: Clause) {
+            val limits = clause.constraint.limits
+            last = last ?: clause
+            if (limits.least != null) least = least ?: clause
+            if (limits.wanted != null) wanted = wanted ?: clause
+            if (limits.most != null) most = most ?: clause
+        }
+
+        /** What the clauses come to, of which [first] wins. */
+        fun verdict(kind: ConstraintKind, first: Clause): Verdict {
+            val lowest = least?.constraint?.limits?.least ?: Verdict.NO_LIMIT
+            return Verdict(
+                kind,
+                first.rule,
+                first.constraint,
+                if (kind in CLEARANCES) min(lowest, WIDEST_CLEARANCE) else lowest,
+                wanted?.constraint?.limits?.wanted ?: Verdict.NO_LIMIT,
+                most?.constraint?.limits?.most ?: Verdict.NO_LIMIT,
+                least?.rule,
+                wanted?.rule,
+                most?.rule,
+                area = first.area,
+            )
+        }
+
+        /** Whether no other of [clauses] can say more. */
+        fun isEnough(clauses: Clauses): Boolean = last != null && (least != null || !clauses.setLeast) &&
+            (wanted != null || !clauses.setWanted) && (most != null || !clauses.setMost)
     }
 
     private companion object {

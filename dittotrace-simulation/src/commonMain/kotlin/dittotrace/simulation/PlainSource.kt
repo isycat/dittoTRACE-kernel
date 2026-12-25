@@ -9,16 +9,21 @@ class PlainSource private constructor(val type: ModelType, val value: String, va
         /** Reads [text] for a source of the letter [device]; null where it is no function of a source or its values do not fit. */
         fun parse(device: String, text: String): PlainSource? {
             val words = text.split('(', ')', ' ').filter { it.isNotEmpty() }
-            val function = words.firstOrNull()?.uppercase() ?: return null
-            val type = ModelType.entries.find { it.item == device && it.function == function } ?: return null
-            if (type.function == "DC" && words.size == 2) return PlainSource(type, words[1], "")
+            val function = words.firstOrNull()?.uppercase()
+            val type = ModelType.entries.find { it.item == device && it.function == function }
+            if (function == null || type == null) return null
+            val values = words.drop(1)
+            return if (function == "DC" && values.size == 1) PlainSource(type, values[0], "") else ofValues(type, values)
+        }
+
+        private fun ofValues(type: ModelType, values: List<String>): PlainSource? {
             val model = Model(type)
-            try {
-                words.drop(1).forEachIndexed { i, word -> model.setValue(i, word, Notation.SPICE) }
+            return try {
+                values.forEachIndexed { i, word -> model.setValue(i, word, Notation.SPICE) }
+                PlainSource(type, "", model.parameterText())
             } catch (_: ModelProblem) {
-                return null
+                null
             }
-            return PlainSource(type, "", model.parameterText())
         }
     }
 }

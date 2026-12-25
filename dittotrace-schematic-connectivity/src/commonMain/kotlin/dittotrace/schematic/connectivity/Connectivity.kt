@@ -103,11 +103,9 @@ class Connectivity(private val surroundings: Surroundings) {
             val before = sheets[at.path]
             val pathName = texts.pathName(at, forNet = true)
             val inside = insides[at.path].orEmpty().toSet()
-            if (before != null && before.file === file && !isReadAgain && !hasSuffixes && !before.wiring.hasVariables &&
-                before.pathName == pathName && before.suffix == at.referenceSuffix && before.insides == inside
-            ) {
-                return before
-            }
+            val isSameFile = before?.file === file && !isReadAgain && !hasSuffixes && !before.wiring.hasVariables
+            val isSamePlace = before?.pathName == pathName && before.suffix == at.referenceSuffix && before.insides == inside
+            if (before != null && isSameFile && isSamePlace) return before
             work.readSheets++
             val wiring = wiringOf(at, file)
             val subnets = SubnetBuilder(at, placeOf(at.path), wiring, texts, buses) { sheet ->
@@ -138,7 +136,7 @@ class Connectivity(private val surroundings: Surroundings) {
 
     private fun joined(removed: List<Part>, added: List<Part>): Nets {
         val busChange = busGroups.update(removed.filter { it.subnet?.isBus == true }, added.filter { it.subnet?.isBus == true })
-        val goneSlots = busChange.dissolved.flatMap { it.state.slots }.associateByTo(LinkedHashMap()) { it.slot?.item to it.slot?.index }
+        val goneSlots = busChange.dissolved.flatMap { it.state.slots }.associateByTo(LinkedHashMap()) { it.slot?.id }
         val newSlots = busChange.formed.flatMap { bind(it, goneSlots) }
         val netChange = netGroups.update(
             removed.filter { it.subnet?.isBus == false } + goneSlots.values,
@@ -164,15 +162,14 @@ class Connectivity(private val surroundings: Surroundings) {
     )
 
     /** Finds what runs through the bus that [group] is. Of [goneSlots] it takes back those that are as they were. */
-    private fun bind(group: PartGroup, goneSlots: MutableMap<Pair<PlacedId?, Int?>, Part>): List<Part> {
+    private fun bind(group: PartGroup, goneSlots: MutableMap<SlotId?, Part>): List<Part> {
         val (state, binding) = NetState.ofBus(group)
         group.state = state
         state.memberCount = binding.memberCount
         val made = mutableListOf<Part>()
         state.slots = binding.slots.map { slot ->
-            val key = slot.item to slot.index
-            val known = goneSlots[key]?.takeIf { it.slot?.isSame(slot) == true }
-            if (known != null) goneSlots -= key
+            val known = goneSlots[slot.id]?.takeIf { it.slot?.isSame(slot) == true }
+            if (known != null) goneSlots -= slot.id
             (known ?: Part(null, slot).also { made += it }).also { it.bus = group }
         }
         return made

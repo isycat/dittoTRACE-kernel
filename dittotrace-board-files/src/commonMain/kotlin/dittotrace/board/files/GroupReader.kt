@@ -5,11 +5,23 @@ import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyId
+import dittotrace.files.anyText
+import dittotrace.files.currentName
+import dittotrace.files.int
+import dittotrace.files.lists
+import dittotrace.files.onlyDouble
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyInt
+import dittotrace.files.onlyPoint
+import dittotrace.files.onlyText
+import dittotrace.files.unexpected
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.model.LibraryId
 import dittotrace.model.Uuid
 import dittotrace.syntax.Token
+import dittotrace.syntax.int
 
 private fun KicadReader.memberIds(): List<Uuid> = buildList {
     while (next() != Token.CLOSE) add(Uuid.parse(currentText()) ?: Uuid.random())

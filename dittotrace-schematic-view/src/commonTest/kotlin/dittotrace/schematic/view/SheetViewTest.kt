@@ -52,8 +52,7 @@ class SheetViewTest {
             val view = viewOf(kicadSchematic(name))
             for (handle in view.file.items.handles) {
                 val box = view.box(handle).inflated(MIL)
-                for (drawn in view.drawn(handle)) {
-                    if (drawn !is Drawn.Shape) continue
+                for (drawn in view.drawn(handle).filterIsInstance<Drawn.Shape>()) {
                     val shape = drawn.graphic.box
                     assertTrue(
                         shape.origin in box && shape.end in box,

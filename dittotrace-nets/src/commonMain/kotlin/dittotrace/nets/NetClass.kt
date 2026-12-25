@@ -29,7 +29,16 @@ data class NetClass(
     val isDefault: Boolean get() = name == DEFAULT_NAME
 
     /** This with what it leaves open taken from [other]. */
-    fun orElse(other: NetClass): NetClass = copy(
+    fun orElse(other: NetClass): NetClass = withSizesOr(other).copy(
+        wireWidth = wireWidth ?: other.wireWidth,
+        busWidth = busWidth ?: other.busWidth,
+        lineStyle = lineStyle ?: other.lineStyle,
+        boardColor = if (boardColor == Color.UNSPECIFIED) other.boardColor else boardColor,
+        schematicColor = if (schematicColor == Color.UNSPECIFIED) other.schematicColor else schematicColor,
+        tuningProfile = tuningProfile.ifEmpty { other.tuningProfile },
+    )
+
+    private fun withSizesOr(other: NetClass) = copy(
         clearance = clearance ?: other.clearance,
         trackWidth = trackWidth ?: other.trackWidth,
         viaDiameter = viaDiameter ?: other.viaDiameter,
@@ -39,12 +48,6 @@ data class NetClass(
         pairWidth = pairWidth ?: other.pairWidth,
         pairGap = pairGap ?: other.pairGap,
         pairViaGap = pairViaGap ?: other.pairViaGap,
-        wireWidth = wireWidth ?: other.wireWidth,
-        busWidth = busWidth ?: other.busWidth,
-        lineStyle = lineStyle ?: other.lineStyle,
-        boardColor = if (boardColor == Color.UNSPECIFIED) other.boardColor else boardColor,
-        schematicColor = if (schematicColor == Color.UNSPECIFIED) other.schematicColor else schematicColor,
-        tuningProfile = tuningProfile.ifEmpty { other.tuningProfile },
     )
 
     /** This with what the default class gives to nets that have others: the sizes, but not the looks. */

@@ -10,10 +10,15 @@ import dittotrace.board.StackSheet
 import dittotrace.board.Stackup
 import dittotrace.board.Tolerance
 import dittotrace.files.flag
+import dittotrace.files.int
 import dittotrace.files.text
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
+import dittotrace.model.copperStack
+import dittotrace.model.displayOrder
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 internal fun SyntaxWriter.layers(layers: BoardLayers) = list("layers") {
     fun entry(layer: Layer, use: String) = list(layer.id.toString()) {
@@ -93,6 +98,11 @@ private fun SyntaxWriter.sheet(layer: StackLayer, sheet: StackSheet, usual: Stac
     } else if (layer.hasMaterial && isSpecified(usual.material)) {
         text("material", StackLayer.NOT_SPECIFIED)
     }
+    electricity(layer, sheet, usual, hasMaterial)
+}
+
+/** What the insulation of a [layer] does to signals, where that is not [usual] or it [hasMaterial] to tell about. */
+private fun SyntaxWriter.electricity(layer: StackLayer, sheet: StackSheet, usual: StackSheet, hasMaterial: Boolean) {
     if (layer.hasEpsilon && (hasMaterial || sheet.epsilon != usual.epsilon)) number("epsilon_r", sheet.epsilon)
     if (layer.hasLossTangent && (hasMaterial || sheet.lossTangent != usual.lossTangent)) number("loss_tangent", sheet.lossTangent)
     if (!layer.hasFrequency) return

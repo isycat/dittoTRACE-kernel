@@ -9,6 +9,7 @@ import dittotrace.board.rules.Constraint
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Limits
 import dittotrace.board.rules.Rule
+import dittotrace.board.rules.partner
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
