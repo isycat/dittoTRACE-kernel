@@ -2,7 +2,6 @@ package dittotrace.geometry
 
 import dittotrace.maths.nearestEven
 import kotlin.math.abs
-import kotlin.math.floor
 
 /**
  * Clips polygons with polygons: a level line sweeps up over all edges at once, from the largest y to the smallest, and
@@ -85,8 +84,8 @@ private class ClipSweep(
     private var columnWidth = 1L
     private var leftmost = 0
 
-    /** Which check of an edge against the one before it is the one that counts. */
-    private var check = IntArray(FIRST_ROOM)
+    /** The level from where on an edge has to be looked at against the one before it, or [NO_LEVEL]. */
+    private var doubt = IntArray(FIRST_ROOM)
     private var isTouched = BooleanArray(FIRST_ROOM)
 
     /** 1 where the path goes the way of the sweep and -1 where it goes against it. */
@@ -117,7 +116,6 @@ private class ClipSweep(
 
     /** The levels where an edge can come to lie before the one that is before it, and the edges that need to be looked at again. */
     private val checks = SweepQueue()
-    private var checkCount = 0
     private val touched = IntList()
     private lateinit var minima: IntArray
     private var nextMinimum = 0
@@ -259,7 +257,7 @@ private class ClipSweep(
         bottomMark = bottomMark.copyOf(size)
         topMark = topMark.copyOf(size)
         levelOfX = levelOfX.copyOf(size)
-        check = check.copyOf(size)
+        doubt = doubt.copyOf(size)
         isTouched = isTouched.copyOf(size)
         direction = direction.copyOf(size)
         winding = winding.copyOf(size)
@@ -285,7 +283,7 @@ private class ClipSweep(
         // Cleared so that a second call still sees that the edge is gone.
         previous[e] = NONE
         next[e] = NONE
-        check[e] = ++checkCount
+        doubt[e] = NO_LEVEL
         nextLevel[e] = freed
         freed = e
     }
@@ -767,7 +765,7 @@ private class ClipSweep(
     /** Marks a point as the crossing of two edges, the one of the subject taken first. */
     private fun remark(op: Int, e1: Int, e2: Int) {
         if (marks == null || op == NONE) return
-        for (i in unmarked.indices) if (unmarked[i] == op) unmarked[i] = NONE
+        for (i in 0 until unmarked.size) if (unmarked[i] == op) unmarked[i] = NONE
         val first = if (isClip[e1]) e2 else e1
         val second = if (isClip[e1]) e1 else e2
         out.mark[op] = marks.at(bottomMark[first], topMark[first], bottomMark[second], topMark[second])
@@ -779,7 +777,7 @@ private class ClipSweep(
 
     private fun markCollected(e1: Int, e2: Int) {
         isCollecting = false
-        for (i in unmarked.indices) if (unmarked[i] != NONE) remark(unmarked[i], e1, e2)
+        for (i in 0 until unmarked.size) if (unmarked[i] != NONE) remark(unmarked[i], e1, e2)
         unmarked.clear()
     }
 
@@ -811,23 +809,28 @@ private class ClipSweep(
         for (i in 0 until all) {
             val e = touched[i]
             isTouched[e] = false
-            check[e] = ++checkCount
+            doubt[e] = NO_LEVEL
             if (previous[e] == NONE) continue
             val at = firstDoubt(previous[e], e, from)
             if (at >= y) {
                 touched[kept++] = e
             } else if (at != NO_LEVEL) {
-                checks.add(at, e, checkCount)
+                doubt[e] = at
+                checks.add(at, e)
             }
         }
         touched.truncate(kept)
         while (!checks.isEmpty() && checks.firstLevel() >= y) {
             val e = checks.firstEdge()
-            if (checks.firstNote() == check[e]) touched.add(e)
+            // What was noted before the edge changed again counts no more.
+            if (checks.firstLevel() == doubt[e]) {
+                doubt[e] = NO_LEVEL
+                touched.add(e)
+            }
             checks.removeFirst()
         }
         level = y
-        for (i in touched.indices) {
+        for (i in 0 until touched.size) {
             val e = touched[i]
             isTouched[e] = true
             if (xNow(previous[e]) > xNow(e)) isInOrder = false
@@ -846,8 +849,9 @@ private class ClipSweep(
         val gain = rightSlope - leftSlope
         if (lead + gain > -DOUBT) return from - 1
         if (gain <= 0) return NO_LEVEL
-        val level = from - floor((-DOUBT - lead) / gain)
-        return if (level < maxOf(topOf(left).y, topOf(right).y)) NO_LEVEL else level.toInt()
+        val steps = (-DOUBT - lead) / gain
+        val end = maxOf(topOf(left).y, topOf(right).y)
+        return if (steps >= from.toDouble() - end + 1) NO_LEVEL else (from - steps.toLong()).toInt()
     }
 
     /**
@@ -908,7 +912,7 @@ private class ClipSweep(
      */
     private fun sortStretches(y: Int) {
         if (order.size < stretchTo.last()) order = IntArray(maxOf(stretchTo.last(), order.size * 2))
-        for (s in stretchFrom.indices) {
+        for (s in 0 until stretchFrom.size) {
             var e = stretchFirst[s]
             for (place in stretchFrom[s] until stretchTo[s]) {
                 order[place] = e
@@ -919,7 +923,7 @@ private class ClipSweep(
         while (stretchFrom.isNotEmpty()) {
             val block = half * 2
             var kept = 0
-            for (s in stretchFrom.indices) {
+            for (s in 0 until stretchFrom.size) {
                 val from = stretchFrom[s]
                 val to = stretchTo[s]
                 var middle = from / block * block + half
@@ -1161,7 +1165,7 @@ private class ClipSweep(
     /** Only the edges that end here change, and nothing they do changes the order of those still to come. */
     private fun doTops() {
         if (ending.size > 1) orderEnding()
-        for (i in ending.indices) {
+        for (i in 0 until ending.size) {
             val e = ending[i]
             val isGone = previous[e] == NONE && next[e] == NONE && e != firstEdge
             if (!isGone) if (isHighest(e)) finishBound(e) else passVertex(e)
@@ -1303,7 +1307,7 @@ private class ClipSweep(
     }
 
     private fun joinRings() {
-        for (j in joinFirsts.indices) {
+        for (j in 0 until joinFirsts.size) {
             val op1 = joinFirsts[j]
             val op2 = joinSeconds[j]
             val first = out.ringAt(op1)
@@ -1380,50 +1384,41 @@ private class ClipSweep(
 /** Levels still to come, each with an edge and a note on it, largest first. */
 private class SweepQueue {
     private var heap = LongArray(FIRST_ROOM)
-    private var notes = IntArray(FIRST_ROOM)
     private var size = 0
 
     fun isEmpty(): Boolean = size == 0
     fun firstLevel(): Int = (heap[0] shr Int.SIZE_BITS).toInt()
     fun firstEdge(): Int = heap[0].toInt()
-    fun firstNote(): Int = notes[0]
 
-    fun add(level: Int, edge: Int, note: Int = 0) {
-        if (size == heap.size) {
-            heap = heap.copyOf(size * 2)
-            notes = notes.copyOf(size * 2)
-        }
+    fun add(level: Int, edge: Int) {
+        if (size == heap.size) heap = heap.copyOf(size * 2)
+        val items = heap
         val key = (level.toLong() shl Int.SIZE_BITS) or edge.toLong()
         var i = size++
         while (i > 0) {
-            val parent = (i - 1) / 2
-            if (heap[parent] >= key) break
-            move(parent, i)
+            val parent = (i - 1) shr 1
+            val above = items[parent]
+            if (above >= key) break
+            items[i] = above
             i = parent
         }
-        heap[i] = key
-        notes[i] = note
+        items[i] = key
     }
 
     fun removeFirst() {
-        val last = heap[--size]
-        val note = notes[size]
+        val items = heap
+        val last = items[--size]
         var i = 0
         while (true) {
             var child = 2 * i + 1
             if (child >= size) break
-            if (child + 1 < size && heap[child + 1] > heap[child]) child++
-            if (heap[child] <= last) break
-            move(child, i)
+            var largest = items[child]
+            if (child + 1 < size && items[child + 1] > largest) largest = items[++child]
+            if (largest <= last) break
+            items[i] = largest
             i = child
         }
-        heap[i] = last
-        notes[i] = note
-    }
-
-    private fun move(from: Int, to: Int) {
-        heap[to] = heap[from]
-        notes[to] = notes[from]
+        items[i] = last
     }
 
     private companion object {

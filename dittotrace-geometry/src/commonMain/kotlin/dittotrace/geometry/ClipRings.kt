@@ -63,7 +63,7 @@ internal class ClipInput {
         ensureRoom(points.size)
         val first = count
         var last = first - 1
-        for (i in points.indices) {
+        for (i in 0 until points.size) {
             val p = points[i].packed
             if (last >= first && at[last] == p) continue
             last++
