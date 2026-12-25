@@ -12,6 +12,8 @@ import dittotrace.board.constraints.withShapesMet
 import dittotrace.board.view.Form
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
+import dittotrace.handles.ArcHold
+import dittotrace.handles.HandleId
 
 /**
  * A drag of the handle [id] of the item [handle] on [board]. What constraints tie to it comes along. Each step begins from the board as

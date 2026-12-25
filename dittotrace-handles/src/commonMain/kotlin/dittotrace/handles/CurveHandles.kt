@@ -1,6 +1,5 @@
-package dittotrace.board.handles
+package dittotrace.handles
 
-import dittotrace.board.BoardItem
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
@@ -12,20 +11,20 @@ import dittotrace.maths.rounded
 import dittotrace.maths.sin
 import kotlin.math.abs
 
-internal class SegmentHandles(figure: Figure.Segment, made: (Figure) -> BoardItem) : PointHandles<Figure.Segment>(figure, made) {
+internal class SegmentHandles<T>(figure: Figure.Segment, made: (Figure) -> T) : PointHandles<Figure.Segment, T>(figure, made) {
     override fun Figure.Segment.points() = listOf(start to true, end to true)
 
     override fun Figure.Segment.with(index: Int, to: Point) = if (index == 0) copy(start = to) else copy(end = to)
 }
 
 /** The middle and the point that sets the radius. */
-internal class CircleHandles(figure: Figure.Circle, made: (Figure) -> BoardItem) : PointHandles<Figure.Circle>(figure, made) {
+internal class CircleHandles<T>(figure: Figure.Circle, made: (Figure) -> T) : PointHandles<Figure.Circle, T>(figure, made) {
     override fun Figure.Circle.points() = listOf(center to false, edge to false)
 
     override fun Figure.Circle.with(index: Int, to: Point) = if (index == 0) Figure.Circle(to, edge + (to - center)) else copy(edge = to)
 }
 
-internal class BezierHandles(figure: Figure.Bezier, made: (Figure) -> BoardItem) : PointHandles<Figure.Bezier>(figure, made) {
+internal class BezierHandles<T>(figure: Figure.Bezier, made: (Figure) -> T) : PointHandles<Figure.Bezier, T>(figure, made) {
     override fun Figure.Bezier.points() = listOf(start to false, startControl to false, endControl to false, end to false)
 
     override fun Figure.Bezier.with(index: Int, to: Point) = when (index) {
@@ -37,7 +36,7 @@ internal class BezierHandles(figure: Figure.Bezier, made: (Figure) -> BoardItem)
 }
 
 /** The middle, the ends of the two radii, and of an arc its own ends. */
-internal class EllipseHandles(figure: Figure.Ellipse, made: (Figure) -> BoardItem) : PointHandles<Figure.Ellipse>(figure, made) {
+internal class EllipseHandles<T>(figure: Figure.Ellipse, made: (Figure) -> T) : PointHandles<Figure.Ellipse, T>(figure, made) {
     override fun Figure.Ellipse.points() = listOfNotNull(
         center to false,
         pointAt(Angle.ZERO) to true,

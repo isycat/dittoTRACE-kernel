@@ -9,6 +9,7 @@ import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.handles.HandleId
 import dittotrace.model.Layer
 import kotlin.test.Test
 import kotlin.test.assertEquals

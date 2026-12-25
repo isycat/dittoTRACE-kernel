@@ -4,6 +4,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":dittotrace-board-view"))
             api(project(":dittotrace-board-constraints"))
+            api(project(":dittotrace-handles"))
             api(project(":dittotrace-routing"))
             implementation(project(":dittotrace-maths"))
         }

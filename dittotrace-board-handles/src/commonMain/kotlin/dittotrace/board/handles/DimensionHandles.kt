@@ -15,13 +15,16 @@ import dittotrace.geometry.Segment
 import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.rotated
 import dittotrace.geometry.snapped45
+import dittotrace.handles.Handle
+import dittotrace.handles.HandleId
+import dittotrace.handles.ItemHandles
 import kotlin.math.abs
 
 /**
  * What a dimension measures from and to, then where its text is, and then the ends of the line between its arrows or the place where the
  * line of a radius turns. Only the first two can be moved together with handles of other items.
  */
-internal class DimensionHandles(private val source: Dimension) : ItemHandles {
+internal class DimensionHandles(private val source: Dimension) : ItemHandles<BoardItem> {
     override val all: List<Handle> get() = with(source) {
         val others = if (kind == Dimension.Center) emptyList() else listOf(textPlace) + bar?.let { listOf(it.a, it.b) }.orEmpty()
         (listOf(start, end) + others + listOfNotNull(knee)).mapIndexed { i, at -> Handle(HandleId(i), at, isPickable = i <= END) }

@@ -8,6 +8,10 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
 import dittotrace.geometry.rotated
+import dittotrace.handles.Handle
+import dittotrace.handles.HandleId
+import dittotrace.handles.ItemHandles
+import dittotrace.handles.TurnedBox
 
 /** This table with its columns and rows as wide and high as said. Its upper left corner stays, before its turn. */
 fun BoardTable.withSizes(columnWidths: List<Int>, rowHeights: List<Int>): BoardTable {
@@ -30,14 +34,14 @@ fun BoardTable.withSizes(columnWidths: List<Int>, rowHeights: List<Int>): BoardT
 }
 
 /** The handles of the cell in [row] and [column]: the middle of its right side for its width, and that of its lower side for its height. */
-fun BoardTable.cellHandles(row: Int, column: Int): ItemHandles = CellHandles(this, row, column)
+fun BoardTable.cellHandles(row: Int, column: Int): ItemHandles<BoardItem> = CellHandles(this, row, column)
 
 private fun BoardTableCell.frame(): TurnedBox {
     val outline = box.outline as? Figure.Rectangle ?: Figure.Rectangle(Point.ZERO, Point.ZERO)
-    return TurnedBox(outline.box, box.content.format.angle.normalized())
+    return TurnedBox(outline.box, LEAST_SIDE, box.content.format.angle.normalized())
 }
 
-private class CellHandles(private val table: BoardTable, private val row: Int, private val column: Int) : ItemHandles {
+private class CellHandles(private val table: BoardTable, private val row: Int, private val column: Int) : ItemHandles<BoardItem> {
     private val cell = table.body.cell(row, column)
     private val frame = cell.frame()
 
@@ -61,7 +65,7 @@ private class CellHandles(private val table: BoardTable, private val row: Int, p
 
     /** These sizes with [last] changed so that all from [first] to it are [whole] together. */
     private fun List<Int>.with(first: Int, last: Int, whole: Int): List<Int> = toMutableList().also {
-        it[last] = maxOf(TurnedBox.LEAST, whole - subList(first, last).sum())
+        it[last] = maxOf(LEAST_SIDE, whole - subList(first, last).sum())
     }
 
     override fun shifted(ids: Set<HandleId>, way: Point): BoardItem {

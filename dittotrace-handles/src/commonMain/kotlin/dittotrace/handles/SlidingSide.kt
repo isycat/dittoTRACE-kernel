@@ -1,4 +1,4 @@
-package dittotrace.board.handles
+package dittotrace.handles
 
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point

@@ -14,6 +14,7 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
 import dittotrace.geometry.chamfer
 import dittotrace.geometry.nearestPoint
+import dittotrace.handles.HandleId
 import dittotrace.model.Uuid
 import kotlin.random.Random
 

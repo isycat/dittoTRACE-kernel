@@ -16,6 +16,8 @@ import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PlacedItem
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
+import dittotrace.handles.HandleId
+import dittotrace.handles.ItemHandles
 import dittotrace.model.Uuid
 import dittotrace.routing.Router
 import dittotrace.routing.RoutingSettings
@@ -82,7 +84,7 @@ class BlockDrag private constructor(private val parts: Parts, private val option
     }
 
     private val board get() = parts.board
-    private val handles: Map<Int, ItemHandles> = parts.reshaped.keys.associateWith { checkNotNull(board.items[it].handles()) }
+    private val handles: Map<Int, ItemHandles<BoardItem>> = parts.reshaped.keys.associateWith { checkNotNull(board.items[it].handles()) }
     private val check = BlockCheck(board, parts.touched, options.isInEditor)
 
     /** The ids of what moves whole, with the parts of footprints. */

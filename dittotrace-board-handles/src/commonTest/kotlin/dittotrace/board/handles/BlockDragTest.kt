@@ -11,6 +11,7 @@ import dittotrace.board.TrackSegment
 import dittotrace.board.Zone
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
+import dittotrace.handles.HandleId
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import kotlin.math.abs

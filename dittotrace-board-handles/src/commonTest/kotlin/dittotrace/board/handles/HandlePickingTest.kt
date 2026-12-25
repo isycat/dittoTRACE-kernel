@@ -6,6 +6,7 @@ import dittotrace.board.Generator
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.handles.HandleId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

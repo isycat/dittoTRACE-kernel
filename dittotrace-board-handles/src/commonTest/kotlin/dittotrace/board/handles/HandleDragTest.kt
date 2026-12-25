@@ -19,6 +19,7 @@ import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Transform
+import dittotrace.handles.HandleId
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import kotlin.math.abs

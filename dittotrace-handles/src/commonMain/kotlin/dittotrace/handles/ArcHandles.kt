@@ -1,9 +1,7 @@
-package dittotrace.board.handles
+package dittotrace.handles
 
-import dittotrace.board.BoardItem
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
-import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.isStraightArc
 import dittotrace.geometry.nearestPoint
@@ -11,8 +9,8 @@ import dittotrace.maths.rounded
 import kotlin.math.abs
 
 /** The start, the middle, the end and the centre of an arc, of which [hold] stays when another is moved. */
-internal class ArcHandles(figure: Figure.Arc, private val hold: ArcHold, made: (Figure) -> BoardItem) :
-    PointHandles<Figure.Arc>(figure, made) {
+internal class ArcHandles<T>(figure: Figure.Arc, private val hold: ArcHold, private val least: Int, made: (Figure) -> T) :
+    PointHandles<Figure.Arc, T>(figure, made) {
     override fun Figure.Arc.points() = listOf(start to false, mid to false, end to false, center to false)
 
     override fun Figure.Arc.with(index: Int, to: Point): Figure.Arc = when (index) {
@@ -29,7 +27,7 @@ internal class ArcHandles(figure: Figure.Arc, private val hold: ArcHold, made: (
         // On the centre itself there is no direction to go in.
         val arm = if (to == center) old - center else to - center
         return when (hold) {
-            ArcHold.CENTER -> maxOf(arm.length, TurnedBox.LEAST).let {
+            ArcHold.CENTER -> maxOf(arm.length, least).let {
                 ends(center + arm.resized(it), center + (other - center).resized(it))
             }
             ArcHold.CIRCLE -> ends(center + arm.resized(radius), other)
@@ -38,7 +36,7 @@ internal class ArcHandles(figure: Figure.Arc, private val hold: ArcHold, made: (
     }
 
     private fun Figure.Arc.withRadius(length: Int): Figure.Arc {
-        val radius = maxOf(length, TurnedBox.LEAST)
+        val radius = maxOf(length, least)
         return Figure.Arc.about(center, center + (start - center).resized(radius), center + (end - center).resized(radius))
     }
 

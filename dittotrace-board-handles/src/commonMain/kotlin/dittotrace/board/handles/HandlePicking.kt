@@ -4,6 +4,8 @@ import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.handles.Handle
+import dittotrace.handles.HandleId
 
 /** The handle [id] of the item [item] of a board. */
 data class PickedHandle(val item: Int, val id: HandleId) : Comparable<PickedHandle> {
