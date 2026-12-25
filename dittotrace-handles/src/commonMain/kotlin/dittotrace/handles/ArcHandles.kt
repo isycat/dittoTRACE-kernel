@@ -5,6 +5,9 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
 import dittotrace.geometry.isStraightArc
 import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.resized
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import kotlin.math.abs
 

@@ -12,6 +12,7 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.QuadraticBezier
 import dittotrace.geometry.RealPoint
+import dittotrace.geometry.rounded
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil

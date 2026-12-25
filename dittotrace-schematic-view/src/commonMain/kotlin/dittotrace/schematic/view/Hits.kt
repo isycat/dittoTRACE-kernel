@@ -6,6 +6,7 @@ import dittotrace.drawing.isIn
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.hitsSegment
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.schematic.BusEntry
 import dittotrace.schematic.Drawing
 import dittotrace.schematic.Group

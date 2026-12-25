@@ -11,7 +11,11 @@ import dittotrace.geometry.Disc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Shape
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.cos
 import dittotrace.geometry.keyPoints
+import dittotrace.geometry.sin
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.maths.tan
 import dittotrace.model.Layer

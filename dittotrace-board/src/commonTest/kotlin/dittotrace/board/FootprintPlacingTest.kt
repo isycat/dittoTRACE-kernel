@@ -15,7 +15,10 @@ import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Transform
+import dittotrace.geometry.covers
 import dittotrace.geometry.mirrored
+import dittotrace.geometry.normalized
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId

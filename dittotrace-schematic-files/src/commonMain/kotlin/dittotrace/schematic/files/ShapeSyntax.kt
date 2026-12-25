@@ -29,6 +29,12 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.arcCenter
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.removeLast
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.model.Uuid
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token

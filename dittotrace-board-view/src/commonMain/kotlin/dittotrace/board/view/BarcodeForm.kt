@@ -22,6 +22,8 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Shape
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
+import dittotrace.geometry.mirrored
+import dittotrace.geometry.scaled
 import dittotrace.geometry.subtract
 
 /** A code for machines that says [text], and that text under it where it is shown. */

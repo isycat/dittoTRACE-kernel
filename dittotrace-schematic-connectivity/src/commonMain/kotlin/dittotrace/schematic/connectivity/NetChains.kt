@@ -3,6 +3,7 @@ package dittotrace.schematic.connectivity
 import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
 import dittotrace.geometry.convexHull
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.nets.NetClasses

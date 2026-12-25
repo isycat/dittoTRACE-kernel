@@ -11,6 +11,10 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.normalized180
+import dittotrace.geometry.resized
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.maths.atan2
 import dittotrace.maths.cos
 import dittotrace.maths.hypot
@@ -23,6 +27,7 @@ import dittotrace.solver.OnCircleAt
 import dittotrace.solver.OnEllipseAt
 import dittotrace.solver.PointAt
 import dittotrace.solver.RelationSystem
+import dittotrace.solver.addPoint
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt

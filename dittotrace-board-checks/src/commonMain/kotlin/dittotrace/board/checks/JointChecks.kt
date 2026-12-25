@@ -30,6 +30,9 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.covers
+import dittotrace.geometry.crossings
+import dittotrace.geometry.toReal
 import dittotrace.model.Layer
 
 /** Ends of tracks, and vias, that nothing is joined to. */

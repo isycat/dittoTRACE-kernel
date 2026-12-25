@@ -28,8 +28,10 @@ import dittotrace.geometry.addRoundedRectangle
 import dittotrace.geometry.addTrapezoid
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.simplify
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import kotlin.math.abs

@@ -17,6 +17,7 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Transform
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId

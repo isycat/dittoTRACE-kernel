@@ -3,6 +3,13 @@ package dittotrace.routing
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isNearlyInLineWith
+import dittotrace.geometry.last
+import dittotrace.geometry.replace
+import dittotrace.geometry.squaredDistanceTo
 
 /** One of several tracks that are dragged together. */
 internal class Strand(

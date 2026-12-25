@@ -10,6 +10,10 @@ import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.resized
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.copperStack

@@ -22,6 +22,8 @@ import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.collides
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import dittotrace.testkit.kicadFile

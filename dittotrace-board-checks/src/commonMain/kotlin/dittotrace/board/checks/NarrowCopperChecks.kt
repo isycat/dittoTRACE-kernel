@@ -16,6 +16,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.cos
 import dittotrace.geometry.fracture
 import dittotrace.geometry.necks
 import dittotrace.geometry.simplify

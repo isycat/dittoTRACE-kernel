@@ -23,6 +23,7 @@ import dittotrace.geometry.CompoundShape
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Shape
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 
 /** A line or an area. */

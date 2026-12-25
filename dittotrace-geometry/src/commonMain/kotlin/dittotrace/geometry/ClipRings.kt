@@ -179,7 +179,7 @@ internal class ClipRings(
     private val fill: FillRule,
     private val keepInLine: Boolean,
     private val isTree: Boolean,
-    private val marks: CrossingMarks?,
+    internal val marks: CrossingMarks?,
 ) {
     private var count = 0
     var at = LongArray(FIRST_ROOM)
@@ -272,7 +272,7 @@ internal class ClipRings(
         return areReallyClose(a, c) || areReallyClose(b, c) || areReallyClose(b, a)
     }
 
-    private fun isProper(op: Int) = op != NONE && next[op] != op && next[op] != previous[op]
+    internal fun isProper(op: Int) = op != NONE && next[op] != op && next[op] != previous[op]
 
     /** Twice the area. */
     private fun doubledArea(start: Int): Double {
@@ -506,49 +506,6 @@ internal class ClipRings(
     }
 
     // Finding what is inside what.
-
-    fun isHeld(ring: Ring): Boolean {
-        if (ring.points == NONE) return false
-        if (ring.isBuilt) return true
-        clean(ring)
-        if (ring.points == NONE) return false
-        val path = pathOf(ring.points) ?: return false
-        ring.path = path
-        ring.box = path.points.box
-        return true
-    }
-
-    fun pathOf(start: Int): MarkedPath? {
-        if (!isProper(start)) return null
-        val points = PointList()
-        val pathMarks = if (marks == null) null else IntList()
-        val first = next[start]
-        var op = first
-        do {
-            val p = point(op)
-            if (points.isEmpty() || p != points.last()) {
-                points.add(p)
-                pathMarks?.add(mark[op])
-            }
-            op = next[op]
-        } while (op != first)
-        return MarkedPath(points, pathMarks)
-    }
-
-    /** The ring's points, cleaned as far as it takes to see which side of another ring they are on. */
-    private fun cleanedPoints(start: Int): PointList {
-        fun inLine(before: Point, p: Point, after: Point) = (p.x == after.x && p.x == before.x) || (p.y == after.y && p.y == before.y)
-        var op = start
-        while (next[op] != start && inLine(point(previous[op]), point(op), point(next[op]))) op = next[op]
-        val points = PointList()
-        points.add(point(op))
-        op = next[op]
-        while (op != start) {
-            if (!inLine(points.last(), point(op), point(next[op]))) points.add(point(op))
-            op = next[op]
-        }
-        return points
-    }
 
     private fun pointsOf(start: Int) = PointList().also { list -> forEachPoint(start) { list.add(point(it)) } }
 

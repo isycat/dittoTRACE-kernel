@@ -3,7 +3,13 @@ package dittotrace.routing
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
 import dittotrace.geometry.collides
+import dittotrace.geometry.contains
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.isNearlyParallelTo
+import dittotrace.geometry.last
+import dittotrace.geometry.resized
 import dittotrace.routing.MeanderShape.Kind
 import kotlin.math.abs
 

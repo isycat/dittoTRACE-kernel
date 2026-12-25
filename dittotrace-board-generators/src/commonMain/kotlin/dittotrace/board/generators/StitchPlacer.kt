@@ -27,10 +27,13 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
 import dittotrace.geometry.collides
+import dittotrace.geometry.covers
 import dittotrace.geometry.deflate
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.intersect
 import dittotrace.geometry.scatteredPoints
 import dittotrace.geometry.simplify
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.geometry.unite
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

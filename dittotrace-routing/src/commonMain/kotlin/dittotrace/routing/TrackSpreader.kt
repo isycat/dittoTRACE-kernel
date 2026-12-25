@@ -4,6 +4,13 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.lengthTo
+import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.nearlyOverlaps
+import dittotrace.geometry.pointAlong
+import dittotrace.geometry.simplifyOnce
+import dittotrace.geometry.splitAt
+import dittotrace.geometry.squaredDistanceTo
 import kotlin.math.max
 
 /**

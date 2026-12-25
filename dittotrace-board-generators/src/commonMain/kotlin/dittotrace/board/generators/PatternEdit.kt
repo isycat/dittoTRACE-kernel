@@ -21,7 +21,12 @@ import dittotrace.drawing.addTo
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.isOnEdge
 import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.splitBetween
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import dittotrace.routing.LinkedItem
@@ -31,6 +36,9 @@ import dittotrace.routing.RoutingLimits
 import dittotrace.routing.TuneMode
 import dittotrace.routing.TuneTarget
 import dittotrace.routing.Tuner
+import dittotrace.routing.itemOf
+import dittotrace.routing.replaceWay
+import dittotrace.routing.startTuning
 import kotlin.random.Random
 
 /**

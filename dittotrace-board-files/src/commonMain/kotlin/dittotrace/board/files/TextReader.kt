@@ -30,6 +30,7 @@ import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.fracture
+import dittotrace.geometry.normalized
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.withBracedOverbars

@@ -10,6 +10,7 @@ import dittotrace.board.view.TrackItem
 import dittotrace.files.Json
 import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import dittotrace.testkit.kicadFile
 import kotlin.math.abs

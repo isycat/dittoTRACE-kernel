@@ -4,6 +4,11 @@ import dittotrace.board.Track
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.last
+import dittotrace.geometry.removeDuplicates
 
 /** A line put together from the pieces of a world, and where in its path the piece is that it was started from. */
 class AssembledLine(val line: Line, val originIndex: Int)

@@ -5,6 +5,15 @@ import dittotrace.board.rules.TuningProfile
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.last
+import dittotrace.geometry.nextShape
+import dittotrace.geometry.simplify
+import dittotrace.geometry.splitBetween
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.model.single
 import kotlin.math.abs
 
 /** What is made longer by tuning. */

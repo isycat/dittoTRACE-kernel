@@ -33,6 +33,9 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.resized
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Severity

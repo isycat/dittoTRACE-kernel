@@ -5,6 +5,11 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
 import dittotrace.geometry.cornerTrace
+import dittotrace.geometry.isNearlyParallelTo
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.replace
+import dittotrace.geometry.reversed
+import dittotrace.geometry.simplifyOnce
 import kotlin.math.abs
 
 /** Makes both tracks of a pair shorter and simpler together. They may lose a tenth of their coupled length each time. */

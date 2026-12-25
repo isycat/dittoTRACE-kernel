@@ -19,8 +19,10 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.addOval
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.subtract
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import kotlin.math.abs
 

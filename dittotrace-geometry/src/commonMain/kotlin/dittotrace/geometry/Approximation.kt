@@ -46,5 +46,3 @@ fun RealPoint.clamped(padding: Int = 1): Point {
 
 private const val LEAST_CIRCLE_SEGMENTS = 8
 private const val LEAST_POLYGON = 3
-private const val HALF_TURN = 180.0
-private const val FULL_TURN = 360.0

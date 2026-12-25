@@ -12,9 +12,12 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.lineProjection
 import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.rotated
+import dittotrace.geometry.rounded
 import dittotrace.geometry.snapped45
+import dittotrace.geometry.toReal
 import dittotrace.handles.Handle
 import dittotrace.handles.HandleId
 import dittotrace.handles.ItemHandles

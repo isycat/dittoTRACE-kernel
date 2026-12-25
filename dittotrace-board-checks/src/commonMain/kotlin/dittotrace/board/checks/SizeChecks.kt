@@ -32,9 +32,11 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.covers
 import dittotrace.geometry.deflate
 import dittotrace.geometry.inflate
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.simplify
 import dittotrace.geometry.subtract

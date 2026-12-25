@@ -3,6 +3,7 @@ package dittotrace.board.connectivity
 import dittotrace.board.ItemKey
 import dittotrace.board.Nets
 import dittotrace.geometry.Point
+import dittotrace.geometry.distanceTo
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.copperStack

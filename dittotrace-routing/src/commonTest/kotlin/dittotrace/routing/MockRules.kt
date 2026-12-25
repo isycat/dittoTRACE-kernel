@@ -5,6 +5,7 @@ import dittotrace.geometry.Disc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
 
 /** The rules that KiCad's own tests of its router use. */
 internal open class MockRules : RoutingRules {

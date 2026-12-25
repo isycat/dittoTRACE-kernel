@@ -5,6 +5,11 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.last
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.remove
+import dittotrace.geometry.simplify
 import kotlin.math.abs
 
 /** Routes both tracks of a differential pair together. */

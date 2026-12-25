@@ -36,6 +36,8 @@ import dittotrace.files.unexpected
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.keptUpright
+import dittotrace.geometry.toList
 import dittotrace.model.Bytes
 import dittotrace.model.LibraryId
 import dittotrace.model.Uuid

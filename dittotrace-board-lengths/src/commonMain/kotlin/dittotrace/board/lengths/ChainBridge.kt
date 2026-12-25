@@ -1,6 +1,7 @@
 package dittotrace.board.lengths
 
 import dittotrace.board.view.PadItem
+import dittotrace.geometry.toReal
 
 /** A part that joins two nets of a chain, from pad [a] to pad [b] of it. */
 class ChainBridge(val a: PadItem, val b: PadItem) {

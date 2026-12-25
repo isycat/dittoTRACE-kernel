@@ -5,6 +5,7 @@ import dittotrace.geometry.BoxIndex
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
+import dittotrace.geometry.contains
 import dittotrace.geometry.sortByKeys
 import dittotrace.model.StackedPins
 import dittotrace.model.Uuid

@@ -13,6 +13,7 @@ import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.RowIndex
 import dittotrace.geometry.collides
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.subtract
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

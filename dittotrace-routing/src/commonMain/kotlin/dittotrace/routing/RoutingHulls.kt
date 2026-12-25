@@ -13,6 +13,13 @@ import dittotrace.geometry.Segment
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.add
+import dittotrace.geometry.crossings
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.lineDistance
+import dittotrace.geometry.nearestCornerTo
+import dittotrace.geometry.resized
+import dittotrace.geometry.reversed
 import dittotrace.geometry.simplify
 import dittotrace.maths.rounded
 import kotlin.math.abs

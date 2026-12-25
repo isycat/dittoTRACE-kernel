@@ -47,102 +47,6 @@ value class Angle(val degrees: Double) : Comparable<Angle> {
     /** Whether this points straight up or down, turns left out. */
     val isCardinalVertical: Boolean get() = degrees.isFinite() && abs(degrees).rem(HALF_TURN) == QUARTER_TURN
 
-    fun isParallelTo(other: Angle): Boolean {
-        fun direction(angle: Angle): Double {
-            val folded = angle.normalized90().degrees
-            return if (nearlyEqual(folded, -QUARTER_TURN)) QUARTER_TURN else folded
-        }
-        return nearlyEqual(direction(this), direction(other))
-    }
-
-    /** The sine, exact at the multiples of 45°. */
-    fun sin(): Double {
-        val turned = normalized().degrees
-        return when (turned) {
-            0.0, HALF_TURN -> 0.0
-            EIGHTH_TURN, HALF_TURN - EIGHTH_TURN -> HALF_ROOT
-            HALF_TURN + EIGHTH_TURN, FULL_TURN - EIGHTH_TURN -> -HALF_ROOT
-            QUARTER_TURN -> 1.0
-            THREE_QUARTERS -> -1.0
-            else -> sin(radians)
-        }
-    }
-
-    /** The cosine, exact at the multiples of 45°. */
-    fun cos(): Double {
-        val turned = normalized().degrees
-        return when (turned) {
-            0.0 -> 1.0
-            HALF_TURN -> -1.0
-            QUARTER_TURN, THREE_QUARTERS -> 0.0
-            EIGHTH_TURN, FULL_TURN - EIGHTH_TURN -> HALF_ROOT
-            HALF_TURN - EIGHTH_TURN, HALF_TURN + EIGHTH_TURN -> -HALF_ROOT
-            else -> cos(radians)
-        }
-    }
-
-    fun tan(): Double = tan(radians)
-
-    /** In [0°, 360°). */
-    fun normalized(): Angle {
-        var value = folded(degrees, FULL_TURN)
-        while (value < -0.0) value += FULL_TURN
-        while (value >= FULL_TURN) value -= FULL_TURN
-        return Angle(value)
-    }
-
-    /** In (-360°, 0°]. */
-    fun normalizedNegative(): Angle {
-        var value = folded(degrees, FULL_TURN)
-        while (value <= -FULL_TURN) value += FULL_TURN
-        while (value > 0.0) value -= FULL_TURN
-        return Angle(value)
-    }
-
-    /** In [-90°, 90°], as the direction of a line. */
-    fun normalized90(): Angle {
-        var value = folded(degrees, HALF_TURN)
-        while (value < -QUARTER_TURN) value += HALF_TURN
-        while (value > QUARTER_TURN) value -= HALF_TURN
-        return Angle(value)
-    }
-
-    /** In (-180°, 180°]. */
-    fun normalized180(): Angle {
-        var value = folded(degrees, FULL_TURN)
-        while (value <= -HALF_TURN) value += FULL_TURN
-        while (value > HALF_TURN) value -= FULL_TURN
-        return Angle(value)
-    }
-
-    /** In [-360°, 360°). */
-    fun normalized720(): Angle {
-        var value = folded(degrees, FULL_TURN)
-        while (value < -FULL_TURN) value += FULL_TURN
-        while (value >= FULL_TURN) value -= FULL_TURN
-        return Angle(value)
-    }
-
-    /** The nearest whole multiple of [step], or this angle where [step] is not above zero. */
-    fun snapped(step: Angle): Angle = if (step.degrees <= 0.0) this else Angle(step.degrees * (degrees / step.degrees).rounded())
-
-    /** The direction, level or upright, that text turned this way is read in. */
-    fun keptUpright(): Angle {
-        val turned = normalized().degrees
-        val level = turned <= EIGHTH_TURN || turned >= FULL_TURN - EIGHTH_TURN ||
-            (turned > HALF_TURN - EIGHTH_TURN && turned <= HALF_TURN + EIGHTH_TURN)
-        return if (level) ZERO else QUARTER
-    }
-
-    /** This angle mirrored about an axis at [axis]. */
-    fun reflected(axis: Angle): Angle = Angle(2.0 * axis.degrees - degrees)
-
-    fun roundedTo(digits: Int): Angle {
-        var scale = 1.0
-        repeat(digits) { scale *= TENTHS }
-        return Angle((degrees * scale).rounded() / scale)
-    }
-
     override fun toString(): String = "$degrees°"
 
     companion object {
@@ -180,6 +84,45 @@ value class Angle(val degrees: Double) : Comparable<Angle> {
     }
 }
 
+/** The sine, exact at the multiples of 45°. */
+fun Angle.sin(): Double {
+    val turned = normalized().degrees
+    return when (turned) {
+        0.0, HALF_TURN -> 0.0
+        EIGHTH_TURN, HALF_TURN - EIGHTH_TURN -> HALF_ROOT
+        HALF_TURN + EIGHTH_TURN, FULL_TURN - EIGHTH_TURN -> -HALF_ROOT
+        QUARTER_TURN -> 1.0
+        THREE_QUARTERS -> -1.0
+        else -> sin(radians)
+    }
+}
+
+/** The cosine, exact at the multiples of 45°. */
+fun Angle.cos(): Double {
+    val turned = normalized().degrees
+    return when (turned) {
+        0.0 -> 1.0
+        HALF_TURN -> -1.0
+        QUARTER_TURN, THREE_QUARTERS -> 0.0
+        EIGHTH_TURN, FULL_TURN - EIGHTH_TURN -> HALF_ROOT
+        HALF_TURN - EIGHTH_TURN, HALF_TURN + EIGHTH_TURN -> -HALF_ROOT
+        else -> cos(radians)
+    }
+}
+
+fun Angle.tan(): Double = tan(radians)
+
+fun Angle.isParallelTo(other: Angle): Boolean {
+    fun direction(angle: Angle): Double {
+        val folded = angle.normalized90().degrees
+        return if (nearlyEqual(folded, -QUARTER_TURN)) QUARTER_TURN else folded
+    }
+    return nearlyEqual(direction(this), direction(other))
+}
+
+/** This angle mirrored about an axis at [axis]. */
+fun Angle.reflected(axis: Angle): Angle = Angle(2.0 * axis.degrees - degrees)
+
 fun abs(angle: Angle): Angle = Angle(abs(angle.degrees))
 
 fun minOf(a: Angle, b: Angle): Angle = if (b < a) b else a
@@ -207,16 +150,16 @@ value class Orientation private constructor(val angle: Angle) {
 }
 
 /** [value] within two periods of zero, so that a huge angle takes no more steps to bring into range than a small one. */
-private fun folded(value: Double, period: Double): Double = when {
+internal fun folded(value: Double, period: Double): Double = when {
     !value.isFinite() -> 0.0
     abs(value) < 2.0 * period -> value
     else -> value.rem(period) + period.withSign(value)
 }
 
 private const val RADIANS_PER_DEGREE = 3.141592653589793 / 180.0
-private const val EIGHTH_TURN = 45.0
-private const val QUARTER_TURN = 90.0
-private const val HALF_TURN = 180.0
+internal const val EIGHTH_TURN = 45.0
+internal const val QUARTER_TURN = 90.0
+internal const val HALF_TURN = 180.0
 private const val THREE_QUARTERS = 270.0
-private const val FULL_TURN = 360.0
-private const val TENTHS = 10.0
+internal const val FULL_TURN = 360.0
+internal const val TENTHS = 10.0

@@ -3,6 +3,16 @@ package dittotrace.routing
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.first
+import dittotrace.geometry.insert
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.last
+import dittotrace.geometry.looksLike
+import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.reversed
+import dittotrace.geometry.selfCrossing
+import dittotrace.geometry.simplifyOnce
 
 /** Moves single lines of [world] out of the way of others. */
 class LineShover(private val world: World, private val override: ((RoutedItem, RoutedItem) -> Int)? = null) {

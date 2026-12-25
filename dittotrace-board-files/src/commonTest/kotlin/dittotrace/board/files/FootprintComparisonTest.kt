@@ -25,6 +25,7 @@ import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId

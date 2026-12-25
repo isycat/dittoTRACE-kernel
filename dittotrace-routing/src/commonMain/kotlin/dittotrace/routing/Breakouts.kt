@@ -8,6 +8,7 @@ import dittotrace.geometry.Rectangle
 import dittotrace.geometry.Segment
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.crossings
 import dittotrace.geometry.rotated
 import kotlin.math.abs
 import kotlin.math.sqrt

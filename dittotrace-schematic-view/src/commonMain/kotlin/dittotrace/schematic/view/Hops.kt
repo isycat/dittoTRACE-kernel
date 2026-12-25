@@ -3,6 +3,7 @@ package dittotrace.schematic.view
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.maths.rounded
 import dittotrace.schematic.Line
 import dittotrace.schematic.isWired

@@ -4,6 +4,7 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.corners
 import dittotrace.geometry.snapped45
 
 /** The handles that all rectangles have: four corners, the middle, which moves the whole, and the four sides. */

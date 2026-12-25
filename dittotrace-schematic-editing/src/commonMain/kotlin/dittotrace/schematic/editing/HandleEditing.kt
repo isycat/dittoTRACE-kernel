@@ -4,6 +4,10 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.insert
+import dittotrace.geometry.remove
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.handles.ArcHold
 import dittotrace.handles.HandleId
 import dittotrace.model.Outcome

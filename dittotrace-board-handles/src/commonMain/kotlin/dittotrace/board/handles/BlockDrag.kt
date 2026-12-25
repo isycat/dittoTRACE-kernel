@@ -21,6 +21,7 @@ import dittotrace.handles.ItemHandles
 import dittotrace.model.Uuid
 import dittotrace.routing.Router
 import dittotrace.routing.RoutingSettings
+import dittotrace.routing.startDrag
 
 /** Why a block can not be dragged, or not to where it is wanted. */
 enum class BlockRefusal {

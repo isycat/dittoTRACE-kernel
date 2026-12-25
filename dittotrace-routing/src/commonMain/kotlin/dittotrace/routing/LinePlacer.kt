@@ -6,7 +6,28 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
 import dittotrace.geometry.cornerTrace
+import dittotrace.geometry.crossings
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.isInLineWith
+import dittotrace.geometry.isNotEmpty
+import dittotrace.geometry.isOnArc
+import dittotrace.geometry.isOnEdge
+import dittotrace.geometry.last
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.overlaps
+import dittotrace.geometry.remove
+import dittotrace.geometry.removeShape
+import dittotrace.geometry.replace
+import dittotrace.geometry.setPoint
+import dittotrace.geometry.simplify
+import dittotrace.geometry.slice
+import dittotrace.geometry.splitAt
 
 /**
  * Routes a single track. It has two parts: the tail, which has gone past things and stays while it can, and the head, which

@@ -10,12 +10,18 @@ import dittotrace.geometry.Arc
 import dittotrace.geometry.Circle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.solver.Apart
 import dittotrace.solver.Outcome
 import dittotrace.solver.PointAt
 import dittotrace.solver.RelationSystem
+import dittotrace.solver.addPoint
+import dittotrace.solver.error
+import dittotrace.solver.isFinite
+import dittotrace.solver.restore
+import dittotrace.solver.snapshot
 import kotlin.math.abs
 
 /** What is known of constraints that are met together. [freedom] counts the ways in which their items can still go. */

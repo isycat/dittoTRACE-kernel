@@ -8,6 +8,7 @@ import dittotrace.drawing.box
 import dittotrace.drawing.pictureSize
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.rotated
 import dittotrace.maths.rounded
 import dittotrace.nets.NetClass
 import dittotrace.schematic.BusEntry

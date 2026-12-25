@@ -2,7 +2,7 @@ package dittotrace.geometry
 
 /** A growing list of whole numbers in one array. */
 class IntList(capacity: Int = DEFAULT_CAPACITY) {
-    private var items = IntArray(capacity)
+    internal var items = IntArray(capacity)
 
     var size: Int = 0
         private set
@@ -17,9 +17,6 @@ class IntList(capacity: Int = DEFAULT_CAPACITY) {
     operator fun set(index: Int, value: Int) {
         items[index] = value
     }
-
-    fun first(): Int = items[0]
-    fun last(): Int = items[size - 1]
 
     fun add(value: Int) {
         if (size == items.size) grow()
@@ -43,11 +40,6 @@ class IntList(capacity: Int = DEFAULT_CAPACITY) {
 
     inline fun forEach(action: (Int) -> Unit) {
         for (i in 0 until size) action(get(i))
-    }
-
-    inline fun all(test: (Int) -> Boolean): Boolean {
-        for (i in 0 until size) if (!test(get(i))) return false
-        return true
     }
 
     fun toIntArray(): IntArray = items.copyOf(size)
@@ -96,3 +88,12 @@ private fun merge(source: IntArray, target: IntArray, keys: LongArray, from: Int
 }
 
 private const val RUN = 16
+
+inline fun IntList.all(test: (Int) -> Boolean): Boolean {
+    for (i in 0 until size) if (!test(get(i))) return false
+    return true
+}
+
+fun IntList.first(): Int = items[0]
+
+fun IntList.last(): Int = items[size - 1]

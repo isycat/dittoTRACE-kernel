@@ -5,6 +5,7 @@ import dittotrace.board.FootprintField
 import dittotrace.board.FootprintVariant
 import dittotrace.board.Zone
 import dittotrace.board.rules.RuleValue.Companion.of
+import dittotrace.geometry.normalized
 
 internal fun PropertyList.addFootprints() = section(ItemKind.FOOTPRINT, cast = { it.item as Footprint }) {
     place("Position X") { of(it.at.x) }

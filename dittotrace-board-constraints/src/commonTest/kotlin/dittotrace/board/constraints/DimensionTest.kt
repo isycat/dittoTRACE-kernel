@@ -11,7 +11,11 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.corners
+import dittotrace.geometry.lineDistance
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
+import dittotrace.geometry.toReal
 import dittotrace.model.Uuid
 import kotlin.math.abs
 import kotlin.test.Test

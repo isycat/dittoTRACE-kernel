@@ -20,11 +20,18 @@ import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
 import dittotrace.geometry.addRing
 import dittotrace.geometry.addRoundedRectangle
+import dittotrace.geometry.corners
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.fracture
+import dittotrace.geometry.hatchLines
 import dittotrace.geometry.hitsSegment
 import dittotrace.geometry.inflate
+import dittotrace.geometry.intersectsCircleEdge
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.normalized
 import dittotrace.geometry.picks
 import dittotrace.geometry.subtract
+import dittotrace.geometry.toReal
 import kotlin.math.abs
 
 /** The box of all a graphic covers, with its line and what it ends in. */

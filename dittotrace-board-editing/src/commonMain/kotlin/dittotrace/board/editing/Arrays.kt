@@ -9,6 +9,8 @@ import dittotrace.board.withMembers
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.rotated
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.model.indexToLetters

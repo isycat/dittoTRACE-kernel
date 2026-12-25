@@ -17,7 +17,12 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
+import dittotrace.geometry.normalized
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.syntax.formatPlaces
 import kotlin.math.abs

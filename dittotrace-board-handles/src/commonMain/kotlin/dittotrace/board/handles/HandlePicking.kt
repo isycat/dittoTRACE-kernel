@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.isOnEdge
 import dittotrace.handles.Handle
 import dittotrace.handles.HandleId
 

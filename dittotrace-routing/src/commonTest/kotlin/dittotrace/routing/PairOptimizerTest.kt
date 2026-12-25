@@ -1,5 +1,7 @@
 package dittotrace.routing
 
+import dittotrace.geometry.first
+import dittotrace.geometry.last
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

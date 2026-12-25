@@ -263,11 +263,6 @@ class Arc private constructor(val start: Point, val mid: Point, val end: Point, 
     override fun rotated(angle: Angle, center: Point): Arc =
         Arc(start.rotated(center, angle), mid.rotated(center, angle), end.rotated(center, angle), width)
 
-    fun mirrored(center: Point, flip: Flip): Arc =
-        Arc(start.mirrored(center, flip), mid.mirrored(center, flip), end.mirrored(center, flip), width)
-
-    fun mirrored(axis: Segment): Arc = Arc(axis.reflect(start), axis.reflect(mid), axis.reflect(end), width)
-
     override fun addTo(target: PolygonSet, error: Int, side: ErrorSide) = target.addArc(start, mid, end, width, error, side)
 
     companion object {
@@ -318,3 +313,8 @@ private const val FLAT_RADIUS = Int.MAX_VALUE / 2.0
 private const val END_TOLERANCE = 8L
 private const val QUARTER = 90.0
 private const val HASH_FACTOR = 31L
+
+fun Arc.mirrored(center: Point, flip: Flip): Arc =
+    Arc(start.mirrored(center, flip), mid.mirrored(center, flip), end.mirrored(center, flip), width)
+
+fun Arc.mirrored(axis: Segment): Arc = Arc(axis.reflect(start), axis.reflect(mid), axis.reflect(end), width)

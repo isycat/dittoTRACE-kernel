@@ -14,9 +14,20 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
 import dittotrace.geometry.collides
+import dittotrace.geometry.crossings
+import dittotrace.geometry.first
+import dittotrace.geometry.forgetArcs
+import dittotrace.geometry.isArcEnd
+import dittotrace.geometry.last
+import dittotrace.geometry.removeShape
+import dittotrace.geometry.setPoint
 import dittotrace.geometry.simplify
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.geometry.subtract
+import dittotrace.geometry.toList
 import dittotrace.geometry.unite
 
 /** What keeps lines from being the outline of an area. [first] and [second] number the lines it is between. */

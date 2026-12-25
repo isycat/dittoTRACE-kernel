@@ -3,6 +3,18 @@ package dittotrace.routing
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isOnEdge
+import dittotrace.geometry.last
+import dittotrace.geometry.reversed
+import dittotrace.geometry.selfCrossing
+import dittotrace.geometry.simplifyOnce
+import dittotrace.geometry.slice
+import dittotrace.geometry.splitAt
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
 
 private enum class Place { INSIDE, OUTSIDE, ON_EDGE }
 

@@ -29,7 +29,14 @@ import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.collides
+import dittotrace.geometry.cos
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.lineProjection
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.position
+import dittotrace.geometry.rounded
+import dittotrace.geometry.sin
+import dittotrace.geometry.toReal
 import dittotrace.maths.rescale
 import dittotrace.model.Uuid
 import dittotrace.work.mapInParallel

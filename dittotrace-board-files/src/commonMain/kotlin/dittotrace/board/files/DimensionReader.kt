@@ -14,6 +14,7 @@ import dittotrace.files.open
 import dittotrace.files.parts
 import dittotrace.files.unexpected
 import dittotrace.geometry.Point
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import dittotrace.syntax.Token
 

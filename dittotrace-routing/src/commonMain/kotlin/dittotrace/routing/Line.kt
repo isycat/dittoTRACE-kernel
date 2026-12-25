@@ -1,13 +1,16 @@
 package dittotrace.routing
 
 import dittotrace.board.view.PlacedItem
-import dittotrace.geometry.Box
-import dittotrace.geometry.Corner
-import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
-import dittotrace.geometry.Segment
 import dittotrace.geometry.Shape
+import dittotrace.geometry.first
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.last
+import dittotrace.geometry.nearestSegment
+import dittotrace.geometry.remove
+import dittotrace.geometry.reversed
+import dittotrace.geometry.splitAt
 
 /**
  * A track from one joint to another, as the router works on it: a path of one width, perhaps with a via at its end. It may be
@@ -33,9 +36,9 @@ class Line(path: Polyline, width: Int, override var layers: LayerRange, override
 
     /** The via at the end of the path. */
     var via: RoutedVia? = null
-        private set
+        internal set
 
-    private var pieces = ArrayList<LinkedItem>()
+    internal var pieces = ArrayList<LinkedItem>()
     val links: List<LinkedItem> get() = pieces
     val isLinked: Boolean get() = pieces.isNotEmpty()
 
@@ -88,13 +91,6 @@ class Line(path: Polyline, width: Int, override var layers: LayerRange, override
         it.pieces = ArrayList(pieces)
     }
 
-    /** A line on another path with the net, width and layers of this one, and nothing else. */
-    fun like(path: Polyline): Line = Line(path, width, layers, net, source).also {
-        it.snapDistance = snapDistance
-        it.ownRank = ownRank
-        it.ownMarks = ownMarks
-    }
-
     /** Puts a copy of [via] with the net of this line at its end. */
     fun appendVia(via: RoutedVia) {
         turnTo(via)
@@ -112,17 +108,6 @@ class Line(path: Polyline, width: Int, override var layers: LayerRange, override
         if (path.size > 1 && via.at == path.first()) reverse()
     }
 
-    fun removeVia() {
-        via?.let(::unlink)
-        via = null
-    }
-
-    /** Gives the via at the end another diameter and drill. */
-    fun resizeVia(diameter: Int, drill: Int) {
-        val old = via ?: return
-        via = old.with(form = old.form.copy(mode = ViaForm.Mode.SAME, diameters = listOf(diameter), drill = drill))
-    }
-
     fun reverse() {
         path = path.reversed()
         pieces.reverse()
@@ -134,8 +119,8 @@ class Line(path: Polyline, width: Int, override var layers: LayerRange, override
         path = Polyline()
     }
 
-    private var ownMarks = 0
-    private var ownRank = -1
+    internal var ownMarks = 0
+    internal var ownRank = -1
 
     /** The marks of the line and of all its pieces. */
     override var marks: Int
@@ -164,12 +149,6 @@ class Line(path: Polyline, width: Int, override var layers: LayerRange, override
 
     val hasLockedPieces: Boolean get() = pieces.any { it.isLocked }
 
-    fun cornerCount(corners: Set<Corner>): Int = (0 until path.segmentCount - 1).count { i ->
-        val before = Direction.of(path.segment(i))
-        val after = Direction.of(path.segment(i + 1))
-        before != null && after != null && before.cornerWith(after) in corners
-    }
-
     /** Whether the path comes back to one of its corners. */
     val hasLoops: Boolean get() {
         val seen = HashMap<Point, Int>()
@@ -178,61 +157,6 @@ class Line(path: Polyline, width: Int, override var layers: LayerRange, override
             if (before < i - 1) return true
         }
         return false
-    }
-
-    /** Keeps the corners from [first] to [last] and the links to the pieces between. */
-    fun clip(first: Int, last: Int) {
-        var firstLink = 0
-        var lastLink = maxOf(0, pieces.size - 1)
-        var link = 0
-        var i = 0
-        while (i >= 0 && i < path.size) {
-            if (i <= first) firstLink = link
-            if (i >= last - 1 || link >= lastLink) {
-                lastLink = link
-                break
-            }
-            i = path.nextShape(i)
-            link++
-        }
-        path = path.slice(first, last)
-        if (isLinked) pieces = ArrayList(pieces.subList(firstLink, minOf(lastLink + 1, pieces.size)))
-    }
-
-    /** The box around all that is not the same in [other], or null where nothing is. */
-    fun changedArea(other: Line): Box? {
-        val mine = path.copy().also { it.simplify() }
-        val its = other.path.copy().also { it.simplify() }
-        val shared = minOf(mine.size, its.size)
-        var first = shared
-        for (i in 0 until shared) {
-            if (mine[i] == its[i]) continue
-            if (i == shared - 1 || !mine.segment(i).contains(its[i])) {
-                first = i
-                break
-            }
-        }
-        val same = (0 until shared).firstOrNull { mine[mine.size - 1 - it] != its[its.size - 1 - it] }
-        var area = Box.EMPTY
-        for (i in first until (if (same == null) mine.size else mine.size - same)) area = area.merged(mine[i])
-        for (i in first until (if (same == null) its.size else its.size - same)) area = area.merged(its[i])
-        return if (area.isEmpty) null else area.inflated(maxOf(width, other.width))
-    }
-
-    fun indexOf(segment: Segment): Int = (0 until path.segmentCount).firstOrNull { path.segment(it) == segment } ?: -1
-
-    fun pieceAlong(segment: Segment): RoutedSegment? = pieces.firstNotNullOfOrNull {
-        if (it is RoutedSegment && (it.segment == segment || (it.segment.a == segment.b && it.segment.b == segment.a))) it else null
-    }
-
-    fun pieceThrough(p: Point): RoutedSegment? = pieces.firstNotNullOfOrNull {
-        if (it is RoutedSegment &&
-            it.segment.contains(p)
-        ) {
-            it
-        } else {
-            null
-        }
     }
 
     companion object {

@@ -4,7 +4,10 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.RealPoint
+import dittotrace.geometry.normalized180
 import dittotrace.geometry.rotated
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.maths.atan2
 import dittotrace.maths.cos
 import dittotrace.maths.rounded

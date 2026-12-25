@@ -26,6 +26,14 @@ import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.collides
+import dittotrace.geometry.cos
+import dittotrace.geometry.normalized
+import dittotrace.geometry.resized
+import dittotrace.geometry.rounded
+import dittotrace.geometry.sin
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import kotlin.math.PI

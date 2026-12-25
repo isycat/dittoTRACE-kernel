@@ -10,6 +10,8 @@ import dittotrace.geometry.Ray
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.nearestOnLine
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.snapping.SnapPlace

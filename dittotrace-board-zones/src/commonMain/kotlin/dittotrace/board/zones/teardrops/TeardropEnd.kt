@@ -10,6 +10,9 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
 import dittotrace.geometry.addCircle
+import dittotrace.geometry.crossings
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import kotlin.math.min

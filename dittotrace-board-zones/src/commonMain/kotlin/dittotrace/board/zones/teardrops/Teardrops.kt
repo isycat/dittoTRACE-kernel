@@ -40,6 +40,7 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
 import dittotrace.geometry.inflate
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

@@ -5,6 +5,8 @@ import dittotrace.geometry.IntList
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.squaredDistanceTo
 import kotlin.math.abs
 import kotlin.math.min
 

@@ -1,7 +1,9 @@
 package dittotrace.routing
 
+import dittotrace.board.rules.layers
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.looksLike
 
 /**
  * Moves what is in the way of lines and vias that are put into a world, the heads. Each [run] starts from the result of the
@@ -21,14 +23,14 @@ class Shove(private val root: World, private val settings: RoutingSettings) {
         var isChanged = false
     }
 
-    private class Layer(val world: World, val vias: List<ViaHandle?>, val area: Box?, var isLocked: Boolean)
+    internal class Layer(val world: World, val vias: List<ViaHandle?>, val area: Box?, var isLocked: Boolean)
 
     private var heads = ArrayList<Head>()
-    private val layers = ArrayList<Layer>()
+    internal val layers = ArrayList<Layer>()
 
     /** The world with the results of all runs, without the lines that are the heads. */
     var current: World = root
-        private set
+        internal set
 
     fun clearHeads() {
         heads = ArrayList()
@@ -138,14 +140,14 @@ class Shove(private val root: World, private val settings: RoutingSettings) {
         current = layers.lastOrNull()?.world ?: root
         return true
     }
-
-    /** Drops the results of all runs after the world that was locked last. Whether there is such a world. */
-    fun rewindToLock(): Boolean {
-        if (layers.isEmpty()) return false
-        while (layers.size > 1 && !layers.last().isLocked) layers.removeLast()
-        current = layers.last().world
-        return layers.last().isLocked
-    }
 }
 
 private fun union(a: Box?, b: Box?): Box? = if (a != null && b != null) a.merged(b) else a ?: b
+
+/** Drops the results of all runs after the world that was locked last. Whether there is such a world. */
+fun Shove.rewindToLock(): Boolean {
+    if (layers.isEmpty()) return false
+    while (layers.size > 1 && !layers.last().isLocked) layers.removeLast()
+    current = layers.last().world
+    return layers.last().isLocked
+}

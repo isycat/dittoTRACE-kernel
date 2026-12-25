@@ -13,6 +13,7 @@ import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.corners
 import dittotrace.handles.ArcHold
 import dittotrace.handles.HandleId
 import dittotrace.model.Layer

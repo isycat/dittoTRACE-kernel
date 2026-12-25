@@ -50,15 +50,6 @@ data class Segment(val a: Point, val b: Point) : Curve {
     /** Which side of the line [p] is on: 1, -1, or 0 on it. */
     fun side(p: Point): Int = (b - a).cross(p - a).compareTo(0L)
 
-    /** How far along the line [p] is, times the squared length. */
-    fun position(p: Point): Long = (b - a).dot(p - a)
-
-    fun angleTo(other: Segment): Angle {
-        val mine = Angle.of(a - b).normalized180()
-        val its = Angle.of(other.a - other.b).normalized180()
-        return abs((mine - its).normalized180())
-    }
-
     fun nearestPoint(p: Point): Point {
         val dx = b.x.toLong() - a.x
         val dy = b.y.toLong() - a.y
@@ -73,24 +64,6 @@ data class Segment(val a: Point, val b: Point) : Curve {
     }
 
     fun nearestPoint(other: Segment): Point = nearestPoints(other).first
-
-    /** The nearest pair of points, the first on this segment. Where the segments cross, both are the crossing. */
-    fun nearestPoints(other: Segment, into: NearestPair = NearestPair()): NearestPair {
-        val crossing = crossing(other)
-        if (crossing != null) {
-            into.set(crossing, crossing, 0)
-            return into
-        }
-        val fromA = other.nearestPoint(a)
-        val fromB = other.nearestPoint(b)
-        val toA = nearestPoint(other.a)
-        val toB = nearestPoint(other.b)
-        into.set(a, fromA, (fromA - a).squaredLength)
-        into.offer(b, fromB, (fromB - b).squaredLength)
-        into.offer(toA, other.a, (toA - other.a).squaredLength)
-        into.offer(toB, other.b, (toB - other.b).squaredLength)
-        return into
-    }
 
     fun squaredDistanceTo(other: Segment): Long {
         // The crossing test cannot tell a point from a line through it.
@@ -160,8 +133,6 @@ data class Segment(val a: Point, val b: Point) : Curve {
         return if (x == x.toInt().toLong() && y == y.toInt().toLong()) Point(x.toInt(), y.toInt()) else null
     }
 
-    fun lineCrossing(other: Segment): Point? = crossing(other, endless = true)
-
     /** The middle of what two segments on one line share, or null where they share nothing. */
     private fun overlap(other: Segment, ignoreEnds: Boolean): Point? {
         val alongX = abs(b.x.toLong() - a.x) >= abs(b.y.toLong() - a.y)
@@ -179,25 +150,6 @@ data class Segment(val a: Point, val b: Point) : Curve {
         val rest = if (to != from) across + rescale(along - from, acrossTo - across, to - from) else across
         return if (alongX) Point(along, rest) else Point(rest, along)
     }
-
-    /** Where this segment meets the line y = [slope]·x + [offset]. */
-    fun crossingWithLine(slope: Double, offset: Double): Point? {
-        val dx = b.x.toLong() - a.x
-        val dy = b.y.toLong() - a.y
-        if (dx == 0L) {
-            val y = slope * a.x + offset
-            return if (y >= minOf(a.y, b.y) && y <= maxOf(a.y, b.y)) Point(a.x, y.rounded()) else null
-        }
-        if (dx * (slope * SLOPE_SCALE).toLong() - dy * SLOPE_SCALE.toLong() == 0L) {
-            return if (abs(a.y - (slope * a.x + offset)) < HALF_UNIT) (a + b) / 2 else null
-        }
-        val t = (slope * a.x + offset - a.y) / (dy - slope * dx)
-        return if (t in 0.0..1.0) Point((a.x + t * dx).rounded(), (a.y + t * dy).rounded()) else null
-    }
-
-    fun perpendicularThrough(p: Point): Segment = Segment(p, (b - a).perpendicular + p)
-
-    fun parallelThrough(p: Point): Segment = Segment(p, b - a + p)
 
     /** Whether the segments touch or are closer than [clearance]; [contact] then holds how close. */
     fun collides(other: Segment, clearance: Int, contact: Contact? = null): Boolean {
@@ -223,64 +175,8 @@ data class Segment(val a: Point, val b: Point) : Curve {
         )
     }
 
-    fun contains(p: Point, squaredTolerance: Int = CONTAINS_TOLERANCE): Boolean = squaredDistanceTo(p) <= squaredTolerance
-
-    fun contains(other: Segment): Boolean = if (other.isPoint) {
-        contains(other.a)
-    } else {
-        isInLineWith(other) && contains(other.a) && contains(other.b)
-    }
-
-    /** [p] mirrored in the line. */
-    fun reflect(p: Point): Point {
-        val d = b - a
-        val squared = d.dot(d)
-        if (squared == 0L) return p
-        val t = d.dot(p - a)
-        return Point.clamped(
-            2 * (a.x + rescale(t, d.x.toLong(), squared)) - p.x,
-            2 * (a.y + rescale(t, d.y.toLong(), squared)) - p.y,
-        )
-    }
-
-    /** The point of the endless line nearest to [p]. */
-    fun lineProjection(p: Point): Point {
-        val d = b - a
-        val squared = d.dot(d)
-        if (squared == 0L) return a
-        val t = d.dot(p - a)
-        return Point.clamped(a.x + rescale(t, d.x.toLong(), squared), a.y + rescale(t, d.y.toLong(), squared))
-    }
-
-    /** The distance from [p] to the endless line. */
-    fun lineDistance(p: Point): Int = abs(signedLineDistance(p))
-
-    /** [lineDistance], below zero on one side of the line. */
-    fun signedLineDistance(p: Point): Int {
-        if (isPoint) return 0
-        val squared = LineCoefficients(this).signedSquaredDistance(p)
-        val distance = squareRootFloor(abs(squared)).toInt()
-        return if (squared < 0) -distance else distance
-    }
-
-    /** Whether both ends of [other] are on this line, to within rounding. */
-    fun isInLineWith(other: Segment): Boolean {
-        val line = LineCoefficients(this)
-        return abs(line.at(other.a)) <= 1 && abs(line.at(other.b)) <= 1
-    }
-
-    fun isNearlyInLineWith(other: Segment, tolerance: Int = 1): Boolean {
-        val squared = tolerance.toLong() * tolerance
-        return lineGaps(other) { first, second -> abs(first) <= squared && abs(second) <= squared }
-    }
-
-    fun isNearlyParallelTo(other: Segment, tolerance: Int = 1): Boolean =
-        lineGaps(other) { first, second -> abs(first - second) <= tolerance.toLong() * tolerance }
-
-    fun isNearlyPerpendicularTo(other: Segment): Boolean = other.isNearlyParallelTo(perpendicularThrough(a))
-
     /** Asks [test] of the squared distances, signed by side, from the ends of the shorter segment to the longer's line. */
-    private inline fun lineGaps(other: Segment, test: (Long, Long) -> Boolean): Boolean {
+    internal inline fun lineGaps(other: Segment, test: (Long, Long) -> Boolean): Boolean {
         val swap = squaredLength < other.squaredLength
         val long = if (swap) other else this
         val short = if (swap) this else other
@@ -289,23 +185,11 @@ data class Segment(val a: Point, val b: Point) : Curve {
         return test(line.signedSquaredDistance(short.a), line.signedSquaredDistance(short.b))
     }
 
-    /** Whether the segments lie on one line and share more than an end. */
-    fun overlaps(other: Segment): Boolean {
-        if (other.isPoint) return a != other.a && b != other.a && contains(other.a)
-        return isInLineWith(other) && (contains(other.a) || contains(other.b) || other.contains(a) || other.contains(b))
-    }
-
-    fun nearlyOverlaps(other: Segment, tolerance: Int = CONTAINS_TOLERANCE): Boolean {
-        if (isPoint) return other.a != a && other.b != a && other.contains(a, tolerance)
-        return other.isNearlyInLineWith(this, tolerance) &&
-            (other.contains(a, tolerance) || other.contains(b, tolerance) || contains(other.a, tolerance) || contains(other.b, tolerance))
-    }
-
     override fun toString(): String = "$a-$b"
 }
 
 /** The line through a segment as p·x + q·y + r = 0. */
-private class LineCoefficients(segment: Segment) {
+internal class LineCoefficients(segment: Segment) {
     val p = segment.a.y.toLong() - segment.b.y
     val q = segment.b.x.toLong() - segment.a.x
     val r = -p * segment.a.x - q * segment.a.y
@@ -396,6 +280,3 @@ fun hitsSegment(p: Point, start: Point, end: Point, distance: Int): Boolean {
 private fun fitsCross(x: Long, y: Long): Boolean = x in -CROSS_REACH..CROSS_REACH && y in -CROSS_REACH..CROSS_REACH
 
 private const val CROSS_REACH = 2147483647L
-private const val CONTAINS_TOLERANCE = 3
-private const val SLOPE_SCALE = 1000.0
-private const val HALF_UNIT = 0.5

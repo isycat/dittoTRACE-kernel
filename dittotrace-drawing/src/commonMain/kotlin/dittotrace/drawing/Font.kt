@@ -4,6 +4,8 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.cos
+import dittotrace.geometry.sin
 
 /** Turns characters into strokes or outlines. */
 interface Font {

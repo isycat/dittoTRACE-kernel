@@ -9,6 +9,8 @@ import dittotrace.board.PlacedPad
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.first
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.fracture
 import dittotrace.geometry.intersect
 import dittotrace.geometry.simplify

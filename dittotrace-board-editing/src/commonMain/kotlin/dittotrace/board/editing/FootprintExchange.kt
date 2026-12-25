@@ -15,6 +15,7 @@ import dittotrace.board.renewed
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 import dittotrace.model.EmbeddedFile
 import dittotrace.model.Uuid

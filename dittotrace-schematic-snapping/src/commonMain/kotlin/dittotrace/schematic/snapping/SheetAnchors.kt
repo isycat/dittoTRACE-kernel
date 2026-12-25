@@ -2,6 +2,7 @@ package dittotrace.schematic.snapping
 
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.corners
 import dittotrace.model.Uuid
 import dittotrace.schematic.BusEntry
 import dittotrace.schematic.Drawing

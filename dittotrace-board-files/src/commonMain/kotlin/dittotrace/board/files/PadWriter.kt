@@ -12,6 +12,7 @@ import dittotrace.files.properties
 import dittotrace.files.text
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.list

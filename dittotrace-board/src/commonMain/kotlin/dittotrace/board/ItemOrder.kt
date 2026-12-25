@@ -5,6 +5,8 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Transform
+import dittotrace.geometry.normalized
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid

@@ -6,6 +6,7 @@ import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.CornerStyle
 import dittotrace.geometry.RowIndex
 import dittotrace.geometry.deflate
+import dittotrace.geometry.forgetArcs
 import dittotrace.model.LayerSet
 import dittotrace.model.matchesWildcards
 

@@ -10,9 +10,13 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Ray
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.limits
 import dittotrace.geometry.meetings
 import dittotrace.geometry.nearestOnLine
+import dittotrace.geometry.rounded
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toReal
 import dittotrace.model.Uuid
 import dittotrace.snapping.SnapCandidate.Nature
 import dittotrace.snapping.SnapCandidate.Tier

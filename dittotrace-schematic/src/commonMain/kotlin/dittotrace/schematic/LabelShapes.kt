@@ -2,6 +2,7 @@ package dittotrace.schematic
 
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.rotated
 import dittotrace.maths.rounded
 
 /** Half the width of the mark of a directive label. */

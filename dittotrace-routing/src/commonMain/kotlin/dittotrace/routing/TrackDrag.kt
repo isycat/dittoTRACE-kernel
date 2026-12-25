@@ -6,7 +6,14 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.arcIndex
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isOnArc
 import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.resized
+import dittotrace.geometry.splitAt
+import dittotrace.geometry.squaredDistanceTo
 import kotlin.math.PI
 import kotlin.math.abs
 

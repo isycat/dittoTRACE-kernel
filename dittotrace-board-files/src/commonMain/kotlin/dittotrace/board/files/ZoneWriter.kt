@@ -9,6 +9,7 @@ import dittotrace.files.id
 import dittotrace.files.properties
 import dittotrace.files.text
 import dittotrace.geometry.Point
+import dittotrace.geometry.isNotEmpty
 import dittotrace.model.Layer
 import dittotrace.model.displayOrder
 import dittotrace.syntax.SyntaxWriter

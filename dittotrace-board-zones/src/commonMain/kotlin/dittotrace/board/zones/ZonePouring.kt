@@ -16,12 +16,15 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.RowIndex
+import dittotrace.geometry.add
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.collides
+import dittotrace.geometry.contentHash
 import dittotrace.geometry.deflate
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
 import dittotrace.geometry.intersect
+import dittotrace.geometry.resized
 import dittotrace.geometry.simplify
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite

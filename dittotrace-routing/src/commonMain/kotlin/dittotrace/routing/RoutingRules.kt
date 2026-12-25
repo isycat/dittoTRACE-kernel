@@ -44,14 +44,8 @@ enum class Keepout {
     FORBIDS,
 }
 
-/** What the router asks about the rules of a board. */
-interface RoutingRules {
-    /** How far apart two things have to be, or -1 where it does not matter. With [isLenient] a hair less, against rounding. */
-    fun clearance(a: RoutedItem, b: RoutedItem, isLenient: Boolean): Int
-
-    /** Whether rules ask for distances between things of one net too. */
-    val hasPhysicalRules: Boolean get() = false
-
+/** What the router asks about the nets of a board. */
+interface NetRelations {
     /** The net that is the other one of the differential pair of [net]. */
     fun coupledNet(net: Int): Int? = null
 
@@ -66,6 +60,15 @@ interface RoutingRules {
 
     /** Whether [item] may touch [other] at [place], because both belong to a net tie. */
     fun isAllowedByNetTie(item: RoutedItem, place: Point, other: RoutedItem): Boolean = false
+}
+
+/** What the router asks about the rules of a board. */
+interface RoutingRules : NetRelations {
+    /** How far apart two things have to be, or -1 where it does not matter. With [isLenient] a hair less, against rounding. */
+    fun clearance(a: RoutedItem, b: RoutedItem, isLenient: Boolean): Int
+
+    /** Whether rules ask for distances between things of one net too. */
+    val hasPhysicalRules: Boolean get() = false
 
     fun isDrilled(item: RoutedItem): Boolean = false
 

@@ -2,6 +2,7 @@ package dittotrace.board.connectivity
 
 import dittotrace.board.Nets
 import dittotrace.geometry.Point
+import dittotrace.geometry.squaredDistanceTo
 
 /** A line to be routed as it is seen while items move. */
 data class MovingGap(val net: Int, val from: Point, val to: Point)

@@ -12,7 +12,12 @@ import dittotrace.board.find
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.lineDistance
 import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.resized
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Layer
 import dittotrace.routing.MeanderSettings
 import dittotrace.routing.MeanderSettings.Side

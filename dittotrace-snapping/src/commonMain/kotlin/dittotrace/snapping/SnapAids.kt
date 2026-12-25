@@ -3,6 +3,8 @@ package dittotrace.snapping
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.snapping.SnapCandidate.Nature

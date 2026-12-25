@@ -4,6 +4,9 @@ import dittotrace.board.lengths.ledInto
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.ViaItem
 import dittotrace.geometry.Point
+import dittotrace.geometry.first
+import dittotrace.geometry.isNearlyParallelTo
+import dittotrace.geometry.last
 import kotlin.math.abs
 
 /** Where a track can go on to, to get closer to being complete. */

@@ -7,6 +7,8 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
+import dittotrace.geometry.normalized180
 
 /** How far the lines that stand for a curve may be off when it is turned. */
 private const val CURVE_ERROR = 50

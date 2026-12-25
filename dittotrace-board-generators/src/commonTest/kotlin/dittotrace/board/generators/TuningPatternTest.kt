@@ -4,6 +4,7 @@ import dittotrace.board.Generator
 import dittotrace.board.Track
 import dittotrace.board.TrackSegment
 import dittotrace.drawing.addTo
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import dittotrace.routing.TuneMode

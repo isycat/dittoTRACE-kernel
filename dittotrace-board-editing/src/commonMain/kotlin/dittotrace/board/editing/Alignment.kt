@@ -2,6 +2,7 @@ package dittotrace.board.editing
 
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 
 /** A turn about the origin and then a [shift]. */

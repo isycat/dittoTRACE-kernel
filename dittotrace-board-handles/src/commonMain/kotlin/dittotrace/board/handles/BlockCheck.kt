@@ -7,6 +7,9 @@ import dittotrace.board.Zone
 import dittotrace.board.view.BoardOutline
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.crossesItself
+import dittotrace.geometry.first
+import dittotrace.geometry.hasTouchingHoles
 import dittotrace.model.Layer
 
 /** What was in order about the items [handles] of the board [before] and has to be so after they were moved. */

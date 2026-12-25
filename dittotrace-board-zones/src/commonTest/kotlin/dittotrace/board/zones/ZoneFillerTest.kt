@@ -19,10 +19,14 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.collides
+import dittotrace.geometry.contentHash
+import dittotrace.geometry.corners
 import dittotrace.geometry.deflate
 import dittotrace.geometry.exclude
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.inflate
 import dittotrace.geometry.intersect
+import dittotrace.geometry.rotated
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite
 import dittotrace.model.Layer

@@ -3,6 +3,8 @@ package dittotrace.handles
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.angleTo
+import dittotrace.geometry.lineProjection
 
 /**
  * The side from [a] to [b] of an outline between the corners [before] and [after]. It moves square to itself and its ends slide along

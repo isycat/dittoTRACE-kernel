@@ -1,6 +1,10 @@
 package dittotrace.routing
 
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.first
+import dittotrace.geometry.isNotEmpty
+import dittotrace.geometry.last
+import dittotrace.geometry.simplifyOnce
 
 /** Leads lines around what is in their way. */
 class Walkaround(private val world: World, private val mostSteps: Int) {

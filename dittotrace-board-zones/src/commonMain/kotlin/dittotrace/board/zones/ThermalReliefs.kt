@@ -21,8 +21,13 @@ import dittotrace.geometry.addCircle
 import dittotrace.geometry.addRing
 import dittotrace.geometry.collides
 import dittotrace.geometry.convexHull
+import dittotrace.geometry.cos
+import dittotrace.geometry.crosses
+import dittotrace.geometry.crossings
 import dittotrace.geometry.intersect
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
+import dittotrace.geometry.sin
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite
 import dittotrace.maths.rounded

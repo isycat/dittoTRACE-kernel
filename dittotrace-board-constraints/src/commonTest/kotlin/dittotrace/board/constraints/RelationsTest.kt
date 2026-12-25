@@ -8,7 +8,9 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
 import dittotrace.geometry.rotated
+import dittotrace.geometry.toReal
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.test.Test

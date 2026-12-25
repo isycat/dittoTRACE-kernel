@@ -1,5 +1,6 @@
 package dittotrace.schematic.checks
 
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Severity
 import dittotrace.model.StackedPins
 import dittotrace.model.Uuid

@@ -7,6 +7,10 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Orientation
 import dittotrace.geometry.Segment
+import dittotrace.geometry.mirrored
+import dittotrace.geometry.normalized
+import dittotrace.geometry.reflect
+import dittotrace.geometry.reflected
 
 /**
  * This item mirrored in the line of [axis], on the side of the board where it is, with its texts still to be read.

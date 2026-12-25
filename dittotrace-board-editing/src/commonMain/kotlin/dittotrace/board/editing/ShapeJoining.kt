@@ -6,6 +6,8 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.angleTo
+import dittotrace.geometry.squaredDistanceTo
 
 /**
  * This board with those of [shapes] that are open lines, arcs or curves joined where their ends are nearer than [reach]. Lines that

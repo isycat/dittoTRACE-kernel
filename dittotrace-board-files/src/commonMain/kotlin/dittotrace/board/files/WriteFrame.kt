@@ -7,6 +7,7 @@ import dittotrace.files.int
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.arcIndex
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.copperStack

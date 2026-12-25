@@ -3,6 +3,7 @@ package dittotrace.schematic
 import dittotrace.geometry.Box
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
+import dittotrace.geometry.corners
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 

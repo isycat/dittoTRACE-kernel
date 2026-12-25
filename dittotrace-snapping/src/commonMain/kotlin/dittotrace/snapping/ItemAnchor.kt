@@ -9,8 +9,13 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Ray
 import dittotrace.geometry.Segment
+import dittotrace.geometry.corners
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.keyPoints
+import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.rotated
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
 import dittotrace.model.Uuid
 import dittotrace.snapping.ItemAnchor.Companion.corner
 import dittotrace.snapping.ItemAnchor.Companion.end

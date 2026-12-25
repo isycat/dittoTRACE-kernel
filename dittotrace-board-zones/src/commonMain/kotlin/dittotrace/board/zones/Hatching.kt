@@ -13,9 +13,12 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.RowIndex
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.chamfered
+import dittotrace.geometry.crossings
 import dittotrace.geometry.deflate
 import dittotrace.geometry.filleted
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.intersect
+import dittotrace.geometry.isNotEmpty
 import dittotrace.geometry.rotated
 import dittotrace.geometry.subtract
 import dittotrace.maths.rounded

@@ -10,7 +10,6 @@ import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TitleBlock
 import dittotrace.drawing.VerticalAlign
-import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.flag
@@ -23,74 +22,15 @@ fun <T> KicadReader.oneOf(values: Map<Word, T>): T {
     return word?.let { values[it] } ?: unexpected()
 }
 
-private val LINE_STYLES = mapOf(
-    Word.DEFAULT to LineStyle.DEFAULT,
-    Word.SOLID to LineStyle.SOLID,
-    Word.DASH to LineStyle.DASH,
-    Word.DOT to LineStyle.DOT,
-    Word.DASH_DOT to LineStyle.DASH_DOT,
-    Word.DASH_DOT_DOT to LineStyle.DASH_DOT_DOT,
-)
-
-/** Reads a stroke. What the file does not say is as in [default]. */
-fun KicadReader.stroke(default: Stroke): Stroke {
-    var stroke = default
-    lists {
-        stroke = when (it) {
-            Word.WIDTH -> stroke.copy(width = onlyLength())
-            Word.TYPE -> stroke.copy(style = oneOf(LINE_STYLES).also { close() })
-            Word.COLOR -> stroke.copy(color = onlyColor())
-            else -> unexpected()
-        }
-    }
-    return stroke
-}
-
-fun SyntaxWriter.color(color: Color): Unit = list("color") {
-    int((color.red * FULL).rounded())
-    int((color.green * FULL).rounded())
-    int((color.blue * FULL).rounded())
-    number(color.alpha)
-}
-
 fun SyntaxWriter.stroke(stroke: Stroke, places: Int): Unit = list("stroke") {
     list("width") { units(stroke.width, places) }
     list("type") { word(stroke.style.name.lowercase()) }
     if (!stroke.color.isUnspecified) color(stroke.color)
 }
 
-private val FILLS = Fill.Kind.entries.associateBy { Word.valueOf(it.name) }
-
-fun KicadReader.fill(): Fill {
-    var fill = Fill.NONE
-    lists {
-        fill = when (it) {
-            Word.TYPE -> fill.copy(kind = oneOf(FILLS).also { close() })
-            Word.COLOR -> fill.copy(color = onlyColor())
-            else -> unexpected()
-        }
-    }
-    return fill
-}
-
 fun SyntaxWriter.fill(fill: Fill): Unit = list("fill") {
     list("type") { word(fill.kind.name.lowercase()) }
     if (fill.kind.hasColor) color(fill.color)
-}
-
-private val ENDINGS = LineEnding.Style.entries.associateBy { Word.valueOf(it.name) }
-
-fun KicadReader.lineEnding(): LineEnding {
-    var ending = LineEnding(oneOf(ENDINGS))
-    lists {
-        ending = when (it) {
-            Word.LENGTH -> ending.copy(length = onlyLength())
-            Word.WIDTH -> ending.copy(width = onlyLength())
-            Word.STROKE -> ending.copy(stroke = stroke(Stroke()))
-            else -> unexpected()
-        }
-    }
-    return ending
 }
 
 /** Writes [ending] as a list called [name], or nothing for one that is not drawn. */
@@ -176,5 +116,3 @@ fun SyntaxWriter.titleBlock(block: TitleBlock) {
         }
     }
 }
-
-private const val FULL = 255.0

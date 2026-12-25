@@ -14,6 +14,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.RowIndex
 import dittotrace.geometry.collides
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.intersect
 import dittotrace.model.LayerSet
 import dittotrace.work.mapInParallel

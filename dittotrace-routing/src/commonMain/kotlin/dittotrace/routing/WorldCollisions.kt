@@ -5,7 +5,10 @@ import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.add
 import dittotrace.geometry.collides
+import dittotrace.geometry.corners
+import dittotrace.geometry.lengthTo
 
 /** How far apart the rules, or [search], want [a] and [b]. */
 fun World.clearance(a: RoutedItem, b: RoutedItem, search: ObstacleSearch = ObstacleSearch.ALL): Int {

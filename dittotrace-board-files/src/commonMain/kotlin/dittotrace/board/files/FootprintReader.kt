@@ -42,6 +42,8 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Transform
+import dittotrace.geometry.normalized180
+import dittotrace.geometry.setPoint
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

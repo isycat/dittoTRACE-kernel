@@ -2,6 +2,7 @@ package dittotrace.schematic.editing
 
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.schematic.BusEntry
 import dittotrace.schematic.Junction
 import dittotrace.schematic.Label

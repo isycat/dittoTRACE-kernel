@@ -5,8 +5,11 @@ import dittotrace.geometry.NearestPair
 import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
 import dittotrace.geometry.WeightedEdges
+import dittotrace.geometry.forEach
 import dittotrace.geometry.forEachNeighbours
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toReal
 import dittotrace.model.LayerSet
 
 /** A place on the copper of a node where a track can go on. */

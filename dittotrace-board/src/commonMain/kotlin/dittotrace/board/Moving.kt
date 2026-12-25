@@ -4,6 +4,7 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Transform
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 
 /** This item moved by [way]. What only names others, such as a group, stays. */

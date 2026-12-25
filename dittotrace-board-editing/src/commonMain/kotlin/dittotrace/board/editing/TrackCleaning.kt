@@ -18,6 +18,7 @@ import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
+import dittotrace.geometry.lineDistance
 import dittotrace.geometry.subtract
 import dittotrace.model.containsAll
 

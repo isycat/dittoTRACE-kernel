@@ -1,6 +1,10 @@
 package dittotrace.routing
 
 import dittotrace.geometry.Point
+import dittotrace.geometry.contains
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.simplify
 
 /** Takes out what [latest], which is not in this world, joins a second time. */
 internal fun World.removeLoops(latest: Line) {

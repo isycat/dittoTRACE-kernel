@@ -7,6 +7,7 @@ import dittotrace.files.Json
 import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.simplifyOnce
 import dittotrace.model.Uuid
 import dittotrace.testkit.kicadFile
 

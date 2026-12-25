@@ -16,6 +16,16 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
+import dittotrace.geometry.crossings
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.reversed
+import dittotrace.geometry.slice
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.copperStack

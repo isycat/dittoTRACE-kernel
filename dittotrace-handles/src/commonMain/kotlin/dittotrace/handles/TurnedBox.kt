@@ -3,6 +3,7 @@ package dittotrace.handles
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.corners
 import dittotrace.geometry.rotated
 
 /**

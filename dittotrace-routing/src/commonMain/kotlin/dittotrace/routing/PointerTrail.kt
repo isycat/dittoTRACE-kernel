@@ -5,7 +5,13 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
 import dittotrace.geometry.cornerTrace
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.reversed
+import dittotrace.geometry.simplify
+import dittotrace.geometry.slice
 
 /** Follows the pointer to tell which way a new track is to leave its start: straight, or by a diagonal. */
 class PointerTrail {

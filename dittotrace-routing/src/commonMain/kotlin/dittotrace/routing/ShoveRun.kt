@@ -4,6 +4,12 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point
 import dittotrace.geometry.collides
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isNotEmpty
+import dittotrace.geometry.last
+import dittotrace.geometry.resized
+import dittotrace.geometry.simplifyOnce
 
 /** What the shover may do with a line that is put in by [Shove.add]. */
 data class HeadPolicy(

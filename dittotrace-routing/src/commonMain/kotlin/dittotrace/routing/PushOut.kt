@@ -13,7 +13,10 @@ import dittotrace.geometry.Segment
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.corners
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.nearestSegment
+import dittotrace.geometry.resized
 import kotlin.math.abs
 import kotlin.math.sqrt
 

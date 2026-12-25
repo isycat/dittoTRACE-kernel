@@ -15,6 +15,13 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.normalized
+import dittotrace.geometry.normalized180
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt

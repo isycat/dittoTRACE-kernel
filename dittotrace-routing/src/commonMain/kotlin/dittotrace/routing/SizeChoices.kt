@@ -3,6 +3,8 @@ package dittotrace.routing
 import dittotrace.board.Via
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.squaredDistanceTo
 import kotlin.math.max
 
 /** The sizes that the person who routes chose. Null leaves a size to the rules. */

@@ -16,6 +16,7 @@ import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.ViaItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.contentHash
 import dittotrace.geometry.intersect
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

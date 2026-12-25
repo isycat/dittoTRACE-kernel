@@ -2,6 +2,9 @@ package dittotrace.routing
 
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.first
+import dittotrace.geometry.last
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

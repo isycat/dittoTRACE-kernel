@@ -38,8 +38,12 @@ import dittotrace.geometry.addArc
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
 import dittotrace.geometry.collides
+import dittotrace.geometry.cornerNear
+import dittotrace.geometry.crosses
+import dittotrace.geometry.hatchLines
 import dittotrace.geometry.inflate
 import dittotrace.geometry.picks
+import dittotrace.geometry.sideNear
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 

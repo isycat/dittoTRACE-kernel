@@ -11,6 +11,8 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.normalized
+import dittotrace.geometry.toReal
 import dittotrace.maths.atan2
 import dittotrace.maths.cos
 import dittotrace.maths.hypot

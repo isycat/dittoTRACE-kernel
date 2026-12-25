@@ -19,7 +19,7 @@ internal class SpiceScanner(val text: String) {
         else -> NONE
     }
 
-    private fun isCommentStart(at: Int) = !isEnd(at) && (text[at] == ';' || text[at] == '$' || text.startsWith("//", at))
+    internal fun isCommentStart(at: Int) = !isEnd(at) && (text[at] == ';' || text[at] == '$' || text.startsWith("//", at))
 
     /** A comment to the end of its line. */
     fun comment(at: Int): Int = if (isCommentStart(at)) pastLine(at) else NONE
@@ -57,7 +57,7 @@ internal class SpiceScanner(val text: String) {
         return if (!isEnd(star) && text[star] == '*') pastLine(star) else NONE
     }
 
-    private fun backslashes(at: Int) = if (text.startsWith("\\\\", at)) lineEnd(run(at + 2, TRAILING)) else NONE
+    internal fun backslashes(at: Int) = if (text.startsWith("\\\\", at)) lineEnd(run(at + 2, TRAILING)) else NONE
 
     private fun commentWithBackslashes(from: Int): Int {
         if (!isCommentStart(from)) return NONE
@@ -70,7 +70,7 @@ internal class SpiceScanner(val text: String) {
         return NONE
     }
 
-    private fun plusLine(from: Int): Int {
+    internal fun plusLine(from: Int): Int {
         var at = lineOrCommentEnd(from)
         if (at == NONE || at == from) return NONE
         var next = commentLine(at)
@@ -102,74 +102,14 @@ internal class SpiceScanner(val text: String) {
         return run(from, SEPARATORS).let { if (it == from) NONE else it }
     }
 
-    /** Past a [separator] where there is one. */
-    fun pastSeparator(at: Int): Int = separator(at).let { if (it == NONE) at else it }
-
-    /** A word: the name or the type of a model. */
-    fun word(from: Int): Int = runUntil(from) { text[it] in SEPARATORS || lineEnd(it) != NONE }
-
-    /** The type of a model. Those of VDMOS have two words. */
-    fun modelType(at: Int): Int {
-        if (startsWith("vdmos", at)) {
-            val channel = separator(at + "vdmos".length)
-            if (channel != NONE && (startsWith("nchan", channel) || startsWith("pchan", channel))) return channel + "nchan".length
-        }
-        return word(at)
-    }
-
-    /** The name of a parameter. */
-    fun name(from: Int): Int = runUntil(from) { !(text[it] == '_' || text[it].isAsciiLetter() || (it > from && text[it] in '0'..'9')) }
-
-    /** The name of a pin, which goes on to the next space. */
-    fun pinName(from: Int): Int = if (isCommentStart(from)) NONE else runUntil(from) { isSpace(it) }
-
-    private inline fun runUntil(from: Int, isEndAt: (Int) -> Boolean): Int {
-        var at = from
-        while (!isEnd(at) && !isEndAt(at)) at++
-        return if (at == from) NONE else at
-    }
-
     fun isSpace(at: Int): Boolean = !isEnd(at) && text[at] in " \t\n\r\u000b\u000c"
-
-    fun pastSpaces(from: Int): Int {
-        var at = from
-        while (isSpace(at)) at++
-        return at
-    }
 
     fun startsWith(word: String, at: Int): Boolean = text.startsWith(word, at, ignoreCase = true)
 
-    private fun bracketed(at: Int, open: Char, close: Char): Int {
-        if (isEnd(at) || text[at] != open) return NONE
-        return text.indexOf(close, at + 1).let { if (it < 0) NONE else it + 1 }
-    }
-
-    /** The value of a parameter: an expression in braces, a list in square brackets, or a word that may be empty. */
-    fun value(at: Int): Int {
-        var end = bracketed(at, '{', '}')
-        if (end == NONE) end = bracketed(at, '[', ']')
-        return if (end == NONE) bareValue(at) else end
-    }
-
-    private fun bareValue(from: Int): Int {
-        var at = from
-        while (!isEnd(at) && text[at] !in VALUE_ENDS && maxOf(lineEnd(at), backslashes(at)) == NONE) at++
-        return at
-    }
-
-    /** Past an equals sign, where either side may go on in the next line. */
-    fun equalsSign(from: Int): Int {
-        var at = pastSpaces(from)
-        at = plusLine(at).let { if (it == NONE) at else it }
-        if (isEnd(at) || text[at] != '=') return NONE
-        at++
-        return pastSpaces(plusLine(at).let { if (it == NONE) at else it })
-    }
-
     companion object {
         const val NONE = -1
-        private const val SEPARATORS = " \t=(),"
+        internal const val SEPARATORS = " \t=(),"
         private const val TRAILING = " \t\u000b\u000c"
-        private const val VALUE_ENDS = " \t=(),;"
+        internal const val VALUE_ENDS = " \t=(),;"
     }
 }

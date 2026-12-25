@@ -8,6 +8,9 @@ import dittotrace.board.Generator.Text
 import dittotrace.board.Via
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
 
 /** A field of vias in [outline] that ties the zones of one net together on all layers, or that fences in the tracks of another. */
 data class ViaStitch(

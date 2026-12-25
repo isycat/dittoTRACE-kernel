@@ -506,4 +506,3 @@ private fun quarticZeros(a4: Double, a3: Double, a2: Double, a1: Double, a0: Dou
 }
 
 private const val NO_FACTOR = 1e-12
-private const val HALF = 0.5

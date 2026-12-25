@@ -8,6 +8,7 @@ import dittotrace.board.view.TextBoxForm
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.handles.BoxHandles
 import dittotrace.handles.ItemHandles
 import dittotrace.handles.TurnedBox

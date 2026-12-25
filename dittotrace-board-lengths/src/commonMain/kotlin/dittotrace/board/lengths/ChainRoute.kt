@@ -13,6 +13,8 @@ import dittotrace.geometry.BoxTree
 import dittotrace.geometry.IntList
 import dittotrace.geometry.Point
 import dittotrace.geometry.collides
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import dittotrace.model.copperStack

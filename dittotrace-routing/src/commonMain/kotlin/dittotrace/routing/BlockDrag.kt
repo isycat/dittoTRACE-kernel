@@ -3,7 +3,11 @@ package dittotrace.routing
 import dittotrace.board.moved
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
 import dittotrace.geometry.collides
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.last
 
 /**
  * Drags several things at once, among them pads: footprints, or any part of the board. What lies between them moves along, and

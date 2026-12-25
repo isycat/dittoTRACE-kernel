@@ -16,6 +16,7 @@ import dittotrace.geometry.AreaIndex
 import dittotrace.geometry.Contact
 import dittotrace.geometry.Point
 import dittotrace.geometry.collides
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import kotlin.test.Test

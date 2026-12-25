@@ -3,6 +3,7 @@ package dittotrace.board
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import kotlin.math.abs
 import kotlin.math.sign

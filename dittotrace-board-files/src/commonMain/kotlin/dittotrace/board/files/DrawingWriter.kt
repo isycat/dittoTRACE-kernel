@@ -31,6 +31,7 @@ import dittotrace.files.quotedBase64
 import dittotrace.files.stroke
 import dittotrace.files.text
 import dittotrace.geometry.Angle
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.int

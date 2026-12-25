@@ -5,6 +5,7 @@ import dittotrace.drawing.CellKind
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 import dittotrace.model.Uuid
 import kotlin.random.Random

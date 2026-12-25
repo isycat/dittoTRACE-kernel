@@ -71,7 +71,7 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
         return isSame
     }
 
-    private val PlacedItem?.isOfEdge: Boolean get() = when (this) {
+    internal val PlacedItem?.isOfEdge: Boolean get() = when (this) {
         null -> false
         is FootprintItem -> parts.any { Layer.EDGE_CUTS in it.layers }
         else -> Layer.EDGE_CUTS in layers
@@ -213,30 +213,8 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     /** The copper that [item] has on [layer], or its hole where it has no ring there. */
     fun copper(item: PlacedItem, layer: Layer): Shape? = if (item.hole == null || hasRing(item, layer)) item.shape(layer) else item.hole
 
-    /** The layers on which the copper of [item] is not the same as on one before. */
-    fun unlikeLayers(item: PlacedItem): List<Layer> {
-        val stack = item.stack ?: return if (item is ZoneItem) item.layers.toList() else listOfNotNull(item.layers.firstOrNull())
-        val layers = item.layers and copper
-        return if (stack.mode ==
-            PadStack.Mode.SAME
-        ) {
-            listOfNotNull((layers.takeUnless { it.isEmpty() } ?: item.layers).firstOrNull())
-        } else {
-            layers.toList()
-        }
-    }
-
     /** The hole of [item] as wide as it is on [layer]. */
     fun hole(item: PlacedItem, layer: Layer): ThickSegment? = if (isMachined(item, layer)) item.widestHole else item.hole
-
-    fun isMachined(item: PlacedItem, layer: Layer): Boolean = item.stack?.let { it.clearedWidth(layer, board) > 0 } == true
-
-    /** Whether solder mask covers [via] on the front or the back. */
-    fun isTented(via: ViaItem, isFront: Boolean): Boolean {
-        val usual = board.setup.vias
-        val stack = via.item.stack
-        return if (isFront) stack.front.hasMask ?: usual.hasFrontMask else stack.back.hasMask ?: usual.hasBackMask
-    }
 
     /** The width of the hole of [via], which its net class sets where it has none of its own. */
     fun drill(via: ViaItem): Int {
@@ -244,16 +222,6 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
         val part = if (via.item.kind == Via.Kind.MICRO) NetClass::microviaDrill else NetClass::viaDrill
         return facts.netClass(via.net).source(part)?.let(part) ?: 0
     }
-
-    /** Whether any of [item] is on the board. All is, where the board has no edge that closes. */
-    fun isOnBoard(item: PlacedItem): Boolean {
-        val outline = outline ?: return true
-        if (!item.box.intersects(outline.box)) return false
-        val box = Rectangle(item.box.origin, Point(item.box.width.toInt(), item.box.height.toInt()))
-        return outline.meets(box) && item.shape(Layer.UNDEFINED)?.let(outline::meets) == true
-    }
-
-    fun netTitle(net: Int): String = if (net == Nets.NONE) "<no net>" else facts.netName(net)
 
     private companion object {
         /** What items can ask for by themselves. */
@@ -288,4 +256,36 @@ internal val PlacedItem.isDrawn: Boolean get() = when (this) {
     is ZoneItem -> item.rule == null
     is DrawnItem -> isVisible && form !is PictureForm && item !is ReferencePoint
     else -> true
+}
+
+/** Whether solder mask covers [via] on the front or the back. */
+internal fun CheckScope.isTented(via: ViaItem, isFront: Boolean): Boolean {
+    val usual = board.setup.vias
+    val stack = via.item.stack
+    return if (isFront) stack.front.hasMask ?: usual.hasFrontMask else stack.back.hasMask ?: usual.hasBackMask
+}
+
+internal fun CheckScope.isMachined(item: PlacedItem, layer: Layer): Boolean = item.stack?.let { it.clearedWidth(layer, board) > 0 } == true
+
+internal fun CheckScope.netTitle(net: Int): String = if (net == Nets.NONE) "<no net>" else facts.netName(net)
+
+/** Whether any of [item] is on the board. All is, where the board has no edge that closes. */
+internal fun CheckScope.isOnBoard(item: PlacedItem): Boolean {
+    val outline = outline ?: return true
+    if (!item.box.intersects(outline.box)) return false
+    val box = Rectangle(item.box.origin, Point(item.box.width.toInt(), item.box.height.toInt()))
+    return outline.meets(box) && item.shape(Layer.UNDEFINED)?.let(outline::meets) == true
+}
+
+/** The layers on which the copper of [item] is not the same as on one before. */
+internal fun CheckScope.unlikeLayers(item: PlacedItem): List<Layer> {
+    val stack = item.stack ?: return if (item is ZoneItem) item.layers.toList() else listOfNotNull(item.layers.firstOrNull())
+    val layers = item.layers and copper
+    return if (stack.mode ==
+        PadStack.Mode.SAME
+    ) {
+        listOfNotNull((layers.takeUnless { it.isEmpty() } ?: item.layers).firstOrNull())
+    } else {
+        layers.toList()
+    }
 }

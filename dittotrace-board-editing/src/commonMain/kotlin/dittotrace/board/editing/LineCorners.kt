@@ -9,10 +9,15 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.angleTo
 import dittotrace.geometry.chamfer
+import dittotrace.geometry.contains
+import dittotrace.geometry.corners
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.dogbone
 import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.sharedEnd
+import dittotrace.geometry.toList
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import kotlin.random.Random

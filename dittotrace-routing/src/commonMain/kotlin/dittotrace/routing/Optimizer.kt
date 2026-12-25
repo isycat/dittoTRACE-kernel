@@ -6,7 +6,22 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.angleTo
 import dittotrace.geometry.cornerTrace
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.isInLineWith
+import dittotrace.geometry.isOnArc
+import dittotrace.geometry.last
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.nearlyOverlaps
+import dittotrace.geometry.remove
+import dittotrace.geometry.replace
+import dittotrace.geometry.reversed
+import dittotrace.geometry.simplifyOnce
+import dittotrace.geometry.splitAt
 import kotlin.math.abs
 
 /** What an [Optimizer] does to a line, as bits of a set. */

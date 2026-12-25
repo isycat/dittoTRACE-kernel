@@ -4,6 +4,7 @@ import dittotrace.drawing.Figure
 import dittotrace.drawing.Graphic
 import dittotrace.drawing.StyledText
 import dittotrace.geometry.Point
+import dittotrace.geometry.toList
 import dittotrace.model.compareNatural
 import kotlin.math.abs
 

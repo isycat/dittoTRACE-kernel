@@ -5,6 +5,7 @@ import dittotrace.board.Constraint
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.toReal
 import dittotrace.maths.atan2
 import dittotrace.model.Uuid
 import kotlin.math.PI

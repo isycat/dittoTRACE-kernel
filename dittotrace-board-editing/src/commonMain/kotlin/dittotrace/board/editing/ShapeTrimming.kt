@@ -13,7 +13,10 @@ import dittotrace.geometry.CurveContact
 import dittotrace.geometry.Point
 import dittotrace.geometry.Ray
 import dittotrace.geometry.Segment
+import dittotrace.geometry.corners
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.meetings
+import dittotrace.geometry.normalized
 import dittotrace.geometry.parameterOf
 import dittotrace.geometry.rotated
 import dittotrace.model.Uuid

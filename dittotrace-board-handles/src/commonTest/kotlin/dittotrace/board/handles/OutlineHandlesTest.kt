@@ -6,6 +6,7 @@ import dittotrace.board.Constraint
 import dittotrace.board.Zone
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
+import dittotrace.geometry.toList
 import dittotrace.handles.HandleId
 import kotlin.test.Test
 import kotlin.test.assertEquals

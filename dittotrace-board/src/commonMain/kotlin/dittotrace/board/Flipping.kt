@@ -6,6 +6,7 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.mirrored
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.flipped

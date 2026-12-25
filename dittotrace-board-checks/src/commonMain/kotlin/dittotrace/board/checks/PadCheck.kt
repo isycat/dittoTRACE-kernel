@@ -13,6 +13,8 @@ import dittotrace.drawing.covers
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.collides
+import dittotrace.geometry.covers
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

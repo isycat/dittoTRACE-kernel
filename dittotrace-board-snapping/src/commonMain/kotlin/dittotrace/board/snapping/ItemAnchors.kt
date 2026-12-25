@@ -38,8 +38,10 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.corners
 import dittotrace.geometry.keyPoints
 import dittotrace.geometry.rotated
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.snapping.ItemAnchor
 import dittotrace.snapping.ItemAnchor.Companion.centerOf

@@ -20,6 +20,7 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.chamfered
 import dittotrace.geometry.collides
 import dittotrace.geometry.filleted
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.inflate
 import dittotrace.geometry.intersect
 import dittotrace.geometry.subtract

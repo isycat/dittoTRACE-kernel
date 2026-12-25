@@ -2,7 +2,9 @@ package dittotrace.handles
 
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import kotlin.math.sign
 

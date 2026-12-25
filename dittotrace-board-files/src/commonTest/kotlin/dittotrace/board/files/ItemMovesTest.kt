@@ -12,6 +12,7 @@ import dittotrace.drawing.box
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import kotlin.math.abs
 import kotlin.test.Test

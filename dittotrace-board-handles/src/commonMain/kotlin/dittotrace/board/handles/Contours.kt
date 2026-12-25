@@ -12,8 +12,14 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
 import dittotrace.geometry.chamfer
+import dittotrace.geometry.insert
+import dittotrace.geometry.isNotEmpty
 import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.remove
+import dittotrace.geometry.setPoint
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.handles.HandleId
 import dittotrace.model.Uuid
 import kotlin.random.Random
