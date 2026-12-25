@@ -3,6 +3,7 @@ package dittotrace.schematic.connectivity
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
+import dittotrace.nets.NetClass
 import dittotrace.nets.NetClassFinder
 import dittotrace.nets.NetClasses
 import dittotrace.schematic.NetFacts
@@ -183,6 +184,8 @@ class Nets internal constructor(
         }
 
         override fun netOfLabel(place: SheetPlace, label: Uuid): NetName? = nameOf(place, label)
+
+        override fun classOf(place: SheetPlace, item: Uuid): NetClass? = netOf(place.path, item)?.let { classes[it.name].values }
 
         private fun nameOf(place: SheetPlace, item: Uuid): NetName? {
             val net = netOf(place.path, item) ?: return null

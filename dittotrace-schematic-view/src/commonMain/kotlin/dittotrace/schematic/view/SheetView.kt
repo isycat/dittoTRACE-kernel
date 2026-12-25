@@ -7,8 +7,11 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.Point
 import dittotrace.model.UuidPath
+import dittotrace.schematic.BusEntry
 import dittotrace.schematic.FieldKind
+import dittotrace.schematic.Junction
 import dittotrace.schematic.Label
+import dittotrace.schematic.Line
 import dittotrace.schematic.NetFacts
 import dittotrace.schematic.Note
 import dittotrace.schematic.PlacedSymbol
@@ -30,7 +33,7 @@ class SheetView(
     val path: UuidPath,
     private val surroundings: Surroundings,
     private val variant: String = "",
-    private val nets: NetFacts? = null,
+    private var nets: NetFacts? = null,
     internal val fonts: FontSource = FontSource.NONE,
 ) {
     /** What is shown now. */
@@ -50,7 +53,10 @@ class SheetView(
     private val boxes = HashMap<Int, Box>()
     private var tree = BoxTree.EMPTY
 
-    /** The items whose size follows from texts elsewhere. */
+    /** Whether there are nets with wires of another width than the usual one. */
+    private var hasWidths = false
+
+    /** The items whose size follows from texts or nets elsewhere. */
     private val dependent = HashSet<Int>()
 
     /** How many boxes were worked out. */
@@ -59,18 +65,22 @@ class SheetView(
 
     val schematic: Schematic get() = texts.symbols.schematic
 
-    /** Shows [schematic]. False where it has no such sheet, which leaves the view as it was. */
-    fun update(schematic: Schematic): Boolean {
-        if (isStarted && schematic === this.schematic) return true
+    /** Shows [schematic] with its [nets]. False where it has no such sheet, which leaves the view as it was. */
+    fun update(schematic: Schematic, nets: NetFacts? = this.nets): Boolean {
+        if (isStarted && schematic === this.schematic && nets === this.nets) return true
         val next = schematic.hierarchy[path] ?: return false
         val nextFile = schematic.fileAt(next) ?: return false
-        val isAsBefore = isMeasured && this.schematic.isDrawnLike(schematic) && file.symbols == nextFile.symbols
+        val classes = schematic.settings.netClasses
+        val hadWidths = hasWidths
+        hasWidths = nets != null && classes.classes.values.any { it.wireWidth != null || it.busWidth != null }
+        val isAsBefore = isMeasured && hadWidths == hasWidths && this.schematic.isDrawnLike(schematic) && file.symbols == nextFile.symbols
         val last = if (isAsBefore) file else null
+        this.nets = nets
         texts = SchematicTexts(PlacedSymbols(schematic, variant, fonts), surroundings, nets)
         place = next
         file = nextFile
         isStarted = true
-        pens = Pens(schematic.settings.style, schematic.settings.netClasses.default)
+        pens = Pens(schematic.settings.style, classes.default) { nets?.classOf(next, it) }
         isMeasured = isAsBefore
         if (last != null) showChanged(last, nextFile)
         return true
@@ -150,8 +160,13 @@ class SheetView(
     /** The items that are [area], or with [whole] those that are all in it. */
     fun hits(area: Box, whole: Boolean): List<Int> = near(area).filter { isHit(file.items[it], area, whole) }
 
+    private fun isDependent(item: SchematicItem): Boolean = when (item) {
+        is Line, is Junction, is BusEntry -> hasWidths
+        else -> hasVariables(item)
+    }
+
     private companion object {
-        fun isDependent(item: SchematicItem): Boolean = when (item) {
+        fun hasVariables(item: SchematicItem): Boolean = when (item) {
             is Symbol -> item.fields.any { VariableText.hasVariables(it.text) }
             is Label -> VariableText.hasVariables(item.text) ||
                 item.fields.any { VariableText.hasVariables(it.text) || it.kind == FieldKind.INTERSHEET_REFERENCES }

@@ -14,18 +14,19 @@ import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.model.escaped
 import dittotrace.model.unescaped
+import dittotrace.nets.NetClass
 
 /** The net that something is on. [shortName] leaves out the sheet. */
 data class NetName(val name: String, val shortName: String, val netClass: String)
 
-/** Answers for texts that ask about nets and about results of a simulation. Null is no answer. */
+/** Answers about nets and about results of a simulation, for texts and for how wires look. Null is no answer. */
 interface NetFacts {
     fun netOfPin(place: SheetPlace, symbol: Uuid, number: String): NetName?
 
     fun netOfLabel(place: SheetPlace, label: Uuid): NetName?
 
-    /** What the rule areas around a directive label leave out. */
-    fun attributesAt(place: SheetPlace, label: Uuid): Attributes = Attributes.NONE
+    /** What holds for the net of a wire, junction, label or the like. */
+    fun classOf(place: SheetPlace, item: Uuid): NetClass? = null
 
     /** The voltage of the label's net, with [digits] after the point, in the unit of [range]. */
     fun voltage(place: SheetPlace, label: Uuid, digits: Int, range: String): String? = null
@@ -302,7 +303,6 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
         val voltage = operatingPoint(name) { pin, digits, range ->
             if (pin.isEmpty()) nets?.voltage(place, label.id, digits, range.ifEmpty { "~V" }) else null
         }
-        val attributes = if (label.kind == Label.Kind.DIRECTIVE) nets?.attributesAt(place, label.id) ?: Attributes.NONE else null
         return when {
             voltage != null -> voltage
             ':' in name -> elsewhere(name, depth)
@@ -311,10 +311,17 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
             name == "SHORT_NET_NAME" -> nets?.netOfLabel(place, label.id)?.shortName.orEmpty()
             name == "NET_NAME" -> nets?.netOfLabel(place, label.id)?.name.orEmpty()
             name == "NET_CLASS" -> nets?.netOfLabel(place, label.id)?.netClass.orEmpty()
-            else -> attributes?.let { attribute(name, it) }
+            else -> areaAttribute(name, place, label)
                 ?: label.fields.named(name)?.let { resolved(unescaped(it.text), owner, TextUse.SHOWN, depth) }
                 ?: sheetVariable(name, place, depth)
         }
+    }
+
+    /** What the rule areas that a directive label is on the edge of leave out, where [name] asks for that. */
+    private fun areaAttribute(name: String, place: SheetPlace, label: Label): String? {
+        if (label.kind != Label.Kind.DIRECTIVE || attribute(name, Attributes.NONE) == null) return null
+        val areas = symbols.schematic.fileAt(place)?.items?.items.orEmpty().filter { it is RuleArea && it.hasOnEdge(label.at) }
+        return attribute(name, areas.fold(Attributes.NONE) { sum, area -> sum + (area as RuleArea).attributes(place, symbols.variant) })
     }
 
     /** The numbers of the pages that have a global label of the same text. One that shows them in its own text has no answer. */

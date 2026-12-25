@@ -1,6 +1,7 @@
 package dittotrace.schematic
 
 import dittotrace.geometry.Box
+import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
 import dittotrace.geometry.corners
@@ -49,15 +50,12 @@ class RuleAreas(private val texts: SchematicTexts) {
 
     private fun placed(area: RuleArea, place: SheetPlace, file: SheetFile): PlacedArea {
         val line = area.outline.line
-        val near = line.box.inflated(EDGE_WIDTH)
         val classes = LinkedHashSet<String>()
         for (item in file.items.items) {
-            if (item !is Label || item.kind != Label.Kind.DIRECTIVE || item.at !in near) continue
-            if (line.squaredDistanceTo(item.at, outlineOnly = true) > EDGE_WIDTH * EDGE_WIDTH) continue
+            if (item !is Label || item.kind != Label.Kind.DIRECTIVE || !area.hasOnEdge(item.at)) continue
             item.fields.filter { it.name == CLASS_FIELD }.mapTo(classes) { texts.shown(it.text, TextOwner.OfLabel(place, item)) }
         }
-        val varied = if (symbols.variant.isEmpty()) null else area.instances.find { it.path == place.path }?.variants?.get(symbols.variant)
-        return PlacedArea(varied?.attributes ?: area.attributes, classes - "", PolygonSet(line), line.box)
+        return PlacedArea(area.attributes(place, symbols.variant), classes - "", PolygonSet(line), line.box)
     }
 
     private fun effect(areas: List<PlacedArea>, box: Box): Effect? {
@@ -90,8 +88,19 @@ class RuleAreas(private val texts: SchematicTexts) {
 
     private companion object {
         const val CLASS_FIELD = "Component Class"
-
-        /** How near the edge of an area a directive label has to be to speak for it. */
-        const val EDGE_WIDTH = 5
     }
+}
+
+/** How near the edge of an area a directive label has to be to speak for it. */
+private const val EDGE_WIDTH = 5
+
+internal fun RuleArea.hasOnEdge(at: Point): Boolean {
+    val line = outline.line
+    return at in line.box.inflated(EDGE_WIDTH) && line.squaredDistanceTo(at, outlineOnly = true) <= EDGE_WIDTH * EDGE_WIDTH
+}
+
+/** What the area leaves out on the sheet at [place] in a [variant] of the design. */
+internal fun RuleArea.attributes(place: SheetPlace, variant: String): Attributes {
+    val varied = if (variant.isEmpty()) null else instances.find { it.path == place.path }?.variants?.get(variant)
+    return varied?.attributes ?: attributes
 }

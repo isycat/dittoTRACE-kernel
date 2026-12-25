@@ -1,7 +1,9 @@
 package dittotrace.schematic.view
 
+import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Graphic
+import dittotrace.drawing.LineStyle
 import dittotrace.drawing.PictureDensity
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.box
@@ -10,6 +12,7 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.rotated
 import dittotrace.maths.rounded
+import dittotrace.model.Uuid
 import dittotrace.nets.NetClass
 import dittotrace.schematic.BusEntry
 import dittotrace.schematic.Drawing
@@ -34,26 +37,40 @@ import dittotrace.schematic.body
 import dittotrace.schematic.extent
 import dittotrace.schematic.fieldBoxes
 
-/** The widths of lines that do not say theirs. */
-internal class Pens(val style: DrawingStyle, usual: NetClass) {
-    val wire: Int = usual.wireWidth ?: style.lineWidth
-    val bus: Int = usual.busWidth ?: (2 * style.lineWidth)
+/** How lines look that do not say so themselves: as the class of their net has it, or the [usual] one where that is not known. */
+internal class Pens(val style: DrawingStyle, private val usual: NetClass, private val classOf: (Uuid) -> NetClass?) {
+    private fun wire(id: Uuid): Int = (classOf(id) ?: usual).wireWidth ?: style.lineWidth
+
+    private fun bus(id: Uuid): Int = (classOf(id) ?: usual).busWidth ?: (2 * style.lineWidth)
+
+    /** The colour of the net of [id]. */
+    fun color(id: Uuid): Color = (classOf(id) ?: usual).schematicColor
+
+    /** [stroke] as a line of the net of [id] is drawn. */
+    fun inked(stroke: Stroke, id: Uuid, width: Int): Stroke {
+        val look = classOf(id) ?: usual
+        return Stroke(
+            width,
+            if (stroke.style == LineStyle.DEFAULT) look.lineStyle ?: LineStyle.SOLID else stroke.style,
+            if (stroke.color == Color.UNSPECIFIED) look.schematicColor else stroke.color,
+        )
+    }
 
     fun of(stroke: Stroke): Int = if (stroke.width > 0) stroke.width else style.lineWidth
 
     fun of(line: Line): Int = when {
         line.stroke.width > 0 -> line.stroke.width
-        line.kind == Line.Kind.BUS -> bus
-        line.kind == Line.Kind.WIRE -> wire
+        line.kind == Line.Kind.BUS -> bus(line.id)
+        line.kind == Line.Kind.WIRE -> wire(line.id)
         else -> style.lineWidth
     }
 
     fun of(entry: BusEntry): Int = if (entry.stroke.width > 0) {
         entry.stroke.width
     } else if (entry.joinsBuses) {
-        bus
+        bus(entry.id)
     } else {
-        wire
+        wire(entry.id)
     }
 
     fun of(graphic: Graphic): Graphic =
@@ -61,6 +78,7 @@ internal class Pens(val style: DrawingStyle, usual: NetClass) {
 
     /** Half the width of a dot. */
     fun radius(dot: Junction): Int {
+        val wire = wire(dot.id)
         val size = if (dot.diameter != 0) dot.diameter else maxOf((wire * style.junctionScale).rounded(), 1)
         return maxOf((if (size == 1) size else maxOf(size, (wire * LEAST_DOT).toInt())) / 2, 1)
     }

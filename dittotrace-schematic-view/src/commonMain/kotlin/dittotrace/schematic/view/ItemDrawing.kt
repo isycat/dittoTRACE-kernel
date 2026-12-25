@@ -1,5 +1,6 @@
 package dittotrace.schematic.view
 
+import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Fill
 import dittotrace.drawing.FontSource
@@ -82,12 +83,13 @@ private fun Sketch.draw(item: SchematicItem, handle: Int, view: SheetView) {
     when (item) {
         is Line -> drawLine(item, handle, view)
         is Junction -> if (pens.style.junctionScale > 0 || item.diameter != 0) {
-            area(Layer.JUNCTION, Figure.Circle(item.at, pens.radius(item)))
+            val color = if (item.color == Color.UNSPECIFIED) pens.color(item.id) else item.color
+            area(Layer.JUNCTION, Figure.Circle(item.at, pens.radius(item)), color)
         }
         is NoConnect -> drawCross(Layer.NO_CONNECT, item.at, pens.cross, Stroke(pens.style.lineWidth))
         is BusEntry -> {
             val layer = if (item.joinsBuses) Layer.BUS else Layer.WIRE
-            line(layer, item.at, item.end, item.stroke.copy(width = pens.of(item)))
+            line(layer, item.at, item.end, pens.inked(item.stroke, item.id, pens.of(item)))
         }
         is Drawing -> drawGraphic(Layer.NOTE, Layer.NOTE_BACKGROUND, pens.of(item.graphic))
         is RuleArea -> drawGraphic(Layer.RULE_AREA, Layer.NOTE_BACKGROUND, pens.of(item.graphic))
@@ -133,11 +135,11 @@ private fun Sketch.drawGraphic(layer: Layer, background: Layer, graphic: Graphic
 }
 
 private fun Sketch.drawLine(line: Line, handle: Int, view: SheetView) {
-    val stroke = line.stroke.copy(width = view.pens.of(line))
     if (line.kind == Line.Kind.NOTE) {
-        add(Layer.NOTE, line.graphic.copy(stroke = stroke))
+        add(Layer.NOTE, line.graphic.copy(stroke = line.stroke.copy(width = view.pens.of(line))))
         return
     }
+    val stroke = view.pens.inked(line.stroke, line.id, view.pens.of(line))
     val layer = if (line.kind == Line.Kind.BUS) Layer.BUS else Layer.WIRE
     var from = line.start
     val style = view.pens.style
@@ -279,11 +281,21 @@ private fun Sketch.drawLabel(label: Label, view: SheetView) {
     }
 }
 
-private fun Sketch.drawText(layer: Layer, label: Label, shown: String, view: SheetView) =
-    text(layer, shown, label.at + label.textShift(view.pens.style), label.content.format.inked(view.pens))
+private fun Sketch.drawText(layer: Layer, label: Label, shown: String, view: SheetView) = text(
+    layer,
+    shown,
+    label.at + label.textShift(view.pens.style),
+    label.content.format.inked(view.pens).copy(color = view.colorOf(label)),
+)
+
+/** The colour of a label: its own, or that of its net. */
+private fun SheetView.colorOf(label: Label): Color {
+    val own = label.content.format.color
+    return if (own == Color.UNSPECIFIED) pens.color(label.id) else own
+}
 
 private fun Sketch.drawFlag(layer: Layer, label: Label, shown: String, view: SheetView) {
-    val pen = Stroke(label.content.format.penWidth(view.pens.style.lineWidth))
+    val pen = Stroke(label.content.format.penWidth(view.pens.style.lineWidth), color = view.colorOf(label))
     val width = textBox(shown, Point.ZERO, label.content.format, view.texts.fonts).width.toInt()
     val corners = label.outline(view.pens.style, width)
     if (corners.isEmpty()) return
