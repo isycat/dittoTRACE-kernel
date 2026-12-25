@@ -63,11 +63,11 @@ class AngleTest {
         inputs.addAll(listOf(0.0, -0.0, 1e-300, -1e-300))
         fun sameBits(a: Double, b: Double) = a == b && (1 / a < 0) == (1 / b < 0)
         for (x in inputs) {
-            assertTrue(sameBits(Angle(x).normalized().degrees, refStep(x, 0.0, true, 360.0, false, 360.0)))
-            assertTrue(sameBits(Angle(x).normalizedNegative().degrees, refStep(x, -360.0, false, 0.0, true, 360.0)))
-            assertTrue(sameBits(Angle(x).normalized90().degrees, refStep(x, -90.0, true, 90.0, true, 180.0)))
-            assertTrue(sameBits(Angle(x).normalized180().degrees, refStep(x, -180.0, false, 180.0, true, 360.0)))
-            assertTrue(sameBits(Angle(x).normalized720().degrees, refStep(x, -360.0, true, 360.0, false, 360.0)))
+            assertTrue(sameBits(Angle(x).normalized().degrees, refStep(x, RefRange(0.0, true, 360.0, false), 360.0)))
+            assertTrue(sameBits(Angle(x).normalizedNegative().degrees, refStep(x, RefRange(-360.0, false, 0.0, true), 360.0)))
+            assertTrue(sameBits(Angle(x).normalized90().degrees, refStep(x, RefRange(-90.0, true, 90.0, true), 180.0)))
+            assertTrue(sameBits(Angle(x).normalized180().degrees, refStep(x, RefRange(-180.0, false, 180.0, true), 360.0)))
+            assertTrue(sameBits(Angle(x).normalized720().degrees, refStep(x, RefRange(-360.0, true, 360.0, false), 360.0)))
             assertEquals(refIsCardinal(x), Angle(x).isCardinal)
             assertEquals(refIsCardinal90(x), Angle(x).isCardinalVertical)
         }
@@ -174,12 +174,14 @@ private val normalizeCases = listOf(
     EdaAngleNormaliseCase(-720.0, 0.0, 0.0, 0.0, 0.0, -360.0),
 )
 
-private fun refStep(value: Double, low: Double, lowIncl: Boolean, high: Double, highIncl: Boolean, period: Double): Double {
+private class RefRange(val low: Double, val lowIncl: Boolean, val high: Double, val highIncl: Boolean)
+
+private fun refStep(value: Double, range: RefRange, period: Double): Double {
     var value = value
-    while (if (lowIncl) value < low else value <= low) {
+    while (if (range.lowIncl) value < range.low else value <= range.low) {
         value += period
     }
-    while (if (highIncl) value > high else value >= high) {
+    while (if (range.highIncl) value > range.high else value >= range.high) {
         value -= period
     }
     return value

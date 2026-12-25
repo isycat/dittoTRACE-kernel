@@ -59,7 +59,7 @@ class RowIndex(set: PolygonSet) {
         }
 
         private fun add(line: Polyline, owner: Int) {
-            if (line.size < 3) return
+            if (line.size < LEAST_TO_TIDY) return
             for (i in 0 until line.size) {
                 ends.add(line[i])
                 ends.add(line[if (i == line.lastIndex) 0 else i + 1])
@@ -94,9 +94,7 @@ class RowIndex(set: PolygonSet) {
             val a = Point(starts[k])
             val b = Point(ends[k])
             if (maxOf(a.x, b.x) < p.x) break
-            if ((a.y >= p.y) == (b.y >= p.y)) continue
-            val across = rescale(b.x.toLong() - a.x, p.y.toLong() - a.y, b.y.toLong() - a.y)
-            if (p.x.toLong() - a.x >= across) continue
+            if (!isRightOf(p, a, b)) continue
             val outline = owners[k] / 2
             val bit = 1L shl outline
             if (more == null) {
@@ -108,6 +106,10 @@ class RowIndex(set: PolygonSet) {
         }
         return odd != 0L || (more != null && more.any { it != 0L })
     }
+
+    /** Whether the side from [a] to [b] crosses the line from [p] to the right. */
+    private fun isRightOf(p: Point, a: Point, b: Point): Boolean = (a.y >= p.y) != (b.y >= p.y) &&
+        p.x.toLong() - a.x < rescale(b.x.toLong() - a.x, p.y.toLong() - a.y, b.y.toLong() - a.y)
 
     /** Whether [p] is on the area or on a side of it. */
     fun covers(p: Point): Boolean = contains(p) || anySide(Box(p.x, p.y, p.x, p.y)) { it.squaredDistanceTo(p) == 0L }

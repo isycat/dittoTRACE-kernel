@@ -38,38 +38,57 @@ fun orthogonalHull(boxes: List<Box>, bridgeWidth: Int): Polyline {
     // Clipping passes over joins shorter than two units, so everything is made larger where there is room for it.
     val scale = if (maxOf(box.width, box.height) < Int.MAX_VALUE / SPREAD) SPREAD else 1
     val origin = if (scale == 1) Point.ZERO else box.origin
-    val area = PolygonSet()
-    fun add(left: Int, top: Int, right: Int, bottom: Int) {
-        val corners = Box.ofCorners((Point(left, top) - origin) * scale, (Point(right, bottom) - origin) * scale)
-        area.addOutline(Rectangle(corners).outline())
-    }
+    val area = HullArea(origin, scale, width)
     var last: Span? = null
     var lastEnd = 0
     for (i in 0 until columns.size - 1) {
         val left = columns[i]
         val right = columns[i + 1]
         // A place is in the hull where boxes are above and below it on both sides.
-        val span = Span(maxOf(left.fromLeft.top, right.fromRight.top), minOf(left.fromLeft.bottom, right.fromRight.bottom))
+        val span = left.fromLeft.shared(right.fromRight)
         if (span.height <= 0) continue
-        add(left.x, span.top, right.x, span.bottom)
+        area.add(left.x, span.top, right.x, span.bottom)
         val before = last
-        if (before != null && (lastEnd < i || minOf(before.bottom, span.bottom).toLong() - maxOf(before.top, span.top) < width)) {
-            val isBelow = span.top.toLong() + span.bottom > before.top.toLong() + before.bottom
-            val band = if (isBelow) before.bottom - width else before.top
-            val leg = if (isBelow) span.top else span.bottom - width
-            add(columns[lastEnd].x - width, band, left.x + width, band + width)
-            add(left.x, minOf(band, leg), left.x + width, maxOf(band, leg) + width)
+        if (before != null && (lastEnd < i || before.shared(span).height < width)) {
+            area.join(before, columns[lastEnd].x, span, left.x)
         }
         last = span
         lastEnd = i + 1
     }
-    area.simplify()
-    val outline = area.polygons.maxByOrNull { it.outline.area }?.outline ?: return Polyline()
-    // The least point is a corner for certain; simplifying does not drop the point it starts from.
-    outline.points.rotateLeft(outline.points.indices.minBy { outline.points[it] })
-    outline.simplify()
+    val outline = area.largestOutline() ?: return Polyline()
     outline.points.indices.forEach { outline.points[it] = outline.points[it] / scale + origin }
     return outline
+}
+
+/** The upright rectangles that a hull is made of, moved from [origin] and made larger by [scale]. */
+private class HullArea(private val origin: Point, private val scale: Int, private val width: Int) {
+    private val area = PolygonSet()
+
+    fun add(left: Int, top: Int, right: Int, bottom: Int) {
+        val corners = Box.ofCorners((Point(left, top) - origin) * scale, (Point(right, bottom) - origin) * scale)
+        area.addOutline(Rectangle(corners).outline())
+    }
+
+    /** Joins the span that ends at [fromX] to the one that starts at [toX] with a corridor. */
+    fun join(from: Span, fromX: Int, to: Span, toX: Int) {
+        val isBelow = to.top.toLong() + to.bottom > from.top.toLong() + from.bottom
+        val band = if (isBelow) from.bottom - width else from.top
+        val leg = if (isBelow) to.top else to.bottom - width
+        add(fromX - width, band, toX + width, band + width)
+        add(toX, minOf(band, leg), toX + width, maxOf(band, leg) + width)
+    }
+
+    fun largestOutline(): Polyline? {
+        area.simplify()
+        return area.polygons.maxByOrNull { it.outline.area }?.outline?.tidied()
+    }
+}
+
+private fun Polyline.tidied(): Polyline {
+    // The least point is a corner for certain; simplifying does not drop the point it starts from.
+    points.rotateLeft(points.indices.minBy { points[it] })
+    simplify()
+    return this
 }
 
 private const val SPREAD = 4
@@ -78,6 +97,7 @@ private class Span(val top: Int, val bottom: Int) {
     val height: Long get() = bottom.toLong() - top
 
     fun merged(other: Span) = Span(minOf(top, other.top), maxOf(bottom, other.bottom))
+    fun shared(other: Span) = Span(maxOf(top, other.top), minOf(bottom, other.bottom))
 }
 
 /** A side of some boxes, with how far up and down the boxes on either side of it reach. */

@@ -28,6 +28,7 @@ import dittotrace.geometry.all
 import dittotrace.geometry.inflate
 import dittotrace.geometry.intersect
 import dittotrace.geometry.isNotEmpty
+import dittotrace.geometry.outline
 import dittotrace.geometry.subtract
 import dittotrace.geometry.toList
 import dittotrace.model.Layer

@@ -14,7 +14,7 @@ class DifferencesTest {
     @Test
     fun clippedRingsNeverRepeatTheirFirstPoint() {
         val set = polygonsOf(squareAt(0, 0, 1000))
-        set.addArc(Point(0, 0), Point(500, 500), Point(1000, 0), 200, 5, ErrorSide.INSIDE)
+        set.addArc(Arc(Point(0, 0), Point(500, 500), Point(1000, 0), 200), 5, ErrorSide.INSIDE)
         set.simplify()
         set.forEachContour { assertNotEquals(it.first(), it.last()) }
     }

@@ -18,6 +18,7 @@ import dittotrace.geometry.crossings
 import dittotrace.geometry.lineCrossing
 import dittotrace.geometry.lineDistance
 import dittotrace.geometry.nearestCornerTo
+import dittotrace.geometry.outline
 import dittotrace.geometry.resized
 import dittotrace.geometry.reversed
 import dittotrace.geometry.simplify

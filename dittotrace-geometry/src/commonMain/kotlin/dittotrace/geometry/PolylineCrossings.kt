@@ -47,22 +47,22 @@ fun Polyline.crossings(other: Polyline, properOnly: Boolean = false): List<Polyl
             ) {
                 continue
             }
-            addCrossings(mine, i, its, k, properOnly, found)
+            found.addCrossings(mine, i, its, k, properOnly)
         }
     }
     return found
 }
 
-private fun Polyline.addCrossings(mine: Segment, i: Int, its: Segment, k: Int, properOnly: Boolean, found: MutableList<PolylineCrossing>) {
+private fun MutableList<PolylineCrossing>.addCrossings(mine: Segment, i: Int, its: Segment, k: Int, properOnly: Boolean) {
     if (!properOnly && mine.isInLineWith(its)) {
-        if (mine.contains(its.a)) found.add(PolylineCrossing(its.a, i, k, isTheirCorner = true))
-        if (mine.contains(its.b)) found.add(PolylineCrossing(its.b, i, k + 1, isTheirCorner = true))
-        if (its.contains(mine.a)) found.add(PolylineCrossing(mine.a, i, k, isOurCorner = true))
-        if (its.contains(mine.b)) found.add(PolylineCrossing(mine.b, i + 1, k, isOurCorner = true))
+        if (mine.contains(its.a)) add(PolylineCrossing(its.a, i, k, isTheirCorner = true))
+        if (mine.contains(its.b)) add(PolylineCrossing(its.b, i, k + 1, isTheirCorner = true))
+        if (its.contains(mine.a)) add(PolylineCrossing(mine.a, i, k, isOurCorner = true))
+        if (its.contains(mine.b)) add(PolylineCrossing(mine.b, i + 1, k, isOurCorner = true))
         return
     }
     val at = mine.crossing(its) ?: return
-    found.add(
+    add(
         PolylineCrossing(
             at,
             if (at == mine.b) i + 1 else i,
@@ -88,7 +88,8 @@ fun Polyline.selfCrossing(): PolylineCrossing? {
             val first = minOf(k, other)
             val second = maxOf(k, other)
             val known = best
-            if (known != null && (first > known.ours || (first == known.ours && second > known.theirs))) continue
+            val isLater = known != null && (first > known.ours || (first == known.ours && second > known.theirs))
+            if (isLater) continue
             selfCrossing(first, second)?.let { best = it }
         }
         active.add(k)
@@ -101,9 +102,10 @@ private fun Polyline.selfCrossing(first: Int, second: Int): PolylineCrossing? {
     val b = segment(second)
     val boxes = Box.ofCorners(a.a, a.b).inflated(TOUCH_REACH)
     if (!boxes.intersects(Box.ofCorners(b.a, b.b))) return null
+    val meetAtStart = isClosed && first == 0 && second == segmentCount - 1
     val at = if (first + 1 != second && a.contains(b.a)) {
         b.a
-    } else if (a.contains(b.b) && !(isClosed && first == 0 && second == segmentCount - 1)) {
+    } else if (!meetAtStart && a.contains(b.b)) {
         b.b
     } else {
         a.crossing(b, ignoreEnds = true)

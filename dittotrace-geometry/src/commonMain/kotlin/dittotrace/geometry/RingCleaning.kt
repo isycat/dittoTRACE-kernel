@@ -6,6 +6,8 @@ private const val LEAST_TO_STRAIGHTEN = 8
 private const val LONGEST_RUN = 256
 private const val AREA_SHARE = 2e-4
 private const val LARGEST_AREA_CHANGE = 2.5e8
+private const val LEAST_LEFT = 4
+private const val FLATNESS = 4
 
 /** Removes corners that repeat the one before them, from [start] to [end], and returns the end. */
 internal fun VertexRing.dropRepeats(start: Int, end: Int): Int {
@@ -70,12 +72,9 @@ internal fun VertexRing.mergeNear(start: Int): Int {
 internal fun VertexRing.straighten(from: Int): Int {
     if (next[from] == previous[from]) return NONE
     // A corner of the hull is one that stays.
-    var start = from
+    val start = outermost(from)
     var count = 0
-    forEach(from) { v ->
-        count++
-        if (x[v] > x[start] || (x[v] == x[start] && y[v] > y[start])) start = v
-    }
+    forEach(from) { count++ }
     if (count < LEAST_TO_STRAIGHTEN) return NONE
     val budget = minOf(abs(ringArea(start)) * AREA_SHARE, LARGEST_AREA_CHANGE)
     var used = 0.0
@@ -85,13 +84,10 @@ internal fun VertexRing.straighten(from: Int): Int {
     do {
         var end = next[anchor]
         run.clear()
-        while (end != start && run.size < LONGEST_RUN && count - removed >= 4) {
+        while (end != start && run.size < LONGEST_RUN && count - removed >= LEAST_LEFT) {
             val after = next[end]
-            if (isSame(anchor, after) || !isEmptyTriangle(anchor, end, after)) break
             val change = area(anchor, end, after) / 2
-            if (abs(used + change) > budget || !isBeside(end, anchor, after)) break
-            // The whole run is measured against the longer line again, so that the order does not matter.
-            if (!run.all { isBeside(it, anchor, after) }) break
+            if (abs(used + change) > budget || !canDrop(run, anchor, end, after)) break
             used += change
             run.add(end)
             remove(end)
@@ -154,18 +150,34 @@ internal fun VertexRing.removeFlat(from: Int): Int {
         }
         v = next[v]
     }
-    if (next[v] == NONE || next[v] == v || next[v] == previous[v]) return v
-    if (isFlat(v)) {
-        left = next[v]
-        remove(v)
-    }
-    return left
+    return dropLastFlat(v).orElse(left)
 }
+
+/** Drops [v] where it is flat, and returns a corner that is left, or [NONE] where nothing changed. */
+private fun VertexRing.dropLastFlat(v: Int): Int = when {
+    next[v] == NONE || next[v] == v || next[v] == previous[v] -> v
+    isFlat(v) -> next[v].also { remove(v) }
+    else -> NONE
+}
+
+private fun VertexRing.outermost(from: Int): Int {
+    var found = from
+    forEach(from) { v -> if (x[v] > x[found] || (x[v] == x[found] && y[v] > y[found])) found = v }
+    return found
+}
+
+/** Whether a line from [anchor] to [after] can stand in for the corners of [run] and [end]. */
+private fun VertexRing.canDrop(run: IntList, anchor: Int, end: Int, after: Int): Boolean =
+    !isSame(anchor, after) && isEmptyTriangle(anchor, end, after) && isBeside(end, anchor, after) &&
+        // The whole run is measured against the longer line again, so that the order does not matter.
+        run.all { isBeside(it, anchor, after) }
 
 private fun VertexRing.isFlat(v: Int): Boolean {
     val a = previous[v]
     val c = next[v]
     // Not quite zero, because of rounding.
-    val flat = abs(area(x[a], y[a], (x[a] + x[c]) * HALF, (y[a] + y[c]) * HALF, x[c], y[c]))
-    return abs(area(a, v, c)) <= flat * 4
+    val middleX = (x[a] + x[c]) * HALF
+    val middleY = (y[a] + y[c]) * HALF
+    val flat = abs((middleY - y[a]) * (x[c] - middleX) - (middleX - x[a]) * (y[c] - middleY))
+    return abs(area(a, v, c)) <= flat * FLATNESS
 }

@@ -18,6 +18,7 @@ import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.contentHash
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.work.StopSign

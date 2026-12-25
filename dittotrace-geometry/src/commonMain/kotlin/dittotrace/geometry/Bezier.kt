@@ -17,8 +17,9 @@ data class Bezier(val start: RealPoint, val firstControl: RealPoint, val secondC
     /** The point at [t]: 0 is the start and 1 the end. */
     fun at(t: Double): RealPoint {
         val rest = 1.0 - t
-        return start * (rest * rest * rest) + firstControl * (3.0 * t * rest * rest) +
-            secondControl * (3.0 * t * t * rest) + end * (t * t * t)
+        val firstShare = 3.0 * t * rest * rest
+        val secondShare = 3.0 * t * t * rest
+        return start * (rest * rest * rest) + firstControl * firstShare + secondControl * secondShare + end * (t * t * t)
     }
 
     fun split(t: Double): Pair<Bezier, Bezier> {
@@ -79,24 +80,30 @@ data class Bezier(val start: RealPoint, val firstControl: RealPoint, val secondC
 
     /** Corners of straight lines that stay within [error] of the curve. */
     fun toPoints(error: Double): List<RealPoint> {
-        val tolerance = if (error > 0.0) error else COARSE_ERROR
         val points = mutableListOf(start)
-        if (isNaN) return points
-        val bends = if (bendsOneWay) emptyList() else inflections()
-        if (bends.isEmpty()) {
-            addByParabolas(points, tolerance)
-            return points
-        }
-        val (before, rest) = split(bends.first())
-        before.addByParabolas(points, tolerance)
-        if (bends.size == 1) {
-            rest.addByParabolas(points, tolerance)
-            return points
-        }
-        val (middle, after) = rest.split((bends[1] - bends[0]) / (1.0 - bends[0]))
-        middle.addByHalves(points, tolerance)
-        after.addByParabolas(points, tolerance)
+        if (!isNaN) addPieces(points, if (error > 0.0) error else COARSE_ERROR)
         return points
+    }
+
+    private fun addPieces(points: MutableList<RealPoint>, error: Double) {
+        val bends = if (bendsOneWay) emptyList() else inflections()
+        if (bends.isEmpty()) return addByParabolas(points, error)
+        val (before, rest) = split(bends.first())
+        before.addByParabolas(points, error)
+        if (bends.size == 1) return rest.addByParabolas(points, error)
+        val (middle, after) = rest.split((bends[1] - bends[0]) / (1.0 - bends[0]))
+        middle.addByHalves(points, error)
+        after.addByParabolas(points, error)
+    }
+
+    private fun addPieces(points: MutableList<RealPoint>, error: Double, bends: List<Double>) {
+        if (bends.isEmpty()) return addByParabolas(points, error)
+        val (before, rest) = split(bends.first())
+        before.addByParabolas(points, error)
+        if (bends.size == 1) return rest.addByParabolas(points, error)
+        val (middle, after) = rest.split((bends[1] - bends[0]) / (1.0 - bends[0]))
+        middle.addByHalves(points, error)
+        after.addByParabolas(points, error)
     }
 
     fun toPoints(error: Int): PointList = PointList.of(toPoints(error.toDouble()).map { it.rounded() })
@@ -150,7 +157,7 @@ data class Bezier(val start: RealPoint, val firstControl: RealPoint, val secondC
                 curve.start == curve.end -> Unit
                 curve.isFlat(error) -> points.add(curve.end)
                 else -> {
-                    val (first, second) = curve.split(0.5)
+                    val (first, second) = curve.split(HALF)
                     waiting.addLast(second)
                     waiting.addLast(first)
                 }
@@ -226,14 +233,15 @@ data class QuadraticBezier(val start: RealPoint, val control: RealPoint, val end
 
     private fun integral(x: Double): Double {
         val fourth = INTEGRAL_FACTOR * INTEGRAL_FACTOR * INTEGRAL_FACTOR * INTEGRAL_FACTOR
-        return x / (1.0 - INTEGRAL_FACTOR + sqrt(sqrt(fourth + x * x * 0.25)))
+        return x / (1.0 - INTEGRAL_FACTOR + sqrt(sqrt(fourth + x * x * QUARTER)))
     }
 
-    private fun inverseIntegral(x: Double) = x * (1.0 - INVERSE_FACTOR + sqrt(INVERSE_FACTOR * INVERSE_FACTOR + 0.25 * x * x))
+    private fun inverseIntegral(x: Double) = x * (1.0 - INVERSE_FACTOR + sqrt(INVERSE_FACTOR * INVERSE_FACTOR + QUARTER * x * x))
 
     private companion object {
         const val INTEGRAL_FACTOR = 0.6744897501960817
         const val INVERSE_FACTOR = 0.39538816
+        const val QUARTER = 0.25
     }
 }
 

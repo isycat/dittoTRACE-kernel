@@ -52,26 +52,20 @@ fun PolygonSet.addRoundedRectangle(
     add(half.x, half.y, chamfered.bottomRight, Point(0, -1), Point(-1, 0))
     add(-half.x, half.y, chamfered.bottomLeft, Point(1, 0), Point(0, -1))
     if (chamfered.isAny) removeRepeated(corners)
-    addRounded(corners, maxOf(0, inflation), error, side, rotation, center)
+    addOutline(CornerRounding(maxOf(0, inflation), error, side).outline(corners).placed(rotation, center))
 }
 
 /**
- * Adds a trapezoid about [center]: a rectangle whose left side is longer than its right by [deltaX] at each end, and whose
- * lower side is longer than its upper by [deltaY], its sides moved out by [inflation] and then turned.
+ * A trapezoid about [center]: a rectangle whose left side is longer than its right by the x of [delta] at each end, and
+ * whose lower side is longer than its upper by the y, and then turned by [rotation].
  */
-fun PolygonSet.addTrapezoid(
-    center: Point,
-    size: Point,
-    rotation: Angle,
-    deltaX: Int,
-    deltaY: Int,
-    inflation: Int,
-    error: Int,
-    side: ErrorSide,
-) {
-    var half = size / 2
-    var dx = deltaX
-    var dy = deltaY
+class Trapezoid(val center: Point, val size: Point, val delta: Point = Point.ZERO, val rotation: Angle = Angle.ZERO)
+
+/** Adds [shape] with its sides moved out by [inflation]. */
+fun PolygonSet.addTrapezoid(shape: Trapezoid, inflation: Int, error: Int, side: ErrorSide) {
+    var half = shape.size / 2
+    var dx = shape.delta.x
+    var dy = shape.delta.y
     var corners = mutableListOf<RoundedCorner>()
     fun put(vararg places: Int) {
         corners = MutableList(places.size / 2) { RoundedCorner(Point(places[2 * it], places[2 * it + 1])) }
@@ -98,7 +92,7 @@ fun PolygonSet.addTrapezoid(
         put(-half.x + dy, -half.y - dx, half.x - dy, -half.y + dx, half.x + dy, half.y - dx, -half.x - dy, half.y + dx)
         if (abs(dy) == abs(half.x) || abs(dx) == abs(half.y)) removeRepeated(corners)
     }
-    addRounded(corners, maxOf(0, inflation), error, side, rotation, center)
+    addOutline(CornerRounding(maxOf(0, inflation), error, side).outline(corners).placed(shape.rotation, shape.center))
 }
 
 private fun removeRepeated(corners: MutableList<RoundedCorner>) {
@@ -106,85 +100,104 @@ private fun removeRepeated(corners: MutableList<RoundedCorner>) {
     for (i in corners.indices.reversed()) if (corners[i].at == next) corners.removeAt(i) else next = corners[i].at
 }
 
-private fun PolygonSet.addRounded(
-    corners: List<RoundedCorner>,
-    inflation: Int,
-    error: Int,
-    side: ErrorSide,
-    rotation: Angle,
-    center: Point,
-) {
-    val outline = Polyline()
-    for (i in corners.indices) {
-        val before = corners[if (i == 0) corners.lastIndex else i - 1].at
-        val after = corners[if (i == corners.lastIndex) 0 else i + 1].at
-        outline.addRoundedCorner(corners[i], before, after, inflation, error, side)
+private fun Polyline.placed(rotation: Angle, center: Point) = (if (rotation.isZero) this else rotated(rotation)).moved(center)
+
+/** Rounds the corners of convex outlines that go clockwise as seen where y points down, their sides moved out by [inflation]. */
+private class CornerRounding(private val inflation: Int, private val error: Int, private val side: ErrorSide) {
+    fun outline(corners: List<RoundedCorner>): Polyline {
+        val outline = Polyline()
+        for (i in corners.indices) {
+            val before = corners[if (i == 0) corners.lastIndex else i - 1].at
+            val after = corners[if (i == corners.lastIndex) 0 else i + 1].at
+            if (inflation == 0 && corners[i].radius == 0) {
+                outline.add(corners[i].at)
+            } else {
+                outline.addRounded(CornerArc(corners[i], before, after, inflation))
+            }
+        }
+        outline.isClosed = true
+        return outline
     }
-    outline.isClosed = true
-    addOutline((if (rotation.isZero) outline else outline.rotated(rotation)).moved(center))
+
+    private fun Polyline.addRounded(arc: CornerArc) {
+        val segments = maxOf(LEAST_CORNER_SEGMENTS, arcSegmentCount(arc.radius, error, Angle.FULL))
+        val step = Angle.FULL / segments.toDouble()
+        // The first and the last side are of the same length.
+        var rest = arc.sweep
+        while (rest > step) rest -= step
+        val first = if (rest.isZero) step else (step + rest) / 2.0
+        if (side == ErrorSide.INSIDE) {
+            add(arc.start)
+            addSides(arc, arc.start, first, arc.sweep, step)
+            add(Segment(arc.at, arc.center).reflect(arc.start))
+        } else {
+            addOutside(arc, arc.start + arc.incoming.perpendicular.resized(-cornerOvershoot(arc.radius, segments)), first, step)
+        }
+    }
+
+    /** Only sides that cross the outline as it was before rounding are taken, or the corner would get ears. */
+    private fun Polyline.addOutside(arc: CornerArc, start: Point, first: Angle, step: Angle) {
+        val edge = Segment(arc.at - arc.incoming, arc.at)
+        var angle = first
+        var sweep = arc.sweep
+        var last = start
+        var end = arc.at
+        var isAcross = false
+        while (angle < sweep && !isAcross) {
+            val p = (start - arc.center).rotated(-angle) + arc.center
+            angle += step
+            isAcross = edge.side(p) > 0
+            if (isAcross) {
+                edge.lineCrossing(Segment(last, p))?.let { crossing ->
+                    add(crossing)
+                    add(p)
+                    end = Segment(arc.at, arc.center).reflect(crossing)
+                }
+            } else {
+                sweep -= step
+                last = p
+            }
+        }
+        addSides(arc, start, angle, sweep, step)
+        add(end)
+    }
+
+    private fun Polyline.addSides(arc: CornerArc, start: Point, first: Angle, sweep: Angle, step: Angle) {
+        var angle = first
+        while (angle < sweep) {
+            add((start - arc.center).rotated(-angle) + arc.center)
+            angle += step
+        }
+    }
 }
 
-/** Adds one corner of a convex outline that goes clockwise as seen where y points down. */
-private fun Polyline.addRoundedCorner(corner: RoundedCorner, before: Point, after: Point, inflation: Int, error: Int, side: ErrorSide) {
-    if (inflation == 0 && corner.radius == 0) {
-        add(corner.at)
-        return
-    }
+/** A corner whose sides are moved out by [inflation], with the arc that rounds it. */
+private class CornerArc(corner: RoundedCorner, before: Point, after: Point, inflation: Int) {
     val incoming = corner.at - before
-    val outgoing = after - corner.at
-    var at = corner.at
-    var radius = corner.radius
-    var sweep = Angle.QUARTER
-    // The tangent of half the angle inside the corner.
-    var slope = 1.0
-    if (!((incoming.x == 0 && outgoing.y == 0) || (incoming.y == 0 && outgoing.x == 0))) {
+    val at: Point
+    val radius: Int
+    val sweep: Angle
+    val start: Point
+    val center: Point
+
+    init {
+        val outgoing = after - corner.at
+        val isSquare = (incoming.x == 0 && outgoing.y == 0) || (incoming.y == 0 && outgoing.x == 0)
         val dot = incoming.x.toDouble() * outgoing.x + incoming.y.toDouble() * outgoing.y
-        val angle = acos(dot / (incoming.length.toDouble() * outgoing.length))
-        slope = tan((PI - angle) / 2)
-        sweep = Angle.ofRadians(angle)
-    }
-    if (inflation != 0 && slope != 0.0) {
-        radius += inflation
-        at += incoming.resized((inflation / slope).toInt()) + incoming.perpendicular.resized(-inflation)
-    }
-    val segments = maxOf(LEAST_CORNER_SEGMENTS, arcSegmentCount(radius, error, Angle.FULL))
-    val step = Angle.FULL / segments.toDouble()
-    // The first and the last side are of the same length.
-    var rest = sweep
-    while (rest > step) rest -= step
-    var angle = if (rest.isZero) step else (step + rest) / 2.0
-    var start = at - incoming.resized((if (slope > 0) radius / slope else 0.0).toInt())
-    val center = start + incoming.perpendicular.resized(radius)
-    val end: Point
-    if (side == ErrorSide.INSIDE) {
-        end = Segment(at, center).reflect(start)
-        add(start)
-    } else {
-        start += incoming.perpendicular.resized(-cornerOvershoot(radius, segments))
-        // Only sides that cross the outline as it was before rounding are taken, or the corner would get ears.
-        val edge = Segment(at - incoming, at)
-        var last = start
-        var found = at
-        while (angle < sweep) {
-            val p = (start - center).rotated(-angle) + center
-            angle += step
-            if (edge.side(p) > 0) {
-                val crossing = edge.lineCrossing(Segment(last, p)) ?: break
-                add(crossing)
-                add(p)
-                found = Segment(at, center).reflect(crossing)
-                break
-            }
-            sweep -= step
-            last = p
+        val angle = if (isSquare) 0.0 else acos(dot / (incoming.length.toDouble() * outgoing.length))
+        sweep = if (isSquare) Angle.QUARTER else Angle.ofRadians(angle)
+        // The tangent of half the angle inside the corner.
+        val slope = if (isSquare) 1.0 else tan((PI - angle) / 2)
+        val isMoved = inflation != 0 && slope != 0.0
+        radius = if (isMoved) corner.radius + inflation else corner.radius
+        at = if (isMoved) {
+            corner.at + (incoming.resized((inflation / slope).toInt()) + incoming.perpendicular.resized(-inflation))
+        } else {
+            corner.at
         }
-        end = found
+        start = at - incoming.resized((if (slope > 0) radius / slope else 0.0).toInt())
+        center = start + incoming.perpendicular.resized(radius)
     }
-    while (angle < sweep) {
-        add((start - center).rotated(-angle) + center)
-        angle += step
-    }
-    add(end)
 }
 
 /** The polygon with every corner cut off [distance] from it, or in the middle of a side that is shorter than twice that. */

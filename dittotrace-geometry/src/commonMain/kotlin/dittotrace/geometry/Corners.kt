@@ -35,25 +35,37 @@ class Dogbone(val cut: CornerCut<Arc>, val isNarrow: Boolean)
  * [slots], the sides of an arc with a narrow mouth go straight on until they meet the segments.
  */
 fun dogbone(first: Segment, second: Segment, radius: Int, slots: Boolean): Dogbone? {
-    val corner = first.sharedEnd(second) ?: return null
-    if (first.angleTo(second).isHorizontal) return null
+    val corner = first.sharedEnd(second)
+    if (corner == null || first.angleTo(second).isHorizontal) return null
     val firstEnd = first.otherEnd(corner)
     val secondEnd = second.otherEnd(corner)
-    val center = corner + bisector(corner, firstEnd, secondEnd).resized(radius)
-    val circle = Circle(center, radius)
-    val onFirst = circle.crossings(first).firstAwayFrom(corner) ?: return null
-    val onSecond = circle.crossings(second).firstAwayFrom(corner) ?: return null
-    val arc = Arc(onFirst, corner, onSecond)
+    val circle = Circle(corner + bisector(corner, firstEnd, secondEnd).resized(radius), radius)
+    val arc = circle.arcAt(corner, first, second) ?: return null
     val isNarrow = abs(arc.sweep) > Angle(Angle.HALF.degrees + SWEEP_TOLERANCE)
-    if (!isNarrow || !slots) {
-        return Dogbone(CornerCut(arc, segmentOrNull(firstEnd, onFirst), segmentOrNull(secondEnd, onSecond)), isNarrow)
+    val cut = if (isNarrow && slots) {
+        slotted(arc, circle.center, first, second)
+    } else {
+        CornerCut(arc, segmentOrNull(firstEnd, arc.start), segmentOrNull(secondEnd, arc.end))
     }
+    return cut?.let { Dogbone(it, isNarrow) }
+}
+
+/** The part of a circle through [corner] that is between the two lines that leave there. */
+private fun Circle.arcAt(corner: Point, first: Segment, second: Segment): Arc? {
+    val onFirst = crossings(first).firstAwayFrom(corner) ?: return null
+    val onSecond = crossings(second).firstAwayFrom(corner) ?: return null
+    return Arc(onFirst, corner, onSecond)
+}
+
+/** Half a circle with straight sides on to the lines, for a corner so narrow that the [arc] alone would leave no way in. */
+private fun slotted(arc: Arc, center: Point, first: Segment, second: Segment): CornerCut<Arc>? {
+    val corner = arc.mid
     val quarter = Arc(corner.rotated(center, Angle.QUARTER), corner, corner.rotated(center, -Angle.QUARTER))
     val half = if ((arc.start - center).dot(quarter.start - center) > 0) quarter else quarter.reversed
     val inwards = center - corner
-    val slotOnFirst = Ray(half.start, half.start + inwards).crossing(first) ?: return null
-    val slotOnSecond = Ray(half.end, half.end + inwards).crossing(second) ?: return null
-    return Dogbone(CornerCut(half, segmentOrNull(firstEnd, slotOnFirst), segmentOrNull(secondEnd, slotOnSecond)), isNarrow = true)
+    val onFirst = Ray(half.start, half.start + inwards).crossing(first) ?: return null
+    val onSecond = Ray(half.end, half.end + inwards).crossing(second) ?: return null
+    return CornerCut(half, segmentOrNull(first.otherEnd(corner), onFirst), segmentOrNull(second.otherEnd(corner), onSecond))
 }
 
 private fun segmentOrNull(a: Point, b: Point) = if (a == b) null else Segment(a, b)

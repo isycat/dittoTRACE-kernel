@@ -20,12 +20,10 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
             val node = stack[--depth]!!
             for (i in node.count - 1 downTo 0) {
                 if (!node.meets(i, box)) continue
-                if (node.children == null) {
-                    if (!action(node.ids[i])) return false
-                } else {
-                    if (depth == stack.size) stack = stack.copyOf(2 * depth)
-                    stack[depth++] = node.children[i]
-                }
+                val children = node.children
+                if (children == null && !action(node.ids[i])) return false
+                if (depth == stack.size) stack = stack.copyOf(2 * depth)
+                if (children != null) stack[depth++] = children[i]
             }
         }
         return true
@@ -91,10 +89,10 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
         val height: Int get() = 1 + (children?.get(0)?.height ?: 0)
         val box: Box get() = (1 until count).fold(boxAt(0)) { all, i -> all.merged(boxAt(i)) }
 
-        fun boxAt(i: Int) = Box(bounds[SIDES * i], bounds[SIDES * i + 1], bounds[SIDES * i + 2], bounds[SIDES * i + 3])
+        fun boxAt(i: Int) = Box(bounds[SIDES * i], bounds[SIDES * i + 1], bounds[SIDES * i + 2], bounds[SIDES * i + BOTTOM])
 
         fun meets(i: Int, box: Box): Boolean = bounds[SIDES * i] <= box.right && bounds[SIDES * i + 1] <= box.bottom &&
-            bounds[SIDES * i + 2] >= box.left && bounds[SIDES * i + 3] >= box.top
+            bounds[SIDES * i + 2] >= box.left && bounds[SIDES * i + BOTTOM] >= box.top
 
         fun forEachLeaf(action: (Node) -> Unit) {
             if (children == null) action(this) else children.forEach { it.forEachLeaf(action) }
@@ -110,16 +108,15 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
 
         /** This node without [id], or null where it is not under it. Nodes left nearly empty go to [orphans]. */
         fun without(id: Int, box: Box, orphans: MutableList<Node>): Node? {
+            if (children == null) {
+                val place = (0 until count).firstOrNull { ids[it] == id && meets(it, box) } ?: return null
+                return Node(bounds.withoutRange(SIDES * place, SIDES), null, ids.withoutRange(place, 1))
+            }
             for (i in 0 until count) {
-                if (!meets(i, box)) continue
-                if (children == null) {
-                    if (ids[i] == id) return Node(bounds.withoutRange(SIDES * i, SIDES), null, ids.withoutRange(i, 1))
-                    continue
-                }
-                val rest = children[i].without(id, box, orphans) ?: continue
-                if (rest.count >= LEAST || count == 1) return replaced(i, listOf(rest))
-                if (rest.count > 0) orphans.add(rest)
-                return replaced(i, emptyList())
+                val rest = (if (meets(i, box)) children[i].without(id, box, orphans) else null) ?: continue
+                val isKept = rest.count >= LEAST || count == 1
+                if (!isKept && rest.count > 0) orphans.add(rest)
+                return replaced(i, if (isKept) listOf(rest) else emptyList())
             }
             return null
         }
@@ -147,9 +144,9 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
             var leastArea = Double.POSITIVE_INFINITY
             for (i in 0 until count) {
                 val width = bounds[SIDES * i + 2].toDouble() - bounds[SIDES * i]
-                val height = bounds[SIDES * i + 3].toDouble() - bounds[SIDES * i + 1]
+                val height = bounds[SIDES * i + BOTTOM].toDouble() - bounds[SIDES * i + 1]
                 val grownWidth = maxOf(bounds[SIDES * i + 2], box.right).toDouble() - minOf(bounds[SIDES * i], box.left)
-                val grownHeight = maxOf(bounds[SIDES * i + 3], box.bottom).toDouble() - minOf(bounds[SIDES * i + 1], box.top)
+                val grownHeight = maxOf(bounds[SIDES * i + BOTTOM], box.bottom).toDouble() - minOf(bounds[SIDES * i + 1], box.top)
                 // The sides are counted too, so that boxes without an area are told apart.
                 val area = width * height + width + height
                 val growth = grownWidth * grownHeight + grownWidth + grownHeight - area
@@ -218,6 +215,7 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
         private const val ROOM = 16
         private const val LEAST = 5
         private const val SIDES = 4
+        private const val BOTTOM = 3
 
         @PublishedApi
         internal const val FIRST_ROOM: Int = 64

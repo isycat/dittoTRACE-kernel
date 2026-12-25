@@ -8,6 +8,7 @@ import dittotrace.geometry.WeightedEdges
 import dittotrace.geometry.forEach
 import dittotrace.geometry.forEachNeighbours
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.outline
 import dittotrace.geometry.squaredDistanceTo
 import dittotrace.geometry.toReal
 import dittotrace.model.LayerSet

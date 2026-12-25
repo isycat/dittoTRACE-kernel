@@ -146,13 +146,15 @@ class Ellipse private constructor(
     }
 
     /** By bisection, after David Eberly's "Distance from a Point to an Ellipse". */
+    private fun nearestToAxis(x: Double): RealPoint {
+        val reach = a * a - b * b
+        if (a * x >= reach) return RealPoint(a, 0.0)
+        val share = a * x / reach
+        return RealPoint(a * share, b * sqrt(maxOf(0.0, 1.0 - share * share)))
+    }
+
     private fun nearestInQuarter(x: Double, y: Double): RealPoint {
-        if (y == 0.0) {
-            val reach = a * a - b * b
-            if (a * x >= reach) return RealPoint(a, 0.0)
-            val share = a * x / reach
-            return RealPoint(a * share, b * sqrt(maxOf(0.0, 1.0 - share * share)))
-        }
+        if (y == 0.0) return nearestToAxis(x)
         if (x == 0.0) return RealPoint(0.0, b)
         val u = x / a
         val v = y / b
@@ -240,19 +242,22 @@ class Ellipse private constructor(
         val square = along.x * along.x / (a * a) + along.y * along.y / (b * b)
         val linear = 2.0 * (first.x * along.x / (a * a) + first.y * along.y / (b * b))
         val level = levelOf(first)
-        if (!isArc) {
-            if (level <= 0.0) return segment.a
-            if (square + linear + level <= 0.0) return segment.b
+        return when {
+            !isArc && level <= 0.0 -> segment.a
+            !isArc && square + linear + level <= 0.0 -> segment.b
+            else -> sharesOnCurve(square, linear, level).firstNotNullOfOrNull { share ->
+                val hit = first + along * share
+                if (covers(atan2(hit.y / b, hit.x / a))) toWorld(hit) else null
+            }
         }
+    }
+
+    /** How far along a segment it crosses the ellipse, where its level is [square]·t² + [linear]·t + [level]. */
+    private fun sharesOnCurve(square: Double, linear: Double, level: Double): List<Double> {
         val rest = linear * linear - 4.0 * square * level
-        if (rest < 0.0 || square <= 0.0) return null
+        if (rest < 0.0 || square <= 0.0) return emptyList()
         val root = sqrt(rest)
-        for (t in doubleArrayOf((-linear - root) / (2.0 * square), (-linear + root) / (2.0 * square))) {
-            if (t !in 0.0..1.0) continue
-            val hit = first + along * t
-            if (covers(atan2(hit.y / b, hit.x / a))) return toWorld(hit)
-        }
-        return null
+        return listOf((-linear - root) / (2.0 * square), (-linear + root) / (2.0 * square)).filter { it in 0.0..1.0 }
     }
 
     // Crossings. Every curve that is asked about is a conic, whose values along this ellipse have at most four zeros.
@@ -404,15 +409,16 @@ class Ellipse private constructor(
         fun of(center: Point, majorRadius: Int, minorRadius: Int, rotation: Angle): Ellipse =
             ordered(center, majorRadius, minorRadius, rotation, null)
 
-        fun arc(center: Point, majorRadius: Int, minorRadius: Int, rotation: Angle, start: Angle, end: Angle): Ellipse =
-            ordered(center, majorRadius, minorRadius, rotation, start to end)
+        /** The part of an ellipse between two angles, [ends]. */
+        fun arc(center: Point, majorRadius: Int, minorRadius: Int, rotation: Angle, ends: Pair<Angle, Angle>): Ellipse =
+            ordered(center, majorRadius, minorRadius, rotation, ends)
 
         /** The ellipse whose longer radius is the arrow [major], and whose other one is [ratio] times that. */
         fun of(center: Point, major: Point, ratio: Double): Ellipse =
             of(center, major.length, (major.length * ratio).toInt(), directionOf(major))
 
         fun arc(center: Point, major: Point, ratio: Double, start: Angle, end: Angle): Ellipse =
-            arc(center, major.length, (major.length * ratio).toInt(), directionOf(major), start, end)
+            arc(center, major.length, (major.length * ratio).toInt(), directionOf(major), start to end)
 
         private fun directionOf(p: Point) = Angle.arctan2(p.y.toDouble(), p.x.toDouble())
 
@@ -446,14 +452,15 @@ private fun integral(from: Double, to: Double, f: (Double) -> Double): Double {
         val left = (m - a) * (fa + 4.0 * leftValue + fm) / 6.0
         val right = (b - m) * (fm + 4.0 * rightValue + fb) / 6.0
         val change = left + right - whole
-        if (depth <= 0 || abs(change) < 15.0 * tolerance) return left + right + change / 15.0
+        if (depth <= 0 || abs(change) < HALVING_GAIN * tolerance) return left + right + change / HALVING_GAIN
         return part(a, m, HALF * tolerance, left, fa, fm, leftValue, depth - 1) +
             part(m, b, HALF * tolerance, right, fm, fb, rightValue, depth - 1)
     }
     val fa = f(from)
     val fb = f(to)
     val fm = f(HALF * (from + to))
-    return part(from, to, 1e-9, (to - from) * (fa + 4.0 * fm + fb) / 6.0, fa, fb, fm, 20)
+    val whole = (to - from) * (fa + 4.0 * fm + fb) / 6.0
+    return part(from, to, INTEGRAL_TOLERANCE, whole, fa, fb, fm, MOST_HALVINGS)
 }
 
 private fun quadraticZeros(a: Double, b: Double, c: Double): List<Double> {
@@ -481,7 +488,10 @@ private fun cubicZeros(a3: Double, a2: Double, a1: Double, a0: Double): List<Dou
     }
     val r = 2.0 * sqrt(-p / 3.0)
     val angle = acos((3.0 * q / (p * r)).coerceIn(-1.0, 1.0)) / 3.0
-    return List(3) { r * cos(angle - 2.0 * PI * it / 3.0) - shift }
+    return List(CUBIC_ZEROS) {
+        val turned = angle - 2.0 * PI * it / 3.0
+        r * cos(turned) - shift
+    }
 }
 
 private fun quarticZeros(a4: Double, a3: Double, a2: Double, a1: Double, a0: Double): List<Double> {
@@ -506,3 +516,9 @@ private fun quarticZeros(a4: Double, a3: Double, a2: Double, a1: Double, a0: Dou
 }
 
 private const val NO_FACTOR = 1e-12
+
+/** Simpson's rule on two halves is this much closer than on the whole. */
+private const val HALVING_GAIN = 15.0
+private const val INTEGRAL_TOLERANCE = 1e-9
+private const val MOST_HALVINGS = 20
+private const val CUBIC_ZEROS = 3

@@ -11,14 +11,11 @@ fun PolygonSet.sideNear(p: Point, distance: Int = 0): CornerIndex? =
 private inline fun PolygonSet.nearestIndex(distance: Int, measure: (Polyline, Int) -> Long): CornerIndex? {
     var least = distance.toLong() * distance
     var nearest: CornerIndex? = null
-    for (p in polygons.indices) {
-        for ((c, line) in polygons[p].contours.withIndex()) {
-            for (i in line.indices) {
-                val squared = measure(line, i)
-                if (squared > least) continue
-                least = squared
-                nearest = CornerIndex(p, c, i)
-            }
+    forEachCorner { p, c, i ->
+        val squared = measure(polygons[p].contours[c], i)
+        if (squared <= least) {
+            least = squared
+            nearest = CornerIndex(p, c, i)
         }
     }
     return nearest

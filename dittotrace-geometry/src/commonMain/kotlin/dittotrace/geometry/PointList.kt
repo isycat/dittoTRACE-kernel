@@ -37,14 +37,6 @@ class PointList(internal var items: LongArray, size: Int) {
         size += to - from
     }
 
-    fun insertAll(index: Int, other: PointList, from: Int = 0, to: Int = other.size) {
-        val count = to - from
-        ensureRoom(count)
-        items.copyInto(items, index + count, index, size)
-        other.items.copyInto(items, index, from, to)
-        size += count
-    }
-
     fun removeRange(from: Int, to: Int) {
         items.copyInto(items, from, to, size)
         size -= to - from

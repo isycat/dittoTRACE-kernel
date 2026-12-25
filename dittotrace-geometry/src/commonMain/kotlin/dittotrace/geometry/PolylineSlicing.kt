@@ -43,33 +43,38 @@ fun Polyline.reversed(): Polyline {
 /** The part from [from] to [to], both included. An arc that is cut comes back as the arc of its part. */
 fun Polyline.slice(from: Int, to: Int = lastIndex, error: Int = Polyline.ARC_ERROR): Polyline {
     val part = Polyline()
-    if (marks == null) {
+    val startsInArc = isArcSegment(from) && !isArcStart(from)
+    if (marks == null || (startsInArc && from == to)) {
         for (i in from..to) part.add(points[i])
         return part
     }
-    var i = from
-    if (isArcSegment(from) && !isArcStart(from)) {
-        if (from == to) return part.also { it.add(points[from]) }
-        i += part.addCutArc(this, from, to)
-    }
-    val first = i
+    val first = if (startsInArc) from + part.addCutArc(this, from, to) else from
+    var i = first
     while (i != -1 && i <= to) {
-        val next = nextShape(i)
-        if (isArcStart(i)) {
-            if ((next < 0 && to != lastIndex) || next > to) {
-                if (i == to) part.add(points[i]) else part.addCutArc(this, i, to)
-                return part
-            }
-            part.add(arcs[arcIndex(i)], error)
-            if (next < 0) return part
-        } else {
-            if (i == first) part.add(points[i])
-            val nextIsArc = next >= 0 && isArcSegment(next)
-            if (!nextIsArc && i < segmentCount && i < to) part.add(segment(i).b)
-        }
-        i = next
+        if (i == first && !isArcStart(i)) part.add(points[i])
+        i = if (isArcStart(i)) part.addArcUpTo(this, i, to, error) else part.addSegmentUpTo(this, i, to)
     }
     return part
+}
+
+/** Adds the end of the segment of [line] that starts at [start], unless an arc starts there; returns where the next piece starts. */
+private fun Polyline.addSegmentUpTo(line: Polyline, start: Int, to: Int): Int {
+    val next = line.nextShape(start)
+    val nextIsArc = next >= 0 && line.isArcSegment(next)
+    if (!nextIsArc && start < line.segmentCount && start < to) add(line.segment(start).b)
+    return next
+}
+
+/** Adds the arc of [line] that starts at [start], cut off at [to]; returns where the next piece starts, or -1 after the last. */
+private fun Polyline.addArcUpTo(line: Polyline, start: Int, to: Int, error: Int): Int {
+    val next = line.nextShape(start)
+    val isCut = next > to || (next < 0 && to != line.lastIndex)
+    when {
+        !isCut -> add(line.arcs[line.arcIndex(start)], error)
+        start == to -> add(line.points[start])
+        else -> addCutArc(line, start, to)
+    }
+    return if (isCut) -1 else next
 }
 
 /** Adds the points of [line]'s arc from [from] to at most [to] with the arc through them; returns how many they are. */

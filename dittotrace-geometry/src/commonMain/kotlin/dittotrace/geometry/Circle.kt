@@ -99,6 +99,12 @@ data class Circle(val center: Point, val radius: Int) : Curve {
             val corner = first.lineCrossing(second) ?: return null
             if (p == corner) return Circle(p, 0)
             val bisector = Segment(corner, arcMiddle(farther(first.a, first.b, corner), farther(second.a, second.b, corner), corner))
+            return onBisector(first, second, bisector, p)
+        }
+
+        /** The circle through [p] that touches both lines, whose middle is on their [bisector]. */
+        private fun onBisector(first: Segment, second: Segment, bisector: Segment, p: Point): Circle? {
+            val corner = bisector.a
             val trialCenter = bisector.lineProjection(p)
             val trial = Circle(trialCenter, first.lineDistance(trialCenter))
             val images = trial.lineCrossings(Segment(corner, p))
@@ -109,8 +115,8 @@ data class Circle(val center: Point, val radius: Int) : Curve {
             // The touching point farther from p loses less to rounding.
             val useFirst = (onFirst - p).squaredLength > (onSecond - p).squaredLength
             val side = if (useFirst) first else second
-            val touch = Segment(if (useFirst) onFirst else onSecond, image).parallelThrough(p).lineCrossing(side) ?: return null
-            val center = side.perpendicularThrough(touch).lineCrossing(bisector) ?: return null
+            val touch = Segment(if (useFirst) onFirst else onSecond, image).parallelThrough(p).lineCrossing(side)
+            val center = touch?.let { side.perpendicularThrough(it).lineCrossing(bisector) } ?: return null
             return Circle(center, side.lineDistance(center))
         }
 

@@ -25,12 +25,12 @@ internal inline fun VertexRing.forEachNear(v: Int, reach: Int, action: (Int) -> 
 }
 
 /** Puts a zero before each of the lower 16 bits. */
-private fun VertexRing.spread(bits: Int): Int {
-    var v = bits
-    v = (v or (v shl 8)) and 0x00FF00FF
-    v = (v or (v shl 4)) and 0x0F0F0F0F
-    v = (v or (v shl 2)) and 0x33333333
-    return (v or (v shl 1)) and 0x55555555
+private fun spread(bits: Int): Int {
+    val byBytes = (bits or (bits shl 8)) and 0x00FF00FF
+    val byFours = (byBytes or (byBytes shl 4)) and 0x0F0F0F0F
+    val byPairs = (byFours or (byFours shl 2)) and 0x33333333
+    val apart = (byPairs or (byPairs shl 1)) and 0x55555555
+    return apart
 }
 
 /** Drops repeated corners and links the rest of the ring along the curve. */
@@ -77,7 +77,8 @@ internal fun VertexRing.twin(v: Int): Pair<Int, Int>? {
     var a = v
     while (previousPlace[a] != NONE && isSame(previousPlace[a], v)) a = previousPlace[a]
     val b = nextPlace[a]
-    if (b == NONE || !isSame(b, v) || (nextPlace[b] != NONE && isSame(nextPlace[b], v))) return null
-    if (next[a] == b || previous[a] == b || ringArea(a, b) < 0 || ringArea(b, a) < 0) return null
-    return a to b
+    val isAlone = b == NONE || !isSame(b, v)
+    if (isAlone || next[a] == b || previous[a] == b) return null
+    val isThird = nextPlace[b] != NONE && isSame(nextPlace[b], v)
+    return if (isThird || ringArea(a, b) < 0 || ringArea(b, a) < 0) null else a to b
 }

@@ -26,7 +26,14 @@ fun circleOutline(center: Point, radius: Int, error: Int, side: ErrorSide, least
     return Polyline(points, closed = true)
 }
 
-private fun circleSegments(radius: Int, error: Int, least: Int) = (maxOf(least, arcSegmentCount(radius, error, Angle.FULL)) + 7) / 8 * 8
+/** A circle gets as many sides in each of its eighths. */
+private fun circleSegments(radius: Int, error: Int, least: Int): Int {
+    val count = maxOf(least, arcSegmentCount(radius, error, Angle.FULL))
+    val inEighth = (count + 7) / 8
+    return inEighth * EIGHTHS
+}
+
+private const val EIGHTHS = 8
 
 /** The radius of the corners of a polygon that is off a circle on one [side] only. */
 private fun outerRadius(radius: Int, segments: Int, side: ErrorSide) =
@@ -65,8 +72,12 @@ fun PolygonSet.addOval(start: Point, end: Point, width: Int, error: Int, side: E
     add(shape.rotated(-Angle.of(along)).moved(origin))
 }
 
-/** Adds the area within half of [width] of the arc. */
-fun PolygonSet.addArc(start: Point, mid: Point, end: Point, width: Int, error: Int, side: ErrorSide) {
+/** Adds the area that the arc covers with its width. */
+fun PolygonSet.addArc(arc: Arc, error: Int, side: ErrorSide) {
+    val start = arc.start
+    val mid = arc.mid
+    val end = arc.end
+    val width = arc.width
     val height = Segment(start, end).distanceTo(mid)
     if (height <= 1) {
         addOval(start, end, width + height, error, side)
@@ -83,9 +94,9 @@ fun PolygonSet.addArc(start: Point, mid: Point, end: Point, width: Int, error: I
     val half = width / 2
     val otherSide = if (side == ErrorSide.INSIDE) ErrorSide.OUTSIDE else ErrorSide.INSIDE
     val outline = Polyline()
-    outline.addArcSides(from, half, chord.startAngle - Angle.HALF, Angle.HALF, error, side)
+    outline.addArcSides(Circle(from, half), chord.startAngle - Angle.HALF, Angle.HALF, error, side)
     outline.addArcSides(from, mid, to, error.toDouble(), side, half.toDouble())
-    outline.addArcSides(to, half, chord.endAngle, Angle.HALF, error, side)
+    outline.addArcSides(Circle(to, half), chord.endAngle, Angle.HALF, error, side)
     if (chord.radius - half > 0) outline.addArcSides(to, mid, from, error.toDouble(), otherSide, -half.toDouble())
     addOutline(outline)
 }
@@ -104,8 +115,10 @@ fun PolygonSet.addRing(center: Point, radius: Int, width: Int, error: Int, side:
     add(ring)
 }
 
-/** Adds the straight sides that stand in for an arc about [center], and returns how many. */
-fun Polyline.addArcSides(center: Point, radius: Int, start: Angle, sweep: Angle, error: Int, side: ErrorSide): Int {
+/** Adds the straight sides that stand in for an arc of [circle], and returns how many. */
+fun Polyline.addArcSides(circle: Circle, start: Angle, sweep: Angle, error: Int, side: ErrorSide): Int {
+    val center = circle.center
+    val radius = circle.radius
     val count = if (radius >= error) arcSegmentCount(radius, error, sweep) + 1 else 2
     val step = sweep / count.toDouble()
     fun add(reach: Int, angle: Angle) = add(Point((center.x + reach * angle.cos()).rounded(), (center.y + reach * angle.sin()).rounded()))

@@ -70,20 +70,7 @@ class PolylineCollisionTest {
         for (queryIndex in 0 until segments.size step 17) {
             val query = segments[queryIndex]
             for (padding in mutableListOf(0, 200000, 2000000)) {
-                val expected = mutableListOf<Int>()
-                val minX = minOf(query.a.x, query.b.x).toLong() - padding
-                val minY = minOf(query.a.y, query.b.y).toLong() - padding
-                val maxX = maxOf(query.a.x, query.b.x).toLong() + padding
-                val maxY = maxOf(query.a.y, query.b.y).toLong() + padding
-                for (i in 0 until segments.size) {
-                    val segment = segments[i]
-                    if (maxOf(segment.a.x, segment.b.x) >= minX && minOf(segment.a.x, segment.b.x) <= maxX &&
-                        maxOf(segment.a.y, segment.b.y) >= minY &&
-                        minOf(segment.a.y, segment.b.y) <= maxY
-                    ) {
-                        expected.add(i)
-                    }
-                }
+                val expected = segments.indices.filter { isNear(segments[it], query, padding) }
                 val actual = mutableListOf<Int>()
                 index.forEach(Box.ofCorners(query.a, query.b).inflated(padding)) { actual.add(it) }
                 actual.sort()
@@ -205,3 +192,7 @@ private fun checkCollisionParity(a: Polyline, b: Polyline, clearance: Int) {
 }
 
 private class CorpusCase(val file: String, val zone: Int, val outlineA: Int, val outlineB: Int)
+
+/** Whether the box of a segment touches that of another one made larger by [padding]. */
+private fun isNear(segment: Segment, query: Segment, padding: Int): Boolean =
+    Box.ofCorners(segment.a, segment.b).intersects(Box.ofCorners(query.a, query.b).inflated(padding))

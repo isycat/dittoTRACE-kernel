@@ -26,6 +26,7 @@ import dittotrace.geometry.crossings
 import dittotrace.geometry.distanceTo
 import dittotrace.geometry.forEach
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
 import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.rounded

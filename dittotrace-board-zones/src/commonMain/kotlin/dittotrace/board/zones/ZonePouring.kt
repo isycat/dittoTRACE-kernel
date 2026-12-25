@@ -24,6 +24,7 @@ import dittotrace.geometry.deflate
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
 import dittotrace.geometry.resized
 import dittotrace.geometry.simplify
 import dittotrace.geometry.subtract

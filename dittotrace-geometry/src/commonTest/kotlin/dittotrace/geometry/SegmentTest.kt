@@ -561,8 +561,7 @@ private class SegSegIntersectCase(
     val segB: Segment,
     val ignoreEndpoints: Boolean,
     val lines: Boolean,
-    val expIntersect: Boolean,
-    val expPoint: Point,
+    val expPoint: Point?,
 )
 
 private val segIntersectCases = listOf(
@@ -572,7 +571,6 @@ private val segIntersectCases = listOf(
         Segment(Point(0, -10), Point(0, 10)),
         false,
         false,
-        true,
         Point(0, 0),
     ),
     SegSegIntersectCase(
@@ -581,7 +579,6 @@ private val segIntersectCases = listOf(
         Segment(Point(5, 0), Point(5, 10)),
         false,
         false,
-        true,
         Point(5, 5),
     ),
     SegSegIntersectCase(
@@ -590,35 +587,17 @@ private val segIntersectCases = listOf(
         Segment(Point(5, -5), Point(5, 0)),
         false,
         false,
-        true,
         Point(5, 0),
     ),
-    SegSegIntersectCase(
-        "Parallel segments",
-        Segment(Point(0, 0), Point(10, 0)),
-        Segment(Point(0, 5), Point(10, 5)),
-        false,
-        false,
-        false,
-        Point(0, 0),
-    ),
-    SegSegIntersectCase(
-        "Separated segments",
-        Segment(Point(0, 0), Point(5, 0)),
-        Segment(Point(10, 0), Point(15, 0)),
-        false,
-        false,
-        false,
-        Point(0, 0),
-    ),
+    SegSegIntersectCase("Parallel segments", Segment(Point(0, 0), Point(10, 0)), Segment(Point(0, 5), Point(10, 5)), false, false, null),
+    SegSegIntersectCase("Separated segments", Segment(Point(0, 0), Point(5, 0)), Segment(Point(10, 0), Point(15, 0)), false, false, null),
     SegSegIntersectCase(
         "Lines would intersect, but segments don't",
         Segment(Point(0, 0), Point(2, 0)),
         Segment(Point(5, -5), Point(5, 5)),
         false,
         false,
-        false,
-        Point(0, 0),
+        null,
     ),
     SegSegIntersectCase(
         "Endpoint touching - should intersect",
@@ -626,7 +605,6 @@ private val segIntersectCases = listOf(
         Segment(Point(10, 0), Point(20, 0)),
         false,
         false,
-        true,
         Point(10, 0),
     ),
     SegSegIntersectCase(
@@ -635,8 +613,7 @@ private val segIntersectCases = listOf(
         Segment(Point(10, 0), Point(20, 0)),
         true,
         false,
-        false,
-        Point(0, 0),
+        null,
     ),
     SegSegIntersectCase(
         "Endpoint touching at angle",
@@ -644,7 +621,6 @@ private val segIntersectCases = listOf(
         Segment(Point(10, 0), Point(15, 5)),
         false,
         false,
-        true,
         Point(10, 0),
     ),
     SegSegIntersectCase(
@@ -653,7 +629,6 @@ private val segIntersectCases = listOf(
         Segment(Point(5, 0), Point(15, 0)),
         false,
         false,
-        true,
         Point(7, 0),
     ),
     SegSegIntersectCase(
@@ -662,8 +637,7 @@ private val segIntersectCases = listOf(
         Segment(Point(10, 0), Point(15, 0)),
         false,
         false,
-        false,
-        Point(0, 0),
+        null,
     ),
     SegSegIntersectCase(
         "Collinear touching at endpoint",
@@ -671,7 +645,6 @@ private val segIntersectCases = listOf(
         Segment(Point(10, 0), Point(20, 0)),
         false,
         false,
-        true,
         Point(10, 0),
     ),
     SegSegIntersectCase(
@@ -680,7 +653,6 @@ private val segIntersectCases = listOf(
         Segment(Point(5, 0), Point(15, 0)),
         false,
         false,
-        true,
         Point(10, 0),
     ),
     SegSegIntersectCase(
@@ -689,7 +661,6 @@ private val segIntersectCases = listOf(
         Segment(Point(5, 5), Point(5, 15)),
         false,
         false,
-        true,
         Point(5, 7),
     ),
     SegSegIntersectCase(
@@ -697,7 +668,6 @@ private val segIntersectCases = listOf(
         Segment(Point(0, 0), Point(2, 0)),
         Segment(Point(5, -5), Point(5, 5)),
         false,
-        true,
         true,
         Point(5, 0),
     ),
@@ -707,15 +677,13 @@ private val segIntersectCases = listOf(
         Segment(Point(0, 5), Point(10, 5)),
         false,
         true,
-        false,
-        Point(0, 0),
+        null,
     ),
     SegSegIntersectCase(
         "Collinear lines (infinite)",
         Segment(Point(0, 0), Point(10, 0)),
         Segment(Point(20, 0), Point(30, 0)),
         false,
-        true,
         true,
         Point(10, 0),
     ),
@@ -725,7 +693,6 @@ private val segIntersectCases = listOf(
         Segment(Point(0, 5), Point(10, 5)),
         false,
         false,
-        true,
         Point(5, 5),
     ),
     SegSegIntersectCase(
@@ -734,7 +701,6 @@ private val segIntersectCases = listOf(
         Segment(Point(5, 5), Point(5, 5)),
         false,
         false,
-        true,
         Point(5, 5),
     ),
     SegSegIntersectCase(
@@ -743,8 +709,7 @@ private val segIntersectCases = listOf(
         Segment(Point(10, 10), Point(10, 10)),
         false,
         false,
-        false,
-        Point(0, 0),
+        null,
     ),
     SegSegIntersectCase(
         "45-degree crossing",
@@ -752,7 +717,6 @@ private val segIntersectCases = listOf(
         Segment(Point(0, 10), Point(10, 0)),
         false,
         false,
-        true,
         Point(5, 5),
     ),
     SegSegIntersectCase(
@@ -761,7 +725,6 @@ private val segIntersectCases = listOf(
         Segment(Point(0, 8), Point(6, 0)),
         false,
         false,
-        true,
         Point(3, 4),
     ),
     SegSegIntersectCase(
@@ -770,8 +733,7 @@ private val segIntersectCases = listOf(
         Segment(Point(100, 0), Point(110, 0)),
         false,
         false,
-        false,
-        Point(0, 0),
+        null,
     ),
     SegSegIntersectCase(
         "Far apart vertical segments",
@@ -779,8 +741,7 @@ private val segIntersectCases = listOf(
         Segment(Point(0, 100), Point(0, 110)),
         false,
         false,
-        false,
-        Point(0, 0),
+        null,
     ),
     SegSegIntersectCase(
         "Far apart diagonal segments",
@@ -788,8 +749,7 @@ private val segIntersectCases = listOf(
         Segment(Point(100, 100), Point(110, 110)),
         false,
         false,
-        false,
-        Point(0, 0),
+        null,
     ),
 )
 private fun segIntersectCorrect(case: SegSegIntersectCase): Boolean {
@@ -798,7 +758,11 @@ private fun segIntersectCorrect(case: SegSegIntersectCase): Boolean {
         case.segB.crossing(case.segA, case.ignoreEndpoints, case.lines),
     )
     return crossings.all { crossing ->
-        (crossing != null) == case.expIntersect && (crossing == null || case.expPoint == Point.ZERO || isNear(crossing, case.expPoint))
+        if (crossing == null || case.expPoint == null) {
+            crossing == case.expPoint
+        } else {
+            case.expPoint == Point.ZERO || isNear(crossing, case.expPoint)
+        }
     }
 }
 

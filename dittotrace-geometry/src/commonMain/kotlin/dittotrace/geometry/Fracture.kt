@@ -64,7 +64,7 @@ private class Fracture(private val polygon: Polygon) {
             row = addRing(hole.points, first)
             val leftmost = first + hole.points.indices.minBy { hole.points[it].x }
             if (!bridge(leftmost, row)) return null
-            row += 3
+            row += CORRIDOR_SIDES
             sides.add(first, row, from, to)
         }
         val points = PointList(row)
@@ -98,9 +98,8 @@ private class Fracture(private val polygon: Polygon) {
             val a = Point(from[side])
             val b = Point(to[side])
             val distance = start.x.toLong() - crossingX(a, b, start.y)
-            if (start.y in minOf(a.y, b.y)..maxOf(a.y, b.y) && distance >= 0 &&
-                (distance < least || (distance == least && side < nearest))
-            ) {
+            val isNearer = distance < least || (distance == least && side < nearest)
+            if (isNearer && distance >= 0 && start.y in minOf(a.y, b.y)..maxOf(a.y, b.y)) {
                 least = distance
                 nearest = side
             }
@@ -200,7 +199,7 @@ internal fun splitAtCorridors(points: PointList): List<Polyline>? {
             ring.add(points[side])
             side = after(side)
         } while (side != start)
-        if (ring.size >= 3) rings.add(Polyline(ring, closed = true))
+        if (ring.size >= LEAST_TO_TIDY) rings.add(Polyline(ring, closed = true))
     }
     return rings
 }
@@ -216,19 +215,14 @@ private fun pairedSides(points: PointList): IntArray? {
     val keys = IntArray(room) { -1 }
     val waiting = IntArray(room) { -1 }
     val nextWaiting = IntArray(count)
-    fun end(side: Int) = points[if (side + 1 == count) 0 else side + 1]
     var isAnyPaired = false
     for (side in 0 until count) {
         val a = points[side]
-        val b = end(side)
+        val b = points.endOf(side)
         if (a == b) continue
         val mixed = (a.packed xor b.packed) * HASH_FACTOR + (a.packed + b.packed)
         var slot = (mixed xor (mixed ushr WORD_BITS)).toInt() and (room - 1)
-        while (keys[slot] >= 0) {
-            val key = keys[slot]
-            if ((points[key] == a && end(key) == b) || (points[key] == b && end(key) == a)) break
-            slot = (slot + 1) and (room - 1)
-        }
+        while (keys[slot] >= 0 && !points.haveSameEnds(keys[slot], side)) slot = (slot + 1) and (room - 1)
         val other = waiting[slot]
         if (other >= 0 && points[other] == b) {
             waiting[slot] = nextWaiting[other]
@@ -276,34 +270,52 @@ private fun PointList.ring(from: Int, to: Int): Polyline {
     return Polyline(ring, closed = true)
 }
 
-private fun PolygonSet.findWaist(points: PointList): Pair<Int, Int>? {
-    val count = points.size
-    if (count < 4) return null
-    fun side(index: Int) = Segment(points[index], points[if (index + 1 == count) 0 else index + 1])
-    fun areWaist(first: Int, second: Int): Boolean {
-        // Each pair is found from its first side.
-        if (second <= first + 1 || (first == 0 && second == count - 1)) return false
-        val mine = side(first)
-        val its = side(second)
-        return its != mine && its != mine.reversed && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) && isWaist(mine, its)
-    }
-    if (points.isConvex()) return null
-    if (count <= FEW_SIDES) {
-        val boxes = Array(count) { side(it).let { side -> Box.ofCorners(side.a, side.b) } }
-        for (i in 0 until count) {
-            val box = boxes[i]
-            for (k in i + 2 until count) if (box.intersects(boxes[k]) && areWaist(i, k)) return i to k
-        }
-        return null
-    }
+private fun PolygonSet.findWaist(points: PointList): Pair<Int, Int>? = when {
+    points.size < LEAST_TO_PINCH || points.isConvex() -> null
+    points.size <= FEW_SIDES -> findWaistOfFew(points)
     // Hardly any outline has a waist, and to see that there is none takes less than to look for the first.
-    if (!points.anySidesInLine { i, k -> areWaist(minOf(i, k), maxOf(i, k)) }) return null
-    val index = BoxIndex.ofSides(points)
+    points.anySidesInLine { i, k -> areWaist(points, minOf(i, k), maxOf(i, k)) } -> findWaistByIndex(points)
+    else -> null
+}
+
+private fun PolygonSet.areWaist(points: PointList, first: Int, second: Int): Boolean {
+    // Each pair is found from its first side.
+    if (second <= first + 1 || (first == 0 && second == points.lastIndex)) return false
+    val mine = points.ringSide(first)
+    val its = points.ringSide(second)
+    val isOther = its != mine && its != mine.reversed
+    return isOther && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) && isWaist(mine, its)
+}
+
+private fun PolygonSet.findWaistOfFew(points: PointList): Pair<Int, Int>? {
+    val count = points.size
+    val boxes = Array(count) { points.ringSide(it).let { side -> Box.ofCorners(side.a, side.b) } }
     for (i in 0 until count) {
-        val mine = side(i)
-        index.forEach(Box.ofCorners(mine.a, mine.b)) { k -> if (areWaist(i, k)) return i to k }
+        val box = boxes[i]
+        for (k in i + 2 until count) if (box.intersects(boxes[k]) && areWaist(points, i, k)) return i to k
     }
     return null
+}
+
+private fun PolygonSet.findWaistByIndex(points: PointList): Pair<Int, Int>? {
+    val index = BoxIndex.ofSides(points)
+    for (i in points.indices) {
+        val mine = points.ringSide(i)
+        index.forEach(Box.ofCorners(mine.a, mine.b)) { k -> if (areWaist(points, i, k)) return i to k }
+    }
+    return null
+}
+
+private fun PointList.ringSide(index: Int) = Segment(this[index], endOf(index))
+
+private fun PointList.endOf(side: Int) = this[if (side + 1 == size) 0 else side + 1]
+
+private fun PointList.haveSameEnds(first: Int, second: Int): Boolean {
+    val a = this[first]
+    val b = endOf(first)
+    val c = this[second]
+    val d = endOf(second)
+    return (a == c && b == d) || (a == d && b == c)
 }
 
 /**
@@ -312,26 +324,26 @@ private fun PolygonSet.findWaist(points: PointList): Pair<Int, Int>? {
  */
 private inline fun PointList.anySidesInLine(test: (Int, Int) -> Boolean): Boolean {
     val rows = SideRows(this)
-    for (row in 0 until rows.count) {
+    var row = 0
+    for (i in rows.sides.indices) {
+        while (rows.starts[row + 1] <= i) row++
         val end = rows.starts[row + 1]
-        for (i in rows.starts[row] until end) {
-            val first = rows.sides[i]
-            val mine = Segment(get(first), get((first + 1) % size))
-            var k = i + 1
-            while (k < end && rows.lefts[k] <= rows.rights[i]) {
-                val high = minOf(rows.bottoms[i], rows.bottoms[k]) - maxOf(rows.tops[i], rows.tops[k])
-                val wide = minOf(rows.rights[i], rows.rights[k]) - rows.lefts[k]
-                if (high >= 0 && maxOf(wide, high) >= LEAST_WAIST / 3) {
-                    val second = rows.sides[k]
-                    val its = Segment(get(second), get((second + 1) % size))
-                    val areApart = its.a != mine.b && its.b != mine.a
-                    if (areApart && mine.isNearlyInLineWith(its, WAIST_TOLERANCE) && test(first, second)) return true
-                }
-                k++
-            }
+        val first = rows.sides[i]
+        var k = i + 1
+        while (k < end && rows.lefts[k] <= rows.rights[i]) {
+            if (rows.areBeside(i, k) && areNearlyInLine(first, rows.sides[k]) && test(first, rows.sides[k])) return true
+            k++
         }
     }
     return false
+}
+
+/** Whether two sides that do not follow each other are in line. */
+private fun PointList.areNearlyInLine(first: Int, second: Int): Boolean {
+    val mine = ringSide(first)
+    val its = ringSide(second)
+    val areApart = its.a != mine.b && its.b != mine.a
+    return areApart && mine.isNearlyInLineWith(its, WAIST_TOLERANCE)
 }
 
 /** The sides of a ring row by row, in each row from left to right, with their boxes. A side is in all rows that it crosses. */
@@ -379,6 +391,13 @@ private class SideRows(points: PointList) {
                 bottoms[at] = maxOf(a.y, b.y)
             }
         }
+    }
+
+    /** Whether two places of a row, the second not left of the first, share enough for a waist. */
+    fun areBeside(i: Int, k: Int): Boolean {
+        val high = minOf(bottoms[i], bottoms[k]) - maxOf(tops[i], tops[k])
+        val wide = minOf(rights[i], rights[k]) - lefts[k]
+        return high >= 0 && maxOf(wide, high) >= LEAST_SHARED
     }
 
     private fun rowsOf(a: Point, b: Point): IntRange = rowOf(minOf(a.y, b.y))..rowOf(maxOf(a.y, b.y))
@@ -433,22 +452,25 @@ internal fun PolygonSet.splitAtTouchingCorners() {
 
 private fun findTouchingCorner(points: PointList): Pair<Int, Int>? {
     val count = points.size
-    if (count < 4) return null
+    if (count < LEAST_TO_PINCH) return null
     val halves = RingHalves(points)
     val index = BoxIndex.ofSides(points)
     for (corner in 0 until count) {
         val p = points[corner]
         val before = (corner + count - 1) % count
         index.forEach(Box.ofCorners(p, p)) { side ->
-            if (side != before && side != corner) {
-                val a = points[side]
-                val b = points[(side + 1) % count]
-                // Rounding can put a corner within a unit of a side's end; that is no touch.
-                if (p != a && p != b && Segment(a, b).squaredDistanceTo(p) == 0L && halves.areAlike(corner, side)) return corner to side
-            }
+            val isTouch = side != before && side != corner && points.isTouched(side, p) && halves.areAlike(corner, side)
+            if (isTouch) return corner to side
         }
     }
     return null
+}
+
+/** Whether [p] is on the side but at neither end. Rounding can put a corner within a unit of a side's end; that is no touch. */
+private fun PointList.isTouched(side: Int, p: Point): Boolean {
+    val a = this[side]
+    val b = endOf(side)
+    return p != a && p != b && Segment(a, b).squaredDistanceTo(p) == 0L
 }
 
 /** The areas on both sides of a cut through a ring, from sums made once. */
@@ -470,7 +492,7 @@ private class RingHalves(private val points: PointList) {
     /** Whether both halves wind like the whole. A corridor to a hole leaves the hole's half winding the other way. */
     fun areAlike(corner: Int, side: Int): Boolean {
         val start = (side + 1) % count
-        if (size(start, corner) < 3 || size(corner, side) < 3) return false
+        if (size(start, corner) < LEAST_TO_TIDY || size(corner, side) < LEAST_TO_TIDY) return false
         val isPositive = area(0, count - 1) > 0
         val first = area(start, corner)
         val second = area(corner, side)
@@ -480,4 +502,9 @@ private class RingHalves(private val points: PointList) {
 
 private const val WAIST_TOLERANCE = 10
 private const val LEAST_WAIST = 25
+private const val LEAST_SHARED = LEAST_WAIST / 3
+private const val LEAST_TO_PINCH = 4
+
+/** A corridor to a hole goes there and back, and divides the side that it starts from. */
+private const val CORRIDOR_SIDES = 3
 private const val ASIDE = 10

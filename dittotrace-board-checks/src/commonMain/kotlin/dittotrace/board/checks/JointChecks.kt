@@ -32,6 +32,7 @@ import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.covers
 import dittotrace.geometry.crossings
+import dittotrace.geometry.outline
 import dittotrace.geometry.toReal
 import dittotrace.model.Layer
 

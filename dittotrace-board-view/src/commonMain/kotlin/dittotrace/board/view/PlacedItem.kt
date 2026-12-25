@@ -22,6 +22,7 @@ import dittotrace.board.shape
 import dittotrace.board.widestHole
 import dittotrace.drawing.covers
 import dittotrace.drawing.isIn
+import dittotrace.geometry.Arc
 import dittotrace.geometry.Box
 import dittotrace.geometry.BoxIndex
 import dittotrace.geometry.CompoundShape
@@ -103,7 +104,7 @@ class TrackItem(key: ItemKey, override val item: Track) : PlacedItem(key, null) 
         val width = item.width + 2 * clearance
         when (item) {
             is TrackSegment -> target.addOval(item.start, item.end, width, error, side)
-            is TrackArc -> target.addArc(item.start, item.mid, item.end, width, error, side)
+            is TrackArc -> target.addArc(Arc(item.start, item.mid, item.end, width), error, side)
         }
     }
 

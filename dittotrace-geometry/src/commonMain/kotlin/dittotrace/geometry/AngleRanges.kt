@@ -5,7 +5,7 @@ import dittotrace.maths.rounded
 /** In [0°, 360°). */
 fun Angle.normalized(): Angle {
     var value = folded(degrees, FULL_TURN)
-    while (value < -0.0) value += FULL_TURN
+    while (value < 0.0) value += FULL_TURN
     while (value >= FULL_TURN) value -= FULL_TURN
     return Angle(value)
 }

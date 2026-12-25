@@ -10,6 +10,7 @@ import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.fracture
 import dittotrace.geometry.hasHoles
+import dittotrace.geometry.outline
 import dittotrace.maths.rounded
 
 /** The lines of [text]. A line end at the very end does not begin another line, and an empty text has none. */

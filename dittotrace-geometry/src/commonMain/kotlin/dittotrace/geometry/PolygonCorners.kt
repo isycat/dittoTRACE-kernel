@@ -52,10 +52,9 @@ fun PolygonSet.removeCorner(index: CornerIndex) {
 /** Removes each corner that is at the same place as the next one, and returns how many that were. */
 fun PolygonSet.removeRepeatedCorners(): Int {
     val repeated = mutableListOf<CornerIndex>()
-    for (p in polygons.indices) {
-        for ((c, line) in polygons[p].contours.withIndex()) {
-            for (i in line.indices) if (line[i] == line[if (i == line.lastIndex) 0 else i + 1]) repeated.add(CornerIndex(p, c, i))
-        }
+    forEachCorner { p, c, i ->
+        val line = polygons[p].contours[c]
+        if (line[i] == line[if (i == line.lastIndex) 0 else i + 1]) repeated.add(CornerIndex(p, c, i))
     }
     repeated.asReversed().forEach { removeCorner(it) }
     return repeated.size

@@ -3,15 +3,17 @@ package dittotrace.geometry
 internal fun VertexRing.isEar(b: Int): Boolean {
     val a = previous[b]
     val c = next[b]
-    if (area(a, b, c) >= 0) return false
-    val known = blocker[b]
-    if (known != NONE && next[known] != NONE && blocks(known, a, b, c)) return false
+    if (area(a, b, c) >= 0 || isBlockedAsBefore(a, b, c)) return false
     val lowest = placeOf(minOf(x[a], x[b], x[c]), minOf(y[a], y[b], y[c]))
     val highest = placeOf(maxOf(x[a], x[b], x[c]), maxOf(y[a], y[b], y[c]))
     val found = if (hasBlockers) indexedBlocker(a, b, c, lowest, highest) else linkedBlocker(a, b, c, lowest, highest)
-    if (found == NONE) return true
-    blocker[b] = found
-    return false
+    if (found != NONE) blocker[b] = found
+    return found == NONE
+}
+
+private fun VertexRing.isBlockedAsBefore(a: Int, b: Int, c: Int): Boolean {
+    val known = blocker[b]
+    return known != NONE && next[known] != NONE && blocks(known, a, b, c)
 }
 
 private fun VertexRing.blocks(p: Int, a: Int, b: Int, c: Int) =
@@ -70,11 +72,14 @@ internal fun VertexRing.dropBlockers() {
 /** Whether clipping made [v] turn inwards after the index was made. */
 internal fun VertexRing.isNewBlocker(v: Int): Boolean = !isIndexed[v] && area(previous[v], v, next[v]) >= 0
 
-internal fun VertexRing.isInTriangle(p: Int, ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double): Boolean {
+internal fun VertexRing.isInTriangle(p: Int, a: Int, b: Int, c: Int): Boolean {
     val px = x[p]
     val py = y[p]
-    return (cx - px) * (ay - py) - (ax - px) * (cy - py) >= 0 && (ax - px) * (by - py) - (bx - px) * (ay - py) >= 0 &&
-        (bx - px) * (cy - py) - (cx - px) * (by - py) >= 0
+    val ax = x[a] - px
+    val ay = y[a] - py
+    val bx = x[b] - px
+    val by = y[b] - py
+    val cx = x[c] - px
+    val cy = y[c] - py
+    return cx * ay - ax * cy >= 0 && ax * by - bx * ay >= 0 && bx * cy - cx * by >= 0
 }
-
-internal fun VertexRing.isInTriangle(p: Int, a: Int, b: Int, c: Int) = isInTriangle(p, x[a], y[a], x[b], y[b], x[c], y[c])

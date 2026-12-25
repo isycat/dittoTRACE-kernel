@@ -31,12 +31,9 @@ enum class Direction(private val x: Int, private val y: Int) {
     fun turned(eighths: Int): Direction = entries[(ordinal + eighths).mod(COUNT)]
 
     /** The corner between a line that goes this way and one that goes on the [other] way. */
-    fun cornerWith(other: Direction): Corner = when (abs(ordinal - other.ordinal)) {
-        0 -> Corner.STRAIGHT
-        1, 7 -> Corner.OBTUSE
-        2, 6 -> Corner.RIGHT
-        3, 5 -> Corner.ACUTE
-        else -> Corner.BACK
+    fun cornerWith(other: Direction): Corner {
+        val eighths = abs(ordinal - other.ordinal)
+        return Corner.entries[minOf(eighths, COUNT - eighths)]
     }
 
     companion object {
@@ -83,7 +80,8 @@ fun cornerTrace(from: Point, to: Point, startsDiagonal: Boolean, mode: CornerMod
     val line = Polyline()
     val width = abs(to.x - from.x)
     val height = abs(to.y - from.y)
-    if (width == 0 || height == 0 || (!mode.isSquare && width == height)) {
+    val isStraight = width == 0 || height == 0 || (!mode.isSquare && width == height)
+    if (isStraight) {
         line.add(from)
         line.add(to)
         return line

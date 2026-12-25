@@ -121,10 +121,12 @@ class Arc private constructor(val start: Point, val mid: Point, val end: Point, 
                 nearest = (if (toStart < toEnd) start else end).toReal()
             }
         }
-        if (distance > reach) return false
-        contact?.at = Point(nearest.x.toInt(), nearest.y.toInt())
-        contact?.distance = maxOf(0, distance - width / 2)
-        return true
+        val isHit = distance <= reach
+        if (isHit && contact != null) {
+            contact.at = Point(nearest.x.toInt(), nearest.y.toInt())
+            contact.distance = maxOf(0, distance - width / 2)
+        }
+        return isHit
     }
 
     private fun collidesFlat(p: Point, reach: Int, contact: Contact?): Boolean {
@@ -217,7 +219,7 @@ class Arc private constructor(val start: Point, val mid: Point, val end: Point, 
         val reach = radius.rounded()
         for (quarter in ceil(from.degrees / QUARTER).toInt()..kotlin.math.floor(to.degrees / QUARTER).toInt()) {
             box = box.merged(
-                center + when (quarter.mod(4)) {
+                center + when (quarter.mod(QUARTERS)) {
                     0 -> Point(reach, 0)
                     1 -> Point(0, reach)
                     2 -> Point(-reach, 0)
@@ -263,7 +265,7 @@ class Arc private constructor(val start: Point, val mid: Point, val end: Point, 
     override fun rotated(angle: Angle, center: Point): Arc =
         Arc(start.rotated(center, angle), mid.rotated(center, angle), end.rotated(center, angle), width)
 
-    override fun addTo(target: PolygonSet, error: Int, side: ErrorSide) = target.addArc(start, mid, end, width, error, side)
+    override fun addTo(target: PolygonSet, error: Int, side: ErrorSide) = target.addArc(this, error, side)
 
     companion object {
         /** The error, in units, of lines that stand in for an arc on a board where nothing else is asked for. */
@@ -312,6 +314,7 @@ fun Point.mirrored(center: Point, flip: Flip): Point =
 private const val FLAT_RADIUS = Int.MAX_VALUE / 2.0
 private const val END_TOLERANCE = 8L
 private const val QUARTER = 90.0
+private const val QUARTERS = 4
 private const val HASH_FACTOR = 31L
 
 fun Arc.mirrored(center: Point, flip: Flip): Arc =

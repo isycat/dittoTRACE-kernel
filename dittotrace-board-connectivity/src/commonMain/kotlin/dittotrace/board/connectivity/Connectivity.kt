@@ -14,6 +14,7 @@ import dittotrace.board.Via
 import dittotrace.board.Zone
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.IntList
+import dittotrace.geometry.outline
 import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.Table

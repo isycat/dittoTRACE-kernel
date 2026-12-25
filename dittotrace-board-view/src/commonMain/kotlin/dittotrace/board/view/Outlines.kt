@@ -19,6 +19,7 @@ import dittotrace.geometry.arcIndex
 import dittotrace.geometry.collides
 import dittotrace.geometry.crossings
 import dittotrace.geometry.first
+import dittotrace.geometry.forEachContour
 import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.isArcEnd
 import dittotrace.geometry.last

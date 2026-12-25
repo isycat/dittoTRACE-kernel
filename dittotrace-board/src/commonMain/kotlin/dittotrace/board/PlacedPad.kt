@@ -22,6 +22,7 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.Transform
+import dittotrace.geometry.Trapezoid
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
 import dittotrace.geometry.addRoundedRectangle
@@ -29,6 +30,7 @@ import dittotrace.geometry.addTrapezoid
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
 import dittotrace.geometry.normalized
+import dittotrace.geometry.outline
 import dittotrace.geometry.rotated
 import dittotrace.geometry.simplify
 import dittotrace.geometry.toList
@@ -187,9 +189,9 @@ class PlacedPad(own: Pad, transform: Transform) {
                 val reach = Point(size.x / 2 - radius, size.y / 2 - radius).rotated(angle)
                 target.addOval(middle - reach, middle + reach, (radius + clearance) * 2, error, side, LEAST_SEGMENTS)
             }
-            PadShape.Kind.RECTANGLE -> target.addTrapezoid(middle, size, angle, 0, 0, clearance, error, side)
+            PadShape.Kind.RECTANGLE -> target.addTrapezoid(Trapezoid(middle, size, rotation = angle), clearance, error, side)
             PadShape.Kind.TRAPEZOID ->
-                target.addTrapezoid(middle, size, angle, own.delta.x / 2, own.delta.y / 2, clearance, error, side)
+                target.addTrapezoid(Trapezoid(middle, size, own.delta / 2, angle), clearance, error, side)
             PadShape.Kind.ROUNDED_RECTANGLE, PadShape.Kind.CHAMFERED_RECTANGLE -> target.addRectangle(copper, clearance, error, side)
             PadShape.Kind.CUSTOM -> target.add(customArea(copper, clearance, error, side))
         }

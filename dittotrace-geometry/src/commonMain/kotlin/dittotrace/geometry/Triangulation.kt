@@ -49,11 +49,15 @@ private fun triangulateDirectly(polygon: Polygon, source: Int): List<TriangleMes
         return if (mesh != null) listOf(mesh) else triangulateFractured(PolygonSet(mutableListOf(polygon.copy())), source)
     }
     if (points.isEmpty()) return emptyList()
-    if (leafCount(points) > 1) triangulateParts(PolygonSet(Polyline(points.copy(), closed = true)), source)?.let { return it }
-    val mesh = Triangulator(source).triangulate(points)
-    if (mesh != null && coversArea(mesh, polygon.outline.area)) return listOf(mesh)
+    val parts = if (leafCount(points) > 1) triangulateParts(PolygonSet(Polyline(points.copy(), closed = true)), source) else null
+    return parts ?: triangulateOutline(polygon.outline, source)
+}
+
+private fun triangulateOutline(outline: Polyline, source: Int): List<TriangleMesh>? {
+    val mesh = Triangulator(source).triangulate(outline.points)
+    if (mesh != null && coversArea(mesh, outline.area)) return listOf(mesh)
     // Outlines that touch themselves give triangles that overlap.
-    val pieces = PolygonSet(Polyline(points.copy(), closed = true))
+    val pieces = PolygonSet(Polyline(outline.points.copy(), closed = true))
     pieces.splitAtTouchingCorners()
     return pieces.polygons.map { piece -> Triangulator(source).triangulate(piece.outline.points)?.let { listOf(it) } }.allOrNull()
 }
@@ -136,6 +140,8 @@ internal object BalancedParts {
         return best
     }
 
+    private fun hasArea(part: Polyline) = part.size >= LEAST_TO_TIDY && part.area > 0.0
+
     /** The two parts beside a line that crosses exactly two sides, or null. */
     private fun cut(outline: Polyline, isUpright: Boolean, at: Int): Pair<Polyline, Polyline>? {
         val points = outline.points
@@ -149,18 +155,22 @@ internal object BalancedParts {
             val to = if (isUpright) b.x else b.y
             if (from == to || at <= minOf(from, to) || at >= maxOf(from, to)) continue
             if (found == 2) return null
-            val t = (at.toDouble() - from) / (to.toDouble() - from)
             sides[found] = i
-            crossings[found++] = if (isUpright) {
-                Point(at, (a.y + t * (b.y.toDouble() - a.y)).rounded()).packed
-            } else {
-                Point((a.x + t * (b.x.toDouble() - a.x)).rounded(), at).packed
-            }
+            crossings[found++] = crossingAt(a, b, isUpright, at).packed
         }
         if (found != 2 || crossings[0] == crossings[1]) return null
         val first = part(points, sides[0], Point(crossings[0]), sides[1], Point(crossings[1]))
         val second = part(points, sides[1], Point(crossings[1]), sides[0], Point(crossings[0]))
-        return if (first.size < 3 || second.size < 3 || first.area <= 0.0 || second.area <= 0.0) null else first to second
+        return if (hasArea(first) && hasArea(second)) first to second else null
+    }
+
+    /** Where a side crosses the upright or level line [at]. */
+    private fun crossingAt(a: Point, b: Point, isUpright: Boolean, at: Int): Point = if (isUpright) {
+        val t = (at.toDouble() - a.x) / (b.x.toDouble() - a.x)
+        Point(at, (a.y + t * (b.y.toDouble() - a.y)).rounded())
+    } else {
+        val t = (at.toDouble() - a.y) / (b.y.toDouble() - a.y)
+        Point((a.x + t * (b.x.toDouble() - a.x)).rounded(), at)
     }
 
     private fun part(points: PointList, fromSide: Int, from: Point, toSide: Int, to: Point): Polyline {

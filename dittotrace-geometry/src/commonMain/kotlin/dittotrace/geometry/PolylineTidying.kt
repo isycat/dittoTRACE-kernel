@@ -16,11 +16,7 @@ private fun Polyline.dropDuplicates(): Boolean {
     val marks = marks
     while (i < points.size) {
         var j = i + 1
-        while (j < points.size && points[i] == points[j] &&
-            (mark(i) == mark(j) || mark(i) == Polyline.NO_ARCS || mark(j) == Polyline.NO_ARCS)
-        ) {
-            j++
-        }
+        while (j < points.size && areAlike(i, j)) j++
         if (marks != null) marks[kept] = if (marks[i] == Polyline.NO_ARCS) marks[j - 1] else marks[i]
         points[kept++] = points[i]
         i = j
@@ -44,8 +40,7 @@ fun Polyline.simplify(tolerance: Int = 0) {
     while (start < count) {
         keep(start)
         if (!isClosed && start == count - 2) break
-        var end = (start + 2) % count
-        while (end != start && (end > start || isClosed) && isStraightBetween(start, end, tolerance)) end = (end + 1) % count
+        val end = endOfStraight(start, tolerance)
         if (end == (start + 2) % count) {
             start++
         } else {
@@ -90,15 +85,7 @@ fun Polyline.simplifyOnce(keepInLine: Boolean = false): Polyline {
     fun isFree(index: Int) = fromMarks == null || fromMarks[index] == Polyline.NO_ARCS
     var i = 0
     while (i < count - 2) {
-        val start = from[i]
-        var n = i
-        if (!keepInLine && isFree(i) && isFree(i + 1)) {
-            while (n < count - 2) {
-                val reach = Segment(start, from[n + 2])
-                if (reach.lineDistance(from[n + 1]) > 1 && !reach.isInLineWith(Segment(start, from[n + 1]))) break
-                n++
-            }
-        }
+        val n = if (!keepInLine && isFree(i) && isFree(i + 1)) from.lastInLine(i) else i
         keep(i)
         i = maxOf(i, n)
         if (n == count - 2) {
@@ -110,4 +97,28 @@ fun Polyline.simplifyOnce(keepInLine: Boolean = false): Polyline {
     if (count > 1) keep(count - 2)
     keep(count - 1)
     return this
+}
+
+/** Whether two points are at one place, and on the same arcs where both are on any. */
+private fun Polyline.areAlike(i: Int, k: Int): Boolean =
+    points[i] == points[k] && (mark(i) == mark(k) || mark(i) == Polyline.NO_ARCS || mark(k) == Polyline.NO_ARCS)
+
+/** The first point after [start] that a straight line from there does not reach past all points between. */
+private fun Polyline.endOfStraight(start: Int, tolerance: Int): Int {
+    var end = (start + 2) % points.size
+    fun isInReach() = end != start && (end > start || isClosed)
+    while (isInReach() && isStraightBetween(start, end, tolerance)) end = (end + 1) % points.size
+    return end
+}
+
+/** The last index from which the next two points are in line with the point at [from]. */
+private fun PointList.lastInLine(from: Int): Int {
+    val start = this[from]
+    var n = from
+    while (n < size - 2) {
+        val reach = Segment(start, this[n + 2])
+        if (reach.lineDistance(this[n + 1]) > 1 && !reach.isInLineWith(Segment(start, this[n + 1]))) break
+        n++
+    }
+    return n
 }

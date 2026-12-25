@@ -12,13 +12,22 @@ class TriangleMesh internal constructor(
     /** The outline of the polygon set that these triangles cover, or -1 where they cover several. */
     val sourceOutline: Int,
 ) {
-    val size: Int get() = corners.size / 3
+    val size: Int get() = corners.size / TRIANGLE_CORNERS
     val indices: IntRange get() = 0 until size
 
-    fun corner(triangle: Int, number: Int): Int = corners[3 * triangle + number]
+    fun corner(triangle: Int, number: Int): Int = corners[TRIANGLE_CORNERS * triangle + number]
 
-    operator fun get(triangle: Int): Triangle =
-        Triangle(points[corners[3 * triangle]], points[corners[3 * triangle + 1]], points[corners[3 * triangle + 2]])
+    operator fun get(triangle: Int): Triangle = Triangle(
+        points[corners[TRIANGLE_CORNERS * triangle]],
+        points[corners[TRIANGLE_CORNERS * triangle + 1]],
+        points[
+            corners[
+                TRIANGLE_CORNERS *
+                    triangle +
+                    2,
+            ],
+        ],
+    )
 
     val area: Double get() = indices.sumOf { this[it].area }
 
@@ -27,6 +36,8 @@ class TriangleMesh internal constructor(
 
     internal fun withSource(outline: Int) = TriangleMesh(points, corners, outline)
 }
+
+internal const val TRIANGLE_CORNERS = 3
 
 /** One filled triangle. */
 data class Triangle(val a: Point, val b: Point, val c: Point) :

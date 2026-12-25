@@ -76,3 +76,14 @@ internal fun VertexRing.isMiddleInside(a: Int, b: Int): Boolean {
     }
     return isInside
 }
+
+internal fun VertexRing.hasAtLeast(start: Int, count: Int): Boolean {
+    var v = start
+    repeat(count - 1) {
+        v = next[v]
+        if (v == start) return false
+    }
+    return true
+}
+
+internal fun Int.orElse(other: Int) = if (this == NONE) other else this

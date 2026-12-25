@@ -43,18 +43,20 @@ class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) : Curve 
 
     /** Whether this box meets [other] turned by [rotation] about its own centre. */
     fun intersects(other: Box, rotation: Angle): Boolean {
-        if (isEmpty) return false
         val turn = rotation.normalized()
-        if (abs(turn) < TURN_TOLERANCE || abs(turn - Angle.HALF) < TURN_TOLERANCE || abs(turn - Angle.FULL) < TURN_TOLERANCE) {
-            return intersects(other)
-        }
+        fun isTurned(angle: Angle) = abs(turn - angle) < TURN_TOLERANCE
         val center = other.center
-        if (abs(turn - Angle.QUARTER) < TURN_TOLERANCE || abs(turn - Angle.THREE_QUARTER) < TURN_TOLERANCE) {
-            return intersects(Box(center.x, center.y, center.x, center.y).inflated((other.height / 2).toInt(), (other.width / 2).toInt()))
+        return when {
+            isEmpty -> false
+            isTurned(Angle.ZERO) || isTurned(Angle.HALF) || isTurned(Angle.FULL) -> intersects(other)
+            isTurned(Angle.QUARTER) || isTurned(Angle.THREE_QUARTER) ->
+                intersects(Box(center.x, center.y, center.x, center.y).inflated((other.height / 2).toInt(), (other.width / 2).toInt()))
+            else -> corners().any { (it - center).rotated(-turn) + center in other } || meetsTurned(other, turn)
         }
-        for (corner in corners()) {
-            if ((corner - center).rotated(-turn) + center in other) return true
-        }
+    }
+
+    private fun meetsTurned(other: Box, turn: Angle): Boolean {
+        val center = other.center
         val w = (other.width / 2).toInt()
         val h = (other.height / 2).toInt()
         val turned = arrayOf(Point(-w, -h), Point(w, -h), Point(w, h), Point(-w, h)).map { it.rotated(turn) + center }

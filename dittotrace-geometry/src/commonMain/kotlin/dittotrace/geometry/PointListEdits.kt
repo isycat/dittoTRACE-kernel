@@ -36,3 +36,11 @@ fun PointList.sort() {
     items.sort(0, size)
     for (i in 0 until size) items[i] = items[i] xor Y_SIGN
 }
+
+fun PointList.insertAll(index: Int, other: PointList, from: Int = 0, to: Int = other.size) {
+    val count = to - from
+    ensureRoom(count)
+    items.copyInto(items, index + count, index, size)
+    other.items.copyInto(items, index, from, to)
+    size += count
+}

@@ -25,6 +25,7 @@ import dittotrace.geometry.cos
 import dittotrace.geometry.crosses
 import dittotrace.geometry.crossings
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
 import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.sin

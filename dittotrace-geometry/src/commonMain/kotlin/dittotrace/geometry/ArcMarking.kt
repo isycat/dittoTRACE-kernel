@@ -53,23 +53,26 @@ fun Polyline.forgetArcs() {
 }
 
 internal fun Polyline.mergeEnds() {
+    if (points.size <= 1) return
     if (isClosed) {
-        if (points.size > 1 && points.first() == points.last()) {
-            val marks = marks
-            if (marks != null) {
-                val arc = arcIndex(marks.size - 1)
-                if (arc != Polyline.NO_ARC) marks[0] = Point(arc, marks.first().x)
-                marks.removeLast()
-            }
-            points.removeLast()
-            rotateToArcStart()
-        }
-    } else if (points.size > 1 && isSharedPoint(0)) {
+        if (points.first() == points.last()) dropLastPoint()
+    } else if (isSharedPoint(0)) {
         val marks = marksToChange()
         points.add(points.first())
         marks.add(Point(marks.first().x, Polyline.NO_ARC))
         marks[0] = Point(marks.first().y, Polyline.NO_ARC)
     }
+}
+
+private fun Polyline.dropLastPoint() {
+    val marks = marks
+    if (marks != null) {
+        val arc = arcIndex(marks.size - 1)
+        if (arc != Polyline.NO_ARC) marks[0] = Point(arc, marks.first().x)
+        marks.removeLast()
+    }
+    points.removeLast()
+    rotateToArcStart()
 }
 
 /** Turns the points until the first is not in the middle of an arc. */
@@ -98,23 +101,33 @@ internal fun Polyline.fixClosingArc() {
 
 /** Cuts the arc a point is on in two there. With [shared] both pieces hold the point, else the first ends one before. */
 internal fun Polyline.splitArc(index: Int, shared: Boolean = false) {
-    if ((!isSharedPoint(index) && isArcStart(index)) || !isOnArc(index)) return
+    val isStart = !isSharedPoint(index) && isArcStart(index)
+    if (isStart || !isOnArc(index)) return
+    if (!isSharedPoint(index) && !isArcEnd(index)) {
+        splitInside(index, shared)
+    } else if (!shared && index != 0) {
+        shortenArc(index)
+    }
+}
+
+/** Takes the last point off the arc that ends at [index]. */
+private fun Polyline.shortenArc(index: Int) {
     val marks = marksToChange()
     val arcs = arcsToChange()
-    if (isSharedPoint(index) || isArcEnd(index)) {
-        if (shared || index == 0) return
-        val first = marks[index].x
-        val whole = arcs[first]
-        val newEnd = points[index - 1]
-        val piece = Arc.ofCenter(whole.start, newEnd, whole.center, whole.isClockwise)
-        if (newEnd == whole.start || whole.start == whole.end || !pieceFits(whole, piece, index - 1, -1)) {
-            forgetArc(first)
-            return
-        }
-        arcs[first] = piece
-        marks[index] = Point(marks[index].y, Polyline.NO_ARC)
+    val first = marks[index].x
+    val whole = arcs[first]
+    val newEnd = points[index - 1]
+    val piece = Arc.ofCenter(whole.start, newEnd, whole.center, whole.isClockwise)
+    if (newEnd == whole.start || whole.start == whole.end || !pieceFits(whole, piece, index - 1, -1)) {
+        forgetArc(first)
         return
     }
+    arcs[first] = piece
+    marks[index] = Point(marks[index].y, Polyline.NO_ARC)
+}
+
+private fun Polyline.splitInside(index: Int, shared: Boolean) {
+    val arcs = arcsToChange()
     val current = arcIndex(index)
     val whole = arcs[current]
     if (whole.start == whole.end) {
@@ -128,16 +141,19 @@ internal fun Polyline.splitArc(index: Int, shared: Boolean = false) {
     val keepFirst = shared || (points[firstEnd] != whole.start && previousIsOnArc)
     when {
         !pieceFits(whole, after, index, 1) || (keepFirst && !pieceFits(whole, before, firstEnd, -1)) -> forgetArc(current)
-        !shared && points[firstEnd] == whole.start -> {
-            // The cut is on the first segment, so the point before it is no longer on the arc.
-            val mark = marks[index - 1]
-            marks[index - 1] = if (isSharedPoint(index - 1)) Point(mark.x, Polyline.NO_ARC) else Point(Polyline.NO_ARC, mark.y)
-            arcs[current] = after
-            fixClosingArc()
-        }
+        !shared && points[firstEnd] == whole.start -> cutFirstSegment(index, current, after)
         !keepFirst -> arcs[current] = after
-        else -> insertPiece(current, before, after, if (shared) index + 1 else index, if (shared) index else Polyline.NO_ARC)
+        else -> insertPiece(current, before, after, index, shared)
     }
+}
+
+/** The cut is on the first segment of the arc, so the point before it is no longer on the arc. */
+private fun Polyline.cutFirstSegment(index: Int, arc: Int, rest: Arc) {
+    val marks = marksToChange()
+    val mark = marks[index - 1]
+    marks[index - 1] = if (isSharedPoint(index - 1)) Point(mark.x, Polyline.NO_ARC) else Point(Polyline.NO_ARC, mark.y)
+    arcsToChange()[arc] = rest
+    fixClosingArc()
 }
 
 /**
@@ -159,7 +175,8 @@ private fun Polyline.pieceFits(whole: Arc, piece: Arc, from: Int, step: Int): Bo
     return false
 }
 
-private fun Polyline.insertPiece(current: Int, before: Arc, after: Arc, firstOfSecond: Int, sharedIndex: Int) {
+private fun Polyline.insertPiece(current: Int, before: Arc, after: Arc, index: Int, shared: Boolean) {
+    val firstOfSecond = if (shared) index + 1 else index
     val marks = marksToChange()
     val arcs = arcsToChange()
     arcs[current] = before
@@ -170,9 +187,10 @@ private fun Polyline.insertPiece(current: Int, before: Arc, after: Arc, firstOfS
         val mark = marks[i]
         if (mark == Polyline.NO_ARCS) continue
         val inSecond = i >= firstOfSecond
-        val x = if (mark.x > current || (mark.x == current && (inSecond || (i == 0 && firstIsEnd)))) mark.x + 1 else mark.x
+        val endsInSecond = inSecond || (i == 0 && firstIsEnd)
+        val x = if (mark.x > current || (mark.x == current && endsInSecond)) mark.x + 1 else mark.x
         val y = if (mark.y > current || (mark.y == current && inSecond)) mark.y + 1 else mark.y
         marks[i] = Point(x, y)
     }
-    if (sharedIndex != Polyline.NO_ARC) marks[sharedIndex] = Point(marks[sharedIndex].x, current + 1)
+    if (shared) marks[index] = Point(marks[index].x, current + 1)
 }

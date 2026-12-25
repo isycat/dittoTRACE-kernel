@@ -89,7 +89,7 @@ sealed interface Figure {
 
         /** The curve itself, its larger radius first. */
         fun curve(): EllipseCurve = if (startAngle != null && endAngle != null) {
-            EllipseCurve.arc(center, majorRadius, minorRadius, rotation, startAngle, endAngle)
+            EllipseCurve.arc(center, majorRadius, minorRadius, rotation, startAngle to endAngle)
         } else {
             EllipseCurve.of(center, majorRadius, minorRadius, rotation)
         }

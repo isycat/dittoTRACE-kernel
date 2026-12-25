@@ -102,10 +102,6 @@ internal class SpiceScanner(val text: String) {
         return run(from, SEPARATORS).let { if (it == from) NONE else it }
     }
 
-    fun isSpace(at: Int): Boolean = !isEnd(at) && text[at] in " \t\n\r\u000b\u000c"
-
-    fun startsWith(word: String, at: Int): Boolean = text.startsWith(word, at, ignoreCase = true)
-
     companion object {
         const val NONE = -1
         internal const val SEPARATORS = " \t=(),"
@@ -113,3 +109,7 @@ internal class SpiceScanner(val text: String) {
         internal const val VALUE_ENDS = " \t=(),;"
     }
 }
+
+internal fun SpiceScanner.isSpace(at: Int): Boolean = !isEnd(at) && text[at] in " \t\n\r\u000b\u000c"
+
+internal fun SpiceScanner.startsWith(word: String, at: Int): Boolean = text.startsWith(word, at, ignoreCase = true)

@@ -19,6 +19,7 @@ import dittotrace.geometry.filleted
 import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.intersect
 import dittotrace.geometry.isNotEmpty
+import dittotrace.geometry.outline
 import dittotrace.geometry.rotated
 import dittotrace.geometry.subtract
 import dittotrace.maths.rounded

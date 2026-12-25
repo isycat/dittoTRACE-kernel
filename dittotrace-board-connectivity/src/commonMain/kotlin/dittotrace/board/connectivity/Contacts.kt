@@ -1,6 +1,7 @@
 package dittotrace.board.connectivity
 
 import dittotrace.geometry.collides
+import dittotrace.geometry.outline
 import dittotrace.model.Layer
 
 /** Whether the copper of two nodes meets. Of nodes that keep their nets, only those of the same net can. */

@@ -69,7 +69,7 @@ internal class PolygonOffset(
         if (distance < 0 && isFlat(path)) return
         setNormals(path)
         out = PointList(path.size * 2)
-        if (path.size < 3) {
+        if (path.size <= 2) {
             for (j in path.indices) turnCorner(path, j, if (j == 0) path.lastIndex else j - 1)
         } else {
             turnCorners(path)
@@ -86,7 +86,7 @@ internal class PolygonOffset(
             return
         }
         setNormals(path)
-        out = PointList(path.size * 4)
+        out = PointList(path.size * LINE_ROOM)
         val last = path.lastIndex
         capEnd(path, 0)
         for (j in 1 until last) turnCorner(path, j, j - 1, isLine = true)
@@ -190,7 +190,7 @@ internal class PolygonOffset(
     private fun reach(path: PointList, j: Int, k: Int): Double {
         val sin = turnSin(j, k)
         val cos = turnCos(j, k)
-        if (sin * distance >= 0 || cos < 0 || path.size < 3) return 0.0
+        if (sin * distance >= 0 || cos < 0 || path.size <= 2) return 0.0
         // While shrinking only a corner so flat that rounding can move a tip across the other side is taken.
         if (!takesInnerCrossings && (distance > 0 || abs(distance) * (1 - cos) >= 2)) return 0.0
         return abs(distance * sin) + 1.0
@@ -288,3 +288,6 @@ internal class PolygonOffset(
         const val SHORTEST = 0.001
     }
 }
+
+/** About how many points the outline of a line gets for each of its own. */
+private const val LINE_ROOM = 4

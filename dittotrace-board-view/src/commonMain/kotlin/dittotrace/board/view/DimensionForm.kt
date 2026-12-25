@@ -18,6 +18,7 @@ import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
 import dittotrace.geometry.normalized
+import dittotrace.geometry.outline
 import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.squaredDistanceTo

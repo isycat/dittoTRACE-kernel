@@ -49,8 +49,6 @@ class PolygonSet(val polygons: MutableList<Polygon> = mutableListOf()) : Shape()
     fun isEmpty(): Boolean = polygons.isEmpty()
     fun isNotEmpty(): Boolean = polygons.isNotEmpty()
 
-    fun outline(index: Int): Polyline = polygons[index].outline
-
     /** The number of corners, those of holes too. */
     val cornerCount: Int get() = polygons.sumOf { it.size }
 
@@ -81,10 +79,6 @@ class PolygonSet(val polygons: MutableList<Polygon> = mutableListOf()) : Shape()
     fun add(other: PolygonSet) {
         other.polygons.forEach { polygons.add(it.copy()) }
     }
-
-    inline fun forEachContour(action: (Polyline) -> Unit) = polygons.forEach { polygon -> polygon.contours.forEach(action) }
-
-    internal fun contour(index: CornerIndex) = polygons[index.polygon].contours[index.contour]
 
     operator fun get(index: CornerIndex): Point = contour(index)[index.corner]
 

@@ -40,7 +40,7 @@ fun arcWithCenterAt(start: Point, end: Point, cursor: Point, isLong: Boolean): A
     val chord = Chord.of(start, end) ?: return null
     val height = (cursor.toReal() - chord.middle).dot(chord.normal)
     val towardsCenter = if (height < 0.0) -1.0 else 1.0
-    return chord.arc(if (isLong) towardsCenter else -towardsCenter, height, hypot(chord.length * 0.5, height))
+    return chord.arc(if (isLong) towardsCenter else -towardsCenter, height, hypot(chord.length * HALF, height))
 }
 
 /** The arc that leaves [start] in the direction of [tangent] and ends at [end], or null where that is a straight line. */

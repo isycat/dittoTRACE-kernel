@@ -56,9 +56,10 @@ fun IntArray.sortByKeys(keys: LongArray, count: Int = size) {
     var source = this
     var target = IntArray(count)
     var width = RUN
+    val runs = RunMerger(keys, count)
     while (width < count) {
         for (from in 0 until count step 2 * width) {
-            merge(source, target, keys, from, minOf(from + width, count), minOf(from + 2 * width, count))
+            runs.merge(source, target, from, width)
         }
         source = target.also { target = source }
         width *= 2
@@ -79,11 +80,16 @@ private fun IntArray.insertionSort(keys: LongArray, from: Int, to: Int) {
     }
 }
 
-private fun merge(source: IntArray, target: IntArray, keys: LongArray, from: Int, middle: Int, to: Int) {
-    var left = from
-    var right = middle
-    for (i in from until to) {
-        target[i] = if (left < middle && (right >= to || keys[source[left]] <= keys[source[right]])) source[left++] else source[right++]
+private class RunMerger(private val keys: LongArray, private val count: Int) {
+    /** Merges two sorted runs of up to [width] indices each. */
+    fun merge(source: IntArray, target: IntArray, from: Int, width: Int) {
+        val middle = minOf(from + width, count)
+        val to = minOf(from + 2 * width, count)
+        var left = from
+        var right = middle
+        for (i in from until to) {
+            target[i] = if (left < middle && (right >= to || keys[source[left]] <= keys[source[right]])) source[left++] else source[right++]
+        }
     }
 }
 

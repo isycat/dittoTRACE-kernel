@@ -9,7 +9,8 @@ fun orientation(a: Point, b: Point, c: Point): Int {
     val abY = b.y.toLong() - a.y
     val acX = c.x.toLong() - a.x
     val acY = c.y.toLong() - a.y
-    if (fitsLong(abX) && fitsLong(abY) && fitsLong(acX) && fitsLong(acY)) return (abX * acY - abY * acX).compareTo(0L)
+    val isExact = fitsLong(abX) && fitsLong(abY) && fitsLong(acX) && fitsLong(acY)
+    if (isExact) return (abX * acY - abY * acX).compareTo(0L)
     return wideCross(abX, abY, acX, acY).sign
 }
 
@@ -32,13 +33,9 @@ fun isDelaunay(a: Point, b: Point, c: Point, p: Point): Boolean {
     val sum = aSquared + bSquared + cSquared
     val margin = CIRCLE_MARGIN * sum * sum
     // Rounding cannot turn the sign of an estimate past the margin, so only near ties are worked out exactly.
-    if (estimate > margin) return false
-    if (estimate < -margin) return true
-    if (abs(ax) > EXACT_REACH || abs(ay) > EXACT_REACH || abs(bx) > EXACT_REACH || abs(by) > EXACT_REACH ||
-        abs(cx) > EXACT_REACH || abs(cy) > EXACT_REACH
-    ) {
-        return true
-    }
+    if (abs(estimate) > margin) return estimate < 0.0
+    val reach = maxOf(maxOf(abs(ax), abs(ay), abs(bx)), maxOf(abs(by), abs(cx), abs(cy)))
+    if (reach > EXACT_REACH) return true
     val aWide = Int128.of(ax * ax) + Int128.of(ay * ay)
     val bWide = Int128.of(bx * bx) + Int128.of(by * by)
     val cWide = Int128.of(cx * cx) + Int128.of(cy * cy)

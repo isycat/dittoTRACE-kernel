@@ -29,6 +29,7 @@ import dittotrace.geometry.inflate
 import dittotrace.geometry.intersectsCircleEdge
 import dittotrace.geometry.isArcSegment
 import dittotrace.geometry.normalized
+import dittotrace.geometry.outline
 import dittotrace.geometry.picks
 import dittotrace.geometry.subtract
 import dittotrace.geometry.toReal
@@ -84,11 +85,11 @@ private fun PolygonSet.addGrown(area: Polyline, distance: Int, error: Int, side:
 private fun PolygonSet.addLine(line: Shape, width: Int, error: Int, side: ErrorSide) {
     when (line) {
         is Polyline -> {
-            line.arcs.forEach { addArc(it.start, it.mid, it.end, width, error, side) }
+            line.arcs.forEach { addArc(it.withWidth(width), error, side) }
             for (i in line.indices) if (i < line.segmentCount && !line.isArcSegment(i)) addSide(line.segment(i), width, error, side)
         }
         is Ellipse -> addLine(line.toPolyline(error), width, error, side)
-        is Arc -> addArc(line.start, line.mid, line.end, width, error, side)
+        is Arc -> addArc(line.withWidth(width), error, side)
         is ThickSegment -> addSide(line.segment, width, error, side)
         else -> error("not a line: $line")
     }

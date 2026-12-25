@@ -189,29 +189,43 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
     // Collisions.
 
     override fun collides(p: Point, clearance: Int, contact: Contact?): Boolean {
-        if (isClosed && contains(p, clearance)) {
-            contact?.distance = 0
-            contact?.at = p
-            return true
-        }
-        val limit = clearance.toLong() * clearance
-        var least = Long.MAX_VALUE
-        var nearest = Point.ZERO
-        for (i in 0 until segmentCount) {
-            if (isArcSegment(i)) continue
-            val near = segment(i).nearestPoint(p)
-            val squared = (near - p).squaredLength
-            if (squared < least) {
-                nearest = near
-                least = squared
-                if (squared == 0L || (squared < limit && contact == null)) break
-            }
-        }
-        if (contact == null) return isWithin(least, clearance) || arcs.any { it.collides(p, clearance) }
-        val isNear = isWithin(least, clearance)
-        contact.at = nearest
-        contact.distance = if (isNear) sqrt(least.toDouble()).toInt() else Int.MAX_VALUE
+        if (isClosed && contains(p, clearance)) return contact.touch(p)
+        fun gap(side: Segment) = (side.nearestPoint(p) - p).squaredLength
+        if (contact == null) return anySide { isWithin(gap(it), clearance) } || arcs.any { it.collides(p, clearance) }
+        val isNear = nearestSide(clearance, contact, { gap(it) }, { it.nearestPoint(p) })
         return closerArc(contact) { arc, found -> arc.collides(p, clearance, found) } || isNear
+    }
+
+    override fun collides(segment: Segment, clearance: Int, contact: Contact?): Boolean {
+        if (isClosed && contains(segment.a)) return contact.touch(segment.a)
+        if (contact == null) {
+            return anySide { isWithin(it.squaredDistanceTo(segment), clearance) } || arcs.any { it.collides(segment, clearance) }
+        }
+        val isNear = nearestSide(clearance, contact, { it.squaredDistanceTo(segment) }, { it.nearestPoint(segment) })
+        return closerArc(contact) { arc, found -> arc.collides(segment, clearance, found) } || isNear
+    }
+
+    /** Whether [test] holds for a segment that does not stand in for an arc. */
+    private inline fun anySide(test: (Segment) -> Boolean): Boolean {
+        for (i in 0 until segmentCount) if (!isArcSegment(i) && test(segment(i))) return true
+        return false
+    }
+
+    /** Puts the [place] on the segment with the least squared [gap] into [contact], and says whether it is within [clearance]. */
+    private inline fun nearestSide(clearance: Int, contact: Contact, gap: (Segment) -> Long, place: (Segment) -> Point): Boolean {
+        var least = Long.MAX_VALUE
+        contact.at = Point.ZERO
+        anySide { side ->
+            val squared = gap(side)
+            if (squared < least) {
+                least = squared
+                contact.at = place(side)
+            }
+            squared == 0L
+        }
+        val isNear = isWithin(least, clearance)
+        contact.distance = if (isNear) sqrt(least.toDouble()).toInt() else Int.MAX_VALUE
+        return isNear
     }
 
     /** Whether an arc collides; [contact] then holds that of the closest one, where it is closer than what it held. */
@@ -228,32 +242,6 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
             }
         }
         return isAny
-    }
-
-    override fun collides(segment: Segment, clearance: Int, contact: Contact?): Boolean {
-        if (isClosed && contains(segment.a)) {
-            contact?.distance = 0
-            contact?.at = segment.a
-            return true
-        }
-        val limit = clearance.toLong() * clearance
-        var squared = Long.MAX_VALUE
-        var nearest = Point.ZERO
-        for (i in 0 until segmentCount) {
-            if (isArcSegment(i)) continue
-            val side = segment(i)
-            val gap = side.squaredDistanceTo(segment)
-            if (gap < squared) {
-                if (contact != null) nearest = side.nearestPoint(segment)
-                squared = gap
-                if (gap == 0L || (gap < limit && contact == null)) break
-            }
-        }
-        val isNear = isWithin(squared, clearance)
-        if (contact == null) return isNear || arcs.any { it.collides(segment, clearance) }
-        contact.at = nearest
-        contact.distance = if (isNear) sqrt(squared.toDouble()).toInt() else Int.MAX_VALUE
-        return closerArc(contact) { arc, found -> arc.collides(segment, clearance, found) } || isNear
     }
 
     override fun addTo(target: PolygonSet, error: Int, side: ErrorSide) {
@@ -302,10 +290,6 @@ class Polyline(val points: PointList = PointList(), closed: Boolean = false, ove
             return line
         }
     }
-
-    /** The arcs of a point, for work that takes the line apart and puts it together again with [ofMarked]. */
-    internal fun firstArc(index: Int): Int = mark(index).x
-    internal fun secondArc(index: Int): Int = mark(index).y
 
     internal val hasArcs: Boolean get() = marks != null
 }

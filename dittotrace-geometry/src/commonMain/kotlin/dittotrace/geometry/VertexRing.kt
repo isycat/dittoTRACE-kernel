@@ -144,15 +144,6 @@ internal class VertexRing {
         } while (v != start)
     }
 
-    fun hasAtLeast(start: Int, count: Int): Boolean {
-        var v = start
-        for (i in 1 until count) {
-            v = next[v]
-            if (v == start) return false
-        }
-        return true
-    }
-
     fun isSame(a: Int, b: Int) = x[a] == x[b] && y[a] == y[b]
 
     fun squaredDistance(a: Int, b: Int): Double {
@@ -162,10 +153,7 @@ internal class VertexRing {
     }
 
     /** Twice the area of a triangle, below zero for one that turns the way of the ring. */
-    fun area(a: Int, b: Int, c: Int): Double = area(x[a], y[a], x[b], y[b], x[c], y[c])
-
-    internal fun area(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double): Double =
-        (by - ay) * (cx - bx) - (bx - ax) * (cy - by)
+    fun area(a: Int, b: Int, c: Int): Double = (y[b] - y[a]) * (x[c] - x[b]) - (x[b] - x[a]) * (y[c] - y[b])
 }
 
 private const val FIRST_ROOM = 16

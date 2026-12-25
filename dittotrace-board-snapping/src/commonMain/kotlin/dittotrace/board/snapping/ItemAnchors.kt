@@ -40,6 +40,7 @@ import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.corners
 import dittotrace.geometry.keyPoints
+import dittotrace.geometry.outline
 import dittotrace.geometry.rotated
 import dittotrace.geometry.toList
 import dittotrace.model.Layer

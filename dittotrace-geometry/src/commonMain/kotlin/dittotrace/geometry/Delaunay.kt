@@ -79,8 +79,8 @@ private class Delaunay(private val points: PointList) {
         starts[end] = a
         starts[end + 1] = b
         starts[end + 2] = c
-        end += 3
-        return end - 3
+        end += TRIANGLE_CORNERS
+        return end - TRIANGLE_CORNERS
     }
 
     private fun join(a: Int, b: Int) {
@@ -112,9 +112,9 @@ private class Delaunay(private val points: PointList) {
         unchecked.add(next(twin))
     }
 
-    private fun next(edge: Int) = if (edge % 3 == 2) edge - 2 else edge + 1
+    private fun next(edge: Int) = if (edge % TRIANGLE_CORNERS == 2) edge - 2 else edge + 1
 
-    private fun before(edge: Int) = if (edge % 3 == 0) edge + 2 else edge - 1
+    private fun before(edge: Int) = if (edge % TRIANGLE_CORNERS == 0) edge + 2 else edge - 1
 
     fun forEachEdge(action: (Int, Int) -> Unit) {
         for (edge in 0 until end) if (twins[edge] < edge) action(starts[edge], starts[next(edge)])

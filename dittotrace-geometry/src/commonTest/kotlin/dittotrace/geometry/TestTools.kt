@@ -13,6 +13,9 @@ fun haveSameEnds(first: Segment, second: Segment): Boolean = first == second || 
 fun polylineOf(vararg points: Pair<Int, Int>, closed: Boolean = false): Polyline =
     Polyline(PointList.of(points.map { (x, y) -> Point(x, y) }), closed)
 
+/** A line through points given by their coordinates, x and y in turn. */
+fun polylineOf(coordinates: IntArray): Polyline = Polyline(PointList.of(coordinates.toList().chunked(2) { (x, y) -> Point(x, y) }))
+
 fun polygonsOf(vararg outlines: Polyline): PolygonSet = PolygonSet().also { set -> outlines.forEach(set::addOutline) }
 
 fun squareAt(x: Int, y: Int, size: Int): Polyline = polylineOf(x to y, x + size to y, x + size to y + size, x to y + size, closed = true)
@@ -22,26 +25,20 @@ fun PolygonSet.segments(): List<Segment> = polygons.flatMap { it.contours }.flat
 /** Whether each arc is on neighbouring points only, starts and ends on points of the line, and has its points on it. */
 fun Polyline.areArcsInPlace(): Boolean {
     if (isNotEmpty() && !isClosed && isSharedPoint(0)) return false
-    val seen = mutableSetOf<Int>()
-    var last = Polyline.NO_ARC
-    for (i in 0 until size) {
-        val arc = arcIndex(i)
-        if (arc >= 0) {
-            if (last != arc && arc in seen) return false
-            if (!arcs[arc].collides(this[i], Arc.FINE_ERROR)) return false
-            seen += arc
-        }
-        if (last != arc) {
-            if (last >= 0 && arcs[last].end != this[if (isSharedPoint(i)) i else i - 1]) return false
-            if (arc >= 0 && arcs[arc].start != this[i]) return false
-        }
-        last = arc
-    }
-    return when {
-        last < 0 -> true
-        isClosed && isSharedPoint(0) -> arcs[last].end == first()
-        else -> arcs[last].end == last()
-    }
+    val order = indices.map { arcIndex(it) }.filterIndexed { i, arc -> i == 0 || arc != arcIndex(i - 1) }.filter { it >= 0 }
+    val last = if (isEmpty()) Polyline.NO_ARC else arcIndex(lastIndex)
+    val end = if (isClosed && isSharedPoint(0)) first() else points.toList().lastOrNull()
+    return order.distinct().size == order.size && indices.all { isArcInPlace(it) } && (last < 0 || arcs[last].end == end)
+}
+
+/** Whether a point is on its arc, and is an end of the arcs that start or end there. */
+private fun Polyline.isArcInPlace(i: Int): Boolean {
+    val arc = arcIndex(i)
+    val before = if (i == 0) Polyline.NO_ARC else arcIndex(i - 1)
+    val isOnArc = arc < 0 || arcs[arc].collides(this[i], Arc.FINE_ERROR)
+    if (arc == before) return isOnArc
+    val endsBefore = before < 0 || arcs[before].end == this[if (isSharedPoint(i)) i else i - 1]
+    return isOnArc && endsBefore && (arc < 0 || arcs[arc].start == this[i])
 }
 
 fun PolygonSet.areArcsInPlace(): Boolean = polygons.all { polygon -> polygon.contours.all { it.areArcsInPlace() } }
