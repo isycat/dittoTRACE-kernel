@@ -58,6 +58,15 @@ data class Generator(
     data class Text(val text: String) : Value
 
     companion object {
+        /** The type of the vias that together go through more layers than one could. */
+        const val VIA_STACK: String = "via_stack"
+
+        /** The type of a field of vias. */
+        const val VIA_STITCH: String = "via_stitch"
+
+        /** The type of the turns that give a track its length. */
+        const val TUNING_PATTERN: String = "tuning_pattern"
+
         /** The value that names the net of the vias. */
         const val NET: String = "net_name"
 

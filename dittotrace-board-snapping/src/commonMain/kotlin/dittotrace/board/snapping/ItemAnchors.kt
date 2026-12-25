@@ -12,6 +12,8 @@ import dittotrace.board.PlacedPad
 import dittotrace.board.ReferencePoint
 import dittotrace.board.Track
 import dittotrace.board.TrackArc
+import dittotrace.board.bar
+import dittotrace.board.knee
 import dittotrace.board.snapping.ItemAnchor.Role
 import dittotrace.board.view.BarcodeForm
 import dittotrace.board.view.DimensionForm
@@ -145,8 +147,8 @@ private fun quadAnchors(corners: List<Point>): List<ItemAnchor> = buildList {
 private fun dimensionAnchors(form: DimensionForm): List<ItemAnchor> {
     val source = form.source
     val points = listOf(source.start, source.end) + when (source.kind) {
-        is Dimension.Straight -> form.bar?.let { listOf(it.a, it.b) }.orEmpty()
-        is Dimension.Radial -> listOfNotNull(form.knee, source.text.at)
+        is Dimension.Straight -> source.bar?.let { listOf(it.a, it.b) }.orEmpty()
+        is Dimension.Radial -> listOfNotNull(source.knee, source.text.at)
         is Dimension.Leader -> listOf(source.text.at)
         Dimension.Center -> (source.end - source.start).let { arm ->
             listOf(Angle.QUARTER, Angle.HALF, -Angle.QUARTER).map { source.start + arm.rotated(it) }

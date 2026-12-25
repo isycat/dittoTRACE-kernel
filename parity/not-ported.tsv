@@ -611,3 +611,11 @@ PCBGridHelperTest/GetItemGridGraphics	which grid a kind of item has is a setting
 PCBGridHelperTest/GetItemGridTracks	which grid a kind of item has is a setting of the program around the kernel
 PCBGridHelperTest/GetItemGridVias	which grid a kind of item has is a setting of the program around the kernel
 PCBGridHelperTest/GetItemGridDefault	which grid a kind of item has is a setting of the program around the kernel
+BlockDragDependentsTests/LockedParentOfDependentRejects	a footprint that is edited is a board of its parts here, so its drawings have no footprint that could be locked
+BlockDragDisplacementTests/MissingIdentityInvalidatesGesture	handles are values that are computed from the item, there are no edit points or behaviours that could go missing or be called one by one
+BlockDragDisplacementTests/DefaultDisplacementFeedsEveryMovedHandle	handles are values that are computed from the item, there are no edit points or behaviours that could go missing or be called one by one
+BlockDragDisplacementTests/DefaultDisplacementStopsAfterAWholeItemWrite	handles are values that are computed from the item, there are no edit points or behaviours that could go missing or be called one by one
+BlockDragCapabilityTests/MarkerIsDroppedFromTheExpansion	markers are not items of a board here and can not be selected with them
+BlockDragPickTests/LassoPickAccumulateAdds	the handles in an area are a set, and a caller adds two sets itself
+EditRelations/PointRelationsExposeTypedSemantics	what ties a handle to another is part of how the item changes, there are no relation objects
+EditRelations/PolygonFixedLengthPreservesEndpoints	a side that keeps its length is moved by its two corners, for which shifted() is there

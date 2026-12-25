@@ -138,7 +138,7 @@ data class TuningPattern(
     }
 
     companion object {
-        const val TYPE: String = "tuning_pattern"
+        const val TYPE: String = Generator.TUNING_PATTERN
         const val NAME: String = "Tuning Pattern"
         private const val UNITS = 1e6
         private const val OPEN_SLACK = 100_000

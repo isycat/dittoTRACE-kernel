@@ -86,6 +86,6 @@ class BoardOutline(val area: PolygonSet, val faults: List<EdgeFault>, val isWhol
         }
 
         /** How far apart the ends of lines may be that count as joined. */
-        const val REACH = 10_000
+        const val REACH: Int = 10_000
     }
 }

@@ -84,7 +84,7 @@ data class ViaStack(
     )
 
     companion object {
-        const val TYPE: String = "via_stack"
+        const val TYPE: String = Generator.VIA_STACK
         const val NAME: String = "Microvia Stack"
         private const val STAGGERED = "staggered"
 

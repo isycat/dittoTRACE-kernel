@@ -274,13 +274,9 @@ private class BoardReader(private val reader: KicadReader, private val frame: Re
         for (group in whole.take(groups.size)) items.add(group)
         generators.forEachIndexed { i, generator ->
             val members = whole[groups.size + i].members
-            val track = if (generator.type == VIA_STACK) null else members.firstNotNullOfOrNull { inside[it] as? Track }
+            // A stack is not on the layer of what it made.
+            val track = if (generator.type == Generator.VIA_STACK) null else members.firstNotNullOfOrNull { inside[it] as? Track }
             items.add(generator.copy(members = members, layer = track?.layer ?: generator.layer))
         }
-    }
-
-    private companion object {
-        /** The type of generators that are not on the layer of what they made. */
-        const val VIA_STACK = "via_stack"
     }
 }

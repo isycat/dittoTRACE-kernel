@@ -116,9 +116,6 @@ internal object MicroviaStackCheck : BoardWideCheck() {
 internal object GeneratorCheck : BoardWideCheck() {
     override val finds = listOf(BoardCheck.MALFORMED_MICROVIA_STACK_SPAN, BoardCheck.VIA_STITCH_OVERLAP)
 
-    private const val VIA_STACK = "via_stack"
-    private const val VIA_STITCH = "via_stitch"
-
     override fun isTouchedBy(item: PlacedItem): Boolean = item is ViaItem && item.item.kind == Via.Kind.MICRO
 
     override fun isOutdated(scope: CheckScope, older: CheckScope): Boolean {
@@ -132,8 +129,8 @@ internal object GeneratorCheck : BoardWideCheck() {
     override fun check(desk: Desk) {
         val made = ArrayList<Pair<Int, Generator>>()
         desk.scope.board.items.forEach { handle, item -> if (item is Generator) made += handle to item }
-        for ((handle, stack) in made) if (stack.type == VIA_STACK) checkSpan(handle, stack, desk)
-        checkFields(made.filter { it.second.type == VIA_STITCH }, desk)
+        for ((handle, stack) in made) if (stack.type == Generator.VIA_STACK) checkSpan(handle, stack, desk)
+        checkFields(made.filter { it.second.type == Generator.VIA_STITCH }, desk)
     }
 
     private fun Generator.text(name: String): String? = (values[name] as? Generator.Text)?.text

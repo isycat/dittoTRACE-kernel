@@ -108,7 +108,7 @@ data class ViaStitch(
     )
 
     companion object {
-        const val TYPE: String = "via_stitch"
+        const val TYPE: String = Generator.VIA_STITCH
         const val NAME: String = "Via Stitching"
         private const val REACH_SHARE = 4
         private val OPTIONAL = setOf(Generator.NET, Generator.GUARDED_NET, "excluded_grid_cells", "excluded_positions", "outline")

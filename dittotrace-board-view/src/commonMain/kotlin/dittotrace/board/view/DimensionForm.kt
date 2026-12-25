@@ -1,6 +1,9 @@
 package dittotrace.board.view
 
 import dittotrace.board.Dimension
+import dittotrace.board.bar
+import dittotrace.board.knee
+import dittotrace.board.textPlace
 import dittotrace.drawing.FontSource
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
@@ -29,14 +32,6 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
 
     /** The circle about the text of a leader. */
     var ring: Circle? = null
-        private set
-
-    /** From one arrow to the other, for a dimension that has two. */
-    var bar: Segment? = null
-        private set
-
-    /** Where the line of a radius turns to its text. */
-    var knee: Point? = null
         private set
 
     /** What the dimension measures. */
@@ -117,7 +112,7 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
         is Dimension.Aligned -> drawAligned(kind)
         is Dimension.Orthogonal -> drawOrthogonal(kind)
         is Dimension.Leader -> drawLeader(kind)
-        is Dimension.Radial -> drawRadial(kind)
+        is Dimension.Radial -> drawRadial()
         Dimension.Center -> {
             drawCross(end - start)
             textAt(start)
@@ -129,34 +124,27 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
         val across = if (kind.height > 0) Point(-along.y, along.x) else Point(along.y, -along.x)
         val reach = abs(kind.height) - source.lines.extensionOffset + kind.extensionHeight
         for (from in listOf(start, end)) line(from + across.resized(source.lines.extensionOffset), across.resized(reach))
-        val offset = across.resized(abs(kind.height))
-        return drawBar(kind, start + offset, end + offset, Angle.of(along), textRoom = -1)
+        return drawBar(kind, Angle.of(along), textRoom = -1)
     }
 
     private fun drawOrthogonal(kind: Dimension.Orthogonal): TextForm {
         val across = if (kind.isVertical) Point(kind.height, 0) else Point(0, kind.height)
         val reach = abs(kind.height) - source.lines.extensionOffset + kind.extensionHeight
         line(start + across.resized(source.lines.extensionOffset), across.resized(reach))
-        val from = start + across.resized(abs(kind.height))
-        val to = if (kind.isVertical) Point(from.x, end.y) else Point(end.x, from.y)
+        val (from, to) = checkNotNull(source.bar)
         val other = if (kind.isVertical) Point(end.x - to.x, 0) else Point(0, end.y - to.y)
         val otherReach = (other.toReal().length - source.lines.extensionOffset + kind.extensionHeight).toInt()
         line(to - other.resized(kind.extensionHeight), other.resized(otherReach))
-        return drawBar(kind, from, to, Angle.of(to - from), textRoom = 1)
+        return drawBar(kind, Angle.of(to - from), textRoom = 1)
     }
 
     /** Draws the line between the arrows and the text beside or in it. */
-    private fun drawBar(kind: Dimension.Straight, from: Point, to: Point, direction: Angle, textRoom: Int): TextForm {
+    private fun drawBar(kind: Dimension.Straight, direction: Angle, textRoom: Int): TextForm {
         val format = source.text.content.format
-        val middle = (to - from) / 2
-        bar = Segment(from, to)
-        val at = when (source.lines.textPlace) {
-            Dimension.TextPlace.OUTSIDE -> from + middle + above(middle).resized(format.penWidth() + format.size.y)
-            Dimension.TextPlace.IN_LINE -> from + middle
-            Dimension.TextPlace.FREE -> source.text.at
-        }
-        val text = textAt(at, if (source.lines.keepsTextAligned) readable(middle) else format.angle)
-        lines += outside(room(text, textRoom), Segment(from, to))
+        val bar = checkNotNull(source.bar)
+        val (from, to) = bar
+        val text = textAt(source.textPlace, if (source.lines.keepsTextAligned) readable((to - from) / 2) else format.angle)
+        lines += outside(room(text, textRoom), bar)
         if (kind.arrowsPointOut) {
             arrow(from, direction)
             arrow(to, direction + Angle.HALF)
@@ -166,15 +154,6 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
         }
         return text
     }
-
-    /** From a line that goes [along], the way to its upper side, or to the left of one that is upright. */
-    private fun above(along: Point): Point = along.rotated(
-        when {
-            along.x == 0 -> Angle.QUARTER * -along.y.sign.toDouble()
-            along.x < 0 -> -Angle.QUARTER
-            else -> Angle.QUARTER
-        },
-    )
 
     private fun drawLeader(kind: Dimension.Leader): TextForm {
         val text = textAt(source.text.at)
@@ -192,29 +171,24 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
         lines += Segment(from, stop)
         arrow(from, Angle.of(first))
         if (shownLabel.isNotEmpty()) {
-            if (kind.frame ==
-                Dimension.Leader.Frame.RECTANGLE
-            ) {
-                room.outline(0).let { o -> repeat(o.segmentCount) { lines += o.segment(it) } }
-            }
+            val isBoxed = kind.frame == Dimension.Leader.Frame.RECTANGLE
+            if (isBoxed) room.outline(0).let { o -> repeat(o.segmentCount) { lines += o.segment(it) } }
             ring = circle
         }
         if (stop == end) meet(Segment(end, text.at))?.let { lines += Segment(end, it) }
         return text
     }
 
-    private fun drawRadial(kind: Dimension.Radial): TextForm {
+    private fun drawRadial(): TextForm {
         drawCross(Point(0, source.lines.arrowLength))
-        val radial = (end - start).resized(kind.leaderLength)
-        val knee = end + radial
-        this.knee = knee
+        val knee = checkNotNull(source.knee)
         val at = source.text.at
         val angle = if (source.lines.keepsTextAligned) Angle(readable(at - knee).degrees.rounded().toDouble()) else null
         val text = textAt(at, angle ?: source.text.content.format.angle)
         val room = room(text, 1)
         lines += outside(room, Segment(end, knee))
         lines += outside(room, Segment(knee, at))
-        arrow(end, Angle.of(radial))
+        arrow(end, Angle.of(knee - end))
         return text
     }
 
