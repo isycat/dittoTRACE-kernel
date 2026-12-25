@@ -2697,6 +2697,7 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteEdits.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteProgress.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteStarts.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Router.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouterSearch.kt",
@@ -2725,6 +2726,7 @@ path = [
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RoutingRules.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/World.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldEdits.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldJoints.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldSearch.kt",
 ]
 SPDX-FileCopyrightText = [

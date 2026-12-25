@@ -80,11 +80,11 @@ class Tuner(private val board: World, private val meter: PathMeter, private val 
     val hasTurns: Boolean get() = meanders.hasTurns
 
     override fun start(at: Point, item: RoutedItem?): Boolean {
-        val piece = item as? LinkedItem
-        if (piece == null || !piece.isOf(Kinds.TRACK)) return false
-        val lines = if (mode == TuneMode.TRACK) listOf(base.lineOf(piece)) else pairLines(piece) ?: return false
+        val piece = (item as? LinkedItem)?.takeIf { it.isOf(Kinds.TRACK) } ?: return false
+        val lines = if (mode == TuneMode.TRACK) listOf(base.lineOf(piece)) else pairLines(piece)
+        if (lines == null || !lines.all { it.isLinked }) return false
         profile = meter.profile(piece.net)
-        val ways = lines.map { line -> lane(line, line.links.firstOrNull() ?: return false) }
+        val ways = lines.map { lane(it, it.links.first()) }
         val own = if (mode == TuneMode.SKEW) ways.filter { it.line.net == piece.net } else ways
         lanes = if (mode == TuneMode.SKEW) listOf(own.single().let { Lane(base.lineOf(piece), it.path, it.whole, it.shape) }) else own
         partner = (ways - own.toSet()).firstOrNull()?.whole ?: RouteLength()
@@ -226,14 +226,16 @@ class Tuner(private val board: World, private val meter: PathMeter, private val 
         val part = checkNotNull(pair).copy().also { it.setPaths(paths[0], paths[1]) }
         val coupled = part.coupledSides()
         if (coupled.isEmpty()) return false
-        val first = coupled[0]
-        val isTurned = first.positive.side((first.positive.a + first.negative.a) / 2) > 0
+        val first = coupled[0].positive.part
+        val isTurned = first.side((first.a + coupled[0].negative.part.a) / 2) > 0
         val offset = part.form.pitch / 2
         meanders = MeanderedLine(room, part.form.width, isDual = true, offset = if (isTurned) -offset else offset)
         val corners = PairCorners(meanders, paths[0], paths[1])
         for (sides in coupled) {
-            val middle = Segment((sides.positive.a + sides.negative.a) / 2, (sides.positive.b + sides.negative.b) / 2)
-            corners.addUpTo(sides.positiveIndex, sides.negativeIndex)
+            val one = sides.positive.part
+            val other = sides.negative.part
+            val middle = Segment((one.a + other.a) / 2, (one.b + other.b) / 2)
+            corners.addUpTo(sides.positive.index, sides.negative.index)
             meanders.meander(middle, isMirrored(middle, to))
         }
         corners.addUpTo(paths[0].lastIndex, paths[1].lastIndex)

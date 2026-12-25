@@ -64,22 +64,17 @@ private class LineFollow(
     fun steps(end: Int): List<LineStep> {
         val steps = ArrayList<LineStep>()
         val start = origin.anchor(end)
-        var piece = origin
+        var piece: LinkedItem? = origin
         var isTurned = false
-        while (true) {
-            val far = if (isTurned) 1 - end else end
-            val at = piece.anchor(far)
+        while (piece != null) {
+            val at = piece.anchor(if (isTurned) 1 - end else end)
             val joint = world.joint(at, piece) ?: break
             steps += LineStep(at, piece, piece is RoutedArc && at == piece.anchor(1 - end))
-            if (steps.size > 1 && at == start) {
-                isClosed = true
-                break
-            }
-            if ((stopsAtLockedJoints && joint.isLocked) || steps.size == MOST_STEPS) break
-            val next = joint.next(piece, followsLocked) ?: break
-            if (!allowsWidthChange && next.width != origin.width) break
-            piece = next
-            isTurned = at == piece.anchor(end)
+            val isBack = steps.size > 1 && at == start
+            if (isBack) isClosed = true
+            val isEnd = isBack || (stopsAtLockedJoints && joint.isLocked) || steps.size == MOST_STEPS
+            piece = if (isEnd) null else joint.next(piece, followsLocked)?.takeIf { allowsWidthChange || it.width == origin.width }
+            isTurned = piece != null && at == piece.anchor(end)
         }
         return steps
     }
@@ -138,7 +133,7 @@ fun World.addVirtualVias(joints: Collection<Joint>) {
         if (!joint.layers.isSingle || joint.links.any { it is RoutedVia || it is Solid }) continue
         val pieces = joint.links.filterIsInstance<LinkedItem>()
         val locked = pieces.lastOrNull { it.isLocked }
-        if (pieces.size < 3 && locked == null && !changesForm(pieces.filterIsInstance<RoutedSegment>())) continue
+        if (pieces.size <= 2 && locked == null && !changesForm(pieces.filterIsInstance<RoutedSegment>())) continue
         val diameter = pieces.maxOf { it.width } + 2 * HULL_MARGIN
         fun addAt(at: Point) = vias.add(RoutedVia.virtual(at, joint.layers.start, diameter, joint.net))
         addAt(joint.at)

@@ -127,13 +127,14 @@ class TunerTest {
         for (track in router.tracks().filter { it.item.start.distanceTo(it.item.end) > 4e6 }.take(40)) {
             val end = router.start(track, TuneMode.PAIR, MeanderSettings()) ?: continue
             val tuning = assertNotNull(router.tuning)
-            if (!tuning.traces.all { router.isClear(it) }) continue
+            val wasClear = tuning.traces.all { router.isClear(it) }
             tuning.settings = MeanderSettings(length = TuneTarget.of(tuning.result.length + 2_000_000))
-            if (!router.move(end) || !tuning.hasTurns) continue
-            tuned++
-            val (first, second) = tuning.traces
-            assertTrue(router.isClear(first) && router.isClear(second))
-            assertTrue(first.path.distanceTo(second.path.points[second.path.size / 2]) >= tuning.form.gap)
+            if (wasClear && router.move(end) && tuning.hasTurns) {
+                tuned++
+                val (first, second) = tuning.traces
+                assertTrue(router.isClear(first) && router.isClear(second))
+                assertTrue(first.path.distanceTo(second.path.points[second.path.size / 2]) >= tuning.form.gap)
+            }
         }
         assertTrue(tuned > 0)
     }

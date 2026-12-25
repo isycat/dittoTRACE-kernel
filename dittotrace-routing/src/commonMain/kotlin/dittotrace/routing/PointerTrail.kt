@@ -64,10 +64,17 @@ class PointerTrail {
 
     /** The way that a track to [p] is to leave its start. */
     fun direction(p: Point): Direction? {
-        if (trail.size < 2 || isFlipped) {
-            if (!isFlipped && lastDirection != null) direction = if (ignoresPointer) lastDirection?.turned(1) else lastDirection
-            return direction
+        val last = lastDirection
+        when {
+            isFlipped -> Unit
+            trail.size >= 2 -> follow(p)
+            last != null -> direction = if (ignoresPointer) last.turned(1) else last
         }
+        return direction
+    }
+
+    /** Finds the direction from the area between the trail and each of the ways to [p]. */
+    private fun follow(p: Point) {
         val start = trail.first()
         val distance = Segment(start, p).length.toDouble()
         val straight = loop(cornerTrace(start, p, false))
@@ -77,21 +84,24 @@ class PointerTrail {
             isSettled = false
             trail = Polyline().also { it.add(start) }
         }
-        val tells = !isSettled && distance > LEAST_DISTANCE * tolerance &&
-            trail.copy().also { it.isClosed = true }.area > tolerance * distance
-        val straightWay = firstDirection(straight)
-        val diagonalWay = firstDirection(diagonal)
         if (!ignoresPointer) {
-            direction = when {
-                tells && ratio > AREA_RATIO + AREA_SLACK -> diagonalWay
-                tells && ratio < 1.0 / AREA_RATIO - AREA_SLACK -> straightWay
-                direction?.isDiagonal == true -> diagonalWay
-                else -> straightWay
-            }
+            val straightWay = firstDirection(straight)
+            val diagonalWay = firstDirection(diagonal)
+            direction = if (leadsDiagonal(distance, ratio)) diagonalWay else straightWay
             lastDirection?.let { goOn(it, straightWay, diagonalWay) }
         }
         if (!isSettled && distance > LOCK_DISTANCE * tolerance) isSettled = true
-        return direction
+    }
+
+    /** Whether to go diagonally: what the [ratio] of the two areas says once the pointer is far enough away, or as before. */
+    private fun leadsDiagonal(distance: Double, ratio: Double): Boolean {
+        val isFar = !isSettled && distance > LEAST_DISTANCE * tolerance
+        val tells = isFar && trail.copy().also { it.isClosed = true }.area > tolerance * distance
+        return when {
+            tells && ratio > AREA_RATIO + AREA_SLACK -> true
+            tells && ratio < 1.0 / AREA_RATIO - AREA_SLACK -> false
+            else -> direction?.isDiagonal == true
+        }
     }
 
     private fun loop(way: Polyline): Polyline {

@@ -111,17 +111,22 @@ class BoardRoutingRules(book: RuleBook) : RoutingRules {
 
     /** What the distance between [a] and [b] is measured by. */
     private fun kindsFor(a: RoutedItem, b: RoutedItem?, isExempt: Boolean): List<ConstraintKind> = buildList {
-        val isSameNet = b != null && a.net != NoNet.NEVER && a.net == b.net
-        val isAnyHole = a is Hole || b is Hole
-        if (b != null && isDrilled(a) && isDrilled(b)) {
-            add(ConstraintKind.HOLE_TO_HOLE)
-        } else if (isAnyHole && !isSameNet) {
-            add(ConstraintKind.HOLE_CLEARANCE)
-        }
+        holeKind(a, b)?.let(::add)
         if (!isExempt && a.isCopper && b?.isCopper != false) add(ConstraintKind.CLEARANCE)
         if (a.isEdge || b?.isEdge == true) add(ConstraintKind.EDGE_CLEARANCE)
+        val isAnyHole = a is Hole || b is Hole
         if (isAnyHole && book.has(ConstraintKind.PHYSICAL_HOLE_CLEARANCE)) add(ConstraintKind.PHYSICAL_HOLE_CLEARANCE)
         if (book.has(ConstraintKind.PHYSICAL_CLEARANCE)) add(ConstraintKind.PHYSICAL_CLEARANCE)
+    }
+
+    private fun holeKind(a: RoutedItem, b: RoutedItem?): ConstraintKind? {
+        val isSameNet = b != null && a.net != NoNet.NEVER && a.net == b.net
+        val isAnyHole = a is Hole || b is Hole
+        return when {
+            b != null && isDrilled(a) && isDrilled(b) -> ConstraintKind.HOLE_TO_HOLE
+            isAnyHole && !isSameNet -> ConstraintKind.HOLE_CLEARANCE
+            else -> null
+        }
     }
 
     private fun least(kind: ConstraintKind, a: RoutedItem, b: RoutedItem?, layer: Int): Int {
@@ -150,22 +155,29 @@ class BoardRoutingRules(book: RuleBook) : RoutingRules {
      */
     private fun verdict(kind: ConstraintKind, a: RoutedItem, b: RoutedItem?, layer: Int): Verdict? {
         val on = numbers.layer(layer)
-        val isSplit = readsPlaces && book.readsPlaces(kind) && (a.hasSides || b?.hasSides == true)
+        val hasSides = a.hasSides || b?.hasSides == true
+        val isSplit = hasSides && readsPlaces && book.readsPlaces(kind)
         if (!isSplit) return judge.verdict(kind, onBoard(a, on), b?.let { onBoard(it, on) }, on).takeIf { !it.isEmpty }
-        val near = if (a is Line && b is Line && a.hasSides && b.hasSides) 2 * max(a.width, b.width) else null
-        val others = b?.let { sidesOf(it, on) } ?: listOf(null)
         var best: Verdict? = null
-        for (side in sidesOf(a, on)) {
-            for (other in others) {
-                if (near != null && other != null && !side.box.inflated(near).intersects(other.box)) continue
-                val verdict = judge.verdict(kind, side, other, on)
-                if (verdict.isEmpty) continue
-                val known = best
-                if (known == null || (verdict.hasLeast && known.hasLeast && verdict.least < known.least)) best = verdict
-                if (best.hasLeast && best.least <= 0) return best
-            }
+        for ((side, other) in sidesNear(a, b, on)) {
+            val verdict = judge.verdict(kind, side, other, on)
+            if (!verdict.isEmpty && verdict.isStricterThan(best)) best = verdict
+            if (best != null && best.hasLeast && best.least <= 0) break
         }
         return best
+    }
+
+    private fun Verdict.isStricterThan(known: Verdict?): Boolean = known == null || (hasLeast && known.hasLeast && least < known.least)
+
+    /** Each side of [a] with each of [b], but of two lines only those that are near each other. */
+    private fun sidesNear(a: RoutedItem, b: RoutedItem?, on: Layer): Sequence<Pair<PlacedItem, PlacedItem?>> {
+        val areTracks = a is Line && b is Line && a.hasSides && b.hasSides
+        val near = if (areTracks) 2 * max(a.width, b.width) else null
+        val others = b?.let { sidesOf(it, on) } ?: listOf(null)
+        return sidesOf(a, on).asSequence().flatMap { side ->
+            val reach = near?.let { side.box.inflated(it) }
+            others.asSequence().filter { reach == null || it == null || reach.intersects(it.box) }.map { side to it }
+        }
     }
 
     private val RoutedItem.hasSides: Boolean get() = this is Line && parent == null && segmentCount > 1

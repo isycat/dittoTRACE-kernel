@@ -36,24 +36,27 @@ class PairOptimizer(private val world: World) {
         val other = if (isPositive) pair.negative else pair.positive
         val before = coupledLength(path, other, pair.form) ?: 0
         val least = before - before / BUDGET_SHARE
-        for (n in 1 until path.segmentCount - 1 - step) {
-            val first = path.segment(n)
-            val last = path.segment(n + step)
-            val way = Direction.of(first)
-            val lastWay = Direction.of(last)
-            if (way == null || lastWay == null || way.cornerWith(lastWay) != Corner.OBTUSE) continue
-            val shorter = cornerTrace(first.a, last.b, way.isDiagonal)
-            val new = path.copy().also { it.replace(n, n + step + 1, shorter) }
-            val beside = beside(pair, isPositive, new, shorter, other)
-            val partner = beside ?: other
-            if ((coupledLength(new, partner, pair.form) ?: 0) < least) continue
-            if (beside == null && !isFree(pair, isPositive, new, other)) continue
-            val tidy = new.simplifyOnce()
-            val tidyPartner = partner.simplifyOnce()
-            if (isPositive) pair.setPaths(tidy, tidyPartner) else pair.setPaths(tidyPartner, tidy)
-            return true
-        }
-        return false
+        val (new, partner) = (1 until path.segmentCount - 1 - step)
+            .firstNotNullOfOrNull { shortened(pair, isPositive, it, it + step, least) } ?: return false
+        val tidy = new.simplifyOnce()
+        val tidyPartner = partner.simplifyOnce()
+        if (isPositive) pair.setPaths(tidy, tidyPartner) else pair.setPaths(tidyPartner, tidy)
+        return true
+    }
+
+    /** The track with a shorter way from its side [n] to [end], and the other one with it; null where they are coupled for less than [least]. */
+    private fun shortened(pair: DiffPair, isPositive: Boolean, n: Int, end: Int, least: Long): Pair<Polyline, Polyline>? {
+        val path = if (isPositive) pair.positive else pair.negative
+        val other = if (isPositive) pair.negative else pair.positive
+        val first = path.segment(n)
+        val last = path.segment(end)
+        val way = Direction.of(first) ?: return null
+        if (Direction.of(last)?.let(way::cornerWith) != Corner.OBTUSE) return null
+        val shorter = cornerTrace(first.a, last.b, way.isDiagonal)
+        val new = path.copy().also { it.replace(n, end + 1, shorter) }
+        val beside = beside(pair, isPositive, new, shorter, other)
+        val isCoupled = (coupledLength(new, beside ?: other, pair.form) ?: 0) >= least
+        return if (isCoupled && (beside != null || isFree(pair, isPositive, new, other))) new to (beside ?: other) else null
     }
 
     /** [other] with a part that goes along [shorter], a part of [path], the way that is coupled the longest. */
@@ -63,16 +66,16 @@ class PairOptimizer(private val world: World) {
         var longest = -1L
         var best: Polyline? = null
         for (from in coupledCorners(pair, side, other)) {
-            for (to in 1 until other.lastIndex) {
-                if (abs(from - to) <= 1) continue
+            for (to in (1 until other.lastIndex).filter { abs(from - it) > 1 }) {
                 val part = cornerTrace(other[from], other[to], isDiagonal)
                 val length = coupledLength(path, part, pair.form) ?: 0
                 if (length <= longest) continue
                 val new = other.copy()
                 if (from < to) new.replace(from, to, part) else new.replace(to, from, part.reversed())
-                if (!isFree(pair, isPositive, path, new)) continue
-                longest = length
-                best = new
+                if (isFree(pair, isPositive, path, new)) {
+                    longest = length
+                    best = new
+                }
             }
         }
         return best

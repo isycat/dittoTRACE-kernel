@@ -145,63 +145,74 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
         if (placesVia && to == headStart && head.via == null) head.appendVia(viaAt(to))
 
         val track = trace()
-        var place = if (track.path.isEmpty()) headStart else track.path.last()
-        if (isThere && end is RoutedSegment && track.segmentCount > 0) {
-            val side = track.path.segment(track.segmentCount - 1)
-            if (side.isInLineWith(end.segment) && end.segment.overlaps(side)) {
-                place = end.segment.nearestPoint(side.a)
-                track.path.setPoint(track.path.lastIndex, place)
-                val part = if (head.path.isNotEmpty()) head else tail
-                part.path.setPoint(part.path.lastIndex, place)
-            }
-        }
+        val hasSides = isThere && track.segmentCount > 0
+        val side = end as? RoutedSegment
+        val nearest = if (hasSides) side?.let { ledOnto(it.segment, track) } else null
+        val place = nearest ?: if (track.path.isEmpty()) headStart else track.path.last()
         this.end = place
 
         val latest = current.branch()
         last = latest
-        if (isThere && endDepth != null && current.depth >= endDepth && track.segmentCount > 0) {
-            if (end is RoutedSegment && end.net == net) latest.split(end, place)
+        if (hasSides && endDepth != null && current.depth >= endDepth) {
+            side?.takeIf { it.net == net }?.let { latest.split(it, place) }
             if (settings.removesLoops) latest.removeLoops(track)
         }
         trail.add(to)
         return true
     }
 
+    /** Lets a [track] whose last side goes along [end] stop where the two meet; null where it does not go along it. */
+    private fun ledOnto(end: Segment, track: Line): Point? {
+        val side = track.path.segment(track.segmentCount - 1)
+        if (!side.isInLineWith(end) || !end.overlaps(side)) return null
+        val place = end.nearestPoint(side.a)
+        track.path.setPoint(track.path.lastIndex, place)
+        val part = if (head.path.isNotEmpty()) head else tail
+        part.path.setPoint(part.path.lastIndex, place)
+        return place
+    }
+
     override fun fix(at: Point, end: RoutedItem?, isLast: Boolean): Boolean {
         val track = trace()
-        var endNet = end?.net
-        if (settings.mode == RouteMode.MARK_OBSTACLES && endNet != null) {
-            if (net <= 0) {
-                net = endNet
-                track.net = net
-            } else if (endNet <= 0) {
-                endNet = net
-            }
-        }
+        val endNet = end?.net?.let { agreedNet(track, it) }
         if (!settings.allowsViolations && !isFixable(track)) return false
         val latest = last ?: current.branch()
         last = latest
         if (track.segmentCount == 0) return fixLoneVia(track, latest)
 
-        val path = track.path
         val isComplete = isLast || endNet == net
-        val keepsAll = settings.fixesAllSegments || path.arcs.isNotEmpty()
-        val lastSide = path.segment(if (!keepsAll && path.segmentCount > 1) path.segmentCount - 2 else path.segmentCount - 1)
-        val count = if (isComplete || placesVia || keepsAll) path.segmentCount else maxOf(1, path.segmentCount - 1)
-        put(track, count, latest)
-        if (isComplete) {
-            if (settings.removesLoops) {
-                latest.removeStubs(end, path.last())
-                latest.removeStubs(routeItem, routeStart)
-            }
-            shove.lock(latest)
-            isIdle = true
-        } else {
-            val next = if (placesVia || keepsAll || path.size <= 2) path.last() else path[path.size - 2]
-            goOn(next, Direction.of(lastSide), track.via != null, latest)
-        }
+        if (isComplete) complete(track, latest, end) else fixPart(track, latest)
         isCorrect = true
         return isComplete
+    }
+
+    /** Where violations are allowed, a [track] of no net takes that of what it ends on, or what it ends on that of the track. */
+    private fun agreedNet(track: Line, endNet: Int): Int {
+        if (settings.mode != RouteMode.MARK_OBSTACLES) return endNet
+        if (net > 0) return if (endNet <= 0) net else endNet
+        net = endNet
+        track.net = net
+        return endNet
+    }
+
+    /** Fixes [track], but where more is to come for its last side, and starts the next part. */
+    private fun fixPart(track: Line, latest: World) {
+        val path = track.path
+        val keepsAll = settings.fixesAllSegments || path.arcs.isNotEmpty()
+        val lastSide = path.segment(if (!keepsAll && path.segmentCount > 1) path.segmentCount - 2 else path.segmentCount - 1)
+        put(track, if (placesVia || keepsAll) path.segmentCount else maxOf(1, path.segmentCount - 1), latest)
+        val next = if (placesVia || keepsAll || path.size <= 2) path.last() else path[path.size - 2]
+        goOn(next, Direction.of(lastSide), track.via != null, latest)
+    }
+
+    private fun complete(track: Line, latest: World, end: RoutedItem?) {
+        put(track, track.segmentCount, latest)
+        if (settings.removesLoops) {
+            latest.removeStubs(end, track.path.last())
+            latest.removeStubs(routeItem, routeStart)
+        }
+        shove.lock(latest)
+        isIdle = true
     }
 
     private fun isFixable(track: Line): Boolean {
@@ -307,12 +318,11 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
     }
 
     override fun switchLayer(layer: Int): Boolean {
-        val item = startItem
         if (isIdle) {
             this.layer = layer
             return true
         }
-        if (isChained || (item != null && !(item.isOf(Kinds.VIA or Kinds.SOLID) && layer in item.layers))) return false
+        if (isChained || startItem?.leadsTo(layer) == false) return false
         this.layer = layer
         headStart = start
         direction = firstDirection
@@ -346,42 +356,42 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
 
     /** Whether the route goes all the way to [to]. */
     private fun route(to: Point): Boolean {
+        var isDone: Boolean
         var isBack = false
-        var isDone = true
-        var rounds = 1
-        while (rounds-- > 0) {
+        do {
             val oldTail = tail.copy()
             val oldHead = head.copy()
             if (!isBack && settings.followsPointer) reduceTail(to)
-            isBack = false
             updateHeadStart()
             val parts = routeHead(to)
+            isDone = parts != null
             if (parts == null) {
                 tail = oldTail
                 head = oldHead
-                if (tail.path.isEmpty()) {
-                    tail.path.add(headStart)
-                    tail.path.add(headStart, allowDuplicate = true)
-                }
+                if (tail.path.isEmpty()) startTail()
                 updateHeadStart()
-                isDone = false
-                break
+            } else {
+                updateHeadStart()
+                head = parts.first
+                tail = parts.second
             }
-            updateHeadStart()
-            head = parts.first
-            tail = parts.second
-            if (cutSelfCrossing()) {
-                isBack = true
-            } else if (pullBack()) {
-                head.clear()
-                isBack = true
-            }
-            if (isBack) rounds++
-        }
+            isBack = isDone && shortenTail()
+        } while (isBack)
         if (isDone && settings.followsPointer && !smoothJoint()) mergeHead()
         lastPointer = to
         val end = if (head.path.isNotEmpty()) head else tail
         return end.path.isNotEmpty() && end.path.last() == to
+    }
+
+    private fun startTail() {
+        tail.path.add(headStart)
+        tail.path.add(headStart, allowDuplicate = true)
+    }
+
+    /** Takes back as much of the tail as the head needs to go another way. Whether it does. */
+    private fun shortenTail(): Boolean {
+        if (cutSelfCrossing()) return true
+        return pullBack().also { if (it) head.clear() }
     }
 
     private fun updateHeadStart() {
@@ -439,29 +449,38 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
     private fun pullBack(): Boolean {
         val path = tail.path
         if (head.path.size < 2 || path.isEmpty()) return false
-        if (path.size == 1) {
-            path.clear()
-            return true
+        when {
+            path.size == 1 -> path.clear()
+
+            turnsBack() -> {
+                direction = lastDirection(path)
+                path.removeShape(path.lastIndex)
+                if (path.segmentCount == 0) direction = firstDirection
+            }
+
+            else -> return false
         }
-        val side = path.size - 2
-        val corner = directionAt(path, side)?.let { directionAt(head.path, 0)?.cornerWith(it) }
-        if (corner != Corner.RIGHT && corner != Corner.ACUTE) return false
-        direction = lastDirection(path)
-        path.removeShape(path.lastIndex)
-        if (path.segmentCount == 0) direction = firstDirection
         return true
+    }
+
+    /** Whether the head starts at a right angle or a sharper one to the end of the tail. */
+    private fun turnsBack(): Boolean {
+        val corner = directionAt(tail.path, tail.path.size - 2)?.let { directionAt(head.path, 0)?.cornerWith(it) }
+        return corner == Corner.RIGHT || corner == Corner.ACUTE
     }
 
     /** Makes the corners between the tail and the head simpler. */
     private fun smoothJoint(): Boolean {
         val whole = trace()
-        if (!trail.isFlipped && Optimizer(current, Effort.FANOUT_CLEANUP).optimize(whole)) {
-            if (whole.segmentCount < 1) return false
-            head = whole
-            direction = Direction.of(whole.path.segment(0))
-            tail.path.clear()
-            return true
-        }
+        if (trail.isFlipped || !Optimizer(current, Effort.FANOUT_CLEANUP).optimize(whole)) return smoothEndOfTail()
+        if (whole.segmentCount < 1) return false
+        head = whole
+        direction = Direction.of(whole.path.segment(0))
+        tail.path.clear()
+        return true
+    }
+
+    private fun smoothEndOfTail(): Boolean {
         val path = tail.path
         if (path.shapeCount < LOOK_BACK) return false
         val from = maxOf(0, path.size - LOOK_BACK - 1)
@@ -656,13 +675,35 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
     private fun lead(line: Line, to: Point, mode: RouteMode): Boolean {
         val way = trail.direction(to)
         val corners = if (isStraight) CornerMode.MITERED_45 else settings.cornerMode
-        if (trail.isFlipped && tail.segmentCount == 1 && head.segmentCount > 0) {
-            val isSameWay = Direction.of(tail.path.segment(0)) == Direction.of(head.path.segment(0))
-            if (isSameWay || head.segmentCount == 1) {
-                headStart = tail.path.first()
-                tail.clear()
-            }
-        }
+        if (trail.isFlipped) dropLoneTail()
+        line.layers = LayerRange.of(layer)
+        line.path = directWay(to, if (tail.path.isEmpty()) way else direction, corners)
+        if (!placesVia) return true
+        val via = viaAt(to).with(net = line.net)
+        val place = clearPlace(via, to, mode) ?: return false
+        if (mode != RouteMode.MARK_OBSTACLES) line.path = cornerTrace(headStart, place, way?.isDiagonal == true, corners)
+        line.appendVia(via.with(at = place))
+        return true
+    }
+
+    /** Where there is room for [via] that is to be at [to]; just there where obstacles are only marked. */
+    private fun clearPlace(via: RoutedVia, to: Point, mode: RouteMode): Point? {
+        if (mode == RouteMode.MARK_OBSTACLES) return to
+        val kinds = if (mode == RouteMode.WALK_AROUND) Kinds.ANY else Kinds.SOLID
+        return listOf(to - headStart, to - (lastPointer ?: headStart))
+            .firstNotNullOfOrNull { current.clearPlace(via, it, kinds, settings.viaPushSteps) }
+    }
+
+    /** Drops a tail of one side where the head goes on the same way or is as short. */
+    private fun dropLoneTail() {
+        if (tail.segmentCount != 1 || head.segmentCount == 0) return
+        val isSameWay = Direction.of(tail.path.segment(0)) == Direction.of(head.path.segment(0))
+        if (!isSameWay && head.segmentCount != 1) return
+        headStart = tail.path.first()
+        tail.clear()
+    }
+
+    private fun directWay(to: Point, way: Direction?, corners: CornerMode): Polyline {
         val path = when {
             headStart == to -> Polyline()
 
@@ -671,30 +712,14 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
                 it.add(to)
             }
 
-            else -> cornerTrace(headStart, to, (if (tail.path.isEmpty()) way else direction)?.isDiagonal == true, corners)
+            else -> cornerTrace(headStart, to, way?.isDiagonal == true, corners)
         }
         if (isStraight && path.segmentCount > 1) {
             val end = path.segment(0).lineProjection(path.last())
             path.remove(path.lastIndex)
             path.setPoint(1, end)
         }
-        line.layers = LayerRange.of(layer)
-        line.path = path
-        if (!placesVia) return true
-        val via = viaAt(to).with(net = line.net)
-        if (mode == RouteMode.MARK_OBSTACLES) {
-            line.appendVia(via)
-            return true
-        }
-        val kinds = if (mode == RouteMode.WALK_AROUND) Kinds.ANY else Kinds.SOLID
-        for (lead in listOf(to - headStart, to - (lastPointer ?: headStart))) {
-            val place = current.clearPlace(via, lead, kinds, settings.viaPushSteps) ?: continue
-            line.removeVia()
-            line.path = cornerTrace(headStart, place, way?.isDiagonal == true, corners)
-            line.appendVia(via.with(at = place))
-            return true
-        }
-        return false
+        return path
     }
 
     private companion object {

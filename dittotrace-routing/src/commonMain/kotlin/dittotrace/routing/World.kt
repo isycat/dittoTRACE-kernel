@@ -56,10 +56,6 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
 
     fun joint(at: Point, layer: Int, net: Int): Joint? = jointsAt(at)?.find { it.net == net && layer in it.layers }
 
-    fun joint(at: Point, item: RoutedItem): Joint? = joint(at, item.layers.start, item.net)
-
-    fun joint(at: Point, line: Line): Joint? = joint(at, line.layers.start, line.net)
-
     internal fun jointsAt(at: Point): List<Joint>? = joints[at] ?: if (isRoot) null else root.joints[at]
 
     /** All joints of the root. */
@@ -74,10 +70,6 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
     val all: List<RoutedItem> get() = if (isRoot) own.filterNotNull() else root.own.filterNotNull().filter { it !in gone } + added
 
     // Changing.
-
-    fun addEdgeOpening(shape: Shape) {
-        root.edgeOpenings += shape
-    }
 
     /** Puts [item] in as it is. */
     fun add(item: RoutedItem) {
@@ -105,16 +97,6 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
         line.link(twin ?: piece)
     }
 
-    internal fun twin(piece: LinkedItem): LinkedItem? {
-        val a = piece.anchor(0)
-        val b = piece.anchor(1)
-        return joint(a, piece)?.links?.firstNotNullOfOrNull {
-            val isTwin = it.kind == piece.kind && it.layers.start == piece.layers.start &&
-                ((it.anchor(0) == a && it.anchor(1) == b) || (it.anchor(0) == b && it.anchor(1) == a))
-            if (isTwin) it as LinkedItem else null
-        }
-    }
-
     fun remove(item: RoutedItem) {
         when (item) {
             is Line -> return remove(item)
@@ -138,18 +120,6 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
     fun remove(line: Line) {
         for (item in line.links) remove(item)
         line.clearLinks()
-    }
-
-    /** Takes over what [branch] changed. The branch and all others are of no use then. */
-    fun commit(branch: World) {
-        if (branch.isRoot) return
-        for (item in branch.gone) remove(item)
-        for (item in branch.own) {
-            if (item == null) continue
-            item.rank = -1
-            item.unmark()
-            add(item)
-        }
     }
 
     internal fun register(item: RoutedItem) {
@@ -206,8 +176,6 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
         joints[at] = jointsAt(at).orEmpty().filter { it.net != item.net || !it.layers.overlaps(item.layers) }
         for (link in joint.links) if (link !== item) link(at, link)
     }
-
-    internal fun treeOf(item: RoutedItem): Int = if (item.layers.isSingle && item.hole == null) item.layers.start + 1 else SPANNING
 
     internal companion object {
         const val SPANNING = 0

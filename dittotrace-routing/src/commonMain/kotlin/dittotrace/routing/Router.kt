@@ -82,31 +82,6 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     /** The tuning under way. Its settings can be changed, and hold from the next [move] on. */
     val tuning: Tuner? get() = placement as? Tuner
 
-    /** Whether something at [at] can not be routed from. Something there that can goes before it. */
-    internal fun refusal(at: Point, layer: Int): RouteRefusal? {
-        if (settings.allowsViolations) return null
-        var refusal: RouteRefusal? = null
-        for (item in world.at(at)) {
-            if (layer !in item.layers || (item as? Solid)?.isEdge == true) continue
-            if (item.isRoutable) return null
-            val parent = item.parent ?: continue
-            refusal = when {
-                (parent.item as? Pad)?.kind == Pad.Kind.HOLE -> RouteRefusal.UNPLATED_HOLE
-                parent is ZoneItem -> RouteRefusal.KEEPOUT
-                parent.item is BoardText || parent.item is BoardTextBox -> RouteRefusal.TEXT
-                else -> refusal
-            }
-        }
-        return refusal
-    }
-
-    internal fun hasRoom(at: Point, item: RoutedItem?, layer: Int, sizes: RouteSizes): Boolean {
-        val path = Polyline(listOf(at)).also { it.add(at, allowDuplicate = true) }
-        return listOf(sizes.trackWidth, sizes.leastTrackWidth).any { width ->
-            world.firstObstacle(Line(path, width, LayerRange.of(layer), item?.net ?: NoNet.NEVER)) == null
-        }
-    }
-
     /** Takes the route under way to [to], where [end] is. */
     fun move(to: Point, end: RoutedItem? = null): Boolean = placement?.move(to, end) ?: (drag?.move(to) == true)
 
@@ -126,36 +101,6 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     fun resize(sizes: RouteSizes) {
         this.sizes = sizes
         placement?.resize(sizes)
-    }
-
-    /** Where the route under way can go on to, to complete its net: the nearest thing that is not joined to it yet. */
-    fun nextAnchor(): NextAnchor? {
-        val route = placement ?: return null
-        val track = route.traces.firstOrNull() ?: return null
-        if (track.segmentCount > 0) return route.world.nextAnchor(track)
-        val joint = route.world.joint(route.start, route.layer, route.nets.first()) ?: return null
-        return route.world.nearestUnjoined(joint)?.let { (item, anchor) -> NextAnchor(item.anchor(anchor), item.layers, item) }
-    }
-
-    /** Takes the route under way to its next anchor and fixes it there. Whether it got there. */
-    fun finish(): Boolean {
-        val route = placement ?: return false
-        val next = nextAnchor() ?: return false
-        var steps = FINISH_STEPS
-        do {
-            val before = route.end
-            route.move(next.at, next.item)
-            steps--
-        } while (steps > 0 && route.end != before)
-        return route.end == next.at && route.layer in next.layers && route.fix(next.at, next.item)
-    }
-
-    /** What the route under way changes, or null where there is none. */
-    fun changes(): RouteChanges? {
-        if (!isRouting) return null
-        val now = current
-        val heads = placement?.traces ?: drag?.dragged?.filterIsInstance<Line>()
-        return RouteChanges(now.removed.mapNotNullTo(LinkedHashSet()) { it.parent?.item?.id }, now.added, heads.orEmpty())
     }
 
     /** Puts on the board what was fixed of the route, and ends it. */
@@ -191,9 +136,5 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
             after?.let(maker::routed)?.forEach(world::add)
         }
         world.largestClearance = maxOf(world.largestClearance, book.largestClearance() + BoardRoutingRules.LENIENCY)
-    }
-
-    private companion object {
-        const val FINISH_STEPS = 5
     }
 }

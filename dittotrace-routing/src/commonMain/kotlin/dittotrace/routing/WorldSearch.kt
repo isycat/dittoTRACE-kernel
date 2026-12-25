@@ -83,3 +83,5 @@ internal fun World.boxOf(item: RoutedItem): Box {
     }
     return item.hole?.let { box.merged(it.shape(0).box) } ?: box
 }
+
+fun World.joint(at: Point, line: Line): Joint? = joint(at, line.layers.start, line.net)

@@ -24,64 +24,80 @@ fun World.clearance(a: RoutedItem, b: RoutedItem, search: ObstacleSearch = Obsta
 private fun ignoresHoles(item: RoutedItem, head: RoutedItem): Boolean {
     val owner = (item as? Hole)?.owner
     val headOwner = (head as? Hole)?.owner
-    if (item is Hole && head is Hole) {
-        if (owner == null || headOwner == null) return false
-        if (owner is RoutedVia && headOwner is RoutedVia && owner.at == headOwner.at && owner.hasStackOf(headOwner) &&
-            owner.net == headOwner.net && owner.drill == headOwner.drill
-        ) {
-            return true
-        }
-        return owner === headOwner
+    return when {
+        item is Hole && head is Hole -> owner != null && headOwner != null && (owner === headOwner || areTwins(owner, headOwner))
+        item is Hole -> owner === head
+        else -> head is Hole && headOwner === item
     }
-    return (item is Hole && owner === head) || (head is Hole && headOwner === item)
 }
+
+/** Whether both are vias that are alike in one place. */
+private fun areTwins(a: RoutedItem, b: RoutedItem): Boolean =
+    a is RoutedVia && b is RoutedVia && a.at == b.at && a.hasStackOf(b) && a.net == b.net && a.drill == b.drill
 
 /** Whether [item] is in the way of [head]. All that is found goes to [found], or the first ends the search where that is null. */
 internal fun World.isInWay(item: RoutedItem, head: RoutedItem, layer: Int, search: ObstacleSearch, found: Obstacles?): Boolean {
     if (item === head || ignoresHoles(item, head)) return false
+    val isAny = isPartInWay(item, head, layer, search, found)
+    if (!item.layers.overlaps(head.layers)) return false
+
+    val clearance = neededClearance(item, head, search)
+    if (clearance < 0) return isAny
+    val hasShapes = item.shape(layer) != null && head.shape(layer) != null
+    val isHit = hasShapes && isWithin(item, head, layer, clearance, search.hullTolerance)
+    if (isHit) found?.add(head, item, clearance)
+    return isHit || (isAny && hasShapes)
+}
+
+/** Whether a via or hole of one of the two is in the way of the other, or the other way round. */
+private fun World.isPartInWay(item: RoutedItem, head: RoutedItem, layer: Int, search: ObstacleSearch, found: Obstacles?): Boolean {
     var isAny = false
     val itemVia = (item as? Line)?.via
     if (itemVia != null) isAny = isInWay(itemVia, head, layer, search, found)
     val headVia = (head as? Line)?.via
     if (headVia != null) isAny = isInWay(headVia, item, layer, search, found) || isAny
     val headHole = head.hole
-    if (headHole != null && !ignoresHoles(item, headHole) && (item is Hole || item.net != headHole.net || rules.hasPhysicalRules)) {
-        isAny = isInWay(item, headHole, layer, search, found) || isAny
+    if (headHole != null && !ignoresHoles(item, headHole)) {
+        val isAsked = item is Hole || item.net != headHole.net || rules.hasPhysicalRules
+        if (isAsked) isAny = isInWay(item, headHole, layer, search, found) || isAny
     }
     val itemHole = item.hole
     if (itemHole != null && !ignoresHoles(itemHole, head)) isAny = isInWay(itemHole, head, layer, search, found) || isAny
-    if (!item.layers.overlaps(head.layers)) return false
+    return isAny
+}
 
-    val clearance = neededClearance(item, head, search)
-    if (clearance < 0) return isAny
-    val shape = item.shape(layer) ?: return false
-    val headShape = head.shape(layer) ?: return false
-    val halfWidths = (if (item is Line) item.width / 2 else 0) + (if (head is Line) head.width / 2 else 0)
+/** Half the width of a line, whose shape has none. */
+private fun halfWidth(item: RoutedItem): Int = if (item is Line) item.width / 2 else 0
+
+/** Whether the shapes of the two are nearer than [clearance], and not where an opening or a net tie allows that. */
+private fun World.isWithin(item: RoutedItem, head: RoutedItem, layer: Int, clearance: Int, hullTolerance: Int): Boolean {
+    val shape = checkNotNull(item.shape(layer))
+    val headShape = checkNotNull(head.shape(layer))
+    val halfWidths = halfWidth(item) + halfWidth(head)
     val isAtOpening = (item is Solid && item.isEdge) || (item is Hole && item.isUnplatedSlot)
     val isTied = rules.isInNetTie(item)
-    val isHit = if (isAtOpening || isTied) {
+    if (isAtOpening || isTied) {
         val contact = Contact()
-        headShape.collides(shape, clearance + halfWidths - 1, contact) && !(isAtOpening && opensEdge(contact.at)) &&
+        return headShape.collides(shape, clearance + halfWidths - 1, contact) && !(isAtOpening && opensEdge(contact.at)) &&
             !(isTied && rules.isAllowedByNetTie(head, contact.at, item))
-    } else {
-        val isExact = search.hullTolerance > 0 && item is RoutedSegment && head is RoutedSegment &&
-            hasExactHull(shape as ThickSegment, clearance)
-        val reach = if (isExact) maxOf(0, clearance - search.hullTolerance + 1) else clearance
-        headShape.collides(shape, reach + halfWidths - 1)
     }
-    if (isHit) found?.add(head, item, clearance)
-    return isHit || isAny
+    val areSegments = hullTolerance > 0 && item is RoutedSegment && head is RoutedSegment
+    val isExact = areSegments && hasExactHull(shape as ThickSegment, clearance)
+    val reach = if (isExact) maxOf(0, clearance - hullTolerance + 1) else clearance
+    return headShape.collides(shape, reach + halfWidths - 1)
 }
+
+private fun mayJoin(item: RoutedItem, head: RoutedItem): Boolean =
+    (item.net == head.net && head.net != NoNet.NEVER) || item.isFreePad || head.isFreePad
 
 /** The clearance that counts between the two, or -1 where they may touch. */
 private fun World.neededClearance(item: RoutedItem, head: RoutedItem, search: ObstacleSearch): Int {
     val ignoresOwnNet = search.ignoresOwnNet && !(item is Hole && head is Hole) && !rules.hasPhysicalRules
-    if (ignoresOwnNet && ((item.net == head.net && head.net != NoNet.NEVER) || item.isFreePad || head.isFreePad)) return -1
-    val keepout = rules.keepout(item, head).let { if (it == Keepout.NONE) rules.keepout(head, item) else it }
-    return when {
-        keepout == Keepout.FORBIDS -> 0
-        keepout == Keepout.ALLOWS || !rules.hasCopper(item, head.layers) || !rules.hasCopper(head, item.layers) -> -1
-        else -> clearance(item, head, search)
+    if (ignoresOwnNet && mayJoin(item, head)) return -1
+    return when (rules.keepout(item, head).let { if (it == Keepout.NONE) rules.keepout(head, item) else it }) {
+        Keepout.FORBIDS -> 0
+        Keepout.ALLOWS -> -1
+        Keepout.NONE -> if (rules.hasCopper(item, head.layers) && rules.hasCopper(head, item.layers)) clearance(item, head, search) else -1
     }
 }
 

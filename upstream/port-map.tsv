@@ -2063,3 +2063,11 @@ dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	common/lin
 dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	eeschema/sch_io/kicad_sexpr/sch_io_kicad_sexpr_parser.h
 dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt	eeschema/sch_io/kicad_sexpr/sch_io_kicad_sexpr_parser.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Refusals.kt	eeschema/tools/sch_edit_tool.cpp
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteProgress.kt	pcbnew/router/pns_router.cpp
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteProgress.kt	pcbnew/router/pns_router.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteProgress.kt	pcbnew/router/pns_tool_base.cpp
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteProgress.kt	pcbnew/router/pns_tool_base.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldJoints.kt	pcbnew/router/pns_node.cpp
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldJoints.kt	pcbnew/router/pns_node.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldJoints.kt	pcbnew/router/pns_index.cpp
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldJoints.kt	pcbnew/router/pns_index.h

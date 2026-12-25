@@ -40,26 +40,13 @@ fun Polyline.walkedAround(hull: Polyline, clockwise: Boolean): Polyline? {
 
 /** The corners of the path, then those of the hull that are not on it, all joined to the ones next to them. */
 private fun cornersOf(path: Polyline, hull: Polyline, crossings: List<Point>, clockwise: Boolean): List<Corner> {
-    path.selfCrossing()?.at?.let { if (it != path.last()) path.splitAt(it) }
-    for (at in crossings) {
-        if (path.indexOf(at, 1) < 0) path.splitAt(at)
-        if (hull.indexOf(at, 1) < 0) hull.splitAt(at)
-    }
-    for (p in path.points.toList()) if (hull.isOnEdge(p) && hull.indexOf(p) < 0) hull.splitAt(p)
+    splitWhereTheyMeet(path, hull, crossings)
     val around = if (clockwise) hull else hull.reversed()
-
     val corners = ArrayList<Corner>(path.size + around.size)
     val byPlace = HashMap<Point, Corner>()
     for (i in path.indices) {
         val p = path[i]
-        val place = if (around.isOnEdge(p)) {
-            Place.ON_EDGE
-        } else if (around.contains(p)) {
-            Place.INSIDE
-        } else {
-            Place.OUTSIDE
-        }
-        corners += Corner(p, place, i).also { if (p !in byPlace) byPlace[p] = it }
+        corners += Corner(p, placeOf(p, around), i).also { if (p !in byPlace) byPlace[p] = it }
     }
     for (i in 0 until path.size) {
         if (i + 1 < path.size) corners[i].next += corners[i + 1]
@@ -70,14 +57,29 @@ private fun cornersOf(path: Polyline, hull: Polyline, crossings: List<Point>, cl
         if (known != null) {
             known.onHull = i
         } else {
-            Corner(around[i], Place.ON_EDGE, -1, i).let {
-                corners += it
-                byPlace[it.at] = it
-            }
+            val corner = Corner(around[i], Place.ON_EDGE, -1, i)
+            corners += corner
+            byPlace[corner.at] = corner
         }
     }
     for (i in around.indices) byPlace.getValue(around[i]).next += byPlace.getValue(around[(i + 1) % around.size])
     return corners
+}
+
+/** Gives [path] and [hull] a corner wherever they cross or touch. */
+private fun splitWhereTheyMeet(path: Polyline, hull: Polyline, crossings: List<Point>) {
+    path.selfCrossing()?.at?.let { if (it != path.last()) path.splitAt(it) }
+    for (at in crossings) {
+        if (path.indexOf(at, 1) < 0) path.splitAt(at)
+        if (hull.indexOf(at, 1) < 0) hull.splitAt(at)
+    }
+    for (p in path.points.toList()) if (hull.isOnEdge(p) && hull.indexOf(p) < 0) hull.splitAt(p)
+}
+
+private fun placeOf(p: Point, hull: Polyline): Place = when {
+    hull.isOnEdge(p) -> Place.ON_EDGE
+    hull.contains(p) -> Place.INSIDE
+    else -> Place.OUTSIDE
 }
 
 private class Walk(private val path: Polyline, private val hull: Polyline, private val hullSize: Int, private val corners: List<Corner>) {

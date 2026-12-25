@@ -59,7 +59,7 @@ fun Line.changedArea(other: Line): Box? {
 fun Line.indexOf(segment: Segment): Int = (0 until path.segmentCount).firstOrNull { path.segment(it) == segment } ?: -1
 
 fun Line.pieceAlong(segment: Segment): RoutedSegment? = pieces.firstNotNullOfOrNull {
-    if (it is RoutedSegment && (it.segment == segment || (it.segment.a == segment.b && it.segment.b == segment.a))) it else null
+    if (it is RoutedSegment && it.segment.isSameAs(segment)) it else null
 }
 
 fun Line.pieceThrough(p: Point): RoutedSegment? = pieces.firstNotNullOfOrNull {
@@ -89,3 +89,6 @@ fun Line.resizeVia(diameter: Int, drill: Int) {
     val old = via ?: return
     via = old.with(form = old.form.copy(mode = ViaForm.Mode.SAME, diameters = listOf(diameter), drill = drill))
 }
+
+/** Whether both have the same ends, whichever way they go. */
+internal fun Segment.isSameAs(other: Segment): Boolean = this == other || (a == other.b && b == other.a)

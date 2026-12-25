@@ -2,6 +2,7 @@ package dittotrace.routing
 
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.Point
+import dittotrace.geometry.Shape
 
 /** Puts [piece] in unless one just like it is there. Whether it was put in. */
 fun World.addUnlessThere(piece: LinkedItem): Boolean {
@@ -50,4 +51,20 @@ fun World.replace(old: RoutedItem, new: RoutedItem) {
 fun World.replace(old: Line, new: Line, allowsTwins: Boolean = false) {
     remove(old)
     add(new, allowsTwins)
+}
+
+fun World.addEdgeOpening(shape: Shape) {
+    root.edgeOpenings += shape
+}
+
+/** Takes over what [branch] changed. The branch and all others are of no use then. */
+fun World.commit(branch: World) {
+    if (branch.isRoot) return
+    for (item in branch.gone) remove(item)
+    for (item in branch.own) {
+        if (item == null) continue
+        item.rank = -1
+        item.unmark()
+        add(item)
+    }
 }

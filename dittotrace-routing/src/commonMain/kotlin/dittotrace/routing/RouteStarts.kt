@@ -21,11 +21,9 @@ fun Router.startTrack(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSi
 fun Router.startPair(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSizes): RouteRefusal? {
     stop()
     val number = numbers.number(layer)
-    if (!settings.allowsViolations) {
-        if (sizes.pairGap < sizes.leastClearance) return RouteRefusal.GAP_TOO_NARROW
-        refusal(at, number)?.let { return it }
-    }
-    if (item == null) return RouteRefusal.NOTHING_THERE
+    val isTooNarrow = !settings.allowsViolations && sizes.pairGap < sizes.leastClearance
+    val refusal = if (isTooNarrow) RouteRefusal.GAP_TOO_NARROW else refusal(at, number)
+    if (item == null || refusal != null) return refusal ?: RouteRefusal.NOTHING_THERE
     val placer = PairPlacer(world, settings, sizes)
     placer.switchLayer(number)
     this.sizes = sizes
@@ -36,14 +34,13 @@ fun Router.startPair(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSiz
 fun Router.startTuning(at: Point, item: RoutedItem?, mode: TuneMode, settings: MeanderSettings): RouteRefusal? {
     stop()
     val piece = item as? LinkedItem ?: return RouteRefusal.NOTHING_THERE
-    if (mode != TuneMode.TRACK && world.pairOf(piece) == null) return RouteRefusal.NO_PARTNER
     val meter = PathMeter(book, numbers)
-    if (settings.isInTime &&
-        meter.lengthForDelay(1, piece.layers.start, meter.profile(piece.net)) == null
-    ) {
-        return RouteRefusal.NO_DELAYS
+    val refusal = when {
+        mode != TuneMode.TRACK && world.pairOf(piece) == null -> RouteRefusal.NO_PARTNER
+        settings.isInTime && meter.lengthForDelay(1, piece.layers.start, meter.profile(piece.net)) == null -> RouteRefusal.NO_DELAYS
+        else -> null
     }
-    return begin(Tuner(world, meter, mode, settings), at, item)
+    return refusal ?: begin(Tuner(world, meter, mode, settings), at, item)
 }
 
 /**

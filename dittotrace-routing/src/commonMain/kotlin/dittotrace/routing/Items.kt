@@ -97,6 +97,9 @@ sealed class RoutedItem {
 
     fun isOf(kinds: Int): Boolean = kind and kinds != 0
 
+    /** Whether a track can go on from here on [layer]. */
+    internal fun leadsTo(layer: Int): Boolean = isOf(Kinds.VIA or Kinds.SOLID) && layer in layers
+
     open fun mark(marks: Int) {
         this.marks = marks
     }

@@ -216,29 +216,37 @@ class TrackDrag(private val root: World, private val settings: RoutingSettings, 
     private fun moveViaAround(now: World, handle: ViaHandle, to: Point): Boolean {
         val fanout = now.fanout(handle)
         if (fanout.isEmpty()) return true
-        val old = fanout.firstNotNullOfOrNull { it as? RoutedVia } ?: return false
-        now.remove(old)
-        val place = now.clearPlace(old.with(at = to), -trail.lead, Kinds.ANY, settings.viaPushSteps) ?: return false
-        val new = old.with(at = place)
-        now.add(new)
+        val via = moveVia(now, fanout, to) ?: return false
         val parts = ArrayList<RoutedItem>()
-        parts += new
-        for (track in fanout) {
-            if (track !is Line) continue
+        parts += via
+        fanout.filterIsInstance<Line>().mapNotNullTo(parts) { track ->
             val moved = track.loose()
-            moved.dragCorner(place, track.path.indexOf(handle.at), isFree)
-            if (root.firstObstacle(moved) == null) {
-                now.takeOut(track)
-                now.add(moved)
-                parts += moved
-            } else {
-                val walk = now.shortestWay(moved, settings, MOST_GROWTH, clustersOwnNet = true) ?: return false
-                now.takeOut(track)
-                parts += simplified(now, walk, track, to)
-            }
+            moved.dragCorner(via.at, track.path.indexOf(handle.at), isFree)
+            fitted(now, track, moved, to)
         }
-        dragged = parts
-        return true
+        val isDone = parts.size == fanout.size
+        if (isDone) dragged = parts
+        return isDone
+    }
+
+    /** Moves the via of [fanout] to the place near [to] that has room for it. */
+    private fun moveVia(now: World, fanout: List<RoutedItem>, to: Point): RoutedVia? {
+        val old = fanout.firstNotNullOfOrNull { it as? RoutedVia } ?: return null
+        now.remove(old)
+        val place = now.clearPlace(old.with(at = to), -trail.lead, Kinds.ANY, settings.viaPushSteps) ?: return null
+        return old.with(at = place).also(now::add)
+    }
+
+    /** Puts [moved] in place of [track], or the shortest way around what is in its way. */
+    private fun fitted(now: World, track: Line, moved: Line, to: Point): Line? {
+        if (root.firstObstacle(moved) == null) {
+            now.takeOut(track)
+            now.add(moved)
+            return moved
+        }
+        val walk = now.shortestWay(moved, settings, MOST_GROWTH, clustersOwnNet = true) ?: return null
+        now.takeOut(track)
+        return simplified(now, walk, track, to)
     }
 
     // Shoving.
