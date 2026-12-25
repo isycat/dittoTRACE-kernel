@@ -1,5 +1,9 @@
 package dittotrace.board.rules
 
+import dittotrace.board.view.FootprintItem
+import dittotrace.board.view.PlacedItem
+import dittotrace.board.view.ZoneItem
+
 /** Whether the user has a rule of this kind. */
 fun RuleBook.hasUserRules(kind: ConstraintKind): Boolean = clauses(kind).any { !it.rule.isImplicit }
 
@@ -7,10 +11,24 @@ fun RuleBook.hasUserRules(kind: ConstraintKind): Boolean = clauses(kind).any { !
 fun RuleBook.readsPlaces(kind: ConstraintKind): Boolean = clauses(kind).any { !it.rule.isImplicit && it.condition?.readsPlaces == true } ||
     (kind == ConstraintKind.PAIR_GAP && readsPlaces(ConstraintKind.CLEARANCE))
 
-/** Whether a rule of the user asks for more than the items it is about, so that other items can change the answer. */
-fun RuleBook.readsOthers(kind: ConstraintKind): Boolean = clauses(kind).any {
-    !it.rule.isImplicit && (it.condition?.readsOthers == true || it.constraint.assertion?.readsOthers == true)
-} || (kind == ConstraintKind.PAIR_GAP && readsOthers(ConstraintKind.CLEARANCE))
+/**
+ * Whether a change of the items [changed], as they were and as they are, can change what rules of the user say of others. Where
+ * nets are looked at as wholes, [isByNet], what is said of the net of a changed item does not count.
+ */
+fun RuleBook.canChangeOthers(kind: ConstraintKind, changed: List<PlacedItem>, isByNet: Boolean = false): Boolean {
+    if (changed.isEmpty()) return false
+    val others = clauses(kind).filter { !it.rule.isImplicit }
+        .flatMapTo(HashSet()) { it.condition?.others.orEmpty() + it.constraint.assertion?.others.orEmpty() }
+    return others.any { things ->
+        when (things) {
+            OtherThings.NONE -> false
+            OtherThings.NET -> !isByNet
+            OtherThings.FOOTPRINTS -> changed.any { it is FootprintItem }
+            OtherThings.AREAS -> changed.any { it is ZoneItem }
+            OtherThings.ANYTHING -> true
+        }
+    } || (kind == ConstraintKind.PAIR_GAP && canChangeOthers(ConstraintKind.CLEARANCE, changed, isByNet))
+}
 
 /** Whether a rule of the user asks for more than the nets of items. */
 fun RuleBook.readsItems(kind: ConstraintKind): Boolean = clauses(kind).any { !it.rule.isImplicit && it.condition?.readsOnlyNets == false }

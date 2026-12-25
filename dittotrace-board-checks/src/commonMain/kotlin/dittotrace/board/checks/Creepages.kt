@@ -5,9 +5,9 @@ import dittotrace.board.Pad
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
+import dittotrace.board.rules.canChangeOthers
 import dittotrace.board.rules.isConnected
 import dittotrace.board.rules.readsItems
-import dittotrace.board.rules.readsOthers
 import dittotrace.board.rules.readsPlaces
 import dittotrace.board.shape
 import dittotrace.board.view.DrawnItem
@@ -374,7 +374,13 @@ internal object CreepageCheck : BoardWideCheck() {
     fun find(scope: CheckScope, older: CheckScope?): Map<Layer, List<Creepage>> {
         if (!isNeeded(scope) || scope.settings.severity(BoardCheck.CREEPAGE) == Severity.IGNORED) return emptyMap()
         val longest = scope.reach(ConstraintKind.CREEPAGE).toDouble()
-        val touched = if (older == null || scope.book.readsOthers(ConstraintKind.CREEPAGE)) scope.copper else touched(scope, older)
+        val touched = if (older == null ||
+            scope.book.canChangeOthers(ConstraintKind.CREEPAGE, scope.changed)
+        ) {
+            scope.copper
+        } else {
+            touched(scope, older)
+        }
         val ways by lazy(LazyThreadSafetyMode.NONE) { EdgeWays(scope, longest) }
         return scope.copper.copperStack().associateWith { layer ->
             older?.creepages?.get(layer)?.takeIf { layer !in touched }

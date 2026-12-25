@@ -54,6 +54,20 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     val board: Board get() = facts.board
     val connectivity: Connectivity by lazy { facts.connectivity.value }
 
+    /** The items that are not what they were in the state before, with their parts, as they were and as they are. */
+    val changed: List<PlacedItem> = older?.let { before -> changedSince(before.view) }.orEmpty()
+
+    private fun changedSince(before: BoardView): List<PlacedItem> {
+        val states = ArrayList<PlacedItem>()
+        view.changesSince(before) { _, old, new ->
+            for (state in listOfNotNull(old, new)) {
+                states += state
+                if (state is FootprintItem) states += state.parts
+            }
+        }
+        return states
+    }
+
     /** The layers of copper that the board has. */
     val copper: LayerSet = board.layers.enabled.copper
 

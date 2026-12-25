@@ -8,7 +8,7 @@ import dittotrace.board.lengths.totalLength
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.Rule
-import dittotrace.board.rules.readsOthers
+import dittotrace.board.rules.canChangeOthers
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
@@ -55,7 +55,9 @@ internal class Routes private constructor(
         fun of(scope: CheckScope, older: CheckScope?): Routes {
             val kinds = KINDS.filter(scope.book::has)
             if (kinds.isEmpty()) return Routes(scope, emptyMap(), emptyMap())
-            val touched = older?.takeIf { kinds.none(scope.book::readsOthers) }?.let { touchedNets(scope, it) }
+            val touched = older?.takeIf {
+                kinds.none { scope.book.canChangeOthers(it, scope.changed, isByNet = true) }
+            }?.let { touchedNets(scope, it) }
             val itemsOf = itemsByNet(scope, touched)
             val nets = itemsOf.keys.sorted()
             val made =

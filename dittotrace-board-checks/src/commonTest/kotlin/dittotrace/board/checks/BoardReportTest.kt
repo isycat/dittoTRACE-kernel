@@ -96,6 +96,17 @@ class BoardReportTest {
         checkEdits(case, 40, rules)
     }
 
+    @Test
+    fun soItIsWhereRulesAskWhatFootprintsAndAreasAreNear() {
+        val rules = "(version 1)" +
+            "(rule parts (condition \"A.Type == 'Track' && A.intersectsCourtyard('*')\") (constraint track_width (min 9mm)))" +
+            "(rule areas (condition \"A.Type == 'Via' && A.intersectsArea('*')\") (constraint via_diameter (min 9mm)))"
+        val case = KicadCase("issue24312/issue24312")
+        val ruled = case.book(rules = rules).report().violations.mapNotNull { it.rule?.name }
+        assertTrue(ruled.containsAll(listOf("parts", "areas")))
+        checkEdits(case, 40, rules)
+    }
+
     private companion object {
         const val SEED = 5
     }

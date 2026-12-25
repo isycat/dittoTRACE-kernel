@@ -4,7 +4,7 @@ import dittotrace.board.ItemKey
 import dittotrace.board.UnusedRings
 import dittotrace.board.connectivity.Node
 import dittotrace.board.rules.RuleBook
-import dittotrace.board.rules.readsOthers
+import dittotrace.board.rules.canChangeOthers
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
@@ -138,16 +138,9 @@ class BoardReport private constructor(private val scope: CheckScope, private val
 
         fun changed(older: CheckScope, found: List<Found>): List<Found> {
             prepare()
-            val states = ArrayList<PlacedItem>()
-            val handles = HashSet<Int>()
-            scope.view.changesSince(older.view) { handle, before, after ->
-                handles += handle
-                for (state in listOfNotNull(before, after)) {
-                    states += state
-                    if (state is FootprintItem) states += state.parts
-                }
-            }
-            for (state in states.toList()) for (view in listOf(older, scope)) view.addDependent(state, handles)
+            val states = scope.changed
+            val handles = states.mapTo(HashSet()) { it.key.handle }
+            for (state in states) for (view in listOf(older, scope)) view.addDependent(state, handles)
             val joined = HashSet(handles).also { all -> repeat(HOPS) { all.addAll(neighbours(older, all) + neighbours(scope, all)) } }
             val whole = needed.filter { isAskingFarther(ALL[it], states) || ALL[it].isOutdated(scope, older) }.toSet()
             val redone = HashMap<Int, Set<Int>>()
@@ -187,7 +180,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
 
         /** Whether rules ask about more than the items at hand, so that a change of one can matter for any other. */
         private fun isAskingFarther(check: Check, states: List<PlacedItem>): Boolean =
-            states.isNotEmpty() && check !is BoardWideCheck && check.kinds.any(scope.book::readsOthers)
+            check !is BoardWideCheck && check.kinds.any { scope.book.canChangeOthers(it, states) }
 
         /** The [handles] that were changed, and those that [check] watches near the [states] they had and have. */
         private fun watchers(check: ItemCheck, states: List<PlacedItem>, handles: Set<Int>): Set<Int> {

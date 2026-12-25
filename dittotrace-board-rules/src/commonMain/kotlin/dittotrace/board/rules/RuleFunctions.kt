@@ -20,6 +20,17 @@ import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
 import dittotrace.model.matchesWildcards
 
+/** What an answer about an item can depend on that is no part of it, nor the footprint it is in. */
+internal enum class OtherThings {
+    NONE,
+
+    /** What the net of the item joins. */
+    NET,
+    FOOTPRINTS,
+    AREAS,
+    ANYTHING,
+}
+
 /** A function that conditions can ask of an item. */
 internal class RuleFunction(
     val argumentCount: Int,
@@ -29,6 +40,7 @@ internal class RuleFunction(
     val nothing: RuleValue = RuleValue.NO,
     val isAboutPlaces: Boolean = false,
     val isAboutNets: Boolean = false,
+    val others: OtherThings = OtherThings.NONE,
     private val answer: Answer,
 ) {
     fun interface Answer {
@@ -68,7 +80,12 @@ internal object RuleFunctions {
     private fun MutableMap<String, RuleFunction>.addPlaces() {
         fun place(selector: Selector, missing: String, vararg names: String, test: (RuleQuestion, PlacedItem, String) -> Boolean) =
             add(*names) { name ->
-                RuleFunction(1, listOf("Missing $missing argument to $name()."), isAboutPlaces = true) { question, item, (text) ->
+                val others = if (selector in COURTYARDS) OtherThings.FOOTPRINTS else OtherThings.AREAS
+                RuleFunction(1, listOf("Missing $missing argument to $name()."), isAboutPlaces = true, others = others) {
+                        question,
+                        item,
+                        (text),
+                    ->
                     val isTransient = item.key.handle < 0
                     yes(
                         if (isTransient || text == "A" || text == "B") {
@@ -125,7 +142,7 @@ internal object RuleFunctions {
         via("isBuriedVia", Via.Kind.BURIED)
         via("isBlindBuriedVia", Via.Kind.BLIND, Via.Kind.BURIED)
         add("isStackedVia") {
-            RuleFunction(0) { question, item, _ ->
+            RuleFunction(0, others = OtherThings.ANYTHING) { question, item, _ ->
                 yes(item is ViaItem && item.item.kind == Via.Kind.MICRO && item.key.handle in question.facts.microviaStacks)
             }
         }
@@ -133,7 +150,11 @@ internal object RuleFunctions {
 
     private fun MutableMap<String, RuleFunction>.addMemberships() {
         add("memberOfGroup", "memberOf") {
-            RuleFunction(1, listOf("Missing group name argument to memberOfGroup().")) { question, item, (name) ->
+            RuleFunction(1, listOf("Missing group name argument to memberOfGroup()."), others = OtherThings.ANYTHING) {
+                    question,
+                    item,
+                    (name),
+                ->
                 yes(question.facts.groups(item).any { matchesWildcards(name, it.name) })
             }
         }
@@ -157,7 +178,11 @@ internal object RuleFunctions {
             }
         }
         add("hasComponentClass") {
-            RuleFunction(1, listOf("Missing component class name argument to $it().")) { question, item, (name) ->
+            RuleFunction(1, listOf("Missing component class name argument to $it()."), others = OtherThings.ANYTHING) {
+                    question,
+                    item,
+                    (name),
+                ->
                 yes(item.owner?.let { footprint -> name in question.facts.componentClasses(footprint) } == true)
             }
         }
@@ -172,7 +197,7 @@ internal object RuleFunctions {
         add("fromTo") {
             fun missing(end: String) =
                 "Missing '$end' pad argument (footprint reference designator followed by hyphen and pad number) to $it()."
-            RuleFunction(2, listOf(missing("from"), missing("to"))) { question, item, (from, to) ->
+            RuleFunction(2, listOf(missing("from"), missing("to")), others = OtherThings.NET) { question, item, (from, to) ->
                 yes(item.key in question.memo.routes(from, to))
             }
         }
@@ -246,6 +271,7 @@ internal object RuleFunctions {
         }
     }
 
+    private val COURTYARDS = setOf(Selector.COURTYARD, Selector.FRONT_COURTYARD, Selector.BACK_COURTYARD)
     private const val FOOTPRINT = "footprint argument (A, B, or reference designator)"
     private const val AREA = "rule-area argument (A, B, or rule-area name)"
 }
@@ -259,7 +285,7 @@ internal fun RuleQuestion.fits(footprint: Footprint, selector: String): Boolean 
     else -> ':' in selector && matchesWildcards(selector, footprint.source.toString())
 }
 
-private const val CLASS_SELECTOR = "\${CLASS:"
+internal const val CLASS_SELECTOR = "\${CLASS:"
 
 /** Whether [test] holds for a footprint near [item] that [selector] fits, or for A or B itself. */
 private inline fun RuleQuestion.anyFootprint(item: PlacedItem, selector: String, crossinline test: (FootprintItem) -> Boolean): Boolean {

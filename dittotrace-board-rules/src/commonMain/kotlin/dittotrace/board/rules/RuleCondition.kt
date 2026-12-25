@@ -26,7 +26,7 @@ class RuleCondition private constructor(val text: String, private val term: Term
         var secondItem = false
         var places = false
         var moreThanNets = false
-        var others = false
+        val others = HashSet<OtherThings>()
     }
 
     /** Whether it can only be asked about two items. */
@@ -41,8 +41,8 @@ class RuleCondition private constructor(val text: String, private val term: Term
     /** Whether the answer is the same for all items of the same nets. */
     val readsOnlyNets: Boolean = !use.moreThanNets
 
-    /** Whether the answer can depend on more than the items it is about, such as on areas or groups. */
-    val readsOthers: Boolean = use.others
+    /** What the answer can depend on beside the items it is about. */
+    internal val others: Set<OtherThings> = use.others
 
     /** Whether the condition holds, for the items in either order. */
     fun holds(question: RuleQuestion): Boolean = term == null || term.value(question).isTrue ||
@@ -239,7 +239,7 @@ internal class RuleCompiler(private val units: RuleUnits) {
         }
         if (!function.isAboutNets) {
             use.moreThanNets = true
-            use.others = true
+            use.others += function.othersFor(call.arguments)
         }
         if (function.isAboutPlaces) use.places = true
         val arguments = call.arguments.map(::term)
@@ -253,6 +253,12 @@ internal class RuleCompiler(private val units: RuleUnits) {
             val asked = item.item(question)
             if (missing != null || asked == null) function.nothing else function.answer(question, asked, texts)
         }
+    }
+
+    /** A class of parts can come from anywhere, and so can what an argument that is worked out names. */
+    private fun RuleFunction.othersFor(arguments: List<Syntax>): OtherThings {
+        val isPlain = arguments.all { it is Syntax.Quoted && !it.text.startsWith(CLASS_SELECTOR, ignoreCase = true) }
+        return if (isPlain || others == OtherThings.NONE) others else OtherThings.ANYTHING
     }
 
     private fun RuleValue.asText(): String = if (this is RuleValue.Number) number.toString() else text

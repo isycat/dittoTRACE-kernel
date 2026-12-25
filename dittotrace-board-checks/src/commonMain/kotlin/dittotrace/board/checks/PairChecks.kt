@@ -10,9 +10,9 @@ import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.Rule
+import dittotrace.board.rules.canChangeOthers
 import dittotrace.board.rules.isPositive
 import dittotrace.board.rules.partner
-import dittotrace.board.rules.readsOthers
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
@@ -80,7 +80,13 @@ internal class NetPairs private constructor(val all: List<NetPair>) {
                 if (scope.facts.isPositive(net)) net to partner else partner to net
             }.distinct().sortedWith(compareBy({ it.first }, { it.second }))
             val tuned = tunedItems(scope)
-            val kept = if (older == null || KINDS.any(scope.book::readsOthers)) emptyMap() else keptPairs(scope, older)
+            val kept = if (older == null ||
+                KINDS.any { scope.book.canChangeOthers(it, scope.changed) }
+            ) {
+                emptyMap()
+            } else {
+                keptPairs(scope, older)
+            }
             return NetPairs(
                 mapInParallel(pairs.size, { Finder(scope, tuned) }) { finder, i ->
                     val (positive, negative) = pairs[i]
