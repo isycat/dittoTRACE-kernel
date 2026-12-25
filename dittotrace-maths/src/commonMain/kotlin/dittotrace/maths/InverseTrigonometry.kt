@@ -1,6 +1,8 @@
 package dittotrace.maths
 
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.withSign
 
 /** The arctangent glibc computes: see [sin]. */
@@ -51,37 +53,44 @@ private fun arctangentSeries(v: Double): Double = A3 + v * (A5 + v * (A7 + v * (
 private fun arctangentRow(u: Double): Int = (((WHOLE + STEPS_PER_UNIT * u) - WHOLE).toInt() - FIRST_STEP) * ARCTANGENT_ROW
 
 /** The change of the arctangent [z] past a row's point, over [z]. */
-private fun arctangentStep(row: Int, z: Double): Double = ARCTANGENT_TABLE[row + 2] +
-    z * (ARCTANGENT_TABLE[row + 3] + z * (ARCTANGENT_TABLE[row + 4] + z * (ARCTANGENT_TABLE[row + 5] + z * ARCTANGENT_TABLE[row + 6])))
+private fun arctangentStep(row: Int, z: Double): Double = ARCTANGENT_TABLE[row + 2] + z * arctangentCurve(row, z)
+
+/** What [arctangentStep] adds to the slope at the row's point, over [z]. */
+private fun arctangentCurve(row: Int, z: Double): Double {
+    val c2 = ARCTANGENT_TABLE[row + 3]
+    val c3 = ARCTANGENT_TABLE[row + 4]
+    val c4 = ARCTANGENT_TABLE[row + 5]
+    val c5 = ARCTANGENT_TABLE[row + 6]
+    return c2 + z * (c3 + z * (c4 + z * c5))
+}
 
 /** The angle of the point ([x], [y]) from the positive x axis, from -π to π, as glibc computes it: see [sin]. */
 fun atan2(y: Double, x: Double): Double {
-    if (y == 0.0 || x == 0.0 || !x.isFinite() || !y.isFinite()) return axisAngle(y, x)
+    if (isOnAxis(x) || isOnAxis(y)) return axisAngle(y, x)
     val apart = (magnitudeWord(y) and EXPONENT_WORD) - (magnitudeWord(x) and EXPONENT_WORD)
     if (apart >= FAR_APART) return HALF_PI.withSign(y)
     if (apart <= -FAR_APART) return (if (x > 0) abs(y) / abs(x) else PI).withSign(y)
-    var ax = abs(x)
-    var ay = abs(y)
-    if (ax < TINY || ay < TINY) {
-        ax *= HUGE
-        ay *= HUGE
-    }
-    if (ax > HUGE || ay > HUGE) {
-        ax *= TINY
-        ay *= TINY
-    }
-    val flat = ay < ax
-    val long = if (flat) ax else ay
-    val short = if (flat) ay else ax
+    val isFlat = abs(y) < abs(x)
+    val long = max(abs(x), abs(y))
+    val short = min(abs(x), abs(y))
+    val up = if (short < TINY) HUGE else 1.0
+    val down = if (long * up > HUGE) TINY else 1.0
+    val angle = angleOf(short * up * down, long * up * down, isFlat, isForward = x > 0)
+    return angle.withSign(y)
+}
+
+private fun isOnAxis(coordinate: Double) = coordinate == 0.0 || !coordinate.isFinite()
+
+/** The angle of a point above the x axis, from its [short] and [long] coordinate; [isFlat] where the long one is along the axis. */
+private fun angleOf(short: Double, long: Double, isFlat: Boolean, isForward: Boolean): Double {
     val u = short / long
     val product = long * u
     val du = ((short - product) - productRest(long, u, product)) / long
-    val angle = when {
-        !flat -> if (x > 0) aroundTurn(HALF_PI, HALF_PI_REST, -1.0, u, du) else aroundTurn(HALF_PI, HALF_PI_REST, 1.0, u, du)
-        x > 0 -> nearAxis(u, du)
+    return when {
+        !isFlat -> aroundTurn(HALF_PI, HALF_PI_REST, if (isForward) -1.0 else 1.0, u, du)
+        isForward -> nearAxis(u, du)
         else -> aroundTurn(PI, PI_REST, -1.0, u, du)
     }
-    return angle.withSign(y)
 }
 
 private fun nearAxis(u: Double, du: Double): Double {
@@ -94,9 +103,7 @@ private fun nearAxis(u: Double, du: Double): Double {
     val v = t + du
     val dv = sumRest(t, du, v)
     val slope = ARCTANGENT_TABLE[row + 2]
-    val curve =
-        ARCTANGENT_TABLE[row + 3] + v * (ARCTANGENT_TABLE[row + 4] + v * (ARCTANGENT_TABLE[row + 5] + v * ARCTANGENT_TABLE[row + 6]))
-    return ARCTANGENT_TABLE[row + 1] + (v * slope + (dv * slope + v * v * curve))
+    return ARCTANGENT_TABLE[row + 1] + (v * slope + (dv * slope + v * v * arctangentCurve(row, v)))
 }
 
 /** [turn] + [turnRest], with the arctangent of [u] + [du] added or taken away as [side] is 1 or -1. */
@@ -201,24 +208,18 @@ private fun arcsineSeries(x2: Double): Double = ((((F6 * x2 + F5) * x2 + F4) * x
 
 /** Where the arcsine's step for a magnitude from 1/8 to 31/32 begins, from its high word: the table's own layout. */
 private fun arcsineStep(k: Int): Int {
-    val leading = (k and STEP_BITS) ushr STEP_SHIFT
-    return when {
-        k < 0x3fd00000 -> 11 * ((k and MANTISSA_WORD) ushr 15)
-        k < 0x3fe00000 -> 11 * ((k and MANTISSA_WORD) ushr 14) + 352
-        k < 0x3fe80000 -> 1056 + leading * 12
-        k < 0x3fed8000 -> 992 + leading * 13
-        k < 0x3fee8000 -> 884 + leading * 14
-        else -> 768 + leading * 15
-    }
+    val terms = arcsineTerms(k)
+    val size = terms + ARCSINE_ROW
+    if (terms > LEAST_TERMS) return ARCSINE_BASES[terms - LEAST_TERMS - 1] + ((k and STEP_BITS) ushr STEP_SHIFT) * size
+    val mantissa = k and MANTISSA_WORD
+    return if (k < QUARTER) size * (mantissa ushr STEP_SHIFT + 2) else ARCSINE_QUARTER_BASE + size * (mantissa ushr STEP_SHIFT + 1)
 }
 
 /** The index in its step of the last coefficient of the arcsine's polynomial. */
-private fun arcsineTerms(k: Int): Int = when {
-    k < 0x3fe00000 -> 6
-    k < 0x3fe80000 -> 7
-    k < 0x3fed8000 -> 8
-    k < 0x3fee8000 -> 9
-    else -> 10
+private fun arcsineTerms(k: Int): Int {
+    var terms = LEAST_TERMS
+    for (limit in ARCSINE_LIMITS) if (k >= limit) terms++
+    return terms
 }
 
 private fun arcsineRise(step: Int, terms: Int, xx: Double): Double {
@@ -239,7 +240,7 @@ private class NearRoot(z: Double) {
         val r = 1.0 - estimate * estimate * z
         val t = estimate * (R0 + r * (R1 + r * (R2 + r * R3)))
         value = t * z
-        refined = value * (1.5 - HALF * t * value)
+        refined = value * (THREE_HALVES - HALF * t * value)
     }
 }
 
@@ -280,12 +281,25 @@ private const val EIGHTH = 0x3fc00000
 private const val NEAR_ONE = 0x3fef0000
 private const val STEP_BITS = 0x000fe000
 private const val STEP_SHIFT = 13
+private const val QUARTER = 0x3fd00000
+
+/** What a step of the arcsine's table holds beside its coefficients. */
+private const val ARCSINE_ROW = 5
+private const val LEAST_TERMS = 6
+
+/** Where the arcsine takes one term more each. */
+private val ARCSINE_LIMITS = intArrayOf(0x3fe00000, 0x3fe80000, 0x3fed8000, 0x3fee8000)
+
+/** Where the steps begin that count from 1/4, and those with 7 to 10 terms, less what their leading bits add. */
+private const val ARCSINE_QUARTER_BASE = 352
+private val ARCSINE_BASES = intArrayOf(1056, 992, 884, 768)
 
 /** The exponent of 2^511, less half the root's own: see [NearRoot]. */
 private const val ROOT_EXPONENT = 511 + 1023
 
 private const val ROUND_TO_24 = 16777216.0
 private const val ROUND_TO_27 = 134217728.0
+private const val THREE_HALVES = 1.5
 private const val F1 = 1.66666666666664110590506577996662E-01
 private const val F2 = 7.50000000026122686814431784722623E-02
 private const val F3 = 4.46428561421059750978517350006940E-02

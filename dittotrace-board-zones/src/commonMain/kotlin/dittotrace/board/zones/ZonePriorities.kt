@@ -93,7 +93,8 @@ private class Prioritizing(private val view: BoardView) {
         endTree.forEach(shared.box) {
             val end = ends[it]
             val net = netOf(end)
-            if ((net == zones[a].net || net == zones[b].net) && end.layers.intersects(layers) && index.contains(placeOf(end), 0)) {
+            val isOfOne = net == zones[a].net || net == zones[b].net
+            if (isOfOne && end.layers.intersects(layers) && index.contains(placeOf(end), 0)) {
                 if (net == zones[a].net) ofA++ else ofB++
             }
         }

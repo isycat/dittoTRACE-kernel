@@ -84,12 +84,8 @@ internal class StaleTeardrops(private val facts: BoardFacts, private val clearan
         val near = box.inflated(clearance)
         view.forEach(layer, near.inflated(reach)) { item ->
             when (item) {
-                is PadItem, is ViaItem -> item.teardropReach().let { if (it > 0 && item.box.inflated(it).intersects(near)) holeSet += item }
-                is TrackItem -> if (trackStyle.isOn) {
-                    val distance = trackStyle.reach(item.item.width)
-                    if (near.around(item.item.start, distance)) endSet += TrackEnd(item.key, isStart = true)
-                    if (near.around(item.item.end, distance)) endSet += TrackEnd(item.key, isStart = false)
-                }
+                is PadItem, is ViaItem -> if (isInReach(item, near)) holeSet += item
+                is TrackItem -> if (trackStyle.isOn) addEnds(item, near)
                 is ZoneItem -> if (item.isTeardrop && item.parent == null && item.box.intersects(near)) touched += item
                 else -> Unit
             }
@@ -97,48 +93,56 @@ internal class StaleTeardrops(private val facts: BoardFacts, private val clearan
         return holeSet.size + endSet.size > count
     }
 
+    private fun isInReach(hole: PlacedItem, near: Box): Boolean = hole.teardropReach().let {
+        it > 0 &&
+            hole.box.inflated(it).intersects(near)
+    }
+
+    private fun addEnds(track: TrackItem, near: Box) {
+        val distance = trackStyle.reach(track.item.width)
+        if (near.around(track.item.start, distance)) endSet += TrackEnd(track.key, isStart = true)
+        if (near.around(track.item.end, distance)) endSet += TrackEnd(track.key, isStart = false)
+    }
+
     /** The teardrops there are at these places, with those in the mask. */
     fun zones(): Set<ZoneItem> {
         val copper = LinkedHashSet(touched)
         val connectivity = facts.connectivity.value
         for (hole in holeSet) {
-            for (key in connectivity.joinedTo(hole.key)) {
-                (view[key] as? ZoneItem)?.let { if (it.item.teardrop == Zone.Teardrop.AT_PAD && it.parent == null) copper += it }
-            }
+            copper += connectivity.joinedTo(hole.key).mapNotNull { view[it] as? ZoneItem }.filter { it.isLoose(Zone.Teardrop.AT_PAD) }
         }
         for (end in endSet) {
             val track = view[end.track] as TrackItem
             val p = if (end.isStart) track.item.start else track.item.end
             view.forEach(track.item.layer, Box(p.x, p.y, p.x, p.y)) { zone ->
-                if (zone is ZoneItem && zone.item.teardrop == Zone.Teardrop.AT_TRACK_END && zone.parent == null &&
-                    zone.net == track.net
-                ) {
-                    copper += zone
-                }
+                if (zone is ZoneItem && zone.isLoose(Zone.Teardrop.AT_TRACK_END) && zone.net == track.net) copper += zone
             }
         }
-        val all = LinkedHashSet(copper)
-        for (zone in copper) {
-            val (side, maskSide) = when (zone.item.layers.first()) {
-                Layer.FRONT_COPPER -> Layer.FRONT_COPPER to Layer.FRONT_MASK
-                Layer.BACK_COPPER -> Layer.BACK_COPPER to Layer.BACK_MASK
-                else -> continue
-            }
-            view.forEach(maskSide, zone.box) { mask ->
-                if (mask is ZoneItem && mask.isTeardrop && mask !in all && isUnder(mask, zone)) {
-                    var isKept = false
-                    view.forEach(side, mask.box) {
-                        if (it is ZoneItem && it.isTeardrop && it !in copper &&
-                            isUnder(mask, it)
-                        ) {
-                            isKept = true
-                        }
-                    }
-                    if (!isKept || mask.item.id == zone.item.id.next()) all += mask
-                }
-            }
+        return copper + copper.flatMap { masksOver(it, copper) }
+    }
+
+    private fun ZoneItem.isLoose(kind: Zone.Teardrop) = item.teardrop == kind && parent == null
+
+    /** The openings in the mask that go with [zone], one of the teardrops in [copper] to be made anew. */
+    private fun masksOver(zone: ZoneItem, copper: Set<ZoneItem>): List<ZoneItem> {
+        val (side, maskSide) = when (zone.item.layers.first()) {
+            Layer.FRONT_COPPER -> Layer.FRONT_COPPER to Layer.FRONT_MASK
+            Layer.BACK_COPPER -> Layer.BACK_COPPER to Layer.BACK_MASK
+            else -> return emptyList()
         }
-        return all
+        fun isKept(mask: ZoneItem): Boolean {
+            var isKept = false
+            view.forEach(side, mask.box) { other ->
+                if (other is ZoneItem && other.isTeardrop && other !in copper) isKept = isKept || isUnder(mask, other)
+            }
+            return isKept
+        }
+        val masks = ArrayList<ZoneItem>()
+        view.forEach(maskSide, zone.box) { mask ->
+            val isOver = mask is ZoneItem && mask.isTeardrop && isUnder(mask, zone)
+            if (isOver && (mask.item.id == zone.item.id.next() || !isKept(mask))) masks += mask
+        }
+        return masks
     }
 
     private fun isUnder(mask: ZoneItem, copper: ZoneItem): Boolean =

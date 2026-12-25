@@ -115,11 +115,11 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
 
     /** Puts a zero before each of the lower 16 bits. */
     private fun spread(bits: Int): Int {
-        var v = bits
-        v = (v or (v shl 8)) and 0x00FF00FF
-        v = (v or (v shl 4)) and 0x0F0F0F0F
-        v = (v or (v shl 2)) and 0x33333333
-        return (v or (v shl 1)) and 0x55555555
+        val byBytes = (bits or (bits shl 8)) and 0x00FF00FF
+        val byFours = (byBytes or (byBytes shl 4)) and 0x0F0F0F0F
+        val byPairs = (byFours or (byFours shl 2)) and 0x33333333
+        val apart = (byPairs or (byPairs shl 1)) and 0x55555555
+        return apart
     }
 
     private fun isInTriangle(p: Int, a: Int, b: Int, c: Int): Boolean =
@@ -135,7 +135,8 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
         var i = innerCells.asList().binarySearch { if (it < lowest) -1 else 1 }.inv()
         while (i < inner.size && innerCells[i] <= highest) {
             val p = inner[i++]
-            if (p != a && p != b && p != c && (!isAlone || outline[p] == outline[b]) && isInTriangle(p, a, b, c)) return false
+            val isOther = p != a && p != b && p != c && (!isAlone || outline[p] == outline[b])
+            if (isOther && isInTriangle(p, a, b, c)) return false
         }
         return true
     }
@@ -155,7 +156,8 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
             val dx = x[p] - x[i]
             val dy = y[p] - y[i]
             val squared = dx * dx + dy * dy
-            if (squared > 0 && squared < least && !isNearAlong(i, p) && isEarOfOutline(p)) {
+            val isNearer = squared > 0 && squared < least
+            if (isNearer && !isNearAlong(i, p) && isEarOfOutline(p)) {
                 least = squared
                 found = p
             }
@@ -186,13 +188,13 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
         }
         // The corner the ring starts with is only ever the second of a pair.
         for (i in 1 until x.size) {
-            if (isTaken[i] || !isEar(before(i), i, after(i), isAlone = false)) continue
-            val other = partner(i)
+            val other = if (!isTaken[i] && isEar(before(i), i, after(i), isAlone = false)) partner(i) else NONE
             if (other == NONE) continue
             isTaken[i] = true
-            if (isTaken[other] || !pairs.add(CornerPair(outline[i], outline[other], number[i], number[other]))) continue
-            take(i)
-            take(other)
+            if (!isTaken[other] && pairs.add(CornerPair(outline[i], outline[other], number[i], number[other]))) {
+                take(i)
+                take(other)
+            }
         }
         return pairs.sorted()
     }

@@ -18,6 +18,7 @@ import dittotrace.board.view.TrackItem
 import dittotrace.board.view.ViaItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.drawing.addTo
+import dittotrace.geometry.Box
 import dittotrace.geometry.CornerStyle
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.PolygonSet
@@ -116,6 +117,18 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
         val holes = PolygonSet()
         val box = zone.box.inflated(frame.widest + MARGIN)
         for (pad in loosePads) addPad(zone, pad, layer, holes)
+        addItems(zone, layer, box, holes)
+        if (frame.isUserRuled(ConstraintKind.PHYSICAL_CLEARANCE)) {
+            frame.footprints.filter { it.box.intersects(box) }.forEach { addCourtyard(zone, it, layer, holes) }
+        }
+        frame.zonesOn(layer).filter { it.isTeardrop && frame.hasToAvoid(zone, it) }.forEach { addTeardrop(zone, it, layer, filled, holes) }
+        if (!zone.isTeardrop) addKeepouts(zone, layer, holes)
+        holes.simplify()
+        return holes
+    }
+
+    /** Adds the tracks, vias and drawings in [box]. */
+    private fun addItems(zone: ZoneItem, layer: Layer, box: Box, holes: PolygonSet) {
         val drawn = LinkedHashSet<DrawnItem>()
         val tracks = ArrayList<PlacedItem>()
         frame.facts.view.forEach(layer, box) { item ->
@@ -128,26 +141,17 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
         // Where shapes nearly touch, their union depends on the order in the last few nanometres.
         for (item in tracks.sortedBy { it.key }) addTrack(zone, item, layer, holes)
         for (edge in EDGES) frame.facts.view.forEach(edge, box) { if (it is DrawnItem) drawn += it }
+        addDrawings(zone, drawn, layer, holes)
+    }
+
+    private fun addDrawings(zone: ZoneItem, drawn: Set<DrawnItem>, layer: Layer, holes: PolygonSet) {
         val ties = HashMap<ItemKey, List<PadItem>>()
         for (item in drawn.sortedBy { it.key }) {
             val footprint = item.parent
-            val isTied = footprint != null && footprint.item.isNetTie && item.key.part == ItemKey.Part.DRAWING && layer in item.layers &&
-                ties.getOrPut(footprint.key) { tiedPads(zone, footprint, layer) }.any { it.touches(item, layer) }
+            val mayTie = footprint != null && footprint.item.isNetTie && item.key.part == ItemKey.Part.DRAWING && layer in item.layers
+            val isTied = mayTie && ties.getOrPut(footprint.key) { tiedPads(zone, footprint, layer) }.any { it.touches(item, layer) }
             if (!isTied) addDrawing(zone, item, layer, holes)
         }
-        if (frame.isUserRuled(ConstraintKind.PHYSICAL_CLEARANCE)) {
-            for (footprint in frame.footprints) if (footprint.box.intersects(box)) addCourtyard(zone, footprint, layer, holes)
-        }
-        for (other in frame.zonesOn(layer)) {
-            if (other.isTeardrop &&
-                frame.hasToAvoid(zone, other)
-            ) {
-                addTeardrop(zone, other, layer, filled, holes)
-            }
-        }
-        if (!zone.isTeardrop) addKeepouts(zone, layer, holes)
-        holes.simplify()
-        return holes
     }
 
     private fun addPad(zone: ZoneItem, pad: PadItem, layer: Layer, holes: PolygonSet) {

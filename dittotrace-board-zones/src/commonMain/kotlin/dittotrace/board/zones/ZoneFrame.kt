@@ -140,7 +140,8 @@ internal class ZoneFrame(val book: RuleBook, val rings: ZoneRings, val poured: S
     fun hasToAvoid(zone: ZoneItem, other: ZoneItem): Boolean = before[zone]?.contains(other) == true
 
     private fun mayMeet(zone: ZoneItem, other: ZoneItem): Boolean {
-        if (other === zone || zone.net == other.net || !other.isBefore(zone) || !zone.layers.intersects(other.layers)) return false
+        if (other === zone || zone.net == other.net) return false
+        if (!other.isBefore(zone) || !zone.layers.intersects(other.layers)) return false
         val reach = widest + MARGIN + maxError + zone.item.style.minWidth +
             if (book.settings.keepsOuterFillets) cornerReach(zone) + cornerReach(other) else 0
         return zone.box.inflated(reach).intersects(other.box) && outlineOf(zone).collides(outlineOf(other), reach)
@@ -176,9 +177,7 @@ internal class ZoneFrame(val book: RuleBook, val rings: ZoneRings, val poured: S
     /** Adds the zones of the same net that touch [zone], so that corners on the seam are not rounded. */
     private fun addNeighbours(zone: ZoneItem, layer: Layer, target: PolygonSet) {
         val box = zone.box.inflated(REACH)
-        val near = zonesOn(layer).filter {
-            it !== zone && it.parent == null && !it.isRuleArea && !it.isTeardrop && it.box.intersects(box)
-        }
+        val near = zonesOn(layer).filter { it !== zone && it.isPlainCopper() && it.box.intersects(box) }
         val others = near.filter { it.net != zone.net }
         for (neighbour in near) {
             if (neighbour.net != zone.net || !zone.outline.collides(neighbour.outline, 0)) continue
@@ -189,6 +188,8 @@ internal class ZoneFrame(val book: RuleBook, val rings: ZoneRings, val poured: S
             if (!isCutOff) target.unite(outlineOf(neighbour))
         }
     }
+
+    private fun ZoneItem.isPlainCopper() = parent == null && !isRuleArea && !isTeardrop
 
     /** Whether some of the fill can be off the board. */
     fun canLeaveBoard(zone: ZoneItem): Boolean = !isWhole || zone.item.teardrop.isCorner(zone.item.style)
