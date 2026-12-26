@@ -2319,3 +2319,15 @@ dittotrace-export/src/commonMain/kotlin/dittotrace/export/ExportChoice.kt	-
 dittotrace-export/src/commonMain/kotlin/dittotrace/export/ExportSet.kt	-
 dittotrace-export/src/commonTest/kotlin/dittotrace/export/ExportSetTest.kt	-
 dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/StartPoint.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/ByteText.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/PaintWriter.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/PartRoot.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/Pose.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/ProductWriter.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/Slab.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/SlabWriter.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/StepFile.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/StepText.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/StepWriter.kt	-
+dittotrace-step/src/commonMain/kotlin/dittotrace/step/StepAssembly.kt	-
+dittotrace-step/src/commonTest/kotlin/dittotrace/step/StepAssemblyTest.kt	qa/tests/pcbnew/test_step_model_color_transfer.cpp

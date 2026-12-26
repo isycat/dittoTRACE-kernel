@@ -236,6 +236,7 @@ path = [
     "dittotrace-schematic/src/commonTest/kotlin/dittotrace/schematic/LibrarySymbolTest.kt",
     "dittotrace-schematic/src/commonTest/kotlin/dittotrace/schematic/VariantSymbolsTest.kt",
     "dittotrace-snapping/src/commonMain/kotlin/dittotrace/snapping/SnapAids.kt",
+    "dittotrace-step/src/commonTest/kotlin/dittotrace/step/StepAssemblyTest.kt",
     "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/ByteSink.kt",
 ]
 SPDX-FileCopyrightText = [
