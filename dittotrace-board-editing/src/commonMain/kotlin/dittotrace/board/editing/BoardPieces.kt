@@ -16,6 +16,7 @@ import dittotrace.board.NetItem
 import dittotrace.board.Nets
 import dittotrace.board.Zone
 import dittotrace.board.find
+import dittotrace.board.members
 import dittotrace.board.onNet
 import dittotrace.board.relayered
 import dittotrace.board.renewed
@@ -23,6 +24,7 @@ import dittotrace.board.uniqueZoneName
 import dittotrace.board.withMembers
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.LibraryId
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
@@ -38,6 +40,15 @@ fun Board.piece(ids: Collection<Uuid>): Board {
     val held = all<Constraint>().filter { constraint -> constraint.members.isNotEmpty() && constraint.members.all { it.id in inside } }
     val used = kept.flatMapTo(HashSet()) { it.nets() }
     return copy(items = Table.of(kept + held), nets = nets.only(used))
+}
+
+/** This board with all that is on it in one group that knows it is the finished block called [source]. */
+fun Board.grouped(source: LibraryId, id: Uuid, name: String = source.name): Board {
+    val inside = HashSet<Uuid>()
+    items.forEach { _, item -> inside += item.members }
+    val members = ArrayList<Uuid>()
+    items.forEach { _, item -> if (item !is Constraint && item.id !in inside) members += item.id }
+    return edited { add(Group(id, name, members, source)) }
 }
 
 /** This board without the nets that nothing is on. */

@@ -2,6 +2,7 @@ package dittotrace.schematic.files
 
 import dittotrace.files.Json
 import dittotrace.files.netClasses
+import dittotrace.files.toJson
 import dittotrace.maths.rounded
 import dittotrace.model.Uuid
 import dittotrace.model.normalizedPath
@@ -14,6 +15,7 @@ import dittotrace.schematic.SchematicSettings
 import dittotrace.schematic.UsedReferences
 import dittotrace.schematic.rememberingReferences
 import dittotrace.syntax.SyntaxError
+import dittotrace.syntax.formatNumber
 
 /** What a project file says about its schematic. [tops] are the sheets it names, with the paths of their files. */
 data class SchematicProject(val settings: SchematicSettings, val tops: List<TopSheetFile> = emptyList())
@@ -109,12 +111,72 @@ private fun topSheet(folder: String, entry: Json.Object): TopSheetFile? {
     )
 }
 
+/** This `.kicad_pro` file of the project at [path] with [settings] in it. What says the same as before stays as it is written. */
+fun Json.Object.withSchematicSettings(path: String, settings: SchematicSettings): Json.Object {
+    val before = schematicProject(path, this).settings
+    var file = this
+    fun <T> put(name: String, old: T, new: T, json: (T) -> Json) {
+        if (new != old) file = file.with(name, json(new))
+    }
+    put("text_variables", before.variables, settings.variables) { all -> Json.Object(all.mapValues { Json.Text(it.value) }) }
+    put("net_settings", before.netClasses, settings.netClasses) { it.toJson() }
+    put("schematic.drawing.field_names", before.fieldNames, settings.fieldNames) { names -> fieldNames(names) }
+    put("schematic.subpart_id_separator", before.unitSeparator, settings.unitSeparator) { Json.of(it.firstOrNull()?.code ?: 0) }
+    put("schematic.subpart_first_id", before.firstUnit, settings.firstUnit) { Json.of(it.code) }
+    put("schematic.variants", before.variants, settings.variants) { variants ->
+        Json.Array(variants.map { (name, about) -> Json.Object(mapOf("name" to Json.Text(name), "description" to Json.Text(about))) })
+    }
+    put("schematic.annotation.reused_sheet_suffixes", before.usesReferenceSuffixes, settings.usesReferenceSuffixes, Json::Flag)
+    put("schematic.bus_aliases", before.busAliases, settings.busAliases) { aliases ->
+        aliases?.let { all -> Json.Object(all.associate { it.name to Json.Array(it.members.map(Json::Text)) }) } ?: Json.Null
+    }
+    val (old, new) = before.numbering to settings.numbering
+    put("schematic.annotation.sort_order", old.order, new.order) { Json.of(it.ordinal) }
+    put("schematic.annotation.method", old.start, new.start) { Json.of(it.ordinal) }
+    put("schematic.annotate_start_num", old.first, new.first, Json::of)
+    put("schematic.reuse_designators", old.reuses, new.reuses, Json::Flag)
+    put("schematic.used_designators", old.used, new.used) { Json.Text(it.toString()) }
+    val (oldPages, pages) = before.pageReferences to settings.pageReferences
+    put("schematic.drawing.intersheets_ref_prefix", oldPages.prefix, pages.prefix, Json::Text)
+    put("schematic.drawing.intersheets_ref_suffix", oldPages.suffix, pages.suffix, Json::Text)
+    put("schematic.drawing.intersheets_ref_own_page", oldPages.hasOwnPage, pages.hasOwnPage, Json::Flag)
+    put("schematic.drawing.intersheets_ref_short", oldPages.isShort, pages.isShort, Json::Flag)
+    val (oldStyle, style) = before.style to settings.style
+    fun length(units: Int) = decimal(units / MIL.toDouble())
+    fun scale(value: Double) = Json.of(DrawingStyle.SCALES.indexOf(value))
+    put("schematic.drawing.default_line_thickness", oldStyle.lineWidth, style.lineWidth, ::length)
+    put("schematic.drawing.text_offset_ratio", oldStyle.textOffset, style.textOffset, ::decimal)
+    put("schematic.drawing.label_size_ratio", oldStyle.labelMargin, style.labelMargin, ::decimal)
+    put("schematic.drawing.pin_symbol_size", oldStyle.pinMarkSize, style.pinMarkSize, ::length)
+    put("schematic.drawing.junction_size_choice", oldStyle.junctionScale, style.junctionScale, ::scale)
+    put("schematic.drawing.hop_over_size_choice", oldStyle.hopScale, style.hopScale, ::scale)
+    put("schematic.drawing.show_dnp_markers", oldStyle.marksNotFitted, style.marksNotFitted, Json::Flag)
+    put("schematic.drawing.dashed_lines_dash_length_ratio", oldStyle.dash, style.dash, ::decimal)
+    put("schematic.drawing.dashed_lines_gap_length_ratio", oldStyle.gap, style.gap, ::decimal)
+    return file
+}
+
+/** The names of fields, where those that stay keep what else is said of them. */
+private fun Json.Object.fieldNames(names: List<String>): Json {
+    val known = list("schematic.drawing.field_names").filterIsInstance<Json.Object>().associateBy { it.text("name") }
+    return Json.Array(
+        names.map { name ->
+            known[name] ?: Json.Object(mapOf("name" to Json.Text(name), "url" to Json.Flag(false), "visible" to Json.Flag(false)))
+        },
+    )
+}
+
+private fun decimal(value: Double) = Json.Number(formatNumber(value).let { if ('.' in it || 'e' in it) it else "$it.0" })
+
+/** Reads the schematic at [path] with what the project file beside it says, if there is one. */
+fun loadSchematicProject(path: String, read: (path: String) -> ByteArray?): LoadedSchematic? =
+    loadSchematicProject(path, path.substringBeforeLast('.') + ".kicad_pro", read)
+
 /**
- * Reads the schematic at [path] with what the project file beside it says, if there is one. Where the project has several
+ * Reads the schematic at [path] with what the project file at [projectPath] says, if there is one. Where the project has several
  * sheets at the top and this is one of them, the others come with it.
  */
-fun loadSchematicProject(path: String, read: (path: String) -> ByteArray?): LoadedSchematic? {
-    val projectPath = path.substringBeforeLast('.') + ".kicad_pro"
+fun loadSchematicProject(path: String, projectPath: String, read: (path: String) -> ByteArray?): LoadedSchematic? {
     val file = try {
         read(projectPath)?.let { Json.parse(it.decodeToString()) } as? Json.Object
     } catch (_: SyntaxError) {

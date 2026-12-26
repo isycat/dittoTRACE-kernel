@@ -1,5 +1,6 @@
 package dittotrace.board.sync
 
+import dittotrace.board.sync.ChangeId.Kind
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Point
@@ -97,8 +98,11 @@ internal class NetUpdate(
             for ((a, b) in pairs) change.warn("Pins ${a.number} and ${b.number} of $name cannot be swapped, as several sheets show it.")
             return done
         }
-        change.edit(it.placed) { symbol -> withSwapped(symbol, pairs) }
-        for ((a, b) in pairs) change.did("Swapped pins ${a.number} and ${b.number} of $name.")
+        val chosen = pairs.filter { (a, b) ->
+            val id = it.footprint.change(Kind.PIN, "${a.number} ${b.number}")
+            change.wants(id, "Swapped pins ${a.number} and ${b.number} of $name.")
+        }
+        if (chosen.isNotEmpty()) change.edit(it.placed) { symbol -> withSwapped(symbol, chosen) }
         return done
     }
 
@@ -119,8 +123,9 @@ internal class NetUpdate(
         if (named.any { (_, it) -> it.source == NameSource.GLOBAL_POWER || it.source == NameSource.LOCAL_POWER }) {
             return change.fail("Net $from cannot be called $to, as a power symbol names it.")
         }
-        change.did("Changed net $from to $to.")
-        for ((subnet, it) in named) rename(subnet, it, to)
+        if (change.wants(ChangeId(Kind.NET, net.name, to), "Changed net $from to $to.")) {
+            for ((subnet, it) in named) rename(subnet, it, to)
+        }
     }
 
     private fun rename(subnet: Subnet, claim: Claim, to: String) {
@@ -158,7 +163,8 @@ internal class NetUpdate(
     }
 
     private fun addLabel(pin: PinNet, place: SheetPlace) {
-        change.did("Added label ${pin.onBoard} at pin ${pin.number} of ${change.name(pin.of.placed)}.")
+        val text = "Added label ${pin.onBoard} at pin ${pin.number} of ${change.name(pin.of.placed)}."
+        if (!change.wants(ChangeId(Kind.NET, pin.net.name, pin.onBoard), text)) return
         val draft = change.draft(place.file.orEmpty())
         val direction = checkNotNull(pin.pin.pin).library.direction
         val size = labelSize

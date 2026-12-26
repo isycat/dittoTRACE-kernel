@@ -46,13 +46,17 @@ class Walkaround(private val world: World, private val mostSteps: Int) {
     }
 
     /** Leads [line] around in each of [ways]. With [stopsAtFirst] the first way that is free ends the search. */
-    fun route(line: Line, ways: List<Way>, stopsAtFirst: Boolean = false): Map<Way, Walk> {
+    fun route(line: Line, ways: List<Way>, stopsAtFirst: Boolean = false): Map<Way, Walk> =
+        world.watched(MoveWatch.WALK_SHARE) { tell -> route(line, ways, stopsAtFirst, tell) }
+
+    private fun route(line: Line, ways: List<Way>, stopsAtFirst: Boolean, tell: (Double) -> Unit): Map<Way, Walk> {
         val courses = ways.sorted().map { way -> Course(way, line.copy().also { it.clearLinks() }) }
         val firstLength = line.path.length
         seen = HashSet()
         crowded = HashSet()
         var steps = 0
         while (steps++ < mostSteps && !world.isStopped) {
+            tell(steps.toDouble() / mostSteps)
             step(courses)
             if (stopsAtFirst && firstDone(courses, firstLength)) break
             for (course in courses) limit(course, firstLength)

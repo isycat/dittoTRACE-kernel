@@ -7,6 +7,7 @@ import dittotrace.board.Nets
 import dittotrace.board.Pad
 import dittotrace.board.PartUnit
 import dittotrace.board.SchematicOrigin
+import dittotrace.board.sync.ChangeId.Kind
 import dittotrace.drawing.StyledText
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
@@ -34,12 +35,13 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
     private fun named(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         var updated = footprint
         val value = part.value(variant)
-        if (footprint.reference != part.reference) {
-            log.did("Changed ${footprint.reference} reference designator to ${part.reference}.")
+        fun wants(kind: Kind, text: String) = log.wants(footprint.change(kind), text)
+        if (footprint.reference != part.reference &&
+            wants(Kind.REFERENCE, "Changed ${footprint.reference} reference designator to ${part.reference}.")
+        ) {
             updated = updated.withField(FootprintField.REFERENCE, part.reference)
         }
-        if (footprint.value != value) {
-            log.did("Changed ${part.reference} value from ${footprint.value} to $value.")
+        if (footprint.value != value && wants(Kind.VALUE, "Changed ${part.reference} value from ${footprint.value} to $value.")) {
             updated = updated.withField(FootprintField.VALUE, value)
         }
         return updated
@@ -58,16 +60,20 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
     private fun withFields(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         val wanted = part.fields(variant)
         val own = footprint.sharedFields.associate { it.name to it.value }
-        val changed = wanted.filter { (name, value) -> own[name] != value }
+        fun wants(field: String, text: String) = log.wants(footprint.change(Kind.FIELD, field), text)
         var updated = footprint
-        if (options.updatesFields && changed.isNotEmpty()) {
-            log.did("Updated ${footprint.reference} fields.")
-            for ((name, value) in changed) updated = updated.withField(name, value)
+        if (options.updatesFields) {
+            for ((name, value) in wanted) {
+                val old = own[name]
+                if (old == value) continue
+                val text = "Changed ${footprint.reference} field '$name' from '${old.orEmpty()}' to '$value'."
+                if (wants(name, text)) updated = updated.withField(name, value)
+            }
         }
-        val extra = own.keys.filter { it !in wanted && it != FootprintField.DATASHEET && it != FootprintField.DESCRIPTION }.toSet()
-        if (options.removesExtraFields && extra.isNotEmpty()) {
-            log.did("Removed ${footprint.reference} footprint fields not in symbol.")
-            updated = updated.copy(fields = updated.fields.filter { it.name !in extra })
+        val extra = own.keys.filter { it !in wanted && it != FootprintField.DATASHEET && it != FootprintField.DESCRIPTION }
+        if (options.removesExtraFields) {
+            val gone = extra.filter { wants(it, "Removed ${footprint.reference} field '$it', which its symbol does not have.") }
+            if (gone.isNotEmpty()) updated = updated.copy(fields = updated.fields.filter { it.name !in gone })
         }
         return updated
     }
@@ -83,35 +89,40 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
             filters = part.part.footprintFilters.joinToString(" "),
             units = part.part.units.map { PartUnit(it.name, it.pins) },
         )
-        if (old.path != new.path) log.did("Updated $name symbol association from ${old.path} to ${new.path}.")
-        if (old.sheetName != new.sheetName) log.did("Updated $name sheetname to '${new.sheetName}'.")
-        if (old.sheetFile != new.sheetFile) log.did("Updated $name sheetfile to '${new.sheetFile}'.")
-        if (old.filters != new.filters) log.did("Updated $name footprint filters to '${new.filters}'.")
-        if (old.units != new.units) log.did("Updated $name unit metadata.")
-        return new
+        fun <T> chosen(old: T, new: T, detail: String, text: String): T =
+            if (old == new || !log.wants(footprint.change(Kind.OTHER, detail), "Updated $name $text.")) old else new
+        return SchematicOrigin(
+            path = chosen(old.path, new.path, "symbol", "symbol association from ${old.path} to ${new.path}"),
+            sheetName = chosen(old.sheetName, new.sheetName, "sheet", "sheetname to '${new.sheetName}'"),
+            sheetFile = chosen(old.sheetFile, new.sheetFile, "sheet", "sheetfile to '${new.sheetFile}'"),
+            filters = chosen(old.filters, new.filters, "filters", "footprint filters to '${new.filters}'"),
+            units = chosen(old.units, new.units, "units", "unit metadata"),
+        )
     }
 
     private fun withAttributes(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         if (!options.updatesFields) return footprint
         val attributes = footprint.attributes.toMutableSet()
-        fun update(isWanted: Boolean, isSet: Boolean, name: String) {
-            if (isWanted != isSet) log.did("${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute.")
+        fun wants(name: String, text: String) = log.wants(footprint.change(Kind.ATTRIBUTE, name), text)
+        fun updated(isWanted: Boolean, isSet: Boolean, name: String): Boolean {
+            if (isWanted == isSet) return isSet
+            return wants(name, "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute.") == isWanted
         }
         fun update(isWanted: Boolean, attribute: Footprint.Attribute, name: String) {
-            update(isWanted, attribute in attributes, name)
-            if (isWanted) attributes += attribute else attributes -= attribute
+            if (updated(isWanted, attribute in attributes, name)) attributes += attribute else attributes -= attribute
         }
         val wanted = part.attributes(variant)
         update(wanted.isExcludedFromParts, Footprint.Attribute.NOT_IN_BOM, "exclude from BOM")
         update(wanted.isExcludedFromSimulation, Footprint.Attribute.NOT_IN_SIMULATION, "exclude from simulation")
         update(wanted.isNotFitted, Footprint.Attribute.NOT_FITTED, "Do not place")
         update(wanted.isExcludedFromPositions, Footprint.Attribute.NOT_IN_POSITION_FILES, "exclude from position files")
-        update(part.part.joinsPinsOfOneNumber, footprint.sameNumbersAreJoined, "duplicate pad numbers are jumpers")
-        if (footprint.jumpers.toSet() != part.part.joinedPins.toSet()) log.did("Updated ${footprint.reference} jumper pad groups")
+        val hasOtherJumpers = footprint.jumpers.toSet() != part.part.joinedPins.toSet()
+        val getsJumpers = hasOtherJumpers && wants("jumpers", "Updated ${footprint.reference} jumper pad groups")
         return footprint.copy(
             attributes = attributes,
-            sameNumbersAreJoined = part.part.joinsPinsOfOneNumber,
-            jumpers = part.part.joinedPins,
+            sameNumbersAreJoined =
+            updated(part.part.joinsPinsOfOneNumber, footprint.sameNumbersAreJoined, "duplicate pad numbers are jumpers"),
+            jumpers = if (getsJumpers || !hasOtherJumpers) part.part.joinedPins else footprint.jumpers,
         )
     }
 
@@ -130,22 +141,28 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         val isOnCopper = pad.layers.copper.isNotEmpty()
         if (pin == null || !isOnCopper) {
             if (old.isNotEmpty()) {
-                log.did("Disconnected $name.")
-            } else if (isOnCopper && pad.number.isNotEmpty()) {
+                val isDone = log.wants(footprint.change(Kind.NET, pad.number), "Disconnected $name.")
+                return if (isDone) typed.copy(net = Nets.NONE) else pad
+            }
+            if (isOnCopper && pad.number.isNotEmpty()) {
                 val symbol = "no pin ${pad.number} in symbol"
                 log.warn("No net found for component ${footprint.reference} pad ${pad.number} ($symbol).")
             }
-            return typed.copy(net = Nets.NONE, pinName = if (old.isEmpty()) "" else typed.pinName)
+            return typed.copy(net = Nets.NONE, pinName = "")
         }
         val net = if (typed.isLeftOpen) openNet(pin.net, open) else pin.net
-        if (net == old) return typed
-        if (old.isEmpty()) {
-            log.did("Connected $name to $net.")
-        } else {
-            log.renamed[old] = net
-            log.did("Reconnected $name from $old to $net.")
-        }
-        return typed.copy(net = log.net(net))
+        return if (net == old || !wantsNet(footprint, pad, old, net)) typed else typed.copy(net = log.net(net))
+    }
+
+    /** Whether [pad] is to go from the net called [old] to [new]. */
+    private fun wantsNet(footprint: Footprint, pad: Pad, old: String, new: String): Boolean {
+        // Where the whole net is called otherwise now, that is one change and not one for each pad.
+        val isRenamed = old.isNotEmpty() && old !in log.design.nets
+        val change = if (isRenamed) ChangeId(Kind.NET, old, new) else footprint.change(Kind.NET, pad.number)
+        val name = "${footprint.reference} pin ${pad.number}"
+        val isWanted = log.wants(change, if (old.isEmpty()) "Connected $name to $new." else "Reconnected $name from $old to $new.")
+        if (isWanted && old.isNotEmpty()) log.renamed[old] = new
+        return isWanted
     }
 
     /** A net for one more pad of a pin that is left open, since such pads are not to be joined to each other. */
@@ -161,11 +178,11 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         val new = part.part.classes.distinct().sorted()
         if (old == new) return footprint
         val name = "${footprint.reference} component class"
-        when {
-            old.isEmpty() -> log.did("Changed $name to '${new.joinToString(",")}'.")
-            new.isEmpty() -> log.did("Removed $name (was '${old.joinToString(",")}').")
-            else -> log.did("Changed $name from '${old.joinToString(",")}' to '${new.joinToString(",")}'.")
+        val text = when {
+            old.isEmpty() -> "Changed $name to '${new.joinToString(",")}'."
+            new.isEmpty() -> "Removed $name (was '${old.joinToString(",")}')."
+            else -> "Changed $name from '${old.joinToString(",")}' to '${new.joinToString(",")}'."
         }
-        return footprint.copy(componentClasses = new)
+        return if (log.wants(footprint.change(Kind.ATTRIBUTE, "class"), text)) footprint.copy(componentClasses = new) else footprint
     }
 }

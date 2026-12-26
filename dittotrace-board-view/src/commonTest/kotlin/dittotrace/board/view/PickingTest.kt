@@ -121,4 +121,35 @@ class PickingTest {
         assertEquals(-200_000, area.box.top)
         assertTrue(ended(0.1, 0.1, "(end_shape arrow (length 0.4) (width 0.4))").covers(point(-0.2, 0.1)))
     }
+
+    @Test
+    fun aClickPicksTheLayerThatIsWorkedOnFirst() {
+        fun track(layer: String, y: Double, width: Double) = "(segment (start 0 $y) (end 10 $y) (width $width) (layer \"$layer\"))"
+        val view = view(
+            track("B.Cu", 0.0, 1.0) + track("F.Cu", 0.0, 2.0) + track("F.Cu", 1.5, 0.2) + line("F.SilkS", 0.0, 0.0, 10.0, 0.0, 3.0) +
+                footprint("U1", "10k", "(pad \"1\" smd rect (at 0 0) (size 6 6) (layers \"F.Cu\"))", at = "5 0"),
+        )
+        fun picked(front: Layer, filter: PickFilter = PickFilter(), isFromBack: Boolean = false) =
+            view.pick(point(5.0, 0.0), 0, front, filter, isFromBack).map { it.key }.filter { it.part != ItemKey.Part.FIELD }
+        val pad = ItemKey(4, ItemKey.Part.PAD, 0)
+        assertEquals(listOf(ItemKey(1), pad, ItemKey(4), ItemKey(3), ItemKey(0)), picked(Layer.FRONT_COPPER))
+        assertEquals(ItemKey(0), picked(Layer.BACK_COPPER).first())
+        assertEquals(ItemKey(3), picked(Layer.UNDEFINED).first())
+        assertEquals(ItemKey(0), picked(Layer.UNDEFINED, isFromBack = true).first())
+        val tracks = PickFilter(setOf(Pickable.TRACKS))
+        assertEquals(listOf(ItemKey(1), ItemKey(0)), picked(Layer.FRONT_COPPER, tracks))
+        assertEquals(listOf(ItemKey(0)), picked(Layer.FRONT_COPPER, tracks.copy(layers = LayerSet.of(Layer.BACK_COPPER))))
+        assertEquals(emptyList(), picked(Layer.FRONT_COPPER, tracks.with(Pickable.TRACKS, isPicked = false)))
+        // What is right under the pointer goes before what is near it.
+        assertEquals(ItemKey(2), view.pick(point(9.0, 1.45), MM, Layer.FRONT_COPPER, tracks).first().key)
+        assertEquals(ItemKey(1), view.pick(point(9.0, 1.45), MM, Layer.FRONT_COPPER, tracks)[1].key)
+        assertEquals(4, view.pick(Box(0, -MM, 10 * MM, 2 * MM), whole = false, PickFilter(setOf(Pickable.TRACKS, Pickable.DRAWINGS))).size)
+    }
+
+    @Test
+    fun lockedThingsCanBeLeftAlone() {
+        val view = view("(segment (start 0 0) (end 10 0) (width 1) (locked yes) (layer \"F.Cu\"))")
+        assertEquals(1, view.pick(Point.ZERO, 0, Layer.FRONT_COPPER).size)
+        assertEquals(0, view.pick(Point.ZERO, 0, Layer.FRONT_COPPER, PickFilter(picksLocked = false)).size)
+    }
 }

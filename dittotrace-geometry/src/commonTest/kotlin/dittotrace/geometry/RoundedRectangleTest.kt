@@ -1,5 +1,6 @@
 package dittotrace.geometry
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +32,15 @@ class RoundedRectangleTest {
             val expected = listOf(corner, corner + Point(size.x, 0), corner + size, corner + Point(0, size.y))
             assertEquals(expected, outline.points.toList())
         }
+    }
+
+    @Test
+    fun outlinesFromOutsideCanKeepTheirSize() {
+        fun area(side: ErrorSide) = PolygonSet()
+            .also { it.addRoundedRectangle(Point.ZERO, Point(2_000_000, 2_000_000), 500_000, 5_000, side) }.area
+        val exact = 4e12 - (4 - PI) * 25e10
+        assertTrue(area(ErrorSide.OUTSIDE) > exact)
+        assertTrue(area(ErrorSide.OUTSIDE_IN_SIZE) < exact)
     }
 
     private fun checkFits(width: Int, height: Int, radius: Int) {

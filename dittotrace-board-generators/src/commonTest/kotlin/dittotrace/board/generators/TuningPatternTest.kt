@@ -3,6 +3,7 @@ package dittotrace.board.generators
 import dittotrace.board.Generator
 import dittotrace.board.Track
 import dittotrace.board.TrackSegment
+import dittotrace.board.lengths.NetList
 import dittotrace.drawing.addTo
 import dittotrace.geometry.toList
 import dittotrace.model.Layer
@@ -16,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TuningPatternTest {
@@ -82,6 +84,57 @@ class TuningPatternTest {
         assertEquals(setOf(mm(0.0, 0.0), mm(40.0, 0.0)), setOf(left.start, left.end))
     }
 
+    private fun footprint(name: String, vararg pads: Triple<Int, Double, String>): String {
+        val all = pads.joinToString(" ") { (id, x, net) ->
+            """(pad "$id" smd rect (at $x 0) (size 1 1) (layers "F.Cu") (net "$net") (uuid "${ID.dropLast(1)}$id"))"""
+        }
+        return """(footprint "$name" (layer "F.Cu") (at 0 0) $all)"""
+    }
+
+    @Test
+    fun aNetIsTunedThroughTheResistorInItsWay() {
+        val parts = footprint("J1", Triple(1, 0.0, "A")) +
+            footprint("R1", Triple(2, 40.0, "A"), Triple(3, 44.0, "B")) + footprint("J2", Triple(4, 60.0, "B"))
+        val tracks = listOf(Triple(0, 40, "A"), Triple(44, 60, "B")).joinToString(" ") { (from, to, net) ->
+            """(segment (start $from 0) (end $to 0) (width 0.2) (layer "F.Cu") (net "$net"))"""
+        }
+        val chain = """(net_chains (net_chain (name "CLK") (members (net "A") (net "B")) (terminal_pad "$ID") (terminal_pad "${ID.dropLast(
+            1,
+        )}4")))"""
+        val book =
+            bookOf("$parts $tracks $chain", rules = """(rule r (constraint net_chain_length (min 79.9mm) (opt 80mm) (max 80.1mm)))""")
+        val before = NetList(book.facts, book.settings)
+        assertEquals(listOf("A" to 0, "B" to 0), before.nets.map { it.name to it.missing })
+        assertEquals(60e6, before.chains.single().length)
+        val aim = TuningPattern(TuneMode.TRACK, Layer.FRONT_COPPER, mm(5.0, 0.0), mm(35.0, 0.0), net = "A")
+        val edit = PatternEdit(book, aim.addTo(newGenerator(TuningPattern.TYPE, TuningPattern.NAME, random)), random)
+        assertNull(edit.lay(aim))
+        val now = before.after(book.after(edit.board()).facts)
+        val state = now.chains.single()
+        assertTrue(state.isWhole && state.route.isWhole)
+        assertEquals(80e6, state.length, 0.1e6)
+        assertSame(before.nets[1], now.nets[1])
+    }
+
+    @Test
+    fun tracksOfABundleGetTheLengthOfTheLongest() {
+        val items = listOf(
+            Triple(0, 40, "A"),
+            Triple(10, 36, "B"),
+            Triple(20, 32, "C"),
+            Triple(30, 2, "D"),
+        ).joinToString(" ") { (y, to, net) ->
+            """(segment (start 0 $y) (end $to $y) (width 0.2) (layer "F.Cu") (net "$net"))"""
+        }
+        val book = bookOf(items)
+        val nets = listOf("A", "B", "C", "D").map { assertNotNull(book.facts.board.nets.find(it)) }
+        val made = book.withMatchedLengths(nets, random = random)
+        assertEquals(40_000_000, made.length)
+        assertEquals(nets.takeLast(1), made.short)
+        val list = NetList(book.after(made.board).facts, book.settings)
+        for (net in nets.dropLast(1)) assertEquals(40e6, assertNotNull(list[net]).length.total, 0.1e6)
+    }
+
     @Test
     fun partsBetweenNetsCountButNeverBelowZero() {
         fun target(least: Long, most: Long) = TuneTarget(least, (least + most) / 2, most)
@@ -90,5 +143,9 @@ class TuningPatternTest {
         assertEquals(nothing, target(100, 200).without(1_000_000_000))
         assertEquals(nothing, target(1_000_000_000, 1_200_000_000).without(3_000_000_000))
         assertEquals(nothing, target(2_000_000_000, 2_000_000_000).without(500_000_000_000_000))
+    }
+
+    private companion object {
+        const val ID = "00000000-0000-4000-8000-000000000001"
     }
 }

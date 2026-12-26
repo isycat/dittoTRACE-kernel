@@ -33,9 +33,17 @@ import dittotrace.geometry.splitAt
  * Routes a single track. It has two parts: the tail, which has gone past things and stays while it can, and the head, which
  * goes from its end to the pointer.
  */
-class LinePlacer(private val board: World, private val settings: RoutingSettings, private var sizes: RouteSizes) : Placement {
+class LinePlacer(private val board: World, private var settings: RoutingSettings, private var sizes: RouteSizes) : Placement {
     /** What is needed to take a fix back. */
-    private class Stage(val at: Point, val layer: Int, val placesVia: Boolean, val direction: Direction?, val world: World)
+    private class Stage(
+        val at: Point,
+        val layer: Int,
+        val placesVia: Boolean,
+        val direction: Direction?,
+        val world: World,
+        /** Whether [world] is the result of a shove, and not what was fixed before. */
+        val isShoved: Boolean,
+    )
 
     private val rules = board.rules
     private var head = Line(Polyline(), sizes.trackWidth, LayerRange.of(0), NoNet.LOOSE)
@@ -118,7 +126,7 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
         trail.start(firstDirection, null)
         trail.ignoresPointer = !settings.hasAutoPosture
         stages.clear()
-        stages += Stage(at, layer, placesVia, direction, if (settings.mode == RouteMode.SHOVE) shove.current else current)
+        stages += Stage(at, layer, placesVia, direction, if (settings.pushes) shove.current else current, settings.pushes)
         return true
     }
 
@@ -216,8 +224,8 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
     }
 
     private fun isFixable(track: Line): Boolean {
-        val isShoving = settings.mode == RouteMode.SHOVE
-        val obstacle = (if (isShoving) shove.current else root).firstObstacle(track) ?: return true
+        val isShoving = settings.pushes
+        val obstacle = (if (isShoving) shove.current else current).firstObstacle(track) ?: return true
         return isShoving && obstacle.item !is Solid
     }
 
@@ -255,7 +263,7 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
     private fun goOn(at: Point, way: Direction?, hasVia: Boolean, latest: World) {
         firstDirection = way
         if (tail.segmentCount == 0) direction = way
-        stages += Stage(stageStart, layer, placesVia, direction, current)
+        stages += Stage(stageStart, layer, placesVia, direction, current, settings.pushes)
         stageStart = at
         start = at
         startItem = null
@@ -302,9 +310,9 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
         head.layers = LayerRange.of(layer)
         tail.layers = head.layers
         restartTrail(stage.at, firstDirection, direction)
-        shove.rewindTo(stage.world)
+        if (stage.isShoved) shove.rewindTo(stage.world) else shove.rewindBehind(stage.world)
         shove.unlock(stage.world)
-        current = if (settings.mode == RouteMode.SHOVE) shove.current else stage.world
+        current = if (settings.pushes || stage.isShoved) shove.current else stage.world
         last = current.branch()
         return was
     }
@@ -332,6 +340,26 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
         tail.layers = head.layers
         move(end, null)
         return true
+    }
+
+    override fun change(settings: RoutingSettings) {
+        val isOther = settings.mode != this.settings.mode
+        this.settings = settings
+        shove.settings = settings
+        if (isIdle || !isOther) return
+        // What was pushed for the part that is not fixed goes back.
+        if (shove.rewindToLock()) {
+            current = shove.current
+        } else {
+            shove = Shove(root.branch(), settings)
+            current = root
+        }
+        val isUnderWay = lastPointer != null
+        val pointer = lastPointer ?: start
+        headStart = start
+        clearRoute()
+        last = current.branch()
+        if (isUnderWay) move(pointer, endItem)
     }
 
     override fun flipPosture() {
@@ -621,13 +649,8 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
         }
         if (best != null && minOf(first, second) < 2.0 * length * settings.mostWalkaroundHugging) return best.line.path
         // Too far around: as near to the pointer as the way goes.
-        return ways.filter { it.state != Walkaround.State.STUCK }.mapNotNull {
-            nearestEnd(
-                it.line.path,
-                to,
-                length * settings.mostWalkaroundHugging,
-            )
-        }
+        val most = length * settings.mostWalkaroundHugging
+        return ways.filter { it.state != Walkaround.State.STUCK }.mapNotNull { current.nearestEnd(head.like(it.line.path), to, most) }
             .asReversed().minByOrNull { (to - it.last()).length }
     }
 
@@ -636,39 +659,6 @@ class LinePlacer(private val board: World, private val settings: RoutingSettings
         val (newHead, newTail) = parted(line)
         Optimizer(current, Effort.MERGE_SEGMENTS, kinds).optimize(newHead)
         line.path = newTail.path.also { it.add(newHead.path) }
-    }
-
-    /** [path] up to where it is nearest to [pointer] within the first [most] of it, or the longest part of it that is free. */
-    private fun nearestEnd(path: Polyline, pointer: Point, most: Double): Polyline? {
-        if (path.isEmpty()) return null
-        val places = ArrayList<Point>()
-        var last = path.last()
-        var length = 0L
-        for (i in 0 until path.segmentCount) {
-            val side = path.segment(i)
-            places += side.a
-            val near = side.nearestPoint(pointer)
-            if (near != side.a && near != side.b) places += near
-            length += side.length
-            if (length > most) {
-                last = side.b
-                break
-            }
-        }
-        places += last
-        val nearest = places.minBy { (it - pointer).length }
-        freePart(path, nearest, 0)?.let { return it }
-        var longest: Polyline? = null
-        for (place in places) longest = freePart(path, place, longest?.length ?: 0) ?: longest
-        return longest
-    }
-
-    private fun freePart(path: Polyline, end: Point, least: Long): Polyline? {
-        val whole = path.copy()
-        val at = whole.splitAt(end)
-        if (at < 0) return null
-        val part = whole.slice(0, at)
-        return if (part.length < least || current.firstObstacle(head.like(part)) != null) null else part
     }
 
     /** Lets [line] go the direct way to [to], with its via as near as there is room. Whether there is any. */

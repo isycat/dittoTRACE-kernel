@@ -100,6 +100,12 @@ class RouteMeter(private val facts: BoardFacts, private val settings: RuleSettin
     /** What [parts] come to where they are [joined]. */
     fun measureJoined(parts: List<RoutePart>, profile: TuningProfile?): RouteLength = measure(joined(parts), profile)
 
+    /** What all there is of [net] on the board comes to. */
+    fun netLength(net: Int): RouteLength {
+        val keys = connectivity.wiring(net).clusters.flatMap { it.nodes }.map(Node::key).distinct()
+        return measureJoined(keys.mapNotNull { key -> facts.view[key]?.let(::partOf) }, profileOf(net))
+    }
+
     /** The way from [layer], where a track begins, to the pad it begins at, where the pad is not on that layer. */
     fun hiddenPassage(pad: Pad, layer: Layer, profile: TuningProfile?): RouteLength {
         if (layer in pad.layers || !settings.countsViaHeight) return RouteLength()

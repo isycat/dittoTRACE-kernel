@@ -6,7 +6,8 @@ data class ApertureFunction(
     /** Whether the aperture is a slot in a drill file. */
     val isSlot: Boolean = false,
 ) {
-    internal val attribute: String get() = "TA.AperFunction,$name"
+    /** The attribute that says so. */
+    val attribute: String get() = "TA.AperFunction,$name"
 
     companion object {
         val ETCHED_COMPONENT: ApertureFunction = ApertureFunction("EtchedComponent")

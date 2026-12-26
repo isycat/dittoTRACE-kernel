@@ -322,7 +322,7 @@ class FootprintItem(key: ItemKey, override val item: Footprint, val form: Footpr
 }
 
 internal fun PolygonSet.grown(clearance: Int, error: Int, side: ErrorSide): PolygonSet {
-    val growth = if (side == ErrorSide.OUTSIDE) clearance + error else clearance
+    val growth = if (side.isOutside) clearance + error else clearance
     return copy().also { it.inflate(growth, CornerStyle.ROUNDED, error) }
 }
 

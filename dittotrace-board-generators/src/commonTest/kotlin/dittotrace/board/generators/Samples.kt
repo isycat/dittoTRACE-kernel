@@ -29,13 +29,14 @@ internal fun kicadBoard(name: String): OpenedBoard = assertNotNull(
     openBoard("qa/data/pcbnew/$name.kicad_pcb", StillWorld) { path -> runCatching { kicadFile(path) }.getOrNull() },
 )
 
-/** A board with [copper] layers and [items], [setup] in its file and [project] as its project file. */
-internal fun bookOf(items: String = "", copper: Int = 4, setup: String = "", project: String = "{}"): RuleBook {
+/** A board with [copper] layers and [items], [setup] in its file, [project] as its project file, and its own [rules]. */
+internal fun bookOf(items: String = "", copper: Int = 4, setup: String = "", project: String = "{}", rules: String = ""): RuleBook {
     val inner = (1..copper - 2).joinToString(" ") { """(${2 + 2 * it} "In$it.Cu" signal)""" }
     val layers = """(0 "F.Cu" signal) $inner (2 "B.Cu" signal) (1 "F.Mask" user) (3 "B.Mask" user)"""
     val files = mapOf(
         "a.kicad_pcb" to """(kicad_pcb (version 20261217) (generator "test") (layers $layers) (setup $setup) $items)""",
         "a.kicad_pro" to project,
+        "a.kicad_dru" to "(version 1) $rules",
     )
     val opened = assertNotNull(openBoard("a.kicad_pcb", StillWorld) { files[it]?.encodeToByteArray() })
     assertTrue(opened.ruleFaults.isEmpty())

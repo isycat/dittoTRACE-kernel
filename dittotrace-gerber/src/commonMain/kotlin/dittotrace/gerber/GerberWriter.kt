@@ -9,22 +9,16 @@ import dittotrace.geometry.last
 import dittotrace.syntax.ByteSink
 import kotlin.math.abs
 
-/** Where an arc is: about [center] from [start] on by [sweep]. Angles grow from x towards y, which points down. */
-data class ArcPlace(val center: Point, val radius: Double, val start: Angle, val sweep: Angle)
-
 /** Writes one Gerber file, object by object. Places are on the board, and the file counts them from [origin]. */
-class GerberWriter(private val format: GerberFormat = GerberFormat(), origin: Point = Point.ZERO) {
+class GerberWriter(private val format: GerberFormat = GerberFormat(), origin: Point = Point.ZERO) : PlotTarget {
     private val pen = GerberPen(format, origin)
     private val flashes = Flashes(format, pen)
 
-    /** Says that what follows is drawn, or with false that it takes away from what is there. */
-    fun polarity(isDark: Boolean) = pen.line(if (isDark) "%LPD*%" else "%LPC*%")
+    override fun polarity(isDark: Boolean) = pen.line(if (isDark) "%LPD*%" else "%LPC*%")
 
-    /** Puts down [shape] with its middle at [at]. */
-    fun flash(shape: FlashedShape, at: Point, item: ItemAttributes = ItemAttributes.NONE) = flashes.flash(shape, at, item)
+    override fun flash(shape: FlashedShape, at: Point, item: ItemAttributes) = flashes.flash(shape, at, item)
 
-    /** Straight lines that are one item, as those of a text. */
-    fun strokes(segments: List<Segment>, width: Int, item: ItemAttributes = ItemAttributes.NONE) {
+    override fun strokes(segments: List<Segment>, width: Int, item: ItemAttributes) {
         pen.describe(item)
         pen.take(width, item)
         for (segment in segments) {
@@ -33,27 +27,26 @@ class GerberWriter(private val format: GerberFormat = GerberFormat(), origin: Po
         }
     }
 
-    fun arc(place: ArcPlace, width: Int, item: ItemAttributes = ItemAttributes.NONE) {
+    override fun arc(place: ArcPlace, width: Int, item: ItemAttributes) {
         pen.describe(item)
         pen.take(width, item)
         draw(place)
     }
 
-    fun circle(center: Point, diameter: Int, width: Int, item: ItemAttributes = ItemAttributes.NONE) {
+    override fun circle(center: Point, diameter: Int, width: Int, item: ItemAttributes) {
         pen.describe(item)
         pen.take(width, item)
         drawCircle(center, diameter / 2)
     }
 
-    /** A filled circle. It is drawn and not flashed, so that it is not taken for a pad. */
-    fun disc(center: Point, diameter: Int, item: ItemAttributes = ItemAttributes.NONE) {
+    // It is drawn and not flashed, so that it is not taken for a pad.
+    override fun disc(center: Point, diameter: Int, item: ItemAttributes) {
         pen.describe(item)
         pen.take(diameter / 2, item)
         drawCircle(center, diameter / 2 / 2)
     }
 
-    /** The [line] itself, and not what is in it. */
-    fun outline(line: Polyline, width: Int, item: ItemAttributes = ItemAttributes.NONE) {
+    override fun outline(line: Polyline, width: Int, item: ItemAttributes) {
         if (line.size <= 1) return
         pen.describe(item)
         if (width == 0) return
@@ -63,8 +56,7 @@ class GerberWriter(private val format: GerberFormat = GerberFormat(), origin: Po
         if (line.isClosed && line.first() != line.last()) pen.lineTo(line.first())
     }
 
-    /** What is within [line], which may not cross itself or have holes. */
-    fun region(line: Polyline, item: ItemAttributes = ItemAttributes.NONE) = pen.region(line, item)
+    override fun region(line: Polyline, item: ItemAttributes) = pen.region(line, item)
 
     private fun drawCircle(center: Point, radius: Int) {
         draw(ArcPlace(center, radius.toDouble(), Angle.ZERO, Angle.HALF))
@@ -90,8 +82,7 @@ class GerberWriter(private val format: GerberFormat = GerberFormat(), origin: Po
         pen.lineTo(place.pointAt(to))
     }
 
-    /** Ends what belongs together, so that nothing said of it goes on for what follows. */
-    fun endGroup() = pen.describe(ItemAttributes.NONE)
+    override fun endGroup() = pen.describe(ItemAttributes.NONE)
 
     /** The whole file. [header] has the attributes of the file, and [remark] says what made it and when. */
     fun file(header: List<String>, remark: String): ByteArray {
@@ -117,6 +108,3 @@ class GerberWriter(private val format: GerberFormat = GerberFormat(), origin: Po
         val STEP = Angle(5.0)
     }
 }
-
-/** A straight line with round ends. One of no length is a dot. */
-fun GerberWriter.segment(segment: Segment, width: Int, item: ItemAttributes = ItemAttributes.NONE) = strokes(listOf(segment), width, item)

@@ -103,8 +103,8 @@ internal object LengthCheck : BoardWideCheck() {
             val items = own.flatMap { it.items }.sortedBy { it.item.id }
             val way = scope.routes.chain(chain)
             if (way.isWhole) return@map Measured(chain, items, way.length, way.delay)
-            val (length, delay) = scope.routes.bridging(chain)
-            Measured(chain, items, own.sumOf { it.length.total } + length, own.sumOf { it.length.delay } + delay)
+            val parts = scope.routes.bridging(chain)
+            Measured(chain, items, own.sumOf { it.length.total } + parts.total, own.sumOf { it.length.delay } + parts.delay)
         }
     }
 

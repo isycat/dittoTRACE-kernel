@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.Nets
 import dittotrace.board.find
+import dittotrace.board.lengths.ChainMeter
 import dittotrace.board.lengths.ChainRoute
 import dittotrace.board.lengths.RouteMeter
 import dittotrace.board.lengths.chainBridges
@@ -235,7 +236,7 @@ class ChainChecksTest {
 
     /** What the parts between the nets of the chain add, and the delay of that for each of its millimetres. */
     private fun RuleBook.bridging(chain: String): Pair<Double, Double> =
-        Routes.of(CheckScope(this, BoardSurroundings()), null).bridging(chain)
+        ChainMeter(facts, RouteMeter(facts, settings)).bridging(chain).let { it.total to it.delay }
 
     private fun joining(from: Double, to: Double, first: String, second: String): String =
         "(footprint \"f\" (layer \"F.Cu\") (at 0 0) " + listOf(from to first, to to second).withIndex().joinToString(" ") { (i, pad) ->

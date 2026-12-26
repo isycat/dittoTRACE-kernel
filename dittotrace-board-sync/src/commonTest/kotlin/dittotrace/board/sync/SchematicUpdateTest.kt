@@ -270,4 +270,22 @@ class SchematicUpdateTest {
         val byReference = plain.after(board(resistor("R1") + resistor("R2")), SchematicUpdateOptions(matchesBySymbol = false))
         assertEquals(0, byReference.errorCount)
     }
+
+    @Test
+    fun changesOfTheBoardAreTakenOverOneByOne() {
+        val board = plain.onBoard().wired("R1", "2" to "MID").wired("R2", "1" to "MID")
+            .with("R1") { it.copy(fields = it.fields.map { field -> if (field.name == "Value") field.withValue("2k") else field }) }
+            .with("R2") { it.copy(fields = it.fields.map { field -> if (field.name == "Reference") field.withValue("R5") else field }) }
+        val options = SchematicUpdateOptions(updatesNets = true)
+        val changes = plain.after(board, options).notes.changes()
+        assertEquals(setOf(ChangeId.Kind.VALUE, ChangeId.Kind.REFERENCE, ChangeId.Kind.NET), changes.map { it.id.kind }.toSet())
+        assertEquals(3, changes.size)
+        val none = plain.updatedFrom(board, options, Random(1)) { false }
+        assertEquals(plain.symbols.schematic.files, none.schematic.files)
+        var schematic = plain
+        for (change in changes) schematic = source(schematic.updatedFrom(board, options, Random(1)) { it == change.id }.schematic)
+        assertEquals(emptyList(), schematic.after(board, options).notes)
+        assertEquals("2k", schematic.symbol("R1").symbol.field(FieldKind.VALUE)?.text)
+        schematic.symbol("R5")
+    }
 }
