@@ -18,8 +18,8 @@ import dittotrace.work.StopSign
 import kotlin.random.Random
 
 /**
- * Lays differential pairs before all else, with their two tracks side by side. That is done where both ends are pads on one layer and
- * there is a way without vias. The nets of other pairs are routed one by one later, like all the rest.
+ * Lays differential pairs before all else, with their two tracks side by side. That is done where there is a rather straight way between
+ * two pairs of pads, with vias at two places of it at most. The nets of other pairs are routed one by one later, like all the rest.
  */
 internal class Pairs(private val scope: Scope, private val stop: StopSign, private val random: Random) {
     /** The end of a pair: a pad of the positive net, and where tracks join it. */
