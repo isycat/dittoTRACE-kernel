@@ -18,26 +18,35 @@ import kotlin.random.Random
 
 /** What one pass is to do. */
 internal class Task(
+    private val scope: Scope,
     val nets: Collection<Int>,
-    val options: AutoRouteOptions,
     /** Nothing is laid out of this, unless it is empty. */
     val area: Box,
-    /** How many vias the board may have then. */
-    val mostVias: Int,
-    /** How many places there are, at most, for each track and the gap beside it. */
-    val fineness: Int,
-    /** How much is put up with to keep off the spokes that join pads to zones. */
-    val care: Int,
-    /** Whether it matters more to be done soon than to find the shortest ways. */
-    val isHasty: Boolean,
+    val effort: Effort,
     /** Pads that too few spokes join to a zone, with the layer: they get a track into it. */
     val starved: Map<ItemKey, Layer> = emptyMap(),
     /** What may be pushed out, or null where nothing may. */
     val force: Force? = null,
 ) {
-    fun feeding(starved: Map<ItemKey, Layer>): Task = Task(nets, options, area, mostVias, fineness, care, isHasty, starved)
+    val options: AutoRouteOptions get() = scope.options
 
-    fun forcing(force: Force): Task = Task(nets, options, area, mostVias, fineness, care, isHasty, force = force)
+    /** How many vias the board may have then. */
+    val mostVias: Int get() = scope.mostVias
+
+    fun feeding(starved: Map<ItemKey, Layer>): Task = Task(scope, nets, area, effort, starved)
+
+    fun forcing(force: Force): Task = Task(scope, nets, area, effort, force = force)
+}
+
+/** How much work is put into a pass. */
+internal class Effort(
+    /** How many places there are, at most, for each track and the gap beside it. */
+    val fineness: Int,
+    /** How much is put up with to keep off the spokes that join pads to zones. */
+    val care: Int,
+) {
+    /** Whether it matters more to be done soon than to find the shortest ways. */
+    val isHasty: Boolean get() = care == 1
 }
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
@@ -79,7 +88,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         box = box.inflated(MARGIN).let { all -> if (task.area.isEmpty) all else all.intersection(task.area) }
         val main = sizes.all.maxBy { it.nets.size }
         val step = main.widths[0] + bench.sizes(main.nets.first(), 0).clearance
-        val pitch = (task.fineness downTo 2).map { step / it }.firstOrNull {
+        val pitch = (task.effort.fineness downTo 2).map { step / it }.firstOrNull {
             (box.width / it) * (box.height / it) * layers * sizes.all.size <= MOST_PLACES
         } ?: (step / 2)
         return Lattice.over(box, pitch, through(pitch), layers)
@@ -111,16 +120,15 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
             AutoRouteOptions.Aim.BALANCED -> if (task.options.mostVias == null) USUAL_VIA else SPARED_VIA
             AutoRouteOptions.Aim.SHORTER_TRACKS -> CHEAP_VIA
         }
+        val share = VIA_SHARES_OF[task.effort.care % VIA_SHARES_OF.size]
         return Costs(
-            via = (length / VIA_SHARES * VIA_SHARES_OF[task.care % VIA_SHARES_OF.size] / lattice.pitch * Costs.STEP).coerceAtMost(
-                Costs.MOST / 4,
-            ),
+            via = minOf(length / VIA_SHARES * share / lattice.pitch * Costs.STEP, DEAREST_VIA),
             across = ACROSS,
-            isUpright = BooleanArray(layers.size) { (it + if (task.isHasty) 0 else task.care) % 2 == 1 },
+            isUpright = BooleanArray(layers.size) { (it + if (task.effort.isHasty) 0 else task.effort.care) % 2 == 1 },
             isOpen = BooleanArray(layers.size) {
                 task.options.layers?.contains(layers[it]) ?: (board.layers.use(layers[it]) != BoardLayers.Use.POWER)
             },
-            stepAhead = if (task.isHasty) Costs.HASTY_STEP else Costs.STEP,
+            stepAhead = if (task.effort.isHasty) Costs.HASTY_STEP else Costs.STEP,
         )
     }
 
@@ -137,6 +145,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
 
         /** How much longer a track may be to save a via, in nanometres. */
         const val USUAL_VIA = 2_000_000
+        const val DEAREST_VIA = Costs.MOST / 4
         const val SPARED_VIA = 8_000_000
         const val CHEAP_VIA = 700_000
 

@@ -62,64 +62,75 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
     }
 
     private fun part(nodes: List<Node>, number: Int, sizes: SizeClass): Part {
-        val places = List(lattice.layers) { Runs() }
-        val narrow = List(lattice.layers) { Runs() }
-        val leads = HashMap<Int, Polyline>()
+        val draft = Draft(number, sizes)
         for (node in nodes) {
-            for (layer in 0 until lattice.layers) {
-                val on = bench.rules.numbers.layer(layer)
-                if (on !in node.layers) continue
-                if (node is Node.PadNode && isSmall(node, on)) {
-                    val isFound = lead(node, layer, number, sizes, places[layer], leads)
-                    if (!isFound && sizes.narrow != null) lead(node, layer, number, sizes.narrow!!, narrow[layer], leads)
-                } else {
-                    paint(node, on, places[layer])
-                }
-            }
+            for (layer in 0 until lattice.layers) if (bench.rules.numbers.layer(layer) in node.layers) draft.add(node, layer)
         }
-        if (narrow.all { it.isEmpty }) return Part(places, null, leads)
-        for (layer in 0 until lattice.layers) places[layer].forEach { y, from, to -> narrow[layer].add(y, from, to) }
-        return Part(places, narrow, leads)
+        return draft.part()
+    }
+
+    /** A part of the net that maps call [number], as far as it is known. */
+    private inner class Draft(private val number: Int, private val sizes: SizeClass) {
+        private val places = List(lattice.layers) { Runs() }
+        private val narrow = List(lattice.layers) { Runs() }
+        private val leads = HashMap<Int, Polyline>()
+
+        fun add(node: Node, layer: Int) {
+            val on = bench.rules.numbers.layer(layer)
+            if (node !is Node.PadNode || !isSmall(node, on)) return paint(node, on, places[layer])
+            val isFound = Leads(node, layer, number, sizes).addTo(places[layer], leads)
+            if (!isFound) sizes.narrow?.let { Leads(node, layer, number, it).addTo(narrow[layer], leads) }
+        }
+
+        fun part(): Part {
+            if (narrow.all { it.isEmpty }) return Part(places, null, leads)
+            for (layer in 0 until lattice.layers) places[layer].forEach { y, from, to -> narrow[layer].add(y, from, to) }
+            return Part(places, narrow, leads)
+        }
     }
 
     private fun isSmall(node: Node.PadNode, layer: Layer): Boolean = node.pad.size(layer).let { minOf(it.x, it.y) } < SMALL * lattice.pitch
 
-    /** Finds the nearest place each way from the middle of the pad [node] that a track can go to, straight for as long as it can. */
-    private fun lead(
-        node: Node.PadNode,
-        layer: Int,
-        number: Int,
-        sizes: SizeClass,
-        places: Runs,
-        leads: MutableMap<Int, Polyline>,
-    ): Boolean {
-        val on = bench.rules.numbers.layer(layer)
-        val from = node.pad.center(on)
-        val steps = (node.pad.size(on).let { maxOf(it.x, it.y) } / 2 + FARTHEST) / lattice.pitch + FARTHEST_STEPS
-        val map = ground.tracks[sizes.number][layer]
-        fun isFree(way: Polyline) = bench.world.firstObstacle(Line(way, sizes.widths[layer], LayerRange.of(layer), node.net)) == null
-        var isFound = false
-        for (direction in Direction.entries) {
+    /** The ways out of the small pad [node] on [layer], for tracks of [sizes] of the net that maps call [number]. */
+    private inner class Leads(private val node: Node.PadNode, private val layer: Int, private val number: Int, sizes: SizeClass) {
+        private val on = bench.rules.numbers.layer(layer)
+        private val from = node.pad.center(on)
+        private val steps = (node.pad.size(on).let { maxOf(it.x, it.y) } / 2 + FARTHEST) / lattice.pitch + FARTHEST_STEPS
+        private val map = ground.tracks[sizes.number][layer]
+        private val width = sizes.widths[layer]
+
+        /**
+         * Finds the nearest place each way from the middle of the pad that a track can go to, straight for as long as it can. Adds those to
+         * [places] and the ways there to [leads], and says whether there are any.
+         */
+        fun addTo(places: Runs, leads: MutableMap<Int, Polyline>): Boolean {
+            val found = Direction.entries.mapNotNull(::nearest)
+            for ((at, way) in found) {
+                if (leads.put(layer * lattice.size + at, way) == null) (at % lattice.width).let { places.add(at / lattice.width, it, it) }
+            }
+            return found.isNotEmpty()
+        }
+
+        private fun nearest(direction: Direction): Pair<Int, Polyline>? {
             for (step in 0..steps) {
                 val ahead = from + direction.step * (step * lattice.pitch)
-                val x = ((ahead.x - lattice.origin.x).toDouble() / lattice.pitch).roundToInt()
-                val y = ((ahead.y - lattice.origin.y).toDouble() / lattice.pitch).roundToInt()
-                if (!lattice.whole.contains(x, y)) break
-                val at = lattice.index(x, y)
-                val owner = map[at]
-                if (owner == Ground.FREE || owner.toInt() == number) {
-                    val way = cornerTrace(from, lattice.at(at), startsDiagonal = direction.isDiagonal)
-                    if (way.segmentCount == 0 || isFree(way)) {
-                        val place = layer * lattice.size + at
-                        if (leads.put(place, way) == null) places.add(y, x, x)
-                        isFound = true
-                        break
-                    }
-                }
-                if (step > 0 && !isFree(polylineOf(from, ahead))) break
+                val at = placeAt(ahead) ?: return null
+                val way = if (isOpen(at)) cornerTrace(from, lattice.at(at), startsDiagonal = direction.isDiagonal) else null
+                if (way != null && (way.segmentCount == 0 || isFree(way))) return at to way
+                if (step > 0 && !isFree(polylineOf(from, ahead))) return null
             }
+            return null
         }
-        return isFound
+
+        private fun placeAt(p: Point): Int? {
+            val x = ((p.x - lattice.origin.x).toDouble() / lattice.pitch).roundToInt()
+            val y = ((p.y - lattice.origin.y).toDouble() / lattice.pitch).roundToInt()
+            return if (lattice.whole.contains(x, y)) lattice.index(x, y) else null
+        }
+
+        private fun isOpen(at: Int): Boolean = map[at].let { it == Ground.FREE || it.toInt() == number }
+
+        private fun isFree(way: Polyline): Boolean = bench.world.firstObstacle(Line(way, width, LayerRange.of(layer), node.net)) == null
     }
 
     private fun paint(node: Node, layer: Layer, places: Runs) {

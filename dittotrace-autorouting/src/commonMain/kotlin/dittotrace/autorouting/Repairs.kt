@@ -195,7 +195,8 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
             state.book.facts.view.forEach { item ->
                 val track = item.item as? TrackSegment
                 val isWhole = item.box in site.outer
-                if ((isWhole || track != null) && site.inner.any { it.intersects(item.box) } && scope.isOurs(item)) {
+                val isIn = (isWhole || track != null) && site.inner.any { it.intersects(item.box) }
+                if (isIn && scope.isOurs(item)) {
                     remove(item.key.handle)
                     nets += item.net
                     if (!isWhole && track != null) for (rest in track.outside(site.outer)) add(rest.copy(id = Uuid.random(random)))

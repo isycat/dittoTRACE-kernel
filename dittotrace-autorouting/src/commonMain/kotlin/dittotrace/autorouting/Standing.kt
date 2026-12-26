@@ -63,7 +63,7 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
         area: Box = options.area ?: Box.EMPTY,
         fineness: Int = USUAL_FINENESS,
         care: Int = 1,
-    ): Task = Task(nets, options, area, mostVias, fineness, care, isHasty = care == 1)
+    ): Task = Task(this, nets, area, Effort(fineness, care))
 
     companion object {
         private const val USUAL_FINENESS = 2

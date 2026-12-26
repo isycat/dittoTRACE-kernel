@@ -4,6 +4,7 @@ import dittotrace.geometry.CompoundShape
 import dittotrace.geometry.Disc
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.NoShape
+import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
@@ -24,15 +25,11 @@ internal class Painter(private val lattice: Lattice) {
         when (shape) {
             is NoShape -> Unit
             is CompoundShape -> shape.parts.forEach { paint(it, reach, isForTracks, runs) }
-            is Disc -> {
-                val x = shape.center.x.toDouble()
-                val y = shape.center.y.toDouble()
-                capsule(x, y, x, y, 0.0, capReach(shape.radius + reach, isForTracks), runs)
-            }
+            is Disc -> capsule(shape.center, shape.center, 0.0, capReach(shape.radius + reach, isForTracks), runs)
             is ThickSegment -> {
                 val r = shape.width / 2.0 + reach
                 val (a, b) = shape.segment
-                capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), r, capReach(r, isForTracks), runs)
+                capsule(a, b, r, capReach(r, isForTracks), runs)
             }
             is SimplePolygon -> outline(shape.outline, reach, isForTracks, runs)
             else -> for (polygon in shape.toPolygons(CURVE_ERROR, ErrorSide.OUTSIDE).polygons) {
@@ -51,7 +48,7 @@ internal class Painter(private val lattice: Lattice) {
         for (i in line.points.indices) {
             val a = line[i]
             val b = line[if (i == line.lastIndex) 0 else i + 1]
-            capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, cap, runs)
+            capsule(a, b, reach, cap, runs)
         }
     }
 
@@ -62,7 +59,11 @@ internal class Painter(private val lattice: Lattice) {
     }
 
     /** The places closer than [reach] to the line from a to b, beside it, and closer than [cap] to its ends. */
-    fun capsule(ax: Double, ay: Double, bx: Double, by: Double, reach: Double, cap: Double, runs: Runs) {
+    fun capsule(a: Point, b: Point, reach: Double, cap: Double, runs: Runs) {
+        val ax = a.x.toDouble()
+        val ay = a.y.toDouble()
+        val bx = b.x.toDouble()
+        val by = b.y.toDouble()
         val most = maxOf(reach, cap)
         val length = sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay))
         // The rectangle beside the line.

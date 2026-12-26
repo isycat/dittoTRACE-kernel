@@ -150,7 +150,8 @@ class AutoRouterTest {
 
     @Test
     fun rulesOfTheUserAreKept() {
-        val rule = "(rule wide (condition \"A.NetName == 'N0'\") (constraint clearance (min 1.5mm)) (constraint track_width (min 0.5mm) (opt 0.6mm)))"
+        val rule = "(rule wide (condition \"A.NetName == 'N0'\") " +
+            "(constraint clearance (min 1.5mm)) (constraint track_width (min 0.5mm) (opt 0.6mm)))"
         val book = book((0 until 3).joinToString("") { pad("N$it", 5, 5 + 5 * it) + pad("N$it", 35, 15 - 5 * it) }, rule)
         val result = book.route()
         assertEquals(emptyList(), result.open)

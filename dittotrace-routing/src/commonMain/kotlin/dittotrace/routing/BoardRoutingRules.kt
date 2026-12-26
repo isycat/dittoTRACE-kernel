@@ -111,9 +111,12 @@ class BoardRoutingRules(book: RuleBook, internal val mindsMask: Boolean = false)
             val kinds = kindsFor(a, b, isExempt)
             for (layer in layers.start..layers.end) for (kind in kinds) most = max(most, least(kind, a, b, layer))
         }
-        if (mindsMask && b != null && !isExempt && !layers.isNone) most = maxOf(most, roomForMask(a, b, layers), roomForMask(b, a, layers))
+        if (b != null && !isExempt) most = max(most, roomForMasks(a, b, layers))
         return if (isExempt && most == 0) -1 else most
     }
+
+    private fun roomForMasks(a: RoutedItem, b: RoutedItem, layers: LayerRange): Int =
+        if (mindsMask && !layers.isNone) max(roomForMask(a, b, layers), roomForMask(b, a, layers)) else 0
 
     /** How far the copper of [other] has to stay off [item] so that no opening for [item] in the solder mask lays it bare. */
     private fun roomForMask(item: RoutedItem, other: RoutedItem, layers: LayerRange): Int {

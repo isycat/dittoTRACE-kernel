@@ -53,21 +53,18 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
             val reach = distances.between(sizes, layer, other, under)
             val runs = stamp[other.number * (layers + 1) + under]
             lead.forEachSegment { (a, b) ->
-                painter.capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, reach, runs)
+                painter.capsule(a, b, reach, reach, runs)
             }
             val end = lead.last()
-            if (under <
-                layers
-            ) {
-                paintAround((end.x - lattice.origin.x) / lattice.pitch, (end.y - lattice.origin.y) / lattice.pitch, reach, runs)
-            }
+            if (under == layers) continue
+            paintAround((end.x - lattice.origin.x) / lattice.pitch, (end.y - lattice.origin.y) / lattice.pitch, reach, runs)
         }
     }
 
     private fun paint(from: Int, to: Int, reach: Double, isForTracks: Boolean, runs: Runs) {
         val a = lattice.at(from)
         val b = lattice.at(to)
-        painter.capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, reach, runs)
+        painter.capsule(a, b, reach, reach, runs)
         if (!isForTracks) return
         paintAround(from % lattice.width, from / lattice.width, reach, runs)
         if (to != from) paintAround(to % lattice.width, to / lattice.width, reach, runs)
@@ -82,15 +79,19 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         while ((2 * near + 1) * lattice.pitch / SQRT_2 < reach - 1) {
             val far = near + 1
             val isFar = sqrt((near * near + far * far).toDouble()) * lattice.pitch >= reach - 1
-            if (isFar) {
-                for (side in listOf(-1, 1)) {
-                    for (end in listOf(-1, 1)) {
-                        add(x + side * near, y + end * far, runs)
-                        add(x + side * far, y + end * near, runs)
-                    }
-                }
-            }
+            if (isFar) addAround(x, y, near, runs)
             near++
+        }
+    }
+
+    /** Adds the eight places that are [near] steps off ([x], [y]) one way and one more the other way. */
+    private fun addAround(x: Int, y: Int, near: Int, runs: Runs) {
+        val far = near + 1
+        for (side in listOf(-1, 1)) {
+            for (end in listOf(-1, 1)) {
+                add(x + side * near, y + end * far, runs)
+                add(x + side * far, y + end * near, runs)
+            }
         }
     }
 

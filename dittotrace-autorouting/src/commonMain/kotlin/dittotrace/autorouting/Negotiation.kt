@@ -175,19 +175,20 @@ internal class Negotiation(
         val window = missing.box.inflated(missing.margin, whole)
         // From the smaller side, as all places of a side are looked at.
         val ends = listOf(missing.from, missing.to).map(groups::of).sortedBy { countOf(plan, groups, it) }
-        val vias = plan.links.flatMap { viasOf(it) }
+        val work = OwnWork(plan.links.flatMap { viasOf(it) }, own)
         var sizes: SizeClass? = plan.sizes.narrow?.takeIf { missing.clashes >= WIDE_TRIES } ?: plan.sizes
         var isAtEdge = false
         while (sizes != null) {
             val isNarrow = sizes !== plan.sizes
-            val sources = placesOf(plan, groups, ends[0], isNarrow)
-            val targets = placesOf(plan, groups, ends[1], isNarrow)
-            val way = search.find(Errand(plan.number, sizes, window, sources, targets, vias, own, pressure))
+            val places = placesOf(plan, groups, ends[0], isNarrow) to placesOf(plan, groups, ends[1], isNarrow)
+            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure))
             if (way != null) {
                 val from = pieceAt(plan, groups, ends[0], way.first(), isNarrow)
                 val to = pieceAt(plan, groups, ends[1], way.last(), isNarrow)
                 val leads = plan.parts.getOrNull(from)?.leads?.get(way.first()) to plan.parts.getOrNull(to)?.leads?.get(way.last())
-                return Link(plan.newLinkNumber(), sizes, way, from, to, leads, missing).also { it.stamp = stamps.of(way, sizes, leads) }
+                return Link(plan.newLinkNumber(), sizes, way, Ends(from, to, leads), missing).also {
+                    it.stamp = stamps.of(way, sizes, leads)
+                }
             }
             isAtEdge = isAtEdge || search.isAtEdge
             sizes = sizes.narrow

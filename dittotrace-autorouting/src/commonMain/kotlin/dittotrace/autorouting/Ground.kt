@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.board.view.PadItem
+import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.Shape
 import dittotrace.routing.BoardRoutingRules
 import dittotrace.routing.Keepout
@@ -81,10 +82,7 @@ internal class Surveyor(
         if (extra == 0 || number > 0) return
         val history = ground.history[layer]
         runs.forEach { y, from, to ->
-            for (at in y * width + from..y * width + to) {
-                history[at] =
-                    minOf(history[at] + extra, MOST_EXTRA).toShort()
-            }
+            for (at in y * width + from..y * width + to) history[at] = minOf(history[at] + extra, MOST_EXTRA).toShort()
         }
     }
 
@@ -93,24 +91,21 @@ internal class Surveyor(
         val facts = rules.book.facts
         val zones = facts.zones.filter { it.item.rule == null && it.item.teardrop == null && it.net > 0 }.groupBy { it.net }
         val painter = Painter(ground.lattice)
-        val runs = Runs()
         facts.view.forEach { pad ->
-            if (pad !is PadItem) return@forEach
-            for (zone in zones[pad.net].orEmpty()) {
-                for (layer in 0 until layers) {
-                    val on = rules.numbers.layer(layer)
-                    if (on !in pad.layers || on !in zone.layers || !zone.box.intersects(pad.box)) continue
-                    runs.clear()
-                    painter.paint(pad.shape(on) ?: continue, zone.item.style.let { it.thermalGap + it.spokeWidth }.toDouble(), true, runs)
-                    val costs = ground.history[layer]
-                    runs.forEach { y, from, to ->
-                        costs.fill(
-                            (SPOKE_COST * task.care).toShort(),
-                            y * ground.lattice.width + from,
-                            y * ground.lattice.width + to + 1,
-                        )
-                    }
-                }
+            if (pad is PadItem) for (zone in zones[pad.net].orEmpty()) if (zone.box.intersects(pad.box)) spareSpokes(pad, zone, painter)
+        }
+    }
+
+    private fun spareSpokes(pad: PadItem, zone: ZoneItem, painter: Painter) {
+        val reach = zone.item.style.let { it.thermalGap + it.spokeWidth }.toDouble()
+        val width = ground.lattice.width
+        for (layer in 0 until layers) {
+            val on = rules.numbers.layer(layer)
+            val shape = (if (on in pad.layers && on in zone.layers) pad.shape(on) else null) ?: continue
+            val runs = Runs()
+            painter.paint(shape, reach, true, runs)
+            runs.forEach { y, from, to ->
+                ground.history[layer].fill((SPOKE_COST * task.effort.care).toShort(), y * width + from, y * width + to + 1)
             }
         }
     }
@@ -120,29 +115,29 @@ internal class Surveyor(
 
     private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>) {
         val isVia = kind == layers
-        val seen = if (isVia) LayerRange.of(0, layers - 1) else LayerRange.of(kind)
-        val probe = probes.firstOrNull { it.net != item.net }
         val owner = numberOf(item.net).toShort().let { if (it == Ground.FREE) Ground.BLOCKED else it }
         val target = barriers[sizes.number * (layers + 1) + kind]
         if (isVia && owner != Ground.BLOCKED) keepOwnVias(item, sizes, target)
-        if (probe == null) return
-        val force = task.force?.takeIf { owner == Ground.BLOCKED && it.yielding(item) != null }
-        val extra = force?.extra(item) ?: Barrier.HARD
-        if (item.layers.overlaps(seen)) {
-            val on = if (isVia) item.layers.start else kind
-            val shape = item.shape(on)
-            val reach = when (rules.keepout(item, probe.copper)) {
-                Keepout.FORBIDS -> probe.radius
-                Keepout.ALLOWS -> -1.0
-                Keepout.NONE -> if (rules.hasCopper(item, seen)) reachOf(bench, probe, item) else -1.0
-            }
-            if (shape != null && reach >= 0 && !rules.isInNetTie(item, owner)) target += Barrier(shape, reach, owner, extra)
+        val probe = probes.firstOrNull { it.net != item.net } ?: return
+        val seen = if (isVia) LayerRange.of(0, layers - 1) else LayerRange.of(kind)
+        val extra = if (owner == Ground.BLOCKED) extraFor(item) else Barrier.HARD
+        fun add(shape: Shape?, reach: Double) {
+            if (shape != null && reach >= 0) target += Barrier(shape, reach, owner, extra)
         }
-        val hole = item.hole
-        if (hole != null && hole.layers.overlaps(seen)) {
-            val reach = reachOf(bench, probe, hole)
-            if (reach >= 0) target += Barrier(hole.shape(0), reach, owner, extra)
+        if (item.layers.overlaps(seen) && !rules.isInNetTie(item, owner)) {
+            add(item.shape(if (isVia) item.layers.start else kind), reachOfCopper(item, probe, seen))
         }
+        item.hole?.let { if (it.layers.overlaps(seen)) add(it.shape(0), reachOf(bench, probe, it)) }
+    }
+
+    /** What it costs more to push [item] out, or [Barrier.HARD] where that can not be done. */
+    private fun extraFor(item: RoutedItem): Int = task.force?.takeIf { it.yielding(item) != null }?.extra(item) ?: Barrier.HARD
+
+    /** How far from [item] itself the middle of what [probe] stands for has to be, or less than 0 where it may be anywhere. */
+    private fun reachOfCopper(item: RoutedItem, probe: Probe, seen: LayerRange): Double = when (rules.keepout(item, probe.copper)) {
+        Keepout.FORBIDS -> probe.radius
+        Keepout.ALLOWS -> -1.0
+        Keepout.NONE -> if (rules.hasCopper(item, seen)) reachOf(bench, probe, item) else -1.0
     }
 
     /** The drawings of a net tie join its nets, so they are in nobody's way here. What is laid is checked again anyway. */
@@ -172,8 +167,8 @@ internal class Surveyor(
 
 /** Notes on this map, whose rows have [width] places, that [owner] keeps others from the places in [runs]. */
 private fun ShortArray.claim(runs: Runs, owner: Short, width: Int) = runs.forEach { y, from, to ->
-    for (i in y * width + from..y * width + to) {
-        val now = this[i]
-        if (now != owner) this[i] = if (now == Ground.FREE) owner else Ground.BLOCKED
-    }
+    for (i in y * width + from..y * width + to) this[i] = shared(this[i], owner)
 }
+
+/** What a place is where both [first] and [second] keep others off. */
+private fun shared(first: Short, second: Short): Short = if (first == Ground.FREE || first == second) second else Ground.BLOCKED

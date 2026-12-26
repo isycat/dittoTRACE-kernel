@@ -3,9 +3,9 @@ package dittotrace.bench
 import dittotrace.autorouting.AutoRouteResult
 import dittotrace.autorouting.AutoRouter
 import dittotrace.board.Board
+import dittotrace.board.BoardItem
 import dittotrace.board.Generator
 import dittotrace.board.Track
-import dittotrace.board.TrackArc
 import dittotrace.board.Via
 import dittotrace.board.checks.BoardReport
 import dittotrace.board.checks.BoardSurroundings
@@ -27,7 +27,7 @@ fun routeAgain(names: List<String>) = names.forEach { name ->
     val opened = design.openedBoard().rules
     val routed = opened.facts.board
     val bare = routed.edited {
-        routed.items.forEach { handle, item -> if (item is Track || item is TrackArc || item is Via || item is Generator) remove(handle) }
+        routed.items.forEach { handle, item -> if (item.isLaid) remove(handle) }
     }
     val filled = opened.after(ZoneFiller(opened.after(bare)).fill().board)
     val (result, time) = measureTimedValue { AutoRouter(filled, random = Random(1)).run() }
@@ -38,6 +38,8 @@ fun routeAgain(names: List<String>) = names.forEach { name ->
     result.faults.forEach { println("  known: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
     newFaults(filled, result).forEach { println("  new: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
 }
+
+private val BoardItem.isLaid: Boolean get() = this is Track || this is Via || this is Generator
 
 private val Board.summary: String get() {
     val length = all<Track>().sumOf { it.length } / NANOMETRES_PER_MILLIMETRE

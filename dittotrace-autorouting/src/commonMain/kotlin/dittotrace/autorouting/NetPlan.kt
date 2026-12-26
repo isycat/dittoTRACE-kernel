@@ -34,20 +34,18 @@ internal class Missing(val from: Int, val to: Int, val box: Window) {
     }
 }
 
+/** What a link joins, and the ways from pads to its first place and to its last one, where they do not begin on it. */
+internal class Ends(val from: Int, val to: Int, val leads: Pair<Polyline?, Polyline?>)
+
 /**
  * A way that joins two pieces of a net. Those are parts, by their numbers, or other links, for which the number of parts is added
  * to the [number] of the link.
  */
-internal class Link(
-    val number: Int,
-    val sizes: SizeClass,
-    val places: IntArray,
-    val from: Int,
-    val to: Int,
-    /** The ways from pads to the first place and to the last one, where they do not begin on it. */
-    val leads: Pair<Polyline?, Polyline?>,
-    val missing: Missing,
-) {
+internal class Link(val number: Int, val sizes: SizeClass, val places: IntArray, ends: Ends, val missing: Missing) {
+    val from: Int = ends.from
+    val to: Int = ends.to
+    val leads: Pair<Polyline?, Polyline?> = ends.leads
+
     /** The places it keeps other nets from, for each class: those for tracks on each layer, then those for vias. */
     var stamp: List<Runs> = emptyList()
 
@@ -98,7 +96,8 @@ internal class NetPlan(
 
 /** Which pieces of a net are joined. */
 internal class Groups(private val partCount: Int, links: List<Link>) {
-    private val groups = HashMap<Int, Int>()
+    /** For pieces that are not the lowest of their group one that is lower. */
+    private val lower = HashMap<Int, Int>()
 
     init {
         links.forEach(::add)
@@ -112,16 +111,16 @@ internal class Groups(private val partCount: Int, links: List<Link>) {
 
     fun of(piece: Int): Int {
         var at = piece
-        while (true) at = groups[at] ?: break
+        while (true) at = lower[at] ?: break
         // What was gone through is led there directly from now on.
         var passed = piece
-        while (passed != at) passed = checkNotNull(groups.put(passed, at))
+        while (passed != at) passed = checkNotNull(lower.put(passed, at))
         return at
     }
 
     fun join(a: Int, b: Int) {
         val first = of(a)
         val second = of(b)
-        if (first != second) groups[maxOf(first, second)] = minOf(first, second)
+        if (first != second) lower[maxOf(first, second)] = minOf(first, second)
     }
 }

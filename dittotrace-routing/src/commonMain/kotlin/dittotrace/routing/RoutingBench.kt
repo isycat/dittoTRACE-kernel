@@ -27,24 +27,28 @@ class RoutingBench(book: RuleBook) {
      * way that keeps the rules.
      */
     fun withPair(on: World, layers: List<Int>, turns: List<Point>, from: Pair<PlacedItem, Point>, to: Pair<PlacedItem, Point>): World? {
-        val start = on.itemOn(layers.first(), from.first) ?: return null
-        val end = on.itemOn(layers.last(), to.first) ?: return null
+        val start = on.itemOn(layers.first(), from.first)
+        val end = on.itemOn(layers.last(), to.first)
+        if (start == null || end == null) return null
         val sizes = sizes(start.net, layers.first())
-        if (sizes.pairGap < sizes.leastClearance) return null
         val placer = PairPlacer(on, RoutingSettings(walkaroundSteps = PAIR_STEPS), sizes)
         placer.switchLayer(layers.first())
-        if (!placer.start(from.second, start)) return null
-        for ((i, turn) in turns.withIndex()) {
-            placer.placesVia = true
-            if (!placer.move(turn, null)) return null
-            val before = placer.result()
-            placer.fix(turn, null)
-            if (placer.result() === before || !placer.switchLayer(layers[i + 1])) return null
-            placer.resize(sizes(start.net, layers[i + 1]))
-            placer.placesVia = false
-        }
-        val isDone = placer.move(to.second, end) && placer.fix(to.second, end)
+        val isDone = sizes.pairGap >= sizes.leastClearance && placer.start(from.second, start) &&
+            turns.withIndex().all { (i, turn) -> placer.turn(turn, layers[i + 1], start.net) } &&
+            placer.move(to.second, end) && placer.fix(to.second, end)
         return if (isDone) placer.result()?.takeIf { it.isSoundAfter(on) } else null
+    }
+
+    /** Takes the pair of [net] to vias at [at], and on to [layer]. Says whether that can be done. */
+    private fun PairPlacer.turn(at: Point, layer: Int, net: Int): Boolean {
+        placesVia = true
+        if (!move(at, null)) return false
+        val before = result()
+        fix(at, null)
+        placesVia = false
+        if (result() === before || !switchLayer(layer)) return false
+        resize(sizes(net, layer))
+        return true
     }
 
     private fun World.itemOn(layer: Int, item: PlacedItem): RoutedItem? = itemsOf(item).firstOrNull { it is Solid && layer in it.layers }
