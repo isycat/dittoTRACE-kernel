@@ -6,6 +6,8 @@ import dittotrace.board.editing.cleaned
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PadItem
 import dittotrace.geometry.Box
+import dittotrace.geometry.Point
+import dittotrace.geometry.distanceTo
 import dittotrace.model.LayerSet
 import dittotrace.model.Severity
 import dittotrace.work.StopSign
@@ -69,33 +71,36 @@ class AutoRouter(
 
     /** [state] without what was laid here and leads nowhere, or not any more. */
     private fun cleaned(state: Standing): Standing {
-        val spared = HashSet<Int>()
+        val spared = HashSet<Point>()
+        var last = state
         repeat(MOST_CLEANINGS) {
             val book = clean(state.book, spared)
             if (book === state.book) return state
             val clean = state.after(book)
             if (clean.score <= state.score) return clean
-            // A short track into a zone can be what a pad needs, though it joins nothing new. Nets with such ones stay as they are.
+            last = clean
+            // A short track into a zone can be what a pad needs, though it joins nothing new. All stays as it is near such ones.
             spared += state.lostIn(clean)
         }
-        return state
+        // The little that is lost still can often be joined some other way.
+        return repairs.added(last, scope.task()).takeIf { it.score <= state.score } ?: state
     }
 
-    /** The nets that have more missing or wrong in [other] than in this. */
-    private fun Standing.lostIn(other: Standing): Set<Int> {
-        fun counts(state: Standing): Map<Int, Int> {
-            val nets = state.gaps.map { it.from.node.net } +
-                state.faults.flatMap { fault -> fault.items.mapNotNull { state.book.facts.view[it]?.net }.distinct() }
-            return nets.groupingBy { it }.eachCount()
+    /** The places where something is missing or wrong in [other], but not in this. */
+    private fun Standing.lostIn(other: Standing): Set<Point> {
+        fun places(state: Standing) = state.gaps.flatMapTo(HashSet()) { listOf(it.from.at, it.to.at) }.also { all ->
+            state.faults.mapTo(all) { it.at }
         }
-        val before = counts(this)
-        return counts(other).filter { (net, count) -> count > (before[net] ?: 0) }.keys
+        return places(other) - places(this)
     }
 
-    /** [book] without what leads nowhere, but for the nets that are [spared]. */
-    private fun clean(book: RuleBook, spared: Set<Int> = emptySet()): RuleBook {
+    /** [book] without what leads nowhere, but for what is near the places that are [spared]. */
+    private fun clean(book: RuleBook, spared: Set<Point> = emptySet()): RuleBook {
         val handles = HashSet<Int>()
-        book.facts.view.forEach { if (it.net !in spared && scope.isOurs(it)) handles += it.key.handle }
+        book.facts.view.forEach { item ->
+            val isSpared = spared.any { item.box.distanceTo(it) < SPARED }
+            if (!isSpared && scope.isOurs(item)) handles += item.key.handle
+        }
         val cleaning = TrackCleaning(vias = true, merges = true, tracksInPads = true, only = handles)
         val board = book.facts.connectivity.value.pruned(handles).cleaned(cleaning).first.board
         return if (board === book.facts.board) book else book.after(board)
@@ -148,7 +153,10 @@ class AutoRouter(
 
         /** After so many in vain it gives up. */
         const val LONG_PATIENCE = 9
-        const val MOST_CLEANINGS = 4
+        const val MOST_CLEANINGS = 3
+
+        /** How far around a place nothing is cleaned that gets worse by it. */
+        const val SPARED = 1_500_000
         const val LEAST_ATTEMPTS = 2
         const val MOST_DROPS = 4
         const val FULL_CARE = 20
