@@ -1,5 +1,6 @@
 package dittotrace.schematic.connectivity
 
+import dittotrace.drawing.Color
 import dittotrace.geometry.Point
 import dittotrace.geometry.contains
 import dittotrace.model.Uuid
@@ -141,6 +142,8 @@ class KicadConnectivityTest {
             assertEquals("Input", buses["/IN$i"].name)
             assertEquals("Output", buses["/OUT$i"].name)
         }
+        assertEquals(Color.ofBytes(255, 0, 255), buses["/IN0"].values.schematicColor)
+        assertEquals(Color.ofBytes(255, 153, 0), buses["/OUT0"].values.schematicColor)
         assertEquals("Input", buses["/IN[0..7]"].name)
         assertEquals("Output", buses["/OUT[7..0]"].name)
         val more = NetClassFinder(
