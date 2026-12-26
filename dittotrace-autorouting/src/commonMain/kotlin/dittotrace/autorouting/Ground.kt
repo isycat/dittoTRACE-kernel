@@ -1,5 +1,6 @@
 package dittotrace.autorouting
 
+import dittotrace.board.view.PadItem
 import dittotrace.geometry.Shape
 import dittotrace.routing.BoardRoutingRules
 import dittotrace.routing.Keepout
@@ -54,6 +55,26 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
                 map.claim(runs, barrier.owner, ground.lattice.width)
             }
         }
+        spareSpokes()
+    }
+
+    /** Makes the places dear where tracks would cut the spokes that join pads to the zones around them. */
+    private fun spareSpokes() {
+        val facts = rules.book.facts
+        val zones = facts.zones.filter { it.item.rule == null && it.item.teardrop == null && it.net > 0 }.groupBy { it.net }
+        val painter = Painter(ground.lattice)
+        val runs = Runs()
+        facts.view.forEach { pad ->
+            if (pad !is PadItem) return@forEach
+            for (zone in zones[pad.net].orEmpty()) for (layer in 0 until layers) {
+                val on = rules.numbers.layer(layer)
+                if (on !in pad.layers || on !in zone.layers || !zone.box.intersects(pad.box)) continue
+                runs.clear()
+                painter.paint(pad.shape(on) ?: continue, zone.item.style.let { it.thermalGap + it.spokeWidth }.toDouble(), true, runs)
+                val costs = ground.history[layer]
+                runs.forEach { y, from, to -> costs.fill(SPOKE_COST, y * ground.lattice.width + from, y * ground.lattice.width + to + 1) }
+            }
+        }
     }
 
     /** Two of them, so that there is one for another net than that of whatever is asked about. */
@@ -104,6 +125,7 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
         /** How many vias wide a pad is that can have vias in it. */
         const val LARGE_PAD = 2.5
         const val PAD_TO_VIA = 50_000
+        val SPOKE_COST: Short = Tuning["spoke", 30.0].toInt().toShort()
     }
 }
 

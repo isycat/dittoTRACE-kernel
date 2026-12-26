@@ -7,6 +7,8 @@ kotlin {
             api(project(":dittotrace-work"))
             implementation(project(":dittotrace-board-checks"))
             implementation(project(":dittotrace-board-connectivity"))
+            implementation(project(":dittotrace-board-editing"))
+            implementation(project(":dittotrace-board-view"))
             implementation(project(":dittotrace-board-zones"))
             implementation(project(":dittotrace-maths"))
         }

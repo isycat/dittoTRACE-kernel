@@ -11,7 +11,7 @@ import kotlin.random.Random
  * then gives the board with all of them. One thread uses it at a time.
  */
 class RoutingBench(book: RuleBook) {
-    val rules: BoardRoutingRules = BoardRoutingRules(book)
+    val rules: BoardRoutingRules = BoardRoutingRules(book, mindsMask = true)
     val world: World = BoardWorld(rules).world(RoutingSettings().cornerMode)
 
     /** The sizes that the rules want for [net] on [layer]. */

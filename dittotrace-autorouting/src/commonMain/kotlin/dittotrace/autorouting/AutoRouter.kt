@@ -4,6 +4,8 @@ import dittotrace.board.Board
 import dittotrace.board.Track
 import dittotrace.board.Via
 import dittotrace.board.connectivity.Gap
+import dittotrace.board.editing.TrackCleaning
+import dittotrace.board.editing.cleaned
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.zones.ZoneFiller
 import dittotrace.geometry.Box
@@ -68,6 +70,8 @@ class AutoRouter(
             log("attempt $attempt, reach $reach")
             if (attempt % 2 == 1) reach = reach * 2
         }
+        state = cleaned(state)
+        log("cleaned")
         progress.report(1.0)
         return AutoRouteResult(state.book.facts.board, wanted, state.gaps.size)
     }
@@ -84,6 +88,15 @@ class AutoRouter(
         val after = Pass(state.book, task, stop, random).run()
         after.items.changesSince(before.items) { _, _, item -> if (item is Track || item is Via) own += item.id }
         return State(state.book.after(after))
+    }
+
+    /** [state] without what was laid here and leads nowhere, or not any more. */
+    private fun cleaned(state: State): State {
+        val board = state.book.facts.board
+        val handles = own.mapNotNullTo(HashSet()) { board.handles[it] }
+        val cleaning = TrackCleaning(vias = true, merges = true, looseTracks = true, looseVias = true, tracksInPads = true, only = handles)
+        val (joined, done) = state.book.facts.connectivity.value.cleaned(cleaning)
+        return if (done.isEmpty()) state else State(filled(state.book.after(joined.board)))
     }
 
     private fun filled(book: RuleBook): RuleBook =

@@ -2,6 +2,7 @@ package dittotrace.routing
 
 import dittotrace.board.BoardShape
 import dittotrace.board.Drill
+import dittotrace.board.Footprint
 import dittotrace.board.ItemKey
 import dittotrace.board.Nets
 import dittotrace.board.Pad
@@ -34,8 +35,11 @@ import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
 import kotlin.math.max
 
-/** The rules of a board, as the router asks for them. It remembers answers, so each thread needs its own. */
-class BoardRoutingRules(book: RuleBook) : RoutingRules {
+/**
+ * The rules of a board, as the router asks for them. It remembers answers, so each thread needs its own. If [mindsMask], copper also
+ * keeps off what the solder mask leaves open around pads and vias of other nets, which would bridge them.
+ */
+class BoardRoutingRules(book: RuleBook, private val mindsMask: Boolean = false) : RoutingRules {
     var book: RuleBook = book
         private set
     private var judge = Judge(book)
@@ -106,7 +110,25 @@ class BoardRoutingRules(book: RuleBook) : RoutingRules {
             val kinds = kindsFor(a, b, isExempt)
             for (layer in layers.start..layers.end) for (kind in kinds) most = max(most, least(kind, a, b, layer))
         }
+        if (mindsMask && b != null && !isExempt && !layers.isNone) most = maxOf(most, roomForMask(a, b, layers), roomForMask(b, a, layers))
         return if (isExempt && most == 0) -1 else most
+    }
+
+    /** How far the copper of [other] has to stay off that of [item] so that the opening for [item] in the solder mask does not lay it bare. */
+    private fun roomForMask(item: RoutedItem, other: RoutedItem, layers: LayerRange): Int {
+        if (!item.isOf(Kinds.SOLID or Kinds.VIA) || other is Hole) return 0
+        return SIDES.maxOf { (copper, mask) ->
+            val layer = numbers.number(copper)
+            val open = if (layer in layers) onBoard(item, copper) else null
+            val isOpen = open != null && mask in open.layers && open.parent?.item?.attributes?.contains(ALLOWS_BRIDGES) != true
+            if (isOpen && (open is PadItem || open is ViaItem)) growthInMask(open, copper) else 0
+        }
+    }
+
+    private fun growthInMask(item: PlacedItem, copper: Layer): Int {
+        val verdict = judge.verdict(ConstraintKind.MASK_EXPANSION, item, null, copper)
+        val growth = if (verdict.hasWanted) verdict.wanted else facts.board.setup.maskExpansion
+        return max(0, growth + book.settings.maskToCopper + book.settings.maxError)
     }
 
     /** What the distance between [a] and [b] is measured by. */
@@ -303,6 +325,8 @@ class BoardRoutingRules(book: RuleBook) : RoutingRules {
     companion object {
         /** By how much distances may fall short, in nanometres. */
         const val LENIENCY: Int = 500
+        private val ALLOWS_BRIDGES = Footprint.Attribute.ALLOWS_MASK_BRIDGES
+        private val SIDES = listOf(Layer.FRONT_COPPER to Layer.FRONT_MASK, Layer.BACK_COPPER to Layer.BACK_MASK)
         private val NOWHERE = ItemKey(-1)
         private val NO_ID = Uuid(0, 0)
 

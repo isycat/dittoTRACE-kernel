@@ -26,7 +26,8 @@ fun routeAgain(names: List<String>) {
         }
         val filled = opened.after(ZoneFiller(opened.after(bare)).fill().board)
         val surroundings = BoardSurroundings(usualDrawingSheet())
-        fun faults(book: RuleBook) = BoardReport.of(book, surroundings).violations.filter { it.exclusion == null }.groupingBy { it.check }.eachCount()
+        val listed = ArrayList<List<dittotrace.board.checks.Violation>>()
+        fun faults(book: RuleBook) = BoardReport.of(book, surroundings).violations.filter { it.exclusion == null }.also { listed += it }.groupingBy { it.check }.eachCount()
         val before = faults(filled)
         val (result, time) = measureTimedValue { AutoRouter(filled, random = Random(1)).run() }
         val refilled = filled.after(ZoneFiller(filled.after(result.board)).fill().board)
@@ -36,5 +37,13 @@ fun routeAgain(names: List<String>) {
         println("== $name: ${time.inWholeMilliseconds} ms; wanted ${result.wanted}, open ${result.open}, faults before ${before.values.sum()}, gaps left ${refilled.facts.connectivity.value.gapCount}")
         println("   by hand: ${sum(board)}, gaps ${opened.facts.connectivity.value.gapCount}; now: ${sum(result.board)}")
         println("   new faults: " + (after.keys).filter { (after[it] ?: 0) > (before[it] ?: 0) }.associateWith { after.getValue(it) - (before[it] ?: 0) })
+        val old = listed[0].map { listOf(it.check, it.ids.toSet()) }.toSet()
+        for ((check, all) in listed[1].filter { listOf(it.check, it.ids.toSet()) !in old }.groupBy { it.check }) {
+            if (check.name.startsWith("UNCONN") || check.name.startsWith("SILK")) continue
+            for (v in all.take(3)) {
+                val what = v.items.joinToString { k -> refilled.facts.view[k]?.let { "${it.item::class.simpleName} net ${refilled.facts.netName(it.net)} own ${it.item.id !in board.handles}" } ?: "?" }
+                println("     $check ${v.severity} ${v.text} at ${v.at} ${v.layer}: $what")
+            }
+        }
     }
 }

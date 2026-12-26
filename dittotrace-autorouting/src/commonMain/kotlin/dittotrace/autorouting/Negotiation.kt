@@ -153,7 +153,7 @@ internal class Negotiation(
         val FIRST_PRESSURE = Tuning["first", 6.0]
         val GROWTH = Tuning["growth", 1.5]
         val MOST_PRESSURE = Tuning["most", 4000.0]
-        val HISTORY_STEP = Tuning["hist", 6.0].toInt()
+        val HISTORY_STEP = Tuning["hist", 15.0].toInt()
         const val MOST_HISTORY = 4000
     }
 }
