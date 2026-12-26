@@ -2,6 +2,7 @@ package dittotrace.autorouting
 
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.last
+import dittotrace.work.forEachInParallel
 import kotlin.math.sqrt
 
 /** Works out which places the ways of a net keep others from. One thread uses it at a time. */
@@ -99,23 +100,23 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         if (lattice.whole.contains(x, y)) runs.add(y, x, x)
     }
 
-    fun put(link: Link) = change(link.stamp, 1)
-
-    fun take(link: Link) = change(link.stamp, -1)
-
-    private fun change(stamp: List<Runs>, by: Int) {
-        for ((i, runs) in stamp.withIndex()) {
+    /** Takes the links [gone] off the maps and puts [news] on them. */
+    fun change(gone: List<Link>, news: List<Link>) {
+        forEachInParallel(ground.classes.size * (layers + 1)) { i ->
             val kind = i % (layers + 1)
             val map = (i / (layers + 1)).let { if (kind == layers) ground.viaUse[it] else ground.trackUse[it][kind] }
-            runs.forEach { y, from, to ->
-                for (at in y * lattice.width + from..y * lattice.width + to) map[at] = (map[at] + by).toShort()
-            }
+            for (link in gone) change(link.stamp[i], map, -1)
+            for (link in news) change(link.stamp[i], map, 1)
         }
+    }
+
+    private fun change(runs: Runs, map: ShortArray, by: Int) = runs.forEach { y, from, to ->
+        for (at in y * lattice.width + from..y * lattice.width + to) map[at] = (map[at] + by).toShort()
     }
 
     /** Whether others than the [own] links of its net are in the way of [link], where all of them are on the maps. */
     fun isInTheWay(link: Link, own: List<Link>): Boolean {
-        forEachClash(link, own) { _, _ -> return true }
+        forEachClash(link, own) { _, _, _ -> return true }
         return false
     }
 
@@ -135,19 +136,19 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
     }
 
     /**
-     * Calls [action] with each place of [link] where others than the [own] links of its net are in the way, where all of them are on
+     * Calls [action] with each place of [link], by its index, layer and place on that, where others than the [own] links of its net are in the way, where all of them are on
      * the maps. For vias the layer is the one after the last.
      */
-    inline fun forEachClash(link: Link, own: List<Link>, action: (layer: Int, at: Int) -> Unit) {
+    inline fun forEachClash(link: Link, own: List<Link>, action: (index: Int, layer: Int, at: Int) -> Unit) {
         val use = ground.trackUse[link.sizes.number]
         val viaUse = ground.viaUse[link.sizes.number]
         for (i in link.places.indices) {
             val place = link.places[i]
             val layer = place / lattice.size
             val at = place - layer * lattice.size
-            if (use[layer][at] > 0 && use[layer][at] > countOf(own, link.sizes, layer, at)) action(layer, at)
+            if (use[layer][at] > 0 && use[layer][at] > countOf(own, link.sizes, layer, at)) action(i, layer, at)
             val isVia = i > 0 && link.places[i - 1] / lattice.size != layer
-            if (isVia && viaUse[at] > 0 && viaUse[at] > countOf(own, link.sizes, layers, at)) action(layers, at)
+            if (isVia && viaUse[at] > 0 && viaUse[at] > countOf(own, link.sizes, layers, at)) action(i, layers, at)
         }
     }
 

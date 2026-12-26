@@ -50,11 +50,13 @@ internal class Link(val number: Int, val sizes: SizeClass, val places: IntArray,
     var stamp: List<Runs> = emptyList()
 
     /** The least area that all of its places are in. */
-    val bounds: Window = boundsOn(lattice)
+    val bounds: Window = boundsOf(places.indices, lattice)
 
-    private fun boundsOn(lattice: Lattice): Window {
+    /** The least area that the places with the indices in [range] are in. */
+    fun boundsOf(range: IntRange, lattice: Lattice): Window {
         var all = Window(0, 0, -1, -1)
-        for (place in places) {
+        for (i in range) {
+            val place = places[i]
             val x = place % lattice.size % lattice.width
             val y = place % lattice.size / lattice.width
             if (!all.contains(x, y)) all = all.merged(Window(x, y, x, y))
