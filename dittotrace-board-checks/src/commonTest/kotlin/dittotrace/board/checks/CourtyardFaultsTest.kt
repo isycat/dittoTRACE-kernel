@@ -1,11 +1,13 @@
 package dittotrace.board.checks
 
 import dittotrace.board.Footprint
+import dittotrace.board.moved
 import dittotrace.board.rotated
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.geometry.Angle
+import dittotrace.geometry.Point
 import dittotrace.geometry.rotated
 import dittotrace.model.Layer
 import kotlin.test.Test
@@ -66,6 +68,24 @@ class CourtyardFaultsTest {
         val moving = before.board.items[handle] as Footprint
         val turned = report.after(before.after(before.board.edited { set(handle, moving.rotated(moving.at, Angle.QUARTER)) }))
         assertEquals(1, turned.of(BoardCheck.COURTYARDS_OVERLAP).size)
+    }
+
+    @Test
+    fun aHoleStaysInACourtyardWhenAThirdFootprintMoves() {
+        fun yard(left: Int, right: Int) =
+            "(fp_rect (start $left -1.5) (end $right 1.5) (stroke (width 0.05) (type solid)) (fill no) (layer \"F.CrtYd\"))"
+        fun part(x: Int, pad: String, yard: String) = "(footprint \"f\" (layer \"F.Cu\") (at $x 10) $pad $yard)"
+        val hole = "(pad \"1\" thru_hole circle (at 0 0) (size 2 2) (drill 1) (layers \"*.Cu\" \"*.Mask\"))"
+        val flat = "(pad \"1\" smd rect (at 0 0) (size 1 1) (layers \"F.Cu\"))"
+        // The hole of the first is in the courtyard of the second. The third comes near the first alone.
+        val before = book(part(10, hole, yard(-8, 1)) + part(14, flat, yard(-5, 5)) + part(0, flat, yard(-1, 1)))
+        val report = before.report()
+        assertEquals(1, report.of(BoardCheck.PLATED_HOLE_IN_COURTYARD).size)
+        val handle = before.board.items.handles.last()
+        val third = before.board.items[handle] as Footprint
+        val after = before.after(before.board.edited { set(handle, third.moved(Point(MM, 0))) })
+        assertEquals(after.report().of(BoardCheck.PLATED_HOLE_IN_COURTYARD), report.after(after).of(BoardCheck.PLATED_HOLE_IN_COURTYARD))
+        assertEquals(1, report.after(after).of(BoardCheck.PLATED_HOLE_IN_COURTYARD).size)
     }
 
     @Test

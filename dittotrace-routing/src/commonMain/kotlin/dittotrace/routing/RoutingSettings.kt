@@ -1,6 +1,8 @@
 package dittotrace.routing
 
 import dittotrace.geometry.CornerMode
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** What becomes of things in the way of a route. */
 enum class RouteMode {
@@ -55,6 +57,8 @@ data class RoutingSettings(
     val dragsWideCorners: Boolean = false,
     /** How far apart tracks are that are spread. */
     val spreadDistance: Int = 0,
+    /** How long things are moved out of the way at one go. When that is over, the route stays as it was before. */
+    val shoveTime: Duration = 1.seconds,
 ) {
     val allowsViolations: Boolean get() = mode == RouteMode.MARK_OBSTACLES && keepsViolations
     val followsPointer: Boolean get() = mode != RouteMode.MARK_OBSTACLES

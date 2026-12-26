@@ -32,11 +32,17 @@ class BoardFacts(
     val netClasses: NetClasses = NetClasses(),
     private val componentRules: List<ComponentClassRule> = emptyList(),
     connectivity: Lazy<Connectivity>? = null,
+    /** That of the last state before this one whose nets were asked for. */
+    private val known: Connectivity? = null,
 ) {
     val board: Board get() = view.board
 
     /** The facts of [board], a later state of this one. */
-    fun after(board: Board): BoardFacts = BoardFacts(view.of(board), netClasses, componentRules, lazy { connectivity.value.after(board) })
+    fun after(board: Board): BoardFacts {
+        // It must not hold on to this state, or each state would hold all those before it.
+        val known = if (connectivity.isInitialized()) connectivity.value else known
+        return BoardFacts(view.of(board), netClasses, componentRules, lazy { known?.after(board) ?: Connectivity.of(board) }, known)
+    }
 
     val variant: String get() = view.texts.variant
 

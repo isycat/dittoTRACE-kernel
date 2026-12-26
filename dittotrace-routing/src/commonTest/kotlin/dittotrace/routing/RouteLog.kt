@@ -10,6 +10,7 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.simplifyOnce
 import dittotrace.model.Uuid
 import dittotrace.testkit.kicadFile
+import kotlin.time.Duration
 
 /** One of the sessions with KiCad's router that its own tests replay, and what KiCad's router comes to. */
 internal class RouteLog(private val name: String, private val board: String? = null) {
@@ -57,6 +58,7 @@ internal class RouteLog(private val name: String, private val board: String? = n
             json.number("walkaround_hug_length_threshold") ?: usual.mostWalkaroundHugging,
             dragsWideCorners = flag("restrict_angles", usual.dragsWideCorners),
             keepsPairsTogether = flag("keep_dp_coupling_when_dragging", usual.keepsPairsTogether),
+            shoveTime = Duration.INFINITE,
         )
     }
 

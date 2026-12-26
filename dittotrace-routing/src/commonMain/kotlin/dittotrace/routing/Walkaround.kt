@@ -51,7 +51,8 @@ class Walkaround(private val world: World, private val mostSteps: Int) {
         val firstLength = line.path.length
         seen = HashSet()
         crowded = HashSet()
-        for (step in 0 until mostSteps) {
+        var steps = 0
+        while (steps++ < mostSteps && !world.isStopped) {
             step(courses)
             if (stopsAtFirst && firstDone(courses, firstLength)) break
             for (course in courses) limit(course, firstLength)

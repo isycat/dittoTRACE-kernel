@@ -10,6 +10,7 @@ import dittotrace.geometry.isNotEmpty
 import dittotrace.geometry.last
 import dittotrace.geometry.resized
 import dittotrace.geometry.simplifyOnce
+import kotlin.time.TimeSource
 
 /** What the shover may do with a line that is put in by [Shove.add]. */
 data class HeadPolicy(
@@ -37,6 +38,7 @@ internal class ShoveRun(
     /** Something in the way, with the width of the tracks that meet there where they hide a via. */
     private class Hit(val item: RoutedItem, val fanoutWidth: Int = 0)
 
+    private val start = TimeSource.Monotonic.markNow()
     private val shover = LineShover(world, clearance)
     private val origins = HashMap<Lineage, Origin>()
 
@@ -93,7 +95,7 @@ internal class ShoveRun(
     /** Works until nothing collides any more. */
     private fun settle(): Boolean {
         for (step in 1..settings.shoveSteps) {
-            if (pending.isEmpty()) return true
+            if (pending.isEmpty() || world.isStopped || start.elapsedNow() > settings.shoveTime) return pending.isEmpty()
             val last = pending.last()
             isIdle = false
             // Without a way for a via to go, the next step would be this one again.

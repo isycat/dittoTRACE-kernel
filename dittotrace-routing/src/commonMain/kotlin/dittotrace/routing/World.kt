@@ -6,6 +6,7 @@ import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point
 import dittotrace.geometry.Shape
 import dittotrace.geometry.isArcSegment
+import dittotrace.work.StopSign
 
 /**
  * All things on a board as the router sees them. A [branch] shares them with its world and changes on its own, so that a
@@ -49,6 +50,10 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
 
     /** No clearance is larger than this. */
     var largestClearance: Int = parent?.largestClearance ?: DEFAULT_LARGEST
+
+    /** Of the root alone: tells when a route is not wanted any more. What is being done to it then ends soon. */
+    internal var stopSign: StopSign = StopSign.NEVER
+    internal val isStopped: Boolean get() = root.stopSign.isUp()
 
     fun branch(): World = World(rules, cornerMode, this)
 

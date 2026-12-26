@@ -6,6 +6,7 @@ kotlin {
             api(project(":dittotrace-board-connectivity"))
             api(project(":dittotrace-board-lengths"))
             api(project(":dittotrace-board-view"))
+            api(project(":dittotrace-work"))
             implementation(project(":dittotrace-maths"))
         }
         commonTest.dependencies {

@@ -35,6 +35,7 @@ import dittotrace.geometry.crossings
 import dittotrace.geometry.outline
 import dittotrace.geometry.toReal
 import dittotrace.model.Layer
+import dittotrace.model.LayerSet
 
 /** Ends of tracks, and vias, that nothing is joined to. */
 internal object DanglingCheck : ItemCheck() {
@@ -170,7 +171,7 @@ internal object TrackAngleCheck : ItemCheck() {
 }
 
 /** Pads in zones that too few spokes join to the fill about them. */
-internal object ThermalCheck : ItemCheck() {
+internal object ThermalCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.STARVED_THERMAL)
     override val kinds = listOf(
         ConstraintKind.ZONE_CONNECTION,
@@ -180,6 +181,12 @@ internal object ThermalCheck : ItemCheck() {
     override val readsJoints: Boolean get() = true
 
     private const val ROUGH_ERROR = 20_000
+
+    override fun watches(item: PlacedItem): Boolean = item is PadItem
+
+    // A pad that no spoke reaches is not joined to the zone, so it is found by where it is.
+    override fun layersTouched(item: PlacedItem, scope: CheckScope): LayerSet =
+        if (item is ZoneItem) item.layers and scope.copper else LayerSet.NONE
 
     override fun check(item: PlacedItem, desk: Desk) {
         if (item !is PadItem || item.net <= Nets.NONE) return

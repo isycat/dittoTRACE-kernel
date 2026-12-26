@@ -24,7 +24,12 @@ class KicadReader(bytes: ByteArray, private val places: Int, private val longest
     /** The word the current token is, null for any other. */
     val word: Word? get() = if (syntax.keyword == Keywords.NONE) null else WORDS[syntax.keyword]
 
-    fun next(): Token = syntax.next()
+    /** Reads the next token. The file must not end inside a list. */
+    fun next(): Token {
+        val token = syntax.next()
+        if (token == Token.END && depth > 0) fail("a list with no closing bracket")
+        return token
+    }
 
     fun fail(reason: String): Nothing = syntax.fail(reason)
 
