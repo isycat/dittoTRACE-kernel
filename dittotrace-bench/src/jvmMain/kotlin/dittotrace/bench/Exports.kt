@@ -14,10 +14,18 @@ import dittotrace.board.fabrication.gerberPlacementFiles
 import dittotrace.board.fabrication.ipc.IpcOptions
 import dittotrace.board.fabrication.ipc.IpcSection
 import dittotrace.board.fabrication.ipc.ipc2581File
+import dittotrace.board.fabrication.pdf.BoardPage
+import dittotrace.board.fabrication.pdf.BoardPdfOptions
+import dittotrace.board.fabrication.pdf.boardPdf
 import dittotrace.board.fabrication.placementFile
 import dittotrace.gerber.GerberFormat
 import dittotrace.model.Layer
+import dittotrace.nets.NetClassFinder
+import dittotrace.schematic.pdf.SchematicPdfOptions
+import dittotrace.schematic.pdf.SchematicSource
+import dittotrace.schematic.pdf.schematicPdf
 import java.io.File
+import dittotrace.schematic.connectivity.Connectivity as SchematicConnectivity
 
 /**
  * Writes the files that designs are made from, for `tools/compare-with-kicad.py`, which asks KiCad for them with the same options.
@@ -37,7 +45,8 @@ object Exports {
     }
 
     private fun write(path: String, target: File) {
-        val rules = Design(path, path.substringBeforeLast('.')).openedBoard().rules
+        val design = Design(path, path.substringBeforeLast('.'))
+        val rules = design.openedBoard().rules
         val facts = rules.facts
         fun save(kind: String, files: List<ExportedFile>) {
             val folder = File(target, kind).also { it.mkdirs() }
@@ -66,5 +75,18 @@ object Exports {
         )
         save("ipc", listOf(ipc2581File(rules, IpcOptions(sections = IpcSection.entries.toSet()), stamp)))
         save("ipcb", listOf(ipc2581File(rules, IpcOptions(isRevisionB = true, isMetric = false), stamp)))
+        val layers = BoardPage.each(facts.board, mirrorsBack = true)
+        val pages = BoardPdfOptions(layers, listOf(Layer.EDGE_CUTS), hasDrillMaps = true, hasStack = true)
+        save("layers", listOfNotNull(boardPdf(rules, pages, stamp)))
+        if (design.file(design.schematicPath) != null) save("sheets", listOf(ExportedFile("sheets.pdf", sheets(design))))
+    }
+
+    private fun sheets(design: Design): ByteArray {
+        val schematic = design.schematic()
+        val nets = SchematicConnectivity(StillWorld).update(schematic, "").let {
+            it.facts(NetClassFinder(it.withLabelClasses(schematic.settings.netClasses)))
+        }
+        val source = SchematicSource(schematic, StillWorld, nets = nets)
+        return checkNotNull(schematicPdf(source, SchematicPdfOptions(), "KiCad", stamp.time))
     }
 }

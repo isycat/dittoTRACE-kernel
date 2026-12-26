@@ -145,15 +145,14 @@ qa/tests/pcbnew/test_idf_export.cpp	Plotters and fabrication outputs are a later
 qa/tests/pcbnew/test_d356_export.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_glb_utils.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_step_*	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_pdf_output_path.cpp	Where files go on disk is up to the program that writes them
 qa/tests/pcbnew/test_fab_stackup.cpp	A stackup is a plain value, which no export can change
 qa/tests/pcbnew/test_fab_pad_geometry.cpp	All exports take the outline of a pad from one place
 qa/tests/pcbnew/test_bbox_3d.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_embedded_model_extractor.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_drill_chart.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_complex_padstack_export.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue24760_plot_page_numbers.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	SVG drawings are not written
 qa/tests/eeschema/test_symbol_svg_export.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/common/io/altium/*	Importing other programs' files is a later plan
 qa/tests/common/io/pads/*	Importing other programs' files is a later plan
@@ -756,7 +755,7 @@ AutoplaceFields/JustifyFlipIgnoresBlankVariantText	The way a text is turned does
 KiMath/TestCalcArcCenter3Pts	It has no cases
 TextEvalRender/GrTextWidthEval	Texts are measured after their formulas are worked out
 qa/tests/common/test_dxf_plotter.cpp	DXF drawings are not written
-qa/tests/common/test_pdf_*_plot.cpp	PDF drawings are not written yet
+qa/tests/common/test_pdf_unicode_plot.cpp	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
 qa/tests/common/test_png_plotter.cpp	Pictures are drawn by the renderer
 qa/tests/common/test_svg_plotter.cpp	SVG drawings are not written
 Issue25010/GerberFormatSupportsPopulationFilters	It is about the boxes of a dialog

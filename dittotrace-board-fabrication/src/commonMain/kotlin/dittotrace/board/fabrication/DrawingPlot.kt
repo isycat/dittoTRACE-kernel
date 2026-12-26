@@ -86,6 +86,7 @@ internal class DrawingPlot(private val desk: LayerDesk) {
 
     fun draw(text: TextForm) {
         if (text.text.isEmpty()) return
+        (writer as? TextTarget)?.words(text.text, text.at, text.format)
         if (text.isKnockout) return fillText(PolygonSet().also { text.addTo(it, 0, desk.error, ErrorSide.INSIDE) })
         val outlines = text.glyphOutlines()
         if (outlines != null) return outlines.forEach { fillText(it.copy()) }

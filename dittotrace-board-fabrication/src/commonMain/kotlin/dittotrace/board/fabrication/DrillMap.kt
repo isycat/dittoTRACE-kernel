@@ -19,6 +19,7 @@ import dittotrace.gerber.ArcPlace
 import dittotrace.gerber.GerberFormat
 import dittotrace.gerber.GerberWriter
 import dittotrace.gerber.ItemAttributes
+import dittotrace.gerber.PlotTarget
 import dittotrace.gerber.segment
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
@@ -26,23 +27,27 @@ import dittotrace.syntax.formatPlaces
 
 /** Drawings of the holes in each drill file over the outline of the board, with a sign for each tool and a list of them. */
 internal fun drillMaps(desk: DrillDesk): List<ExportedFile> {
-    val outline = ArrayList<DrawnItem>()
-    desk.facts.view.forEach { if (it is DrawnItem && (it.item as? BoardShape)?.layer == Layer.EDGE_CUTS) outline += it }
+    val header = headerAttributes(desk.facts, desk.stamp) + listOf("TF.FileFunction,Drillmap", "TF.FilePolarity,Positive")
+    val outline = desk.outline()
     return desk.wanted.map { set ->
-        ExportedFile(desk.fileName(set.span, set.plating) + "-drl_map.gbr", DrillMap(desk, outline).draw(set.tools))
+        val writer = GerberWriter(GerberFormat(decimals = 5, hasNets = false), desk.origin)
+        DrillMap(writer, outline).draw(set.tools)
+        ExportedFile(desk.fileName(set.span, set.plating) + "-drl_map.gbr", writer.file(header, desk.stamp.remark()))
     }
 }
 
-private class DrillMap(private val desk: DrillDesk, private val outline: List<DrawnItem>) {
-    private val writer = GerberWriter(GerberFormat(decimals = 5, hasNets = false), desk.origin)
+/** The lines around the board. */
+internal fun DrillDesk.outline(): List<DrawnItem> = buildList {
+    facts.view.forEach { if (it is DrawnItem && (it.item as? BoardShape)?.layer == Layer.EDGE_CUTS) add(it) }
+}
 
-    fun draw(tools: List<DrillTool>): ByteArray {
+/** Draws holes with their signs over the [outline] of the board. */
+internal class DrillMap(private val writer: PlotTarget, private val outline: List<DrawnItem>) {
+    fun draw(tools: List<DrillTool>) {
         val shapes = ShapePlot(writer, PlotOptions().dashes, CURVE_ERROR)
         for (item in outline) (item.form as? GraphicForm)?.let { shapes.draw(it.graphic, ItemAttributes.NONE) }
         tools.forEachIndexed { sign, tool -> tool.holes.forEach { mark(it, sign) } }
         list(tools)
-        val header = headerAttributes(desk.facts, desk.stamp) + listOf("TF.FileFunction,Drillmap", "TF.FilePolarity,Positive")
-        return writer.file(header, desk.stamp.remark())
     }
 
     private fun mark(hole: Hole, sign: Int) {
@@ -120,25 +125,36 @@ private class DrillMap(private val desk: DrillDesk, private val outline: List<Dr
             vertical = VerticalAlign.CENTER,
             isMultiline = false,
         )
+        (writer as? TextTarget)?.words(text, at, format)
         writer.strokes(TextForm(text, at, format, FontSource.NONE).glyphs.parts.map { (it as ThickSegment).segment }, TEXT_WIDTH)
     }
 
-    private companion object {
-        const val CURVE_ERROR = 5000
-        const val PEN_SHARE = 10
-        const val LEAST_PEN = 100_000
-        const val SLOT_PEN = 100_000
-        const val SQUARE_SHARE = 1.4142
-        const val TEXT_SIZE = 2_000_000
-        const val TEXT_WIDTH = 200_000
-        const val SIGN_ROOM = 2_000_000
-        const val LINE_STEP = 1.2
-        const val NANOMETRES = 1e6
-        const val THOUSANDTH = 0.001
-        const val MIL = 25_400.0
+    internal companion object {
+        private const val CURVE_ERROR = 5000
+        private const val PEN_SHARE = 10
+        private const val LEAST_PEN = 100_000
+        private const val SLOT_PEN = 100_000
+        private const val SQUARE_SHARE = 1.4142
+        private const val TEXT_SIZE = 2_000_000
+        private const val TEXT_WIDTH = 200_000
+        private const val SIGN_ROOM = 2_000_000
+        private const val LINE_STEP = 1.2
+        private const val NANOMETRES = 1e6
+        private const val THOUSANDTH = 0.001
+        private const val MIL = 25_400.0
+
+        /** The room that the list of [tools] takes below a board that fills [outline], at most. */
+        fun listBox(outline: Box, tools: List<DrillTool>): Box {
+            val left = if (outline.isEmpty) 0 else outline.left
+            val top = if (outline.isEmpty) 0 else outline.bottom
+            return Box(left, top, left + LIST_WIDTH, top + (tools.size + 2) * LIST_STEP)
+        }
+
+        private const val LIST_WIDTH = 90_000_000
+        private const val LIST_STEP = 3_500_000
 
         /** The signs of the tools by their number: O is a circle, S a square and L a lozenge. */
-        val SIGNS = (
+        private val SIGNS = (
             "X O + S L XO X+ XS XL O+ OS OL +S +L SL " +
                 "XO+ XOS XOL X+S X+L XSL O+S O+L +SL OSL+ XOSL XOS+ XOL+ XSL+ XOSL+ " +
                 "O- O| O/ S- S| S/ L- L| L/ OS- OS| OS/ OL- OL| OL/ SL- SL| SL/ OSL- OSL| OSL/ " +

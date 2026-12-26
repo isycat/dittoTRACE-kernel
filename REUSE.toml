@@ -122,6 +122,7 @@ path = [
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PlacementFile.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PlotOptions.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ShapePlot.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/pdf/BoardPdf.kt",
     "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/ipc/IpcFileTest.kt",
     "dittotrace-board-fabrication/src/jvmTest/kotlin/dittotrace/board/fabrication/ipc/IpcSchemaTest.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PlotSettings.kt",
@@ -966,6 +967,18 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/pdf/BoardColors.kt",
+    "dittotrace-schematic-pdf/src/commonMain/kotlin/dittotrace/schematic/pdf/SchematicColors.kt",
+]
+SPDX-FileCopyrightText = [
+    "2020 Jon Evans <jon@craftyjon.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [
@@ -3378,6 +3391,30 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-pdf/src/commonMain/kotlin/dittotrace/schematic/pdf/SchematicPdf.kt",
+]
+SPDX-FileCopyrightText = [
+    "1992-2010 Lorenzo Marcantonio",
+    "1992-2018 Jean-Pierre Charras jp.charras at wanadoo.fr",
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-pdf/src/commonMain/kotlin/dittotrace/schematic/pdf/SheetPdf.kt",
+]
+SPDX-FileCopyrightText = [
+    "2017 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [

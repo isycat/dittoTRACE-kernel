@@ -7,6 +7,7 @@ kotlin {
             api(project(":dittotrace-work"))
             implementation(project(":dittotrace-board-connectivity"))
             implementation(project(":dittotrace-files"))
+            implementation(project(":dittotrace-pdf"))
             implementation(project(":dittotrace-maths"))
             implementation(project(":dittotrace-syntax"))
         }

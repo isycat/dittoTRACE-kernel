@@ -8,11 +8,11 @@ import dittotrace.board.view.BoardView
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PlacedItem
-import dittotrace.gerber.GerberWriter
+import dittotrace.gerber.PlotTarget
 import dittotrace.model.Layer
 
 /** What is at hand while a [layer] of a board is drawn. */
-internal class LayerDesk(val book: RuleBook, val layer: Layer, val options: PlotOptions, val writer: GerberWriter) {
+internal class LayerDesk(val book: RuleBook, val layer: Layer, val options: PlotOptions, val writer: PlotTarget) {
     val facts: BoardFacts get() = book.facts
     val view: BoardView get() = facts.view
     val margins: Margins = Margins(book)

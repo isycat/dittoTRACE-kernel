@@ -1349,27 +1349,27 @@ qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/PageChosenWhileIndexingI
 qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/VisitingAReusedPageKeepsItsLabelsForTheNextOpening	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/ReleasedPagesStillMatchTheirLabelsAndValues	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/OpenPageMatchesOnItsLabelsFromTheFirstKey	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeNarrowerThanDiameterIsStroked	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithOutlineIsFilledAndStroked	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterIsFilledOnly	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterUsesDeviceUnits	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/DefaultPenWidthIsResolvedBeforeSizingTheDisk	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithoutOutlineIsFilledOnly	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualAllStylesMappings	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualText	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBold	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextItalic	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBoldItalic	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/GlyphBBoxIncludesOffsetAndStrokeWidth	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextWithYOffset	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotOutlineFontEmbedding	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotStrokeTextTabStopMatchesFont	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontVerticalAlignmentMatchesScreen	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontWordSpacingMatchesGlyphAdvance	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSuperSubMatchesFontMetrics	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSubscriptRightAlignEndsOnMargin	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashZeroWidthNoIllegalDashArray	not ported	PDF drawings are not written yet
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashNonZeroWidthKeepsDashArray	not ported	PDF drawings are not written yet
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeNarrowerThanDiameterIsStroked	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithOutlineIsFilledAndStroked	ported	PdfFileTest.aCircleCanHaveAnInsideAnOutlineOrBoth
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterIsFilledOnly	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterUsesDeviceUnits	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/DefaultPenWidthIsResolvedBeforeSizingTheDisk	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithoutOutlineIsFilledOnly	ported	PdfFileTest.aCircleCanHaveAnInsideAnOutlineOrBoth
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualAllStylesMappings	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualText	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBold	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextItalic	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBoldItalic	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/GlyphBBoxIncludesOffsetAndStrokeWidth	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextWithYOffset	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotOutlineFontEmbedding	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotStrokeTextTabStopMatchesFont	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontVerticalAlignmentMatchesScreen	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontWordSpacingMatchesGlyphAdvance	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSuperSubMatchesFontMetrics	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSubscriptRightAlignEndsOnMargin	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashZeroWidthNoIllegalDashArray	ported	PdfFileTest.brokenLinesOfNoWidthAreWhole
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashNonZeroWidthKeepsDashArray	ported	PdfFileTest.brokenLinesOfNoWidthAreWhole
 qa/tests/common/test_png_plotter.cpp	PngPlotter/BasicOutput	not ported	Pictures are drawn by the renderer
 qa/tests/common/test_png_plotter.cpp	PngPlotter/DrawRect	not ported	Pictures are drawn by the renderer
 qa/tests/common/test_png_plotter.cpp	PngPlotter/DrawShapePolySet	not ported	Pictures are drawn by the renderer
@@ -3296,7 +3296,7 @@ qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLos
 qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLoss/ConnectionReportsInvalidEndpointOnNetworkLoss	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/eeschema/test_issue24606_derived_symbol_fields.cpp	DerivedSymbolUserFields/UnmodifiedInheritedFieldDetection	not ported	It is about rows of a dialog
 qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp	/SheetDNPEffectiveInSymbolFields	ported	PartsListTest.aSheetThatIsNotFittedTakesItsPartsWithIt
-qa/tests/eeschema/test_issue24760_plot_page_numbers.cpp	/Issue24760PlotPageNumbers	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_issue24760_plot_page_numbers.cpp	/Issue24760PlotPageNumbers	ported	SchematicPdfTest.pagesThatHadOneNumberHaveDifferentOnes
 qa/tests/eeschema/test_issue24858_variant_persistence.cpp	Issue24858VariantPersistence/BaseValueSetCreatesNoEntry	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
 qa/tests/eeschema/test_issue24858_variant_persistence.cpp	Issue24858VariantPersistence/DiffLessEntryNotSerialized	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
 qa/tests/eeschema/test_issue24858_variant_persistence.cpp	Issue24858VariantPersistence/RealEntryStillSerialized	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
@@ -3344,10 +3344,10 @@ qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BomNetlist
 qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BomNetlistDefaultVariantUnchanged	ported	KicadNetlistFilesTest.aListOfPartsFollowsTheVariantAndABoardDoesNot
 qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BoardExclusionFollowsCurrentVariant	ported	KicadNetlistFilesTest.whatAVariantLeavesOffTheBoardIsLeftOffThere
 qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BoardNetlistKeepsBaseDesign	ported	KicadNetlistFilesTest.aListOfPartsFollowsTheVariantAndABoardDoesNot
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/LoadsEveryTopLevelSheet	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToPdf	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToItsOwnSvg	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsNewTopLevelSheetsToDistinctFiles	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/LoadsEveryTopLevelSheet	ported	SchematicPdfTest.everySheetAtTheTopHasItsPage
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToPdf	ported	SchematicPdfTest.everySheetAtTheTopHasItsPage
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToItsOwnSvg	not ported	SVG drawings are not written
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsNewTopLevelSheetsToDistinctFiles	not ported	SVG drawings are not written
 qa/tests/eeschema/test_issue25209_derived_body_styles.cpp	DerivedSymbolBodyStyles/BodyStylesResolveThroughParent	ported	SymbolContentTest.bodyStylesSurviveRoundTrip
 qa/tests/eeschema/test_issue25209_derived_body_styles.cpp	DerivedSymbolBodyStyles/UnitMetadataResolvesThroughParent	ported	SymbolContentTest.bodyStylesSurviveRoundTrip
 qa/tests/eeschema/test_issue25209_derived_body_styles.cpp	DerivedSymbolBodyStyles/BodyStylesSurviveRoundTrip	ported	SymbolContentTest.bodyStylesSurviveRoundTrip
@@ -7465,13 +7465,13 @@ qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationDoesNotCrash	
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/CardinalRotationsRoundTrip	ported	FormsTest.aTextBoxTurnedBackIsAsBefore
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationKeepsLibShapeRectangle	ported	FormsTest.aTextBoxTurnedBackIsAsBefore
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/EmptyKnockoutPlotsTheBox	ported	FormsTest.aTextBoxCutOutWithoutTextIsTheBox
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentOutputPath	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentTrailingDisabledLayers	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFrontPageBookmarksOnlyFrontFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBackPageBookmarksOnlyBackFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBoardOutlinePageBookmarksNoFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFabPageSkipsHiddenDoNotPopulateFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfInnerLayerPageSkipsSurfaceMountFootprints	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentOutputPath	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentTrailingDisabledLayers	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFrontPageBookmarksOnlyFrontFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBackPageBookmarksOnlyBackFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBoardOutlinePageBookmarksNoFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFabPageSkipsHiddenDoNotPopulateFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfInnerLayerPageSkipsSurfaceMountFootprints	not ported	Where files go on disk is up to the program that writes them
 qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/NoDrillFlashesOnEdgeCuts	ported	GerberFilesTest.theOutlineHasNoHolesFlashedIntoIt
 qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/DrillMarksPlottedOnEdgeCutsSvg	not ported	SVG drawings are not written
 qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/NoDrillMarksOnGerberFromStoredOptions	ported	GerberFilesTest.theOutlineHasNoHolesFlashedIntoIt

@@ -19,12 +19,12 @@ import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
 import dittotrace.gerber.ArcPlace
-import dittotrace.gerber.GerberWriter
 import dittotrace.gerber.ItemAttributes
+import dittotrace.gerber.PlotTarget
 import kotlin.math.PI
 
-/** Draws lines and areas into a Gerber file. Curves that it has to break up are off by [error] at most. */
-internal class ShapePlot(private val writer: GerberWriter, private val dashes: DashLengths, private val error: Int) {
+/** Draws lines and areas. Curves that it has to break up are off by [error] at most. */
+internal class ShapePlot(private val writer: PlotTarget, private val dashes: DashLengths, private val error: Int) {
     /** How a graphic is drawn on one layer. */
     private class Ink(
         val graphic: Graphic,

@@ -48,7 +48,8 @@ private fun gerberFile(book: RuleBook, layers: List<Layer>, options: PlotOptions
     return writer.file(header + attributes, remark)
 }
 
-private fun drawLayer(desk: LayerDesk) {
+/** Draws all that is on the layer of [desk]. */
+internal fun drawLayer(desk: LayerDesk) {
     if (desk.layer.isSolderMask) return drawMask(desk)
     LayerPlot(desk).draw()
     val mask = when (desk.layer) {
