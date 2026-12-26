@@ -1,0 +1,116 @@
+package dittotrace.autorouting
+
+import dittotrace.geometry.Shape
+import dittotrace.routing.BoardRoutingRules
+import dittotrace.routing.Keepout
+import dittotrace.routing.LayerRange
+import dittotrace.routing.RoutedItem
+import dittotrace.routing.RoutingBench
+import dittotrace.routing.Solid
+import dittotrace.work.forEachInParallel
+
+/** What stands on the board before anything is routed, and what the routes of this work take up, for each class of sizes. */
+internal class Ground(val lattice: Lattice, val classes: List<SizeClass>) {
+    /** Whose copper is near each place, for tracks: [FREE], the number of the one net that may be there, or [BLOCKED]. */
+    val tracks: Array<Array<ShortArray>> = Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
+    val vias: Array<ShortArray> = Array(classes.size) { ShortArray(lattice.size) }
+
+    /** How often routes of this work are too close to each place for another net. */
+    val trackUse: Array<Array<ShortArray>> = Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
+    val viaUse: Array<ShortArray> = Array(classes.size) { ShortArray(lattice.size) }
+
+    /** How much more a place costs because routes were in each other's way there before. */
+    val history: Array<ShortArray> = Array(lattice.layers + 1) { ShortArray(lattice.size) }
+
+    companion object {
+        const val FREE: Short = 0
+        const val BLOCKED: Short = -1
+    }
+}
+
+/** A shape that keeps the nets other than [owner] at a distance of [reach]. */
+private class Barrier(val shape: Shape, val reach: Double, val owner: Short)
+
+/** Draws all that is on the board of [bench] on [ground]. [numberOf] gives the number of a net that is routed, or 0. */
+internal class Surveyor(private val bench: RoutingBench, private val ground: Ground, private val numberOf: (Int) -> Int) {
+    private val rules get() = bench.rules
+    private val layers = ground.lattice.layers
+
+    /** For each class what is in the way on each layer, then what is in the way of vias. */
+    private val barriers = List(ground.classes.size * (layers + 1)) { ArrayList<Barrier>() }
+
+    fun survey() {
+        val probes = ground.classes.map { sizes -> List(layers + 1) { kind -> probes(sizes, kind.takeIf { it < layers }) } }
+        for (item in bench.world.all) {
+            if (item.isVirtual) continue
+            for (sizes in ground.classes) for (kind in 0..layers) look(item, sizes, kind, probes[sizes.number][kind])
+        }
+        forEachInParallel(barriers.size, { Painter(ground.lattice) to Runs() }) { (painter, runs), i ->
+            val isVia = i % (layers + 1) == layers
+            val map = (i / (layers + 1)).let { if (isVia) ground.vias[it] else ground.tracks[it][i % (layers + 1)] }
+            for (barrier in barriers[i]) {
+                runs.clear()
+                painter.paint(barrier.shape, barrier.reach, !isVia, runs)
+                map.claim(runs, barrier.owner, ground.lattice.width)
+            }
+        }
+    }
+
+    /** Two of them, so that there is one for another net than that of whatever is asked about. */
+    private fun probes(sizes: SizeClass, layer: Int?): List<Probe> = sizes.nets.take(2).map { Probe(sizes, it, layer) }
+
+    private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>) {
+        val isVia = kind == layers
+        val seen = if (isVia) LayerRange.of(0, layers - 1) else LayerRange.of(kind)
+        val probe = probes.firstOrNull { it.net != item.net }
+        val owner = numberOf(item.net).toShort().let { if (it == Ground.FREE) Ground.BLOCKED else it }
+        val target = barriers[sizes.number * (layers + 1) + kind]
+        if (isVia && owner != Ground.BLOCKED) keepOwnVias(item, sizes, target)
+        if (probe == null) return
+        if (item.layers.overlaps(seen)) {
+            val on = if (isVia) item.layers.start else kind
+            val shape = item.shape(on)
+            val reach = when (rules.keepout(item, probe.copper)) {
+                Keepout.FORBIDS -> probe.radius
+                Keepout.ALLOWS -> -1.0
+                Keepout.NONE -> if (rules.hasCopper(item, seen)) reachOf(bench, probe, item) else -1.0
+            }
+            if (shape != null && reach >= 0 && !rules.isInNetTie(item, owner)) target += Barrier(shape, reach, owner)
+        }
+        val hole = item.hole
+        if (hole != null && hole.layers.overlaps(seen)) {
+            val reach = reachOf(bench, probe, hole)
+            if (reach >= 0) target += Barrier(hole.shape(0), reach, owner)
+        }
+    }
+
+    /** The drawings of a net tie join its nets, so they are in nobody's way here. What is laid is checked again anyway. */
+    private fun BoardRoutingRules.isInNetTie(item: RoutedItem, owner: Short): Boolean =
+        owner == Ground.BLOCKED && isInNetTie(item) && item.net <= 0
+
+    /** Keeps vias out of small pads of their own net, where they would take the solder, and off its holes. */
+    private fun keepOwnVias(item: RoutedItem, sizes: SizeClass, target: MutableList<Barrier>) {
+        val hole = item.hole
+        if (hole != null) {
+            target += Barrier(hole.shape(0), sizes.holeToHole + sizes.drillRadius, Ground.BLOCKED)
+        } else if (item is Solid && item.isRoutable) {
+            val shape = item.shape(item.layers.start) ?: return
+            val isLarge = minOf(shape.box.width, shape.box.height) > LARGE_PAD * 2 * sizes.viaRadius
+            if (!isLarge) target += Barrier(shape, sizes.viaRadius + PAD_TO_VIA, Ground.BLOCKED)
+        }
+    }
+
+    private companion object {
+        /** How many vias wide a pad is that can have vias in it. */
+        const val LARGE_PAD = 2.5
+        const val PAD_TO_VIA = 50_000
+    }
+}
+
+/** Notes on this map, whose rows have [width] places, that [owner] keeps others from the places in [runs]. */
+private fun ShortArray.claim(runs: Runs, owner: Short, width: Int) = runs.forEach { y, from, to ->
+    for (i in y * width + from..y * width + to) {
+        val now = this[i]
+        if (now != owner) this[i] = if (now == Ground.FREE) owner else Ground.BLOCKED
+    }
+}

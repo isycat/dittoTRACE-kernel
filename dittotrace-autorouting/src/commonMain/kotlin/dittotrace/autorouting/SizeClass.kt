@@ -1,0 +1,126 @@
+package dittotrace.autorouting
+
+import dittotrace.board.rules.BoardFacts
+import dittotrace.geometry.Point
+import dittotrace.geometry.Segment
+import dittotrace.routing.LayerRange
+import dittotrace.routing.RoutedItem
+import dittotrace.routing.RoutedSegment
+import dittotrace.routing.RoutedVia
+import dittotrace.routing.RoutingBench
+import dittotrace.routing.RoutingConstraint
+import dittotrace.routing.ViaForm
+
+/** Nets that get tracks and vias of the same sizes and keep the same distances. */
+internal class SizeClass(
+    val number: Int,
+    /** The width of tracks on each layer. */
+    val widths: IntArray,
+    val via: ViaForm,
+    /** How far apart the holes of two vias have to be. */
+    val holeToHole: Int,
+) {
+    val nets = ArrayList<Int>()
+
+    /** The class with narrower tracks for nets that do not get through with these, or null where these are the narrowest. */
+    var narrow: SizeClass? = null
+
+    val viaRadius: Double get() = via.diameters.first() / 2.0
+    val drillRadius: Double get() = via.drill / 2.0
+    val widest: Int get() = widths.max()
+}
+
+/** Puts [nets] in classes, each of which has a narrower one after it where the rules allow narrower tracks. */
+internal class SizeClasses(private val bench: RoutingBench, private val facts: BoardFacts, nets: List<Int>) {
+    val all = ArrayList<SizeClass>()
+    val of = HashMap<Int, SizeClass>()
+    private val rules get() = bench.rules
+    private val layerCount = rules.numbers.count
+
+    private data class Key(val netClass: Any, val widths: List<Int>, val via: ViaForm)
+
+    init {
+        val byKey = HashMap<Key, SizeClass>()
+        for (net in nets) {
+            val sizes = List(layerCount) { bench.sizes(net, it) }
+            val widths = sizes.map { it.trackWidth }
+            val made = byKey.getOrPut(Key(facts.netClass(net), widths, sizes[0].via)) {
+                add(widths, sizes[0].via, sizes[0].holeToHole).also { wide ->
+                    val least = sizes.map { minOf(it.trackWidth, maxOf(it.leastTrackWidth, leastWidth(net, it.leastTrackWidth), NARROWEST)) }
+                    if (least != widths) wide.narrow = add(least, wide.via, wide.holeToHole)
+                }
+            }
+            made.nets += net
+            made.narrow?.nets?.add(net)
+            of[net] = made
+        }
+    }
+
+    private fun leastWidth(net: Int, usual: Int): Int = rules.limits(
+        RoutingConstraint.WIDTH,
+        RoutedSegment(Segment(Point.ZERO, Point.ZERO), 0, LayerRange.of(0), net),
+        null,
+        0,
+    )?.least ?: usual
+
+    private fun add(widths: List<Int>, via: ViaForm, holeToHole: Int): SizeClass =
+        SizeClass(all.size, widths.toIntArray(), via, holeToHole).also(all::add)
+
+    private companion object {
+        /** No track is made narrower than this for want of room, whatever the rules allow. */
+        const val NARROWEST = 125_000
+    }
+}
+
+/** What a class puts on the board, as rules ask about it: a track on [layer], or a via where that is null. */
+internal class Probe(val sizes: SizeClass, val net: Int, val layer: Int?) {
+    private val via = if (layer == null) RoutedVia(Point.ZERO, sizes.via, net) else null
+    val copper: RoutedItem = via ?: RoutedSegment(Segment(Point.ZERO, Point.ZERO), sizes.widths[layer!!], LayerRange.of(layer), net)
+    val radius: Double = if (layer == null) sizes.viaRadius else sizes.widths[layer] / 2.0
+    val hole: RoutedItem? = via?.hole
+    val holeRadius: Double get() = sizes.drillRadius
+}
+
+/** How far the middles of what two classes put on the board have to be apart, where they do so for different nets. */
+internal class Distances(private val bench: RoutingBench, private val classes: List<SizeClass>, private val layers: Int) {
+    private val kinds = layers + 1
+    private val reaches = DoubleArray(classes.size * kinds * classes.size * kinds) { UNKNOWN }
+
+    /** The distance from what [a] puts on layer [on] to what [b] puts on [under]; the number after the last layer stands for vias. */
+    fun between(a: SizeClass, on: Int, b: SizeClass, under: Int): Double = reaches[((a.number * kinds + on) * classes.size + b.number) * kinds + under]
+
+    val largest: Double get() = reaches.max()
+
+    init {
+        for (a in classes) for (b in classes) for (on in 0 until kinds) for (under in 0 until kinds) {
+            if (on < layers && under < layers && on != under) continue
+            reaches[((a.number * kinds + on) * classes.size + b.number) * kinds + under] = measured(a, on, b, under)
+        }
+    }
+
+    private fun measured(a: SizeClass, on: Int, b: SizeClass, under: Int): Double {
+        val net = a.nets.first()
+        val other = b.nets.firstOrNull { it != net } ?: a.nets.firstOrNull { it != b.nets.first() }?.let { return measured(b, under, a, on) }
+            ?: return UNKNOWN
+        val mine = Probe(a, net, on.takeIf { it < layers })
+        val its = Probe(b, other, under.takeIf { it < layers })
+        return reach(mine, its.copper, its.radius).let { most -> its.hole?.let { maxOf(most, reach(mine, it, its.holeRadius)) } ?: most }
+    }
+
+    private fun reach(probe: Probe, item: RoutedItem, radius: Double): Double = reachOf(bench, probe, item) + radius
+
+    private companion object {
+        const val UNKNOWN = 0.0
+    }
+}
+
+/** How far the middle of what [probe] stands for has to stay off the outline of [item], or -1 where it does not matter. */
+internal fun reachOf(bench: RoutingBench, probe: Probe, item: RoutedItem): Double {
+    val rules = bench.rules
+    fun reach(part: RoutedItem, radius: Double): Double {
+        val clearance = rules.clearance(item, part, isLenient = false)
+        return if (clearance < 0) -1.0 else clearance + radius
+    }
+    val copper = reach(probe.copper, probe.radius)
+    return probe.hole?.let { maxOf(copper, reach(it, probe.holeRadius)) } ?: copper
+}

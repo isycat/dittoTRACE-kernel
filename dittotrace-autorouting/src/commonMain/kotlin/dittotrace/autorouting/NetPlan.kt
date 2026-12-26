@@ -1,0 +1,115 @@
+package dittotrace.autorouting
+
+import dittotrace.geometry.Polyline
+
+/** Copper of a net that is joined already. */
+internal class Part(
+    /** Where it is on each layer. */
+    val places: List<Runs>,
+    /** Where narrow tracks can start too, though wide ones can not. */
+    val narrowPlaces: List<Runs>?,
+    /** The ways from pads to places outside of them, or off their middle, by the place. */
+    val leads: Map<Int, Polyline>,
+) {
+    /** How many places there are. */
+    val count: Int = places.sumOf { it.count }
+
+    fun placesFor(isNarrow: Boolean): List<Runs> = if (isNarrow) narrowPlaces ?: places else places
+}
+
+/** Two parts of a net that are to be joined, and where they are nearest to each other. */
+internal class Missing(val from: Int, val to: Int, val box: Window) {
+    /** How far around [box] a way is looked for. */
+    var margin: Int = LEAST_MARGIN + (box.width + box.height) / MARGIN_SHARE
+
+    /** Whether there is no way at all, wherever others go. */
+    var isShut: Boolean = false
+
+    private companion object {
+        const val LEAST_MARGIN = 20
+        const val MARGIN_SHARE = 12
+    }
+}
+
+/**
+ * A way that joins two pieces of a net. Those are parts, by their numbers, or other links, for which the number of parts is added
+ * to the [number] of the link.
+ */
+internal class Link(
+    val number: Int,
+    val sizes: SizeClass,
+    val places: IntArray,
+    val from: Int,
+    val to: Int,
+    /** The ways from pads to the first place and to the last one, where they do not begin on it. */
+    val leads: Pair<Polyline?, Polyline?>,
+) {
+    /** The places it keeps other nets from, for each class: those for tracks on each layer, then those for vias. */
+    var stamp: List<Runs> = emptyList()
+}
+
+/** A net that is to be routed. */
+internal class NetPlan(
+    val net: Int,
+    /** What maps call the net. */
+    val number: Int,
+    val sizes: SizeClass,
+    val parts: List<Part>,
+    val missing: List<Missing>,
+) {
+    val links = ArrayList<Link>()
+    private var nextLink = 0
+
+    fun window(whole: Window): Window =
+        missing.fold(Window(0, 0, -1, -1)) { all, it -> all.merged(it.box.inflated(it.margin, whole)) }
+
+    fun newLinkNumber(): Int = nextLink++
+
+    /** For each part and then for each link, the number of the group of joined pieces that it is in. */
+    fun groups(): Groups = Groups(parts.size, links)
+
+    /** Takes out all links that [isBad] is true for, and those that hang on them. */
+    fun drop(isBad: (Link) -> Boolean): List<Link> {
+        val gone = links.filterTo(LinkedHashSet(), isBad)
+        while (true) {
+            val numbers = gone.mapTo(HashSet()) { parts.size + it.number }
+            val more = links.filter { it !in gone && (it.from in numbers || it.to in numbers) }
+            if (more.isEmpty()) break
+            gone += more
+        }
+        links.removeAll(gone)
+        return gone.toList()
+    }
+
+    val openCount: Int get() = groups().let { groups -> missing.count { groups.of(it.from) != groups.of(it.to) } }
+}
+
+/** Which pieces of a net are joined. */
+internal class Groups(private val partCount: Int, links: List<Link>) {
+    private val groups = HashMap<Int, Int>()
+
+    init {
+        links.forEach(::add)
+    }
+
+    /** Notes that [link] is there too. */
+    fun add(link: Link) {
+        join(partCount + link.number, link.from)
+        join(partCount + link.number, link.to)
+    }
+
+    fun of(piece: Int): Int {
+        var at = piece
+        while (true) at = groups[at] ?: break
+        // What was gone through is led there directly from now on.
+        var passed = piece
+        while (passed != at) passed = checkNotNull(groups.put(passed, at))
+        return at
+    }
+
+    fun join(a: Int, b: Int) {
+        val first = of(a)
+        val second = of(b)
+        if (first != second) groups[maxOf(first, second)] = minOf(first, second)
+    }
+}

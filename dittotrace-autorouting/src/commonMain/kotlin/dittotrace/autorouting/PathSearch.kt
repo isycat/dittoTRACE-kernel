@@ -1,0 +1,342 @@
+package dittotrace.autorouting
+
+import kotlin.math.abs
+
+/** What a search is for: the ways that may be started from, where they may end, and what they may use. */
+internal class Errand(
+    val net: Int,
+    val sizes: SizeClass,
+    val window: Window,
+    /** Where the way can start and end, for each layer. */
+    val sources: List<Runs>,
+    val targets: List<Runs>,
+    /** The vias that the net has got already. */
+    val vias: List<Int>,
+    val pressure: Pressure,
+)
+
+/** Finds the cheapest way from one part of a net to another. One thread uses it at a time, and it keeps its memory for the next one. */
+internal class PathSearch(private val ground: Ground, private val costs: Costs) {
+    private val lattice = ground.lattice
+    private val layers = lattice.layers
+
+    // The state of each place in the window: the round it is of, how it was come to, and what that has cost. All is in one number, as
+    // most of the time goes into waiting for memory.
+    private var states = LongArray(0)
+    private var goals = IntArray(0)
+    private var viaRounds = IntArray(0)
+    private var viaIsThere = BooleanArray(0)
+    private var round = 0
+
+    private val queue = BucketQueue()
+
+    // The errand under way.
+    private var left = 0
+    private var top = 0
+    private var columns = 0
+    private var rows = 0
+    private var plane = 0
+    private var net: Short = 0
+    private var present = 0
+    private var isHard = false
+    private var goalLeft = 0
+    private var goalTop = 0
+    private var goalRight = 0
+    private var goalBottom = 0
+    private lateinit var trackMaps: Array<ShortArray>
+    private lateinit var trackUse: Array<ShortArray>
+    private lateinit var viaMap: ShortArray
+    private lateinit var viaUse: ShortArray
+
+    /** How many places the last search looked at. */
+    var visited: Int = 0
+        private set
+
+    /** The places of the cheapest way, by layer and index in the lattice, from a source to a target; null where there is none. */
+    fun find(errand: Errand): IntArray? {
+        prepare(errand)
+        if (!markGoals(errand) || !start(errand)) return null
+        val end = run()
+        return if (end < 0) null else trace(end)
+    }
+
+    private fun prepare(errand: Errand) {
+        val window = errand.window
+        left = window.left
+        top = window.top
+        columns = window.width
+        rows = window.height
+        plane = columns * rows
+        if (plane * layers > states.size) {
+            val size = plane * layers
+            states = LongArray(size)
+            goals = IntArray(size)
+            viaRounds = IntArray(size)
+            viaIsThere = BooleanArray(size)
+            round = 0
+        }
+        round++
+        visited = 0
+        net = errand.net.toShort()
+        present = errand.pressure.present
+        isHard = errand.pressure.isHard
+        trackMaps = ground.tracks[errand.sizes.number]
+        trackUse = ground.trackUse[errand.sizes.number]
+        viaMap = ground.vias[errand.sizes.number]
+        viaUse = ground.viaUse[errand.sizes.number]
+        markVias(errand)
+        queue.clear()
+    }
+
+    /** Notes where vias of the net are, and where others would be too close to them. */
+    private fun markVias(errand: Errand) {
+        val reach = (errand.sizes.holeToHole + errand.sizes.via.drill) / lattice.pitch.toDouble()
+        val most = reach.toInt()
+        for (via in errand.vias) {
+            val x = via % lattice.width - left
+            val y = via / lattice.width - top
+            for (dy in -most..most) for (dx in -most..most) {
+                val isInside = x + dx in 0 until columns && y + dy in 0 until rows
+                if (!isInside || dx * dx + dy * dy >= reach * reach) continue
+                val at = (y + dy) * columns + x + dx
+                if (viaRounds[at] == round && viaIsThere[at]) continue
+                viaRounds[at] = round
+                viaIsThere[at] = dx == 0 && dy == 0
+            }
+        }
+    }
+
+    private inline fun forEachPlace(places: List<Runs>, action: (layer: Int, x: Int, y: Int) -> Unit) {
+        for (layer in 0 until layers) {
+            places[layer].forEach { row, from, to ->
+                val y = row - top
+                if (y in 0 until rows) for (x in maxOf(from - left, 0)..minOf(to - left, columns - 1)) action(layer, x, y)
+            }
+        }
+    }
+
+    private fun isBlocked(layer: Int, global: Int): Boolean {
+        val owner = trackMaps[layer][global]
+        return (owner != Ground.FREE && owner != net) || (isHard && trackUse[layer][global] > 0)
+    }
+
+    private fun global(x: Int, y: Int) = (y + top) * lattice.width + x + left
+
+    private fun markGoals(errand: Errand): Boolean {
+        goalLeft = Int.MAX_VALUE
+        goalTop = Int.MAX_VALUE
+        goalRight = -1
+        goalBottom = -1
+        forEachPlace(errand.targets) { layer, x, y ->
+            if (isBlocked(layer, global(x, y))) return@forEachPlace
+            goals[layer * plane + y * columns + x] = round
+            goalLeft = minOf(goalLeft, x)
+            goalRight = maxOf(goalRight, x)
+            goalTop = minOf(goalTop, y)
+            goalBottom = maxOf(goalBottom, y)
+        }
+        return goalRight >= 0
+    }
+
+    private fun start(errand: Errand): Boolean {
+        var isAny = false
+        forEachPlace(errand.sources) { layer, x, y ->
+            val global = global(x, y)
+            if (isBlocked(layer, global)) return@forEachPlace
+            isAny = true
+            offer(layer * plane + y * columns + x, x, y, useCost(layer, global), START)
+        }
+        return isAny
+    }
+
+    /**
+     * What is still to be paid from here, more or less: somewhat more than the least it can be. The way found may then not be the very
+     * cheapest, but far fewer places are looked at.
+     */
+    private fun rest(x: Int, y: Int): Int {
+        val dx = if (x < goalLeft) goalLeft - x else if (x > goalRight) x - goalRight else 0
+        val dy = if (y < goalTop) goalTop - y else if (y > goalBottom) y - goalBottom else 0
+        return EAGER_STEP * maxOf(dx, dy) + EAGER_TURN * minOf(dx, dy)
+    }
+
+    private fun useCost(layer: Int, global: Int): Int = ground.history[layer][global] + if (trackUse[layer][global] > 0) present else 0
+
+    private fun offer(at: Int, x: Int, y: Int, cost: Int, by: Int) {
+        val now = states[at]
+        // What was gone on from is settled.
+        if ((now ushr ROUND_SHIFT).toInt() == round && (now.toInt() <= cost || byOf(now) >= DONE)) return
+        states[at] = stateOf(cost, by)
+        queue.add(cost + rest(x, y), at, cost)
+    }
+
+    private fun stateOf(cost: Int, by: Int): Long = (round.toLong() shl ROUND_SHIFT) or (by.toLong() shl BY_SHIFT) or cost.toLong()
+
+    private fun byOf(state: Long): Int = (state ushr BY_SHIFT).toInt() and BY_MASK
+
+    private fun run(): Int {
+        while (true) {
+            val at = queue.removeFirst()
+            if (at < 0) return -1
+            val state = states[at]
+            val by = byOf(state)
+            // A cheaper way there was found after this one, and has been followed already.
+            if (queue.lastTag != state.toInt() || by >= DONE) continue
+            if (goals[at] == round) return at
+            visited++
+            states[at] = stateOf(state.toInt(), by + DONE)
+            expand(at, by, state.toInt())
+        }
+    }
+
+    private fun expand(at: Int, by: Int, cost: Int) {
+        val layer = at / plane
+        val inPlane = at - layer * plane
+        val y = inPlane / columns
+        val x = inPlane - y * columns
+        if (costs.isOpen[layer]) goAlong(layer, x, y, at, by, cost)
+        goThrough(layer, x, y, inPlane, by, cost)
+    }
+
+    private fun goAlong(layer: Int, x: Int, y: Int, at: Int, by: Int, cost: Int) {
+        val isUpright = costs.isUpright[layer]
+        val extra = costs.extra[layer]
+        for (way in 0 until WAYS) {
+            val turn = if (by < WAYS) TURN_COSTS[(way - by) and (WAYS - 1)] else 0
+            val nextX = x + STEP_X[way]
+            val nextY = y + STEP_Y[way]
+            if (turn < 0 || nextX < 0 || nextY < 0 || nextX >= columns || nextY >= rows) continue
+            val global = global(nextX, nextY)
+            if (isBlocked(layer, global)) continue
+            val isDiagonal = way and 1 == 1
+            val isAcross = !isDiagonal && (way and 2 == 0) != isUpright
+            val step = (if (isDiagonal) Costs.DIAGONAL else Costs.STEP) + extra + turn + if (isAcross) costs.across[layer] else 0
+            offer(at + STEP_Y[way] * columns + STEP_X[way], nextX, nextY, cost + minOf(step + useCost(layer, global), Costs.MOST), way)
+        }
+    }
+
+    private fun goThrough(layer: Int, x: Int, y: Int, inPlane: Int, by: Int, cost: Int) {
+        if (by in VIA until START || layers == 1) return
+        val global = global(x, y)
+        val isThere = viaRounds[inPlane] == round && viaIsThere[inPlane]
+        var price = 0
+        if (!isThere) {
+            val owner = viaMap[global]
+            val isUsed = viaUse[global] > 0
+            val isShut = viaRounds[inPlane] == round || (owner != Ground.FREE && owner != net) || (isHard && isUsed)
+            if (isShut) return
+            price = costs.via + ground.history[layers][global] + if (isUsed) VIA_PRESSURE * present else 0
+        }
+        for (other in 0 until layers) {
+            if (other == layer || isBlocked(other, global)) continue
+            val at = other * plane + inPlane
+            if (!costs.isOpen[other] && goals[at] != round) continue
+            offer(at, x, y, cost + minOf(price + useCost(other, global), Costs.MOST), VIA + layer)
+        }
+    }
+
+    private fun trace(end: Int): IntArray {
+        val way = ArrayList<Int>()
+        var at = end
+        while (true) {
+            val layer = at / plane
+            val inPlane = at - layer * plane
+            way += layer * lattice.size + global(inPlane % columns, inPlane / columns)
+            val by = byOf(states[at]).let { if (it >= DONE) it - DONE else it }
+            at = when {
+                by == START -> break
+                by >= VIA -> (by - VIA) * plane + inPlane
+                else -> at - STEP_Y[by] * columns - STEP_X[by]
+            }
+        }
+        way.reverse()
+        return way.toIntArray()
+    }
+
+    companion object {
+        private const val WAYS = 8
+        private const val EAGER_STEP = 13
+        private const val EAGER_TURN = 5
+        private const val VIA = 8
+
+        /** The most layers there can be, after [VIA]. */
+        private const val START = 8 + 40
+        private const val DONE = 64
+        private const val BY_SHIFT = 32
+        private const val BY_MASK = 127
+        private const val ROUND_SHIFT = 40
+
+        /** Vias take up more room than a piece of track, so they give way first. */
+        private const val VIA_PRESSURE = 3
+
+        // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
+        private val STEP_X = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
+        private val STEP_Y = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
+        private val TURN_COSTS = intArrayOf(0, Costs.EIGHTH_TURN, Costs.QUARTER_TURN, -1, -1, -1, Costs.QUARTER_TURN, Costs.EIGHTH_TURN)
+    }
+}
+
+/** Numbers by rising keys, where no key is lower than the last one taken by more than nothing, nor higher by more than all buckets. */
+internal class BucketQueue {
+    private val heads = IntArray(COUNT) { NONE }
+    private var next = IntArray(START_SIZE)
+    private var items = IntArray(START_SIZE)
+    private var tags = IntArray(START_SIZE)
+    private var used = 0
+    private var held = 0
+    private var key = -1
+    private var free = NONE
+
+    /** What the number that was taken last was added with. */
+    var lastTag: Int = 0
+        private set
+
+    fun clear() {
+        if (held > 0) heads.fill(NONE)
+        used = 0
+        held = 0
+        key = -1
+        free = NONE
+    }
+
+    fun add(at: Int, item: Int, tag: Int) {
+        // The first ones can be of any order; those that are too far off wait in the last bucket there is.
+        if (held == 0 && used == 0) key = at
+        if (at < key && abs(at - key) < COUNT) key = at
+        val cell = if (free != NONE) free.also { free = next[it] } else grown()
+        items[cell] = item
+        tags[cell] = tag
+        val bucket = at and MASK
+        next[cell] = heads[bucket]
+        heads[bucket] = cell
+        held++
+    }
+
+    private fun grown(): Int {
+        if (used == items.size) {
+            next = next.copyOf(used * 2)
+            items = items.copyOf(used * 2)
+            tags = tags.copyOf(used * 2)
+        }
+        return used++
+    }
+
+    /** Takes the number with the lowest key, or gives -1 where there is none. */
+    fun removeFirst(): Int {
+        if (held == 0) return -1
+        while (heads[key and MASK] == NONE) key++
+        val cell = heads[key and MASK]
+        heads[key and MASK] = next[cell]
+        next[cell] = free
+        free = cell
+        held--
+        lastTag = tags[cell]
+        return items[cell]
+    }
+
+    private companion object {
+        const val NONE = -1
+        const val COUNT = 1 shl 16
+        const val MASK = COUNT - 1
+        const val START_SIZE = 1024
+    }
+}
