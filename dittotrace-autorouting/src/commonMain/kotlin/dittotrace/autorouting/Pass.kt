@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.board.BoardLayers
+import dittotrace.board.ItemKey
 import dittotrace.board.Pad
 import dittotrace.board.Via
 import dittotrace.board.rules.RuleBook
@@ -8,6 +9,7 @@ import dittotrace.board.view.PadItem
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.intersection
+import dittotrace.model.Layer
 import dittotrace.routing.BoardLayerNumbers
 import dittotrace.routing.NoNet
 import dittotrace.routing.RoutingBench
@@ -26,7 +28,11 @@ internal class Task(
     val fineness: Int,
     /** How much is put up with to keep off the spokes that join pads to zones. */
     val care: Int,
-)
+    /** Pads that too few spokes join to a zone, with the layer: they get a track into it. */
+    val starved: Map<ItemKey, Layer> = emptyMap(),
+) {
+    fun feeding(starved: Map<ItemKey, Layer>): Task = Task(nets, options, area, mostVias, fineness, care, starved)
+}
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
 internal class Pass(private val book: RuleBook, private val task: Task, private val stop: StopSign, private val random: Random) {
@@ -41,7 +47,9 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
     /** The rules with the board as it is then. */
     fun run(): RuleBook {
         val connectivity = book.facts.connectivity.value
-        val wirings = task.nets.map(connectivity::wiring).filter { it.gaps.isNotEmpty() }.sortedBy { it.net }
+        val starved = task.starved.keys.flatMapTo(HashSet()) { key -> connectivity.nodes(key).map { it.net } }
+        val nets = task.nets.toSet() + starved
+        val wirings = nets.map(connectivity::wiring).filter { it.gaps.isNotEmpty() || it.net in starved }.sortedBy { it.net }
         if (wirings.isEmpty() || stop.isUp()) return book
         val bench = RoutingBench(book)
         note("world")
@@ -52,7 +60,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
         Surveyor(bench, ground, task.care) { numbers[it] ?: 0 }.survey()
         note("survey")
-        val terminals = Terminals(bench, ground)
+        val terminals = Terminals(bench, ground, task.starved)
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         val distances = Distances(bench, sizes.all, lattice.layers)
         note("terminals")

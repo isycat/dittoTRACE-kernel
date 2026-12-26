@@ -9,11 +9,13 @@ import dittotrace.board.checks.Violation
 import dittotrace.board.connectivity.Gap
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
 import dittotrace.board.view.ViaItem
 import dittotrace.board.zones.ZoneFiller
 import dittotrace.geometry.Box
+import dittotrace.model.Layer
 import dittotrace.model.Severity
 import dittotrace.model.Uuid
 
@@ -89,6 +91,13 @@ internal class Standing(private val scope: Scope, val book: RuleBook, private va
     /** All that is wrong because of the work. */
     val allFaults: List<Violation> = scope.newFaults(report)
     val faults: List<Violation> = allFaults.filter { with(Scope) { it.isMendable } }
+
+    /** The pads that too few spokes join to a zone, with the layer of it. */
+    val starved: Map<ItemKey, Layer> = buildMap {
+        for (fault in faults) if (fault.check == BoardCheck.STARVED_THERMAL) for (key in fault.items) {
+            if (book.facts.view[key] is PadItem) put(key, fault.layer)
+        }
+    }
 
     /** The fewer the better. */
     val score: Int get() = gaps.size + faults.size

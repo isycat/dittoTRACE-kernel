@@ -1,6 +1,6 @@
 package dittotrace.autorouting
 
-import dittotrace.board.connectivity.Cluster
+import dittotrace.board.ItemKey
 import dittotrace.board.connectivity.Gap
 import dittotrace.board.connectivity.NetWiring
 import dittotrace.board.connectivity.Node
@@ -22,7 +22,7 @@ import dittotrace.routing.firstObstacle
 import kotlin.math.roundToInt
 
 /** Finds where tracks can start and end on the copper that a net has already. */
-internal class Terminals(private val bench: RoutingBench, private val ground: Ground) {
+internal class Terminals(private val bench: RoutingBench, private val ground: Ground, private val starved: Map<ItemKey, Layer>) {
     private val lattice = ground.lattice
     private val painter = Painter(lattice)
 
@@ -30,14 +30,29 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
     fun plan(wiring: NetWiring, number: Int, sizes: SizeClass): NetPlan? {
         val box = lattice.box
         val gaps = wiring.gaps.filter { it.from.at in box && it.to.at in box }
-        if (gaps.isEmpty()) return null
         val clusters = wiring.clusters
         val numbers = HashMap<Node, Int>()
         clusters.forEachIndexed { i, cluster -> for (node in cluster.nodes) numbers[node] = i }
-        val missing = gaps.sortedBy(Gap::length).map { gap ->
+        val missing = gaps.sortedBy(Gap::length).mapTo(ArrayList()) { gap ->
             Missing(numbers.getValue(gap.from.node), numbers.getValue(gap.to.node), between(gap.from.at, gap.to.at))
         }
-        return NetPlan(wiring.net, number, sizes, clusters.map { part(it, number, sizes) }, missing)
+        val parts = clusters.mapTo(ArrayList()) { part(it.nodes, number, sizes) }
+        val spokes = clusters.flatMap { it.nodes }.flatMap(::spokesOf)
+        for ((pad, island) in spokes) {
+            val from = pad.pad.at
+            missing += Missing(parts.size, parts.size + 1, between(from, from))
+            parts += part(listOf(pad), number, sizes)
+            parts += part(listOf(island), number, sizes)
+        }
+        return if (missing.isEmpty()) null else NetPlan(wiring.net, number, sizes, parts, missing)
+    }
+
+    /** The islands that [node] needs a track into, each with the pad that it is. */
+    private fun spokesOf(node: Node): List<Pair<Node.PadNode, Node.Island>> {
+        val layer = starved[node.key]
+        if (layer == null || node !is Node.PadNode || node.pad.at !in lattice.box) return emptyList()
+        val around = bench.rules.book.facts.connectivity.value.neighbours(node)
+        return around.filterIsInstance<Node.Island>().filter { it.layer == layer }.map { node to it }
     }
 
     private fun between(a: Point, b: Point): Window {
@@ -46,11 +61,11 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
         return Window(x.min(), y.min(), x.max(), y.max())
     }
 
-    private fun part(cluster: Cluster, number: Int, sizes: SizeClass): Part {
+    private fun part(nodes: List<Node>, number: Int, sizes: SizeClass): Part {
         val places = List(lattice.layers) { Runs() }
         val narrow = List(lattice.layers) { Runs() }
         val leads = HashMap<Int, Polyline>()
-        for (node in cluster.nodes) {
+        for (node in nodes) {
             for (layer in 0 until lattice.layers) {
                 val on = bench.rules.numbers.layer(layer)
                 if (on !in node.layers) continue

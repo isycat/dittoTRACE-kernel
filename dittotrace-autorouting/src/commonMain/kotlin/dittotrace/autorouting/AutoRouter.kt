@@ -4,7 +4,9 @@ import dittotrace.board.checks.Violation
 import dittotrace.board.editing.TrackCleaning
 import dittotrace.board.editing.cleaned
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.view.PadItem
 import dittotrace.geometry.Box
+import dittotrace.model.LayerSet
 import dittotrace.model.Severity
 import dittotrace.work.StopSign
 import kotlin.random.Random
@@ -21,6 +23,7 @@ class AutoRouter(
     private val listener: (AutoRouteStatus) -> Unit = {},
 ) {
     private val scope = Scope(book, options)
+    private val repairs = Repairs(scope, stop, random)
     private var wanted = 0
 
     fun run(): AutoRouteResult {
@@ -44,7 +47,6 @@ class AutoRouter(
 
     private fun repaired(first: Standing): Standing {
         var state = first
-        val repairs = Repairs(scope, stop, random)
         for (attempt in 0 until ATTEMPTS) {
             if (state.score == 0 || stop.isUp()) break
             val fineness = FINENESS[attempt % FINENESS.size]
@@ -65,31 +67,45 @@ class AutoRouter(
         return if (done.isEmpty()) state else state.after(state.book.after(joined.board))
     }
 
-    /** [state] without the routes that break rules still. Their nets are open then. */
+    /** [state] without the routes that break rules still. Their nets are open then, where there is no other way for them. */
     private fun sound(state: Standing): Standing {
-        var now = state
-        for (round in 0 until MOST_DROPS) {
+        var now = repairs.added(state, scope.task(care = FULL_CARE))
+        var round = 0
+        while (round < MOST_DROPS && now.faults.any { it.severity == Severity.ERROR }) {
             val bad = now.faults.filter { it.severity == Severity.ERROR }.flatMapTo(HashSet()) { culprits(now, it, round) }
-            if (bad.isEmpty()) break
             val board = now.book.facts.board.edited { bad.forEach(::remove) }
-            now = cleaned(now.after(now.book.after(board)))
+            if (bad.isNotEmpty()) now = cleaned(now.after(now.book.after(board)))
+            now = repairs.added(now, scope.task(care = FULL_CARE))
+            round++
         }
         return now
     }
 
-    /** The handles of our items that [fault] is about, or of those near to it where there are none. */
+    /** The handles of our items that [fault] is about, or of those that come too near to what it is about. */
     private fun culprits(state: Standing, fault: Violation, round: Int): List<Int> {
         val view = state.book.facts.view
-        val own = fault.items.mapNotNull { view[it] }.filter(scope::isOurs).map { it.key.handle }
+        val items = fault.items.mapNotNull { view[it] }
+        val own = items.filter(scope::isOurs).map { it.key.handle }
         if (own.isNotEmpty()) return own
-        val near = Box(fault.at.x, fault.at.y, fault.at.x, fault.at.y).inflated(LEAST_REACH * (round + 1))
-        return buildList { view.forEach { if (scope.isOurs(it) && it.box.intersects(near)) add(it.key.handle) } }
+        val box = items.filterIsInstance<PadItem>().firstOrNull()?.box ?: Box(fault.at.x, fault.at.y, fault.at.x, fault.at.y)
+        val near = box.inflated(NEAR * (round + 1))
+        val nets = items.mapTo(HashSet()) { it.net }
+        return buildList {
+            for (layer in LayerSet.ALL_COPPER) {
+                val isMeant = !fault.layer.isCopper || layer == fault.layer
+                if (isMeant) view.forEach(layer, near) { if (it.net !in nets && scope.isOurs(it)) add(it.key.handle) }
+            }
+        }
     }
 
     private companion object {
         const val LEAST_REACH = 1_500_000
         const val ATTEMPTS = 6
-        const val MOST_DROPS = 5
+        const val MOST_DROPS = 4
+        const val FULL_CARE = 20
+
+        /** How near tracks are that can cut the spokes of a pad, in nanometres. */
+        const val NEAR = 500_000
         val FINENESS = listOf(5, 4, 6)
     }
 }

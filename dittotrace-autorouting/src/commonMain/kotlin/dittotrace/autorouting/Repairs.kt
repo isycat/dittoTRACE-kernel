@@ -21,7 +21,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
     /** [state] with what is missing laid beside all that is there, as far as that goes. */
     fun added(state: Standing, task: Task): Standing =
-        if (state.gaps.isEmpty()) state else better(state, Pass(state.book, task, stop, random).run())
+        if (state.score == 0) state else better(state, Pass(state.book, task.feeding(state.starved), stop, random).run())
 
     /** Mends each place where something is missing or wrong, those that are far enough from each other at the same time. */
     fun around(state: Standing, reach: Int, fineness: Int, attempt: Int): Standing {
@@ -113,7 +113,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
             }
         }
         val area = scope.options.area?.let { site.area.intersection(it) } ?: site.area
-        val task = scope.task(nets.sorted(), area, fineness, care = 1 + attempt)
+        val task = scope.task(nets.sorted(), area, fineness, care = 1 + attempt).feeding(state.starved)
         return Pass(state.book.after(bare), task, stop, random).run()
     }
 }
