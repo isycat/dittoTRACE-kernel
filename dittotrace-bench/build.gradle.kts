@@ -34,3 +34,14 @@ val jvmBench by tasks.registering(JavaExec::class) {
     jvmArgs(providers.gradleProperty("benchJvmArgs").orNull?.split(" ").orEmpty())
     maxHeapSize = "6g"
 }
+
+/** Writes what the kernel makes of designs of KiCad's: `tools/compare-with-kicad.py` runs it with `-Presults=<folder>,<list of designs>`. */
+val jvmResults by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Writes the kernel's results on KiCad's designs."
+    val main = kotlin.jvm().compilations["main"]
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass = "dittotrace.bench.Results"
+    args(providers.gradleProperty("results").orNull?.split(",").orEmpty())
+    maxHeapSize = "5g"
+}

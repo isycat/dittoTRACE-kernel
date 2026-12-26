@@ -84,6 +84,8 @@ Hidden texts on copper	Their copper is not made, so the kernel does not check th
 Mask openings that zones make on mask layers	KiCad does not look for bridges in them, the kernel does	-
 How thin the strokes of an outline font are	KiCad skips letters with holes, the kernel measures them	-
 Copper that is too narrow	KiCad can name an item of another net that is near. The kernel names items of the same net	-
+Of edges of the board that are equally near to an item, as at a corner	The one with the lower id is named, where KiCad names the first it meets	-
+How far copper is from the fill of a zone	KiCad measures to the triangles that it draws the fill with, which can reach a little beyond it at the slits. The kernel measures to the fill	-
 Variables in the texts of a drawing sheet	The kernel fills in the board's own variables, which KiCad reports as unknown	-
 A pad's layers without a track	KiCad counts them as stubs of no length, the kernel does not	-
 The gap of a differential pair	KiCad reports gaps that are off by less than half a micrometre, the kernel does not	-

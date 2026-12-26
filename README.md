@@ -67,14 +67,17 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | All of it, before a push | `tools/check.sh` |
 | Times on the JVM, of all or of what is named | `./gradlew :dittotrace-bench:jvmBench "-Pbench=video,zone fill"` |
 | The same on Linux native | `./gradlew :dittotrace-bench:linkReleaseExecutableLinuxX64`, then run the program it makes |
-| The same of KiCad | `tools/kicad-timings.patch` on KiCad, then `KT_TIMES=video kicad-cli pcb upgrade --force` or `sch upgrade` |
+| A `kicad-cli` to compare with, once | `tools/build-kicad.sh <folder>` |
+| Results held against KiCad's | `tools/compare-with-kicad.py results <kicad-cli> <checkout>` |
+| Times next to KiCad's | `tools/compare-with-kicad.py times <kicad-cli> <checkout> video "zone fill"` |
 
 - `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file
   came from.
 - `tools/records.py` writes the licence record and `parity/tests.tsv`, which has a row for each of KiCad's tests and says
   whether it is ported.
 - Results equal KiCad's wherever KiCad's are the same on every run. An intended difference is listed in
-  `parity/differences.tsv` with its test.
+  `parity/differences.tsv` with its test. `parity/compared.tsv` has what `tools/compare-with-kicad.py` found on 176 of
+  KiCad's designs.
 
 A native program that opens large designs should raise `GC.minHeapBytes` and turn `GC.pauseOnTargetHeapOverflow` off, as
 `dittotrace-bench` does: Kotlin/Native's own choice is so small that it collects garbage all the time and stops all threads for it.

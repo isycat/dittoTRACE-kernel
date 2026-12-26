@@ -1906,6 +1906,7 @@ dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/BoardCom
 dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/ShapeScalingTest.kt	-
 dittotrace-bench/src/commonMain/kotlin/dittotrace/bench/Benchmarks.kt	-
 dittotrace-bench/src/commonMain/kotlin/dittotrace/bench/Designs.kt	-
+dittotrace-bench/src/jvmMain/kotlin/dittotrace/bench/Results.kt	-
 dittotrace-bench/src/nativeMain/kotlin/dittotrace/bench/NativeMain.kt	-
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/CopperPieces.kt	-
 dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/CopperPiecesTest.kt	-
