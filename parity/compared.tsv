@@ -19,7 +19,7 @@ demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export ipcb	1 files differ, 
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export nets	same
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export old	same
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export parts	same
-demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export places	2 files differ, 513 objects only KiCad's, 513 only the kernel's
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export places	same
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area +0.016 %
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	findings	2 findings only KiCad's, 0 only the kernel's
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	saved	1 lines only KiCad's, 1 only the kernel's
@@ -187,7 +187,7 @@ demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export ipcb	1 files differ, 167 ob
 demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export nets	same
 demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export old	2 files differ, 296 objects only KiCad's, 296 only the kernel's
 demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export parts	same
-demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export places	2 files differ, 1384 objects only KiCad's, 1384 only the kernel's
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export places	same
 demos/tiny_tapeout/tinytapeout-demo.kicad_sch	findings	same
 demos/tiny_tapeout/tinytapeout-demo.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
 demos/video/video.kicad_pcb	export drawn	same
