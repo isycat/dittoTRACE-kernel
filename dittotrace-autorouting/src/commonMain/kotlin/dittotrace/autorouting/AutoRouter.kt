@@ -38,7 +38,7 @@ class AutoRouter(
         state = repaired(state)
         tell(AutoRouteStatus.Stage.FINISHING, state)
         state = cleaned(state)
-        state = cleaned(sound(state))
+        state = Stitches(scope, repairs, stop, random).laid(cleaned(sound(state)))
         state = state.after(state.book, isWhole = true)
         val reasons = Reasons(scope, options, stop)
         val done = AutoRouteResult(state.book.facts.board, wanted, reasons.of(state), state.vias, state.allFaults)

@@ -142,18 +142,19 @@ internal class Surveyor(
         val isVia = kind == layers
         val owner = ownerOf(item)
         val target = barriers[sizes.number * (layers + 1) + kind]
+        fun add(shape: Shape, reach: Double, by: Short, extra: Int) {
+            if (reach >= 0) target += Barrier(shape, reach, by, extra, where)
+        }
         if (isVia && owner != Ground.BLOCKED) {
-            keepOwnVias(item, sizes, probes[0]) { shape, reach -> target += Barrier(shape, reach, Ground.BLOCKED, where = where) }
+            keepOwnVias(item, sizes, probes[0]) { shape, reach -> add(shape, reach, Ground.BLOCKED, Barrier.HARD) }
         }
         val probe = probes.firstOrNull { it.net != item.net } ?: return
         val seen = if (isVia) LayerRange.of(0, layers - 1) else LayerRange.of(kind)
         val extra = extraFor(item, owner)
-        fun add(shape: Shape?, reach: Double) {
-            if (shape != null && reach >= 0) target += Barrier(shape, reach, owner, extra, where)
-        }
-        if (item.layers.overlaps(seen)) add(item.shape(maxOf(item.layers.start, seen.start)), reachOfCopper(item, probe, seen))
+        val shape = if (item.layers.overlaps(seen)) item.shape(maxOf(item.layers.start, seen.start)) else null
+        if (shape != null) add(shape, reachOfCopper(item, probe, seen), owner, extra)
         val hole = item.hole?.takeIf { it.layers.overlaps(seen) }
-        if (hole != null) add(hole.shape(0), reachOf(bench, probe, hole))
+        if (hole != null) add(hole.shape(0), reachOf(bench, probe, hole), owner, extra)
     }
 
     private fun ownerOf(item: RoutedItem): Short = numberOf(item.net).toShort().let { if (it == Ground.FREE) Ground.BLOCKED else it }

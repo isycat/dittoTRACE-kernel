@@ -29,6 +29,9 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
         ),
         book.userRules,
     )
+
+    /** Whether pieces of zones that join nothing count as wrong on this board. */
+    val mindsIslands: Boolean = book.settings.severity(BoardCheck.ISOLATED_COPPER) != Severity.IGNORED
     private val board = book.facts.board
     val nets: List<Int> = board.nets.table.handles.toList().filter { it > 0 && options.nets?.contains(it) != false }
     private val chosen = nets.toHashSet()
