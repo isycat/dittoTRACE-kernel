@@ -12,6 +12,8 @@ internal class Errand(
     val targets: List<Runs>,
     /** The vias that the net has got already. */
     val vias: List<Int>,
+    /** The links of the net that are on the maps. They are in nobody's way here. */
+    val own: List<Link>,
     val pressure: Pressure,
 )
 
@@ -26,6 +28,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     private var goals = IntArray(0)
     private var viaRounds = IntArray(0)
     private var viaIsThere = BooleanArray(0)
+
+    // How often links of the net itself are on the maps at each place, with the round; those for vias come after the last layer.
+    private var ownUses = IntArray(0)
     private var round = 0
 
     private val queue = BucketQueue()
@@ -73,6 +78,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             goals = IntArray(size)
             viaRounds = IntArray(size)
             viaIsThere = BooleanArray(size)
+            ownUses = IntArray(size + size / layers)
             round = 0
         }
         round++
@@ -85,7 +91,26 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         viaMap = ground.vias[errand.sizes.number]
         viaUse = ground.viaUse[errand.sizes.number]
         markVias(errand)
+        for (link in errand.own) markOwn(link, errand.sizes, window)
         queue.clear()
+    }
+
+    private fun markOwn(link: Link, sizes: SizeClass, window: Window) {
+        for (kind in 0..layers) {
+            link.stamp[sizes.number * (layers + 1) + kind].forEach { y, from, to ->
+                if (y !in window.top..window.bottom) return@forEach
+                val row = kind * plane + (y - top) * columns - left
+                for (at in row + maxOf(from, window.left)..row + minOf(to, window.right)) ownUses[at] = (round shl OWN_BITS) or (ownUse(at) + 1)
+            }
+        }
+    }
+
+    private fun ownUse(at: Int): Int = ownUses[at].let { if (it ushr OWN_BITS == round) it and OWN_MASK else 0 }
+
+    /** Whether others are at the place [global] of the [layer], which is [local] in the window. */
+    private fun isUsed(layer: Int, global: Int, local: Int): Boolean {
+        val use = trackUse[layer][global].toInt()
+        return use > 0 && use > ownUse(layer * plane + local)
     }
 
     /** Notes where vias of the net are, and where others would be too close to them. */
@@ -115,9 +140,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         }
     }
 
-    private fun isBlocked(layer: Int, global: Int): Boolean {
+    private fun isBlocked(layer: Int, global: Int, local: Int): Boolean {
         val owner = trackMaps[layer][global]
-        return (owner != Ground.FREE && owner != net) || (isHard && trackUse[layer][global] > 0)
+        return (owner != Ground.FREE && owner != net) || (isHard && isUsed(layer, global, local))
     }
 
     private fun global(x: Int, y: Int) = (y + top) * lattice.width + x + left
@@ -128,7 +153,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         goalRight = -1
         goalBottom = -1
         forEachPlace(errand.targets) { layer, x, y ->
-            if (isBlocked(layer, global(x, y))) return@forEachPlace
+            if (isBlocked(layer, global(x, y), y * columns + x)) return@forEachPlace
             goals[layer * plane + y * columns + x] = round
             goalLeft = minOf(goalLeft, x)
             goalRight = maxOf(goalRight, x)
@@ -142,9 +167,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         var isAny = false
         forEachPlace(errand.sources) { layer, x, y ->
             val global = global(x, y)
-            if (isBlocked(layer, global)) return@forEachPlace
+            if (isBlocked(layer, global, y * columns + x)) return@forEachPlace
             isAny = true
-            offer(layer * plane + y * columns + x, x, y, useCost(layer, global), START)
+            offer(layer * plane + y * columns + x, x, y, useCost(layer, global, y * columns + x), START)
         }
         return isAny
     }
@@ -159,7 +184,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         return costs.stepAhead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
     }
 
-    private fun useCost(layer: Int, global: Int): Int = ground.history[layer][global] + if (trackUse[layer][global] > 0) present else 0
+    private fun useCost(layer: Int, global: Int, local: Int): Int =
+        ground.history[layer][global] + if (isUsed(layer, global, local)) present else 0
 
     private fun offer(at: Int, x: Int, y: Int, cost: Int, by: Int) {
         val now = states[at]
@@ -193,11 +219,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         val inPlane = at - layer * plane
         val y = inPlane / columns
         val x = inPlane - y * columns
-        if (costs.isOpen[layer]) goAlong(layer, x, y, at, by, cost)
+        if (costs.isOpen[layer]) goAlong(layer, x, y, by, cost)
         goThrough(layer, x, y, inPlane, by, cost)
     }
 
-    private fun goAlong(layer: Int, x: Int, y: Int, at: Int, by: Int, cost: Int) {
+    private fun goAlong(layer: Int, x: Int, y: Int, by: Int, cost: Int) {
         val isUpright = costs.isUpright[layer]
         for (way in 0 until WAYS) {
             val turn = if (by < WAYS) TURN_COSTS[(way - by) and (WAYS - 1)] else 0
@@ -205,11 +231,12 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             val nextY = y + STEP_Y[way]
             if (turn < 0 || nextX < 0 || nextY < 0 || nextX >= columns || nextY >= rows) continue
             val global = global(nextX, nextY)
-            if (isBlocked(layer, global)) continue
+            val local = nextY * columns + nextX
+            if (isBlocked(layer, global, local)) continue
             val isDiagonal = way and 1 == 1
             val isAcross = !isDiagonal && (way and 2 == 0) != isUpright
             val step = (if (isDiagonal) Costs.DIAGONAL else Costs.STEP) + turn + if (isAcross) costs.across else 0
-            offer(at + STEP_Y[way] * columns + STEP_X[way], nextX, nextY, cost + minOf(step + useCost(layer, global), Costs.MOST), way)
+            offer(layer * plane + local, nextX, nextY, cost + minOf(step + useCost(layer, global, local), Costs.MOST), way)
         }
     }
 
@@ -220,16 +247,16 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         var price = 0
         if (!isThere) {
             val owner = viaMap[global]
-            val isUsed = viaUse[global] > 0
+            val isUsed = viaUse[global].toInt().let { it > 0 && it > ownUse(layers * plane + inPlane) }
             val isShut = viaRounds[inPlane] == round || (owner != Ground.FREE && owner != net) || (isHard && isUsed)
             if (isShut) return
             price = costs.via + ground.history[layers][global] + if (isUsed) VIA_PRESSURE * present else 0
         }
         for (other in 0 until layers) {
-            if (other == layer || isBlocked(other, global)) continue
+            if (other == layer || isBlocked(other, global, inPlane)) continue
             val at = other * plane + inPlane
             if (!costs.isOpen[other] && goals[at] != round) continue
-            offer(at, x, y, cost + minOf(price + useCost(other, global), Costs.MOST), VIA + layer)
+            offer(at, x, y, cost + minOf(price + useCost(other, global, inPlane), Costs.MOST), VIA + layer)
         }
     }
 
@@ -262,6 +289,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         private const val BY_SHIFT = 32
         private const val BY_MASK = 127
         private const val ROUND_SHIFT = 40
+        private const val OWN_BITS = 12
+        private const val OWN_MASK = (1 shl OWN_BITS) - 1
 
         /** Vias take up more room than a piece of track, so they give way first. */
         private const val VIA_PRESSURE = 3

@@ -44,7 +44,7 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
             leads.first?.let { paint(it, places.first() / lattice.size, sizes, other, stamp) }
             leads.second?.let { paint(it, places.last() / lattice.size, sizes, other, stamp) }
         }
-        return stamp
+        return stamp.map(Runs::sorted)
     }
 
     /** Paints the [lead], which goes from a pad to a place of the lattice. */
@@ -90,52 +90,62 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         if (lattice.whole.contains(x, y)) runs.add(y, x, x)
     }
 
-    fun put(link: Link) = change(link.stamp, 1, lattice.whole)
+    fun put(link: Link) = change(link.stamp, 1)
 
-    fun take(link: Link) = change(link.stamp, -1, lattice.whole)
+    fun take(link: Link) = change(link.stamp, -1)
 
-    /** Puts what [link] keeps others from in [area] on the maps. */
-    fun put(link: Link, area: Window) = change(link.stamp, 1, area)
-
-    fun take(link: Link, area: Window) = change(link.stamp, -1, area)
-
-    private fun change(stamp: List<Runs>, by: Int, area: Window) {
+    private fun change(stamp: List<Runs>, by: Int) {
         for ((i, runs) in stamp.withIndex()) {
             val kind = i % (layers + 1)
             val map = (i / (layers + 1)).let { if (kind == layers) ground.viaUse[it] else ground.trackUse[it][kind] }
             runs.forEach { y, from, to ->
-                if (y in area.top..area.bottom) {
-                    val row = y * lattice.width
-                    for (at in row + maxOf(from, area.left)..row + minOf(to, area.right)) map[at] = (map[at] + by).toShort()
-                }
+                for (at in y * lattice.width + from..y * lattice.width + to) map[at] = (map[at] + by).toShort()
             }
         }
     }
 
     /** Whether others than the [own] links of its net are in the way of [link], where all of them are on the maps. */
     fun isInTheWay(link: Link, own: List<Link>): Boolean {
-        val first = link.sizes.number * (layers + 1)
-        forEachClash(link) { layer, at ->
-            val use = if (layer == layers) ground.viaUse[link.sizes.number][at] else ground.trackUse[link.sizes.number][layer][at]
+        forEachClash(link, own) { _, _ -> return true }
+        return false
+    }
+
+    /** Whether [link] keeps [other], which is of another net, from one of its places. */
+    fun isOnPlaceOf(link: Link, other: Link): Boolean {
+        val first = other.sizes.number * (layers + 1)
+        for (i in other.places.indices) {
+            val place = other.places[i]
+            val at = place % lattice.size
             val x = at % lattice.width
             val y = at / lattice.width
-            if (use > own.sumOf { it.stamp[first + layer].countAt(x, y) }) return true
+            if (link.stamp[first + place / lattice.size].countAt(x, y) > 0) return true
+            val isVia = i > 0 && other.places[i - 1] / lattice.size != place / lattice.size
+            if (isVia && link.stamp[first + layers].countAt(x, y) > 0) return true
         }
         return false
     }
 
-    /** Calls [action] with each place of [link] that is in the way of what is on the maps; for vias with the layer after the last. */
-    inline fun forEachClash(link: Link, action: (layer: Int, at: Int) -> Unit) {
+    /**
+     * Calls [action] with each place of [link] where others than the [own] links of its net are in the way, where all of them are on
+     * the maps. For vias the layer is the one after the last.
+     */
+    inline fun forEachClash(link: Link, own: List<Link>, action: (layer: Int, at: Int) -> Unit) {
         val use = ground.trackUse[link.sizes.number]
         val viaUse = ground.viaUse[link.sizes.number]
         for (i in link.places.indices) {
             val place = link.places[i]
             val layer = place / lattice.size
             val at = place - layer * lattice.size
-            if (use[layer][at] > 0) action(layer, at)
+            if (use[layer][at] > 0 && use[layer][at] > countOf(own, link.sizes, layer, at)) action(layer, at)
             val isVia = i > 0 && link.places[i - 1] / lattice.size != layer
-            if (isVia && viaUse[at] > 0) action(layers, at)
+            if (isVia && viaUse[at] > 0 && viaUse[at] > countOf(own, link.sizes, layers, at)) action(layers, at)
         }
+    }
+
+    private fun countOf(links: List<Link>, sizes: SizeClass, layer: Int, at: Int): Int {
+        val x = at % lattice.width
+        val y = at / lattice.width
+        return links.sumOf { it.stamp[sizes.number * (layers + 1) + layer].countAt(x, y) }
     }
 
     private companion object {

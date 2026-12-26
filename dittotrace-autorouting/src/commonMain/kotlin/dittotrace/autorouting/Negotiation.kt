@@ -2,6 +2,10 @@ package dittotrace.autorouting
 
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
+import dittotrace.work.threadCount
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 
 /**
  * Routes all [plans] at once: at first each net takes the way it likes best, though others are on it. Then those in each other's way
@@ -21,22 +25,22 @@ internal class Negotiation(
 
     private class Worker(val search: PathSearch, val stamps: Stamps)
 
-    private class Result(val clashes: Int, val failed: Int)
+    /** What was found for a net: its links that go, those that come, and where others were in the way of the ones that go. */
+    private class Result(val gone: Set<Link>, val news: List<Link>, val clashes: List<Pair<Int, Int>>, val bad: Int, val failed: Int)
 
-    /**
-     * What is to be done for one net in a round: its links that are in the way of others, all that go with them, and the areas in which
-     * ways are looked for then. What is outside of them does not matter to it, so others can be at work there.
-     */
-    private class Job(val plan: NetPlan, val bad: List<Link>, val loose: Set<Link>, val areas: List<Window>) {
+    /** What is to be done for one net in a round: its links that are in the way of others, and the areas in which ways are looked for. */
+    private inner class Job(val plan: NetPlan, val bad: List<Link>, val areas: List<Window>) {
         val extent: Int = areas.sumOf { it.width + it.height }
 
-        fun meets(other: Job, gap: Int): Boolean = areas.any { mine -> other.areas.any { it.meets(mine, gap) } }
+        fun meets(other: Job): Boolean = areas.any { mine -> other.areas.any { it.meets(mine, gap) } }
     }
 
     private val whole = ground.lattice.whole
 
-    /** How far apart areas are so that no link in one leaves its mark where one in the other does. */
-    private val gap = 2 * ((distances.largest / ground.lattice.pitch).toInt() + 2)
+    /** How far apart areas are so that what is laid in one does not matter in the other. */
+    private val gap = (distances.largest / ground.lattice.pitch).toInt() + 2
+    private val stamps = Stamps(ground, distances)
+    private val workers = List(threadCount) { Worker(PathSearch(ground, costs), Stamps(ground, distances)) }
 
     fun run() {
         var best = Int.MAX_VALUE
@@ -55,17 +59,46 @@ internal class Negotiation(
         round(MOST_ROUNDS, Pressure(0, isHard = true))
     }
 
+    @OptIn(ExperimentalAtomicApi::class)
     private fun round(number: Int, pressure: Pressure): Round {
-        val jobs = mapInParallel(plans.size, { Stamps(ground, distances) }) { stamps, i -> jobFor(plans[i], stamps) }
+        val jobs = mapInParallel(plans.size) { i -> jobFor(plans[i]) }
             .filter { it.areas.isNotEmpty() }.sortedWith(compareBy({ it.extent }, { it.plan.number }))
-        val needs = List(jobs.size) { i -> (0 until i).filter { jobs[i].meets(jobs[it], gap) }.toIntArray() }
-        val results = mapInParallel(jobs.size, needs, { Worker(PathSearch(ground, costs), Stamps(ground, distances)) }) { worker, i, _ ->
-            worker.renew(jobs[i], pressure)
+        var clashes = 0
+        var failed = 0
+        for (batch in batches(jobs)) {
+            // All of them see the maps as they are now, so that it does not matter which one is done first.
+            val next = AtomicInt(0)
+            val results = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i ->
+                worker.renewed(batch[i], pressure)
+            }
+            results.forEach(::settle)
+            clashes += results.sumOf { it.bad }
+            failed += results.sumOf { it.failed }
         }
-        return Round(number, results.sumOf { it.clashes }, results.sumOf { it.failed }).also(report)
+        return Round(number, clashes, failed).also(report)
     }
 
-    private fun jobFor(plan: NetPlan, stamps: Stamps): Job {
+    /**
+     * The [jobs] in the order they come in, but so that no two of a batch are in each other's way: both would give way at once and meet
+     * again elsewhere.
+     */
+    private fun batches(jobs: List<Job>): List<List<Job>> {
+        val foes = mapInParallel(jobs.size) { i -> (0 until i).filter { jobs[i].isAtOddsWith(jobs[it]) }.toIntArray() }
+        val batches = ArrayList<ArrayList<Job>>()
+        val numbers = IntArray(jobs.size)
+        for (i in jobs.indices) {
+            val first = foes[i].maxOfOrNull { numbers[it] + 1 } ?: 0
+            numbers[i] = (first until batches.size).firstOrNull { batches[it].size < BATCH } ?: batches.size
+            if (numbers[i] == batches.size) batches += ArrayList<Job>()
+            batches[numbers[i]] += jobs[i]
+        }
+        return batches
+    }
+
+    private fun Job.isAtOddsWith(other: Job): Boolean =
+        meets(other) && bad.any { mine -> other.bad.any { stamps.isOnPlaceOf(it, mine) || stamps.isOnPlaceOf(mine, it) } }
+
+    private fun jobFor(plan: NetPlan): Job {
         val bad = plan.links.filter { stamps.isInTheWay(it, plan.links) }
         val loose = plan.hangingOn(bad)
         val groups = plan.groups(plan.links.filter { it !in loose })
@@ -75,7 +108,7 @@ internal class Negotiation(
             areas += missing.box.inflated(missing.margin, whole)
         }
         loose.mapTo(areas) { it.bounds(ground.lattice) }
-        return Job(plan, bad, loose, apart(areas))
+        return Job(plan, bad, apart(areas))
     }
 
     /** The [areas], with those that meet made one. */
@@ -93,45 +126,46 @@ internal class Negotiation(
         return areas
     }
 
-    /** Drops the ways of a net that others are in the way of still, and looks for new ones. */
-    private fun Worker.renew(job: Job, pressure: Pressure): Result {
+    /** Looks for new ways for a net where others are in the way of it still. Changes nothing that others see. */
+    private fun Worker.renewed(job: Job, pressure: Pressure): Result {
         val plan = job.plan
-        val kept = plan.links.filter { it !in job.loose }
-        job.loose.forEach(stamps::take)
-        for (link in kept) for (area in job.areas) stamps.take(link, area)
-        val bad = job.bad.filter { dearer(it) }
+        val old = plan.links.toList()
+        val clashes = ArrayList<Pair<Int, Int>>()
+        val bad = job.bad.filter { link ->
+            val count = clashes.size
+            stamps.forEachClash(link, old) { layer, at -> clashes += layer to at }
+            clashes.size > count
+        }
         for (link in bad) link.missing.clashes++
-        plan.drop(bad)
+        val gone = plan.drop(bad)
+        val news = ArrayList<Link>()
         var failed = 0
         val groups = plan.groups(plan.links)
         for (missing in plan.missing) {
             if (missing.isShut || groups.of(missing.from) == groups.of(missing.to)) continue
-            val link = route(plan, missing, groups, pressure)
+            val link = route(plan, missing, groups, old, pressure)
             if (link == null) {
                 failed++
             } else {
                 plan.links += link
+                news += link
                 groups.add(link)
             }
         }
-        val before = kept.toHashSet()
-        for (link in plan.links) if (link !in before) stamps.put(link)
-        for (link in kept) for (area in job.areas) stamps.put(link, area)
-        return Result(bad.size, failed)
+        return Result(gone, news, clashes, bad.size, failed)
     }
 
-    /** Makes the places dearer where [link] is in the way of others, and tells whether there are any. */
-    private fun Worker.dearer(link: Link): Boolean {
-        var isAny = false
-        stamps.forEachClash(link) { layer, at ->
-            isAny = true
+    /** Puts what was found on the maps. */
+    private fun settle(result: Result) {
+        result.gone.forEach(stamps::take)
+        result.news.forEach(stamps::put)
+        for ((layer, at) in result.clashes) {
             val history = ground.history[layer]
             history[at] = minOf(history[at] + HISTORY_STEP, MOST_HISTORY).toShort()
         }
-        return isAny
     }
 
-    private fun Worker.route(plan: NetPlan, missing: Missing, groups: Groups, pressure: Pressure): Link? {
+    private fun Worker.route(plan: NetPlan, missing: Missing, groups: Groups, own: List<Link>, pressure: Pressure): Link? {
         val window = missing.box.inflated(missing.margin, whole)
         // From the smaller side, as all places of a side are looked at.
         val ends = listOf(missing.from, missing.to).map(groups::of).sortedBy { countOf(plan, groups, it) }
@@ -141,7 +175,7 @@ internal class Negotiation(
             val isNarrow = sizes !== plan.sizes
             val sources = placesOf(plan, groups, ends[0], isNarrow)
             val targets = placesOf(plan, groups, ends[1], isNarrow)
-            val way = search.find(Errand(plan.number, sizes, window, sources, targets, vias, pressure))
+            val way = search.find(Errand(plan.number, sizes, window, sources, targets, vias, own, pressure))
             if (way != null) {
                 val from = pieceAt(plan, groups, ends[0], way.first(), isNarrow)
                 val to = pieceAt(plan, groups, ends[1], way.last(), isNarrow)
@@ -194,6 +228,8 @@ internal class Negotiation(
         .map { link.places[it] % ground.lattice.size }
 
     private companion object {
+        /** How many nets look for their ways at the same time, whatever the number of threads. */
+        val BATCH = Tuning["batch", 16.0].toInt()
         val MOST_ROUNDS = Tuning["rounds", 60.0].toInt()
 
         /** For how many rounds things may get no better. */

@@ -92,10 +92,8 @@ internal class NetPlan(
         return all
     }
 
-    /** Takes out the links [bad] and those that hang on them. */
-    fun drop(bad: List<Link>) {
-        links.removeAll(hangingOn(bad))
-    }
+    /** Takes out the links [bad] and those that hang on them, and gives all of those. */
+    fun drop(bad: List<Link>): Set<Link> = hangingOn(bad).also(links::removeAll)
 }
 
 /** Which pieces of a net are joined. */

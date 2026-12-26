@@ -108,10 +108,35 @@ internal class Runs(capacity: Int = 16) {
         return sum
     }
 
-    /** How many of them the place in column [x] of row [y] is in. */
+    /** The first row, and then for each row from there where its runs begin, once they are [sorted]. */
+    private var top = 0
+    private var starts = IntArray(0)
+
+    /** Puts them in the order of their rows, for [countAt]. Nothing can be added then. */
+    fun sorted(): Runs {
+        if (size == 0) return this
+        top = (0 until size).minOf(::row)
+        starts = IntArray((0 until size).maxOf(::row) - top + 2)
+        forEach { y, _, _ -> starts[y - top + 1]++ }
+        for (i in 1 until starts.size) starts[i] += starts[i - 1]
+        val next = starts.copyOf()
+        val ordered = IntArray(size * FIELDS)
+        forEach { y, from, to ->
+            val at = next[y - top]++ * FIELDS
+            ordered[at] = y
+            ordered[at + 1] = from
+            ordered[at + 2] = to
+        }
+        items = ordered
+        return this
+    }
+
+    /** How many of them the place in column [x] of row [y] is in. They have to be [sorted]. */
     fun countAt(x: Int, y: Int): Int {
+        val row = y - top
+        if (row < 0 || row >= starts.size - 1) return 0
         var sum = 0
-        forEach { row, from, to -> if (row == y && x in from..to) sum++ }
+        for (i in starts[row] until starts[row + 1]) if (x in first(i)..last(i)) sum++
         return sum
     }
 
