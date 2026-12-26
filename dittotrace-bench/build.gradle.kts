@@ -9,6 +9,7 @@ kotlin {
     sourceSets.commonMain.dependencies {
         implementation(project(":dittotrace-board-checks"))
         implementation(project(":dittotrace-board-connectivity"))
+        implementation(project(":dittotrace-board-fabrication"))
         implementation(project(":dittotrace-board-files"))
         implementation(project(":dittotrace-board-project"))
         implementation(project(":dittotrace-board-zones"))
@@ -42,6 +43,17 @@ val jvmResults by tasks.registering(JavaExec::class) {
     val main = kotlin.jvm().compilations["main"]
     classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
     mainClass = "dittotrace.bench.Results"
+    args(providers.gradleProperty("results").orNull?.split(",").orEmpty())
+    maxHeapSize = "5g"
+}
+
+/** Writes the files that designs are made from, with `-Presults=<folder>,<list of designs>` too. */
+val jvmExports by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Writes the kernel's manufacturing files of KiCad's designs."
+    val main = kotlin.jvm().compilations["main"]
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass = "dittotrace.bench.Exports"
     args(providers.gradleProperty("results").orNull?.split(",").orEmpty())
     maxHeapSize = "5g"
 }

@@ -136,13 +136,11 @@ qa/tests/common/test_base_set.cpp	KiCad's own containers and helpers; Kotlin's l
 qa/tests/common/test_union_find.cpp	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_property*.cpp	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_wildcards_and_files_ext.cpp	KiCad's own containers and helpers; Kotlin's library is used
-qa/tests/common/test_*plot*.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/common/test_bitmap_tracing.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/pcb_io/ipc2581/*	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/*	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_odb_*	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_*_odb_*	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/pcb_io/odbpp/*	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_odb_*	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_*_odb_*	ODB++ files are not written; IPC-2581 is the one file with all data
 qa/tests/pcbnew/test_gencad_export.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_idf_export.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_d356_export.cpp	Plotters and fabrication outputs are a later plan
@@ -362,7 +360,6 @@ qa/tests/eeschema/test_ee_snap_pipeline.cpp	KiCad keeps pointers to wires that m
 qa/tests/eeschema/test_issue24072_symbol_arc_edit_mode.cpp	A setting of KiCad's editor
 qa/tests/eeschema/test_issue25112_shared_sheet_field_scope.cpp	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	KiCad's fields table keeps edits aside; here each edit is a command
-qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_issue24961_group_promotion.cpp	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
 qa/tests/eeschema/test_saveas_copy_subsheets.cpp	The program decides which files are written, and where
 qa/tests/eeschema/test_issue24870_top_level_sheet_delete.cpp	The program decides which files are written, and where
@@ -481,7 +478,6 @@ NetChainTerminalPadAssignment/OnTrunkPredicateRequiresNetcodeMatch	It checks a f
 BoardNetlistUpdaterNestedGroups/DryRunDoesNotCreateTheMissingParent	An update gives a new board and leaves the old one, so there is no dry run
 Variant/FootprintVariantCopyAssignment	Copies of C++ objects, and a list for a menu
 Variant/GetVariantNamesForUIFormat	Copies of C++ objects, and a list for a menu
-Variant/PosExportVariantValue	Position files are a fabrication output
 FootprintImportReconciler/EagleBoardResolvesToGeneratedCache	Boards of other programs are not read
 FootprintImportReconciler/AltiumBoardResolvesToGeneratedCache	Boards of other programs are not read
 FootprintImportReconciler/CachedFootprintsMatchPlacedFootprints	Boards of other programs are not read
@@ -651,27 +647,11 @@ PcbControlRehatch/*	It tests when the window draws hatching again
 Issue25521/*	It tests a dialog
 FootprintRescueLayer/*	It tests a dialog
 Issue25474/*	Files of PADS are not read
-Issue25010/*	Fabrication files are not written yet
-/GerberDrillBoardDefaultsCreateProtectionFiles	Fabrication files are not written yet
-/ExcellonToolAttributesUseGerberDrillFunctions	Fabrication files are not written yet
-/GerberPadBackdrillUsesBackDrillFunction	Fabrication files are not written yet
-/GerberNpthHolesUseMechanicalDrillFunction	Fabrication files are not written yet
-/GerberBackdrillDoesNotInheritViaProtection	Fabrication files are not written yet
-/BackdrillCamOutputs	Fabrication files are not written yet
-/FrontAndBackBackdrillCamOutputs	Fabrication files are not written yet
-/DualBackdrillSameViaCamOutputs	Fabrication files are not written yet
-/PadBackdrillCamOutputs	Fabrication files are not written yet
-/OffStackPadBackdrillIsSkipped	Fabrication files are not written yet
-/GerberDrillPrecision	Fabrication files are not written yet
-/DrillFileLayerOrderInFilename	Fabrication files are not written yet
-/DrillReportNullReporter	Fabrication files are not written yet
-/DrillReportWithTools	Fabrication files are not written yet
-/OdbPpUnfilledRectangleOnSilk	Fabrication files are not written yet
-/OdbPpDegenerateTrackArc	Fabrication files are not written yet
-/OdbPpUnfilledCircleAnnulus	Fabrication files are not written yet
-/OdbPpUnfilledCircleWithoutHole	Fabrication files are not written yet
-/OdbPpPlatedSlotDrill	Fabrication files are not written yet
-/DrillReportBackdrillHoleCount	Fabrication files are not written yet
+/OdbPpUnfilledRectangleOnSilk	ODB++ files are not written; IPC-2581 is the one file with all data
+/OdbPpDegenerateTrackArc	ODB++ files are not written; IPC-2581 is the one file with all data
+/OdbPpUnfilledCircleAnnulus	ODB++ files are not written; IPC-2581 is the one file with all data
+/OdbPpUnfilledCircleWithoutHole	ODB++ files are not written; IPC-2581 is the one file with all data
+/OdbPpPlatedSlotDrill	ODB++ files are not written; IPC-2581 is the one file with all data
 /SpecctraExportQuoteInField	Files of Specctra are not read or written yet
 /SpecctraExportDuplicateEmptyRefs	Files of Specctra are not read or written yet
 /SpecctraExportRotatedFootprintKeepout	Files of Specctra are not read or written yet
@@ -683,7 +663,6 @@ Issue25010/*	Fabrication files are not written yet
 /SpecctraExportKeepsTrackPrecision	Files of Specctra are not read or written yet
 /ReferenceImageRotateTransformOrigin	The point that a picture is turned about is kept by the frontend
 /FootprintEmbedsAnExtractedFontOnce	Embedded fonts are read from memory and never copied to files
-Issue25110/*	The renderer breaks lines into dashes
 SnapInference/GroupDefaultsPreserveConservativeInference	Which snapping aids are on is for the frontend to say
 BoardStatistics/*	A report of what a board has is for the frontend to write
 BoardCommit/*	It tests KiCad's object that collects changes; a change to a board makes a new board
@@ -776,3 +755,9 @@ DerivedSymbolUserFields/UnmodifiedInheritedFieldDetection	It is about rows of a 
 AutoplaceFields/JustifyFlipIgnoresBlankVariantText	The way a text is turned does not depend on what it says
 KiMath/TestCalcArcCenter3Pts	It has no cases
 TextEvalRender/GrTextWidthEval	Texts are measured after their formulas are worked out
+qa/tests/common/test_dxf_plotter.cpp	DXF drawings are not written
+qa/tests/common/test_pdf_*_plot.cpp	PDF drawings are not written yet
+qa/tests/common/test_png_plotter.cpp	Pictures are drawn by the renderer
+qa/tests/common/test_svg_plotter.cpp	SVG drawings are not written
+Issue25010/GerberFormatSupportsPopulationFilters	It is about the boxes of a dialog
+PlotEdgeCutsDrillMarks/DrillMarksPlottedOnEdgeCutsSvg	SVG drawings are not written

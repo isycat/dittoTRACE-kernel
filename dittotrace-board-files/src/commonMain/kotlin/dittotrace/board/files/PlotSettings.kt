@@ -15,8 +15,7 @@ import dittotrace.syntax.int
 import dittotrace.syntax.list
 
 /**
- * What boards say about how they are plotted, in the order of their files, with what holds where they say nothing. The
- * kernel does not plot: it only hands these on.
+ * What boards say about how they are plotted, in the order of their files, with what holds where they say nothing.
  */
 internal val PLOT_DEFAULTS: Map<String, String> = linkedMapOf(
     "layerselection" to "0x00000000_00000000_55555555_5755f5ff",

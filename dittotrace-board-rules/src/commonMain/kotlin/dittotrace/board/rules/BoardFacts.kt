@@ -4,10 +4,12 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.Group
 import dittotrace.board.ItemKey
+import dittotrace.board.Via
 import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.view.BoardView
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PlacedItem
+import dittotrace.board.view.ViaItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.Box
 import dittotrace.geometry.BoxTree
@@ -15,6 +17,7 @@ import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
 import dittotrace.model.matchesWildcards
+import dittotrace.nets.NetClass
 import dittotrace.nets.NetClassFinder
 import dittotrace.nets.NetClassSum
 import dittotrace.nets.NetClasses
@@ -191,3 +194,10 @@ fun BoardFacts.layers(pattern: String): LayerSet = LayerSet.of(
 )
 
 internal fun BoardFacts.layer(layer: Layer): RuleValue = RuleValue.OnLayer(layer, layerName(layer))
+
+/** The width of the hole of [via], which its net class sets where it has none of its own. */
+fun BoardFacts.drill(via: ViaItem): Int {
+    if (via.item.drill > 0) return via.item.drill
+    val part = if (via.item.kind == Via.Kind.MICRO) NetClass::microviaDrill else NetClass::viaDrill
+    return netClass(via.net).source(part)?.let(part) ?: 0
+}

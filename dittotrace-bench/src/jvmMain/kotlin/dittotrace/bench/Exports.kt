@@ -1,0 +1,65 @@
+package dittotrace.bench
+
+import dittotrace.board.fabrication.DrillOptions
+import dittotrace.board.fabrication.ExcellonFormat
+import dittotrace.board.fabrication.ExportStamp
+import dittotrace.board.fabrication.ExportedFile
+import dittotrace.board.fabrication.GerberOptions
+import dittotrace.board.fabrication.PlacementChoice
+import dittotrace.board.fabrication.PlacementOptions
+import dittotrace.board.fabrication.PlotOptions
+import dittotrace.board.fabrication.drillFiles
+import dittotrace.board.fabrication.gerberFiles
+import dittotrace.board.fabrication.gerberPlacementFiles
+import dittotrace.board.fabrication.placementFile
+import dittotrace.gerber.GerberFormat
+import dittotrace.model.Layer
+import java.io.File
+
+/**
+ * Writes the files that designs are made from, for `tools/compare-with-kicad.py`, which asks KiCad for them with the same options.
+ * The first argument is the folder to write to, the second a file with one design on each line, by the path of its board.
+ */
+object Exports {
+    private val stamp = ExportStamp("2026-01-01T00:00:00+00:00", "1")
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val (folder, designs) = args.map(::File)
+        designs.readLines().withIndex().toList().parallelStream().forEach { (number, path) ->
+            val target = File(folder, "$number")
+            target.mkdirs()
+            runCatching { write(path, target) }.onFailure { File(target, "failure").writeText(it.stackTraceToString()) }
+        }
+    }
+
+    private fun write(path: String, target: File) {
+        val rules = Design(path, path.substringBeforeLast('.')).openedBoard().rules
+        val facts = rules.facts
+        fun save(kind: String, files: List<ExportedFile>) {
+            val folder = File(target, kind).also { it.mkdirs() }
+            for (file in files) File(folder, file.name).writeBytes(file.content)
+        }
+        val old = PlotOptions(
+            GerberFormat(decimals = 5, isExtended = false, hasNets = false, hasMacros = false),
+            isFromOrigin = true,
+            showsValues = false,
+            keepsSilkOffOpenings = true,
+        )
+        save("gerbers", gerberFiles(rules, GerberOptions(), stamp))
+        save("old", gerberFiles(rules, GerberOptions(onAllLayers = listOf(Layer.EDGE_CUTS), plot = old, hasOldExtensions = true), stamp))
+        save("drills", drillFiles(facts, DrillOptions(hasMap = true, hasReport = true), stamp))
+        val inches =
+            ExcellonFormat(isMetric = false, ExcellonFormat.Zeros.NO_TRAILING, isMirrored = true, isMerged = true, millsSlots = false)
+        save("inches", drillFiles(facts, DrillOptions(inches, isFromOrigin = true), stamp))
+        save("drawn", drillFiles(facts, DrillOptions(excellon = null, listsMaskedVias = true), stamp))
+        val all = PlacementChoice(withoutUnfitted = false)
+        save(
+            "places",
+            listOf(
+                placementFile(facts, PlacementOptions(all), stamp),
+                placementFile(facts, PlacementOptions(PlacementChoice(onlySurface = true), isTable = false, isMetric = false), stamp),
+            ) + gerberPlacementFiles(rules, PlacementOptions(all), hasOutline = true, stamp),
+        )
+    }
+}
