@@ -13,6 +13,7 @@ import dittotrace.board.fabrication.placementFile
 import dittotrace.board.fabrication.step.ModelSource
 import dittotrace.board.fabrication.step.StepProblem
 import dittotrace.board.fabrication.step.boardStepFile
+import dittotrace.board.fabrication.testNetlistFile
 import dittotrace.board.rules.RuleBook
 import dittotrace.drawing.FontSource
 import dittotrace.model.Layer
@@ -72,6 +73,9 @@ class ExportSet(private val source: ExportSource, private val choice: ExportChoi
         choice.gerbers?.let { addGerbers(it) }
         choice.drills?.let { options -> drillFiles(book.facts, options, stamp).forEach { add(it, ExportPurpose.FABRICATION) } }
         choice.ipc?.let { options -> plan("$name.xml", ExportPurpose.FABRICATION) { ipc(options, it) } }
+        choice.testNetlist?.let { options ->
+            plan("$name.d356", ExportPurpose.FABRICATION) { testNetlistFile(book.facts, options).content }
+        }
         choice.placement?.let { add(placementFile(book.facts, it, stamp), ExportPurpose.ASSEMBLY) }
         choice.placementDrawing?.let { drawing ->
             gerberPlacementFiles(book, drawing.options, drawing.hasOutlines, stamp).forEach { add(it, ExportPurpose.ASSEMBLY) }

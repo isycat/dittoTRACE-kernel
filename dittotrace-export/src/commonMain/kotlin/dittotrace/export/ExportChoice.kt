@@ -5,6 +5,7 @@ import dittotrace.board.fabrication.DrillOptions
 import dittotrace.board.fabrication.GerberOptions
 import dittotrace.board.fabrication.PlacementOptions
 import dittotrace.board.fabrication.StartPoint
+import dittotrace.board.fabrication.TestNetlistOptions
 import dittotrace.board.fabrication.ipc.IpcOptions
 import dittotrace.board.fabrication.pdf.BoardPage
 import dittotrace.board.fabrication.pdf.BoardPdfOptions
@@ -48,6 +49,8 @@ data class ExportChoice(
     val gerbers: GerberOptions? = null,
     val drills: DrillOptions? = null,
     val ipc: IpcOptions? = null,
+    /** The nets for the electrical test of the bare board. */
+    val testNetlist: TestNetlistOptions? = null,
     val parts: PartsTable? = null,
     val placement: PlacementOptions? = null,
     val placementDrawing: PlacementDrawing? = null,
@@ -61,15 +64,16 @@ data class ExportChoice(
     fun startingAt(start: StartPoint): ExportChoice = copy(
         gerbers = gerbers?.run { copy(plot = plot.copy(start = start)) },
         drills = drills?.copy(start = start),
+        testNetlist = testNetlist?.copy(start = start),
         placement = placement?.copy(start = start),
         placementDrawing = placementDrawing?.run { copy(options = options.copy(start = start)) },
         model = model?.copy(start = start),
     )
 
     companion object {
-        /** What a board house needs to make [board]: Gerber files of its layers, and drill files. */
+        /** What a board house needs to make [board]: Gerber files of its layers, drill files, and the nets to test it by. */
         fun forBoardHouse(board: Board, kinds: Set<LayerKind> = LayerKind.entries.toSet()): ExportChoice =
-            ExportChoice(GerberOptions(LayerKind.layers(board, kinds)), DrillOptions())
+            ExportChoice(GerberOptions(LayerKind.layers(board, kinds)), DrillOptions(), testNetlist = TestNetlistOptions(StartPoint.SHEET))
 
         /** All that is needed to make [board] and to fit its parts. */
         fun wholeSet(board: Board): ExportChoice = forBoardHouse(board).copy(

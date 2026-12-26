@@ -161,3 +161,5 @@ Pads in IPC-2581 files that are cut off and rounded at corners, or made of sever
 Packages in IPC-2581 files that are first met on the back of the board	KiCad writes them mirrored and says that they lie on the back. The kernel always describes them as seen from the front	IpcFileTest
 How often a drill chart counts holes of pads that are widened from one side	KiCad counts them once with the plated and once with the bare holes. The kernel counts each once	BoardTablesTest
 How Gerber files say that they fit over each other	KiCad names the origin of the board where its plots use it, also for files that do not. The kernel names the point that each file counts from	ExportSetTest
+How a pad is turned in files for the electrical test	KiCad cuts the angle to whole degrees. The kernel rounds it	TestNetlistTest
+Letters that files for the electrical test do not know	KiCad writes a question mark in the names of nets only. The kernel does so in the names of parts and pins as well	TestNetlistTest

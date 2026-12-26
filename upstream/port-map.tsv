@@ -2346,3 +2346,5 @@ dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/
 dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/StepOptions.kt	pcbnew/exporters/step/exporter_step.cpp
 dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/step/BoardBodyTest.kt	-
 dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/step/BoardStepFileTest.kt	qa/tests/pcbnew/test_step_export_embedded_alternates.cpp
+dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/TestNetlist.kt	pcbnew/exporters/export_d356.cpp
+dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/TestNetlistTest.kt	qa/tests/pcbnew/test_d356_export.cpp

@@ -124,6 +124,7 @@ path = [
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ShapePlot.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/pdf/BoardPdf.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/RaisedBodies.kt",
+    "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/TestNetlistTest.kt",
     "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/ipc/IpcFileTest.kt",
     "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/step/BoardStepFileTest.kt",
     "dittotrace-board-fabrication/src/jvmTest/kotlin/dittotrace/board/fabrication/ipc/IpcSchemaTest.kt",
@@ -952,6 +953,17 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2018 Jean_Pierre Charras <jp.charras at wanadoo.fr>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/TestNetlist.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011-2013 Lorenzo Marcantonio <l.marcantonio@logossrl.com>",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]

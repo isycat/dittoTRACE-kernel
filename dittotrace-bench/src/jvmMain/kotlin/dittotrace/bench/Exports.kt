@@ -22,6 +22,7 @@ import dittotrace.board.fabrication.placementFile
 import dittotrace.board.fabrication.step.ModelSource
 import dittotrace.board.fabrication.step.StepOptions
 import dittotrace.board.fabrication.step.boardStepFile
+import dittotrace.board.fabrication.testNetlistFile
 import dittotrace.gerber.GerberFormat
 import dittotrace.model.Layer
 import dittotrace.nets.NetClassFinder
@@ -79,6 +80,7 @@ object Exports {
         )
         save("ipc", listOf(ipc2581File(rules, IpcOptions(sections = IpcSection.entries.toSet()), stamp)))
         save("ipcb", listOf(ipc2581File(rules, IpcOptions(isRevisionB = true, isMetric = false), stamp)))
+        save("nets", listOf(testNetlistFile(facts)))
         val models = ModelSource { model -> design.file(model.replace("\${KIPRJMOD}", File(path).parent.orEmpty())) }
         save("step", listOf(boardStepFile(rules, StepOptions(), stamp, models).file))
         val whole = StepOptions(hasParts = false, hasViaHoles = true, copper = StepOptions.Copper.ALL, hasPrint = true, hasMask = true)
