@@ -72,7 +72,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | Times next to KiCad's | `tools/compare-with-kicad.py times <kicad-cli> <checkout> video "zone fill"` |
 
 - `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file
-  came from.
+  came from. `tools/upstream-changes.py <checkout>` lists which of those files KiCad has changed since.
 - `tools/records.py` writes the licence record and `parity/tests.tsv`, which has a row for each of KiCad's tests and says
   whether it is ported.
 - Results equal KiCad's wherever KiCad's are the same on every run. An intended difference is listed in
