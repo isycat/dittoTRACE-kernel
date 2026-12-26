@@ -62,7 +62,18 @@ data class EditSymbols(
     private fun Schematic.with(path: String, handles: List<Int>): Schematic {
         val file = files.getValue(path)
         val changed = handles.associateWith { (file.items[it] as Symbol).edited() }.filter { (handle, new) -> new != file.items[handle] }
-        return if (changed.isEmpty()) this else withFile(path, file.copy(items = file.items.edited { changed.forEach(::set) }))
+        return if (changed.isEmpty()) {
+            this
+        } else {
+            withFile(
+                path,
+                file.copy(
+                    items = file.items.edited {
+                        for ((handle, new) in changed) set(handle, new)
+                    },
+                ),
+            )
+        }
     }
 
     private fun Symbol.edited(): Symbol = copy(

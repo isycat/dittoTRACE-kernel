@@ -117,6 +117,25 @@ class TuningPatternTest {
     }
 
     @Test
+    fun tracksOfABundleGetTheLengthOfTheLongest() {
+        val items = listOf(
+            Triple(0, 40, "A"),
+            Triple(10, 36, "B"),
+            Triple(20, 32, "C"),
+            Triple(30, 2, "D"),
+        ).joinToString(" ") { (y, to, net) ->
+            """(segment (start 0 $y) (end $to $y) (width 0.2) (layer "F.Cu") (net "$net"))"""
+        }
+        val book = bookOf(items)
+        val nets = listOf("A", "B", "C", "D").map { assertNotNull(book.facts.board.nets.find(it)) }
+        val made = book.withMatchedLengths(nets, random = random)
+        assertEquals(40_000_000, made.length)
+        assertEquals(nets.takeLast(1), made.short)
+        val list = NetList(book.after(made.board).facts, book.settings)
+        for (net in nets.dropLast(1)) assertEquals(40e6, assertNotNull(list[net]).length.total, 0.1e6)
+    }
+
+    @Test
     fun partsBetweenNetsCountButNeverBelowZero() {
         fun target(least: Long, most: Long) = TuneTarget(least, (least + most) / 2, most)
         assertEquals(target(95_000_000, 115_000_000), target(100_000_000, 120_000_000).without(5_000_000))

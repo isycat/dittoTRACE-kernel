@@ -38,7 +38,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-zones` | The copper of zones: fills with thermal spokes, hatches and thieving patterns, priorities by what zones are for, and teardrops |
 | `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias, pads and the resistors between, with the delay of each part, and a list of all nets with what is still to be routed |
 | `dittotrace-routing` | The router: single tracks, pairs and several tracks at once that go around or shove what is in the way, dragging, length tuning, spreading, and leading the pads of a part to vias |
-| `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns |
+| `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns, and nets matched to one length |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
 | `dittotrace-board-fixes` | Fixes for what the checks find: sizes set right, tracks, vias, texts and parts moved apart, loose ends taken away, each tried and checked before it is offered |
 | `dittotrace-board-tables` | Tables on a board that follow it: the drill chart and the layers of the stack, and the marks of a drill map |
