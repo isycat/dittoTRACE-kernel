@@ -136,25 +136,24 @@ qa/tests/common/test_base_set.cpp	KiCad's own containers and helpers; Kotlin's l
 qa/tests/common/test_union_find.cpp	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_property*.cpp	KiCad's own containers and helpers; Kotlin's library is used
 qa/tests/common/test_wildcards_and_files_ext.cpp	KiCad's own containers and helpers; Kotlin's library is used
-qa/tests/common/test_bitmap_tracing.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/common/test_bitmap_tracing.cpp	Outlines of pictures are taken by the converter of pictures, which is application code
 qa/tests/pcbnew/pcb_io/odbpp/*	ODB++ files are not written; IPC-2581 is the one file with all data
 qa/tests/pcbnew/test_odb_*	ODB++ files are not written; IPC-2581 is the one file with all data
 qa/tests/pcbnew/test_*_odb_*	ODB++ files are not written; IPC-2581 is the one file with all data
-qa/tests/pcbnew/test_gencad_export.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_idf_export.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_d356_export.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_gencad_export.cpp	GenCAD files are not written
+qa/tests/pcbnew/test_idf_export.cpp	IDF files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GLB files are not written; STEP has the board as a body
 qa/tests/pcbnew/test_step_export_degenerate_bspline.cpp	Models of parts are taken over as they are written, without a library that could not write them again
 qa/tests/pcbnew/test_step_export_modified_board.cpp	How the application hands a changed board to a program of its own
 qa/tests/pcbnew/test_pdf_output_path.cpp	Where files go on disk is up to the program that writes them
 qa/tests/pcbnew/test_fab_stackup.cpp	A stackup is a plain value, which no export can change
 qa/tests/pcbnew/test_fab_pad_geometry.cpp	All exports take the outline of a pad from one place
-qa/tests/pcbnew/test_bbox_3d.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_embedded_model_extractor.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_bbox_3d.cpp	About the renderer, which is not ported
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	Models that a design holds are given to the export as they are, without files on disk
 qa/tests/pcbnew/test_drill_chart.cpp	About how the program selects, shows, copies and sends drill charts and drill maps
-qa/tests/pcbnew/test_complex_padstack_export.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_complex_padstack_export.cpp	GenCAD, Specctra and Hyperlynx files are not written
 qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	SVG drawings are not written
-qa/tests/eeschema/test_symbol_svg_export.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_symbol_svg_export.cpp	SVG drawings are not written
 qa/tests/common/io/altium/*	Importing other programs' files is a later plan
 qa/tests/common/io/pads/*	Importing other programs' files is a later plan
 qa/tests/common/io/cadstar/*	Importing other programs' files is a later plan
