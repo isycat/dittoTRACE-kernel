@@ -15,6 +15,7 @@ fun Router.nextAnchor(): NextAnchor? {
 /** Takes the route under way to its next anchor and fixes it there. Whether it got there. */
 fun Router.finish(): Boolean {
     val route = placement ?: return false
+    if (route is BundlePlacer) return route.finish()
     val next = nextAnchor() ?: return false
     var steps = FINISH_STEPS
     do {

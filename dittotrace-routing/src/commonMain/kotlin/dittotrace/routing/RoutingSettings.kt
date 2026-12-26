@@ -61,5 +61,13 @@ data class RoutingSettings(
     val shoveTime: Duration = 1.seconds,
 ) {
     val allowsViolations: Boolean get() = mode == RouteMode.MARK_OBSTACLES && keepsViolations
+
+    /** Whether tracks and vias in the way are pushed aside. Locked ones never are. */
+    val pushes: Boolean get() = mode == RouteMode.SHOVE
+
+    /** The same with tracks pushing each other aside, or without: then they do what [otherwise] says. */
+    fun withPush(isOn: Boolean, otherwise: RouteMode = RouteMode.WALK_AROUND): RoutingSettings =
+        if (isOn) copy(mode = RouteMode.SHOVE) else copy(mode = if (pushes) otherwise else mode)
+
     val followsPointer: Boolean get() = mode != RouteMode.MARK_OBSTACLES
 }

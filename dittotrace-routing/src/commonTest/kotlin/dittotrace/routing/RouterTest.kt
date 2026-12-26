@@ -14,6 +14,7 @@ import dittotrace.model.Document
 import dittotrace.model.Layer
 import dittotrace.model.Outcome
 import dittotrace.testkit.kicadFile
+import dittotrace.work.Progress
 import dittotrace.work.StopSign
 import kotlin.random.Random
 import kotlin.test.Test
@@ -234,5 +235,63 @@ class RouterTest {
         assertEquals(fresh, kept)
         router.route(Point(167_820_000, 92_710_000), Point(165_600_000, 109_900_000))
         assertTrue(document.run(document.current.changeTo(router.commit(), "Route Track")) is Outcome.Done)
+    }
+
+    private fun Router.parts(): List<FootprintItem> = ArrayList<FootprintItem>().also { found ->
+        book.facts.view.forEach { if (it is FootprintItem) found += it }
+    }
+
+    @Test
+    fun severalTracksAreRoutedAtOnce() {
+        val router = router("simple", RouteMode.SHOVE)
+        val part = router.parts().maxBy { it.pads.size }
+        val starts = router.bundleStarts(listOf(part), Layer.FRONT_COPPER).filter { it.net > 0 }.distinctBy { it.net }.take(3)
+        assertNull(router.startSeveral(starts, Layer.FRONT_COPPER))
+        val bundle = assertNotNull(router.bundle)
+        val from = bundle.start
+        val ways = listOf(Point(0, 4_000_000), Point(4_000_000, 0), Point(0, -4_000_000), Point(-4_000_000, 0))
+        val to = ways.map { from + it }.first { router.move(it) && (checkNotNull(router.end) - from).length > 3_000_000 }
+        assertTrue(router.fix(to, isLast = true))
+        val before = router.board
+        val after = router.commit()
+        assertTrue(after.items.size > before.items.size)
+        val (now, fresh) = router.told()
+        assertEquals(fresh, now)
+    }
+
+    @Test
+    fun aDragGoesOnInTheOtherMode() {
+        val router = router("simple", RouteMode.SHOVE)
+        val footprint = router.parts().maxBy { it.pads.size }
+        val to = footprint.item.at + Point(150_000, 50_000)
+        assertNull(router.startDrag(footprint.item.at, listOf(footprint)))
+        assertTrue(router.move(to))
+        val pushed = checkNotNull(router.changes()).added.map { it.toString() }.size
+        router.settings = router.settings.withPush(false)
+        assertTrue(router.isRouting)
+        router.settings = router.settings.withPush(true)
+        assertEquals(pushed, checkNotNull(router.changes()).added.size)
+        assertTrue(router.fix(to, isLast = true))
+        assertEquals(to, router.commit().all<Footprint>().single { it.id == footprint.item.id }.at)
+    }
+
+    @Test
+    fun aMoveTellsHowFarItIs() {
+        for (mode in listOf(RouteMode.SHOVE, RouteMode.WALK_AROUND)) {
+            val router = router("simple", mode)
+            val start = Point(167_820_000, 92_710_000)
+            val item = router.at(start).firstOrNull { it is Solid && it.isRoutable }
+            assertNull(router.startTrack(start, item, Layer.FRONT_COPPER, router.sizes(SizeChoices(), item, Layer.FRONT_COPPER, start)))
+            val told = ArrayList<Double>()
+            router.progress = Progress { told += it }
+            router.move(Point(165_600_000, 109_900_000))
+            assertEquals(1.0, told.last())
+            assertEquals(told.sorted(), told)
+            assertTrue(told.size > 2, "$mode $told")
+            told.clear()
+            router.stopSign = StopSign { true }
+            router.move(start)
+            assertFalse(1.0 in told)
+        }
     }
 }

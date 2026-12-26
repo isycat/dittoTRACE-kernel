@@ -1355,6 +1355,8 @@ dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BoardWorld.kt	pcbnew
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BoardWorld.kt	pcbnew/router/pns_router.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Breakouts.kt	pcbnew/router/pns_optimizer.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Breakouts.kt	pcbnew/router/pns_optimizer.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BundlePlacer.kt	-
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/BundleShape.kt	-
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Clusters.kt	pcbnew/router/pns_topology.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Clusters.kt	pcbnew/router/pns_topology.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/DiffPair.kt	pcbnew/router/pns_diff_pair.cpp
@@ -1400,8 +1402,10 @@ dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MeanderedLine.kt	pcb
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MeanderedLine.kt	pcbnew/router/pns_meander.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MeanderedLine.kt	pcbnew/router/pns_meander_placer_base.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MeanderedLine.kt	pcbnew/router/pns_meander_placer_base.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MoveWatch.kt	-
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MultiDrag.kt	pcbnew/router/pns_multi_dragger.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MultiDrag.kt	pcbnew/router/pns_multi_dragger.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/NearestEnd.kt	pcbnew/router/pns_line_placer.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Obstacles.kt	pcbnew/router/pns_node.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Obstacles.kt	pcbnew/router/pns_node.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Obstacles.kt	pcbnew/router/pns_item.cpp
@@ -1431,6 +1435,7 @@ dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PushOut.kt	pcbnew/ro
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PushOut.kt	pcbnew/router/pns_utils.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PushOut.kt	pcbnew/router/pns_via.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PushOut.kt	pcbnew/router/pns_via.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Rails.kt	-
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteCommit.kt	pcbnew/router/pns_kicad_iface.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteCommit.kt	pcbnew/router/pns_kicad_iface.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteSizes.kt	pcbnew/router/pns_sizes_settings.cpp

@@ -2881,6 +2881,7 @@ path = [
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LineDrag.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LinePlacer.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LineWalk.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/NearestEnd.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PlacementCleanup.kt",
 ]
 SPDX-FileCopyrightText = [

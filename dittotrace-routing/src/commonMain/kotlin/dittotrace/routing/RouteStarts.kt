@@ -30,6 +30,44 @@ fun Router.startPair(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSiz
     return if (begin(placer, at, item) == null) null else RouteRefusal.NO_PARTNER
 }
 
+/**
+ * Starts several tracks at once on [layer], one on each of [starts]. They stay beside each other with [gap] between them, or as near as
+ * the rules allow. Gives why they can not, or null.
+ */
+fun Router.startSeveral(starts: List<BundleStart>, layer: Layer, gap: Int? = null): RouteRefusal? {
+    stop()
+    val number = numbers.number(layer)
+    if (starts.distinctBy { it.at }.size < 2) return RouteRefusal.NOTHING_THERE
+    starts.firstNotNullOfOrNull { startRefusal(it, number) }?.let { return it }
+    val placer = BundlePlacer(world, settings, starts)
+    placer.switchLayer(number)
+    placer.gap = gap
+    sizes = starts.first().sizes
+    return begin(placer, placer.start, null)
+}
+
+private fun Router.startRefusal(start: BundleStart, layer: Int): RouteRefusal? {
+    val isFree = settings.allowsViolations || hasRoom(start.at, start.item, layer, start.sizes)
+    return refusal(start.at, layer) ?: if (isFree) null else RouteRefusal.TOO_CLOSE
+}
+
+/**
+ * What tracks could start from on [layer] at [items]: the middles of pads and vias, and the loose ends of tracks. Each is of the size
+ * that [choices] and the rules give it.
+ */
+fun Router.bundleStarts(items: List<PlacedItem>, layer: Layer, choices: SizeChoices = SizeChoices()): List<BundleStart> {
+    val number = numbers.number(layer)
+    val pieces = items.flatMap { item -> if (item is FootprintItem) item.parts else listOf(item) }.mapNotNull(::itemOf)
+    return pieces.filter { it.isRoutable && number in it.layers }.flatMap { item ->
+        val places = if (item is LinkedItem && item.isOf(Kinds.TRACK)) {
+            (0..1).map(item::anchor).filter { world.joint(it, item)?.links?.size == 1 }
+        } else {
+            listOf(item.anchor(0))
+        }
+        places.map { BundleStart(it, item, sizes(choices, item, layer, it)) }
+    }
+}
+
 /** Starts to make the track or the pair of [item] longer from [at] on. Gives why it can not, or null. */
 fun Router.startTuning(at: Point, item: RoutedItem?, mode: TuneMode, settings: MeanderSettings): RouteRefusal? {
     stop()
@@ -62,17 +100,18 @@ fun Router.startDrag(at: Point, items: List<PlacedItem>, isFree: Boolean = setti
     val pieces = items.flatMap { item -> if (item is FootprintItem) item.parts else listOf(item) }.flatMap(world::itemsOf)
     if (pieces.isEmpty()) return RouteRefusal.NOTHING_THERE
     val tracks = pieces.filter { it.isOf(Kinds.TRACK) }
-    val new = when {
-        asBlock || pieces.any { it is Solid } -> BlockDrag(world, settings, isFree)
-        tracks.size > 1 || (
-            settings.keepsPairsTogether && tracks.any {
-                rules.coupledNet(it.net) != null
-            }
-            ) -> MultiDrag(world, settings)
-        else -> TrackDrag(world, settings, isFree)
+    val isPaired = settings.keepsPairsTogether && tracks.any { rules.coupledNet(it.net) != null }
+    val make = { settings: RoutingSettings ->
+        when {
+            asBlock || pieces.any { it is Solid } -> BlockDrag(world, settings, isFree)
+            tracks.size > 1 || isPaired -> MultiDrag(world, settings)
+            else -> TrackDrag(world, settings, isFree)
+        }
     }
+    val new = make(settings)
     if (!new.start(at, pieces)) return RouteRefusal.NOT_POSSIBLE
     drag = new
+    grip = Router.Grip(at, pieces, make)
     dragged = items.filterTo(HashSet()) { it is FootprintItem }
     return null
 }
