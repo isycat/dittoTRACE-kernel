@@ -179,6 +179,7 @@ dittotrace-model/src/commonMain/kotlin/dittotrace/model/Layer.kt	common/lset.cpp
 dittotrace-model/src/commonMain/kotlin/dittotrace/model/LayerSet.kt	include/lset.h
 dittotrace-model/src/commonMain/kotlin/dittotrace/model/LayerSet.kt	common/lset.cpp
 dittotrace-model/src/commonMain/kotlin/dittotrace/model/LayerSet.kt	common/lseq.cpp
+dittotrace-model/src/commonMain/kotlin/dittotrace/model/TextQuery.kt	-
 dittotrace-model/src/commonMain/kotlin/dittotrace/model/Uuid.kt	include/kiid.h
 dittotrace-model/src/commonMain/kotlin/dittotrace/model/Uuid.kt	common/kiid.cpp
 dittotrace-model/src/commonMain/kotlin/dittotrace/model/LibraryId.kt	include/lib_id.h
@@ -509,6 +510,7 @@ dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/con
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusSchema.kt	eeschema/connectivity/conn_bus.h
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Connectable.kt	eeschema/connectivity/conn_facts.cpp
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Connectable.kt	eeschema/connectivity/conn_facts.h
+dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetJoins.kt	-
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/SheetWiring.kt	eeschema/connectivity/conn_islands.cpp
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/SheetWiring.kt	eeschema/connectivity/conn_islands.h
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Claim.kt	eeschema/connectivity/conn_claims.cpp
@@ -608,11 +610,14 @@ dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/con
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetChains.kt	eeschema/sch_netchain.h
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BridgeGraph.kt	eeschema/connectivity/conn_netchain_manager.cpp
 dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/NetChain.kt	eeschema/sch_netchain.h
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Alike.kt	-
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumbersInUse.kt	eeschema/refdes_tracker.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumbersInUse.kt	eeschema/sch_reference_list.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumberedSymbol.kt	eeschema/sch_reference_list.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumberedSymbol.kt	eeschema/sch_reference_list.h
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Numberer.kt	eeschema/sch_reference_list.cpp
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Searching.kt	-
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/SheetTexts.kt	-
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/SymbolNumbering.kt	eeschema/annotate.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/SymbolNumbering.kt	eeschema/sch_reference_list.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/SharedReferences.kt	eeschema/sch_reference_list.cpp
@@ -1024,6 +1029,7 @@ dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/DimensionForm.
 dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/FootprintForm.kt	pcbnew/footprint.cpp
 dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/Forms.kt	pcbnew/pcb_shape.cpp
 dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/Forms.kt	pcbnew/pcb_text.cpp
+dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/Picking.kt	-
 dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/PlacedItem.kt	pcbnew/pcb_track.cpp
 dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/PlacedItem.kt	pcbnew/pad.cpp
 dittotrace-board-view/src/commonMain/kotlin/dittotrace/board/view/PlacedItem.kt	pcbnew/zone.cpp
@@ -1063,6 +1069,7 @@ dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/DrawingPrope
 dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/DrawingProperties.kt	pcbnew/pcb_barcode.cpp
 dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/DrawingProperties.kt	common/eda_shape.cpp
 dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/DrawingProperties.kt	common/eda_text.cpp
+dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/Explanation.kt	-
 dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/FootprintProperties.kt	pcbnew/footprint.cpp
 dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/ImplicitRules.kt	pcbnew/drc/drc_engine.cpp
 dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/Judge.kt	pcbnew/drc/drc_engine.cpp
@@ -1180,6 +1187,7 @@ dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/NoteChecks
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/PadCheck.kt	pcbnew/drc/drc_provider_footprint_checks.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/PairChecks.kt	pcbnew/drc/drc_provider_diff_pair_coupling.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/PhysicalClearanceCheck.kt	pcbnew/drc/drc_provider_physical_clearance.cpp
+dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/ReasonsInWords.kt	-
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Routes.kt	pcbnew/drc/drc_provider_matched_length.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Routes.kt	pcbnew/drc/drc_chain_topology.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/SilkCheck.kt	pcbnew/drc/drc_provider_silk_clearance.cpp
@@ -1304,9 +1312,11 @@ dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/Design.kt	pcbn
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/ParityCheck.kt	pcbnew/drc/drc_provider_schematic_parity.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alignment.kt	common/item_realignment.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alignment.kt	include/item_realignment.h
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alike.kt	-
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadChanges.kt	pcbnew/footprint_utils.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadChanges.kt	pcbnew/board_exchange_footprint.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintExchange.kt	pcbnew/board_exchange_footprint.cpp
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Searching.kt	-
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Variants.kt	pcbnew/board.cpp
 dittotrace-board/src/commonMain/kotlin/dittotrace/board/Renewing.kt	pcbnew/board_exchange_footprint.cpp
 dittotrace-netlist-files/src/commonMain/kotlin/dittotrace/netlist/files/KicadNetlistReader.kt	pcbnew/netlist_reader/kicad_netlist_reader.cpp
