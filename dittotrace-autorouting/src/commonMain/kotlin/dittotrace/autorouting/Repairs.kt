@@ -2,12 +2,15 @@ package dittotrace.autorouting
 
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
+import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.board.rules.RuleBook
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.intersection
+import dittotrace.maths.rounded
 import dittotrace.model.Table
+import dittotrace.model.Uuid
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
 import kotlin.random.Random
@@ -112,15 +115,35 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
     private fun boxOf(a: Point, b: Point) = Box(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
 
+    /** The pieces of this that are out of [box]. */
+    private fun TrackSegment.outside(box: Box): List<TrackSegment> {
+        val way = end - start
+        var from = 0.0
+        var to = 1.0
+        // The part between each two opposite sides, as shares of the whole.
+        for ((at, step, least, most) in listOf(listOf(start.x, way.x, box.left, box.right), listOf(start.y, way.y, box.top, box.bottom))) {
+            if (step == 0) continue
+            val ends = listOf((least - at).toDouble() / step, (most - at).toDouble() / step)
+            from = maxOf(from, ends.min())
+            to = minOf(to, ends.max())
+        }
+        if (from >= to) return listOf(this)
+        fun at(share: Double) = start + Point((way.x * share).rounded(), (way.y * share).rounded())
+        return listOf(copy(end = at(from)), copy(start = at(to))).filter { it.start != it.end }
+    }
+
     /** The board of [state] with what was laid at [site] taken up again, and laid anew together with what was missing there. */
     private fun relaid(state: Standing, site: Site, attempt: Int, random: Random): Try {
         val nets = HashSet<Int>()
         for (gap in state.gaps) if (boxOf(gap.from.at, gap.to.at) in site.outer) nets += gap.from.node.net
         val bare = state.book.facts.board.edited {
             state.book.facts.view.forEach { item ->
-                if (site.inner.any { it.intersects(item.box) } && item.box in site.outer && scope.isOurs(item)) {
+                val track = item.item as? TrackSegment
+                val isWhole = item.box in site.outer
+                if ((isWhole || track != null) && site.inner.any { it.intersects(item.box) } && scope.isOurs(item)) {
                     remove(item.key.handle)
                     nets += item.net
+                    if (!isWhole && track != null) for (rest in track.outside(site.outer)) add(rest.copy(id = Uuid.random(random)))
                 }
             }
         }
