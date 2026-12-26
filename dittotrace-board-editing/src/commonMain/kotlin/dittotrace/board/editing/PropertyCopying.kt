@@ -36,7 +36,7 @@ fun Board.withPropertiesCopied(
 }
 
 /** What [bearer] stands for, null where there is no such thing. A field is itself, not only its text. */
-private fun Board.find(bearer: PropertyBearer): Any? {
+internal fun Board.find(bearer: PropertyBearer): Any? {
     val item = if (bearer.key.part == ItemKey.Part.FIELD) {
         (items.find(bearer.key.handle) as? Footprint)?.fields?.getOrNull(bearer.key.index)
     } else {
@@ -47,7 +47,7 @@ private fun Board.find(bearer: PropertyBearer): Any? {
 
 private fun Any.tableBody(): TableBody? = (this as? BoardTable)?.body ?: (this as? GeneratedTable)?.body
 
-private fun Board.with(bearer: PropertyBearer, new: Any): Board {
+internal fun Board.with(bearer: PropertyBearer, new: Any): Board {
     if (bearer.cell != null) {
         val table = checkNotNull(items.find(bearer.key))
         val body = checkNotNull(table.tableBody()).run { copy(cells = cells.withAt(bearer.cell, new as BoardTableCell)) }

@@ -27,6 +27,7 @@ internal class Access<T : Any, V>(
     private val type: KClass<T>,
     private val read: T.() -> V,
     private val with: T.(V) -> T,
+    private val withAny: T.(Any?) -> T?,
     private val isOpen: T.() -> Boolean,
     private val isRight: T.() -> Boolean,
 ) {
@@ -37,6 +38,9 @@ internal class Access<T : Any, V>(
     fun valueOf(item: Any): V = type.cast(item).read()
 
     fun changed(item: Any, value: V): Any = type.cast(item).with(value)
+
+    /** The [item] with [value], null where that is of another type than the values of this property. */
+    fun changedToAny(item: Any, value: Any?): Any? = type.cast(item).withAny(value)
 }
 
 /** The accesses to one property on the kinds of items that have it. */
@@ -46,12 +50,12 @@ internal class Accesses<V>(val byOwner: Map<PropertyOwner, Access<*, V>>) {
 
 internal fun <V> on(vararg accesses: Pair<PropertyOwner, Access<*, V>>): Accesses<V> = Accesses(accesses.toMap())
 
-internal inline fun <reified T : Any, V> access(
+internal inline fun <reified T : Any, reified V> access(
     noinline read: T.() -> V,
     noinline with: T.(V) -> T,
     noinline isOpen: T.() -> Boolean = { true },
     noinline isRight: T.() -> Boolean = { true },
-): Access<T, V> = Access(T::class, read, with, isOpen, isRight)
+): Access<T, V> = Access(T::class, read, with, { if (it is V) with(it) else null }, isOpen, isRight)
 
 internal fun layerOf(vararg owners: PropertyOwner): Accesses<Layer> {
     val access = access<Any, _>(
@@ -61,7 +65,7 @@ internal fun layerOf(vararg owners: PropertyOwner): Accesses<Layer> {
     return Accesses(owners.associateWith { access })
 }
 
-internal fun <V> stroke(read: Stroke.() -> V, with: Stroke.(V) -> Stroke) =
+internal inline fun <reified V> stroke(noinline read: Stroke.() -> V, noinline with: Stroke.(V) -> Stroke) =
     access<BoardShape, V>({ graphic.stroke.read() }, { copy(graphic = graphic.copy(stroke = graphic.stroke.with(it))) })
 
 internal val BoardShape.canBeFilled: Boolean get() = when (val figure = figure) {
@@ -78,17 +82,24 @@ internal val BoardShape.fillKind: Fill.Kind get() = when (val kind = graphic.fil
 
 internal fun withVisibility(bearer: Any, isVisible: Boolean?): Any = (bearer as FootprintField).copy(isVisible = isVisible == true)
 
-internal fun <V> textFormat(read: TextFormat.() -> V, with: TextFormat.(V) -> TextFormat): Accesses<V> {
-    fun StyledText.changed(value: V) = copy(format = format.with(value))
-    fun BoardText.changed(value: V) = copy(content = content.changed(value), drawn = null)
-    fun BoardTextBox.changed(value: V) = copy(content = content.changed(value), drawn = null)
-    return on(
-        PropertyOwner.TEXT to access<Any, V>({ textOf(this).content.format.read() }, { value -> withText(this) { it.changed(value) } }),
-        PropertyOwner.TEXT_BOX to access<BoardTextBox, V>({ content.format.read() }, { changed(it) }),
-        PropertyOwner.CELL to access<BoardTableCell, V>({ box.content.format.read() }, { copy(box = box.changed(it)) }),
-        PropertyOwner.DIMENSION to access<Dimension, V>({ text.content.format.read() }, { copy(text = text.changed(it)) }),
+internal fun BoardText.withFormat(change: (TextFormat) -> TextFormat): BoardText =
+    copy(content = content.copy(format = change(content.format)), drawn = null)
+
+internal fun BoardTextBox.withFormat(change: (TextFormat) -> TextFormat): BoardTextBox =
+    copy(content = content.copy(format = change(content.format)), drawn = null)
+
+internal inline fun <reified V> textFormat(noinline read: TextFormat.() -> V, noinline with: TextFormat.(V) -> TextFormat): Accesses<V> =
+    on(
+        PropertyOwner.TEXT to
+            access<Any, V>({
+                textOf(this).content.format.read()
+            }, { value -> withText(this) { text -> text.withFormat { it.with(value) } } }),
+        PropertyOwner.TEXT_BOX to access<BoardTextBox, V>({ content.format.read() }, { value -> withFormat { it.with(value) } }),
+        PropertyOwner.CELL to
+            access<BoardTableCell, V>({ box.content.format.read() }, { value -> copy(box = box.withFormat { it.with(value) }) }),
+        PropertyOwner.DIMENSION to
+            access<Dimension, V>({ text.content.format.read() }, { value -> copy(text = text.withFormat { it.with(value) }) }),
     )
-}
 
 internal val Dimension.arrowsPointOut: Boolean get() = (kind as? Dimension.Straight)?.arrowsPointOut ?: true
 
