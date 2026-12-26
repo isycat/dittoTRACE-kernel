@@ -495,12 +495,12 @@ private class HuffmanCodes(private val lengths: IntArray, longest: Int) {
     }
 }
 
-/** The lengths of the codes for symbols that are there [counts] times: none longer than eleven bits. */
-private fun codeLengths(counts: IntArray): IntArray {
+/** The lengths of the codes for symbols that are there [counts] times: none longer than [longest] bits. */
+internal fun codeLengths(counts: IntArray, longest: Int = LONGEST_CODE): IntArray {
     var weights = counts
     while (true) {
         val lengths = freeCodeLengths(weights)
-        if (lengths.max() <= LONGEST_CODE) return lengths
+        if (lengths.max() <= longest) return lengths
         weights = IntArray(weights.size) { if (weights[it] == 0) 0 else weights[it] / 2 + 1 }
     }
 }
