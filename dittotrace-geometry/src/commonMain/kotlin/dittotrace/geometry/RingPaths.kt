@@ -2,8 +2,10 @@ package dittotrace.geometry
 
 internal fun ClipRings.pathOf(start: Int): MarkedPath? {
     if (!isProper(start)) return null
-    val points = PointList()
-    val pathMarks = if (marks == null) null else IntList()
+    var count = 0
+    forEachPoint(start) { count++ }
+    val points = PointList(count)
+    val pathMarks = if (marks == null) null else IntList(count)
     val first = next[start]
     var op = first
     do {

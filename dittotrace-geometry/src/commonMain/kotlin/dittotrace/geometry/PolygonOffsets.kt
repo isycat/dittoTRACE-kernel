@@ -68,6 +68,7 @@ private fun offset(amount: Int, segments: Int, style: CornerStyle) = PolygonOffs
 
 private fun PolygonSet.takeOffset(offset: PolygonOffset, mergeTouching: Boolean) {
     val clipper = Clipper()
+    clipper.input.ensureRoom(offset.rings.sumOf { it.size })
     offset.rings.forEach { clipper.addSubject(it) }
     takeUnion(clipper, mergeTouching)
 }
@@ -81,7 +82,9 @@ private fun PolygonSet.takeUnion(clipper: Clipper, mergeTouching: Boolean, arcs:
     }
     val merger = Clipper(arcs)
     merger.keepInLine = false
-    clipper.paths(ClipType.UNION, FillRule.POSITIVE).forEach { merger.addSubject(it.points, it.marks) }
+    val paths = clipper.paths(ClipType.UNION, FillRule.POSITIVE)
+    merger.input.ensureRoom(paths.sumOf { it.points.size })
+    paths.forEach { merger.addSubject(it.points, it.marks) }
     take(merger.tree(ClipType.UNION, FillRule.POSITIVE), arcs)
 }
 

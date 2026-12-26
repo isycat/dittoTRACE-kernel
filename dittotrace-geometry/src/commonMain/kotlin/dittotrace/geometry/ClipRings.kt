@@ -42,7 +42,8 @@ internal class ClipInput {
     fun isHighest(vertex: Int): Boolean = flags[vertex].toInt() and HIGHEST != 0
     fun isLowest(vertex: Int): Boolean = flags[vertex].toInt() and LOWEST != 0
 
-    private fun ensureRoom(added: Int) {
+    /** Makes room for [added] points at once, where it is known how many will come. */
+    fun ensureRoom(added: Int) {
         val needed = count + added
         if (needed <= at.size) return
         val size = maxOf(needed, at.size * 2)
@@ -55,10 +56,16 @@ internal class ClipInput {
 
     fun add(points: PointList, marks: IntList?, isClip: Boolean) {
         ensureRoom(points.size)
+        val at = at
+        val mark = mark
+        val next = next
+        val previous = previous
+        val flags = flags
+        val items = points.items
         val first = count
         var last = first - 1
         for (i in 0 until points.size) {
-            val p = points[i].packed
+            val p = items[i]
             if (last >= first && at[last] == p) continue
             last++
             at[last] = p
@@ -78,6 +85,7 @@ internal class ClipInput {
     private fun y(vertex: Int) = Point(at[vertex]).y
 
     private fun findExtremes(first: Int, isClip: Boolean) {
+        val next = next
         var v = previous[first]
         while (v != first && y(v) == y(first)) v = previous[v]
         if (v == first) return
@@ -176,15 +184,18 @@ internal class ClipRings(
     val marks: CrossingMarks?,
 ) {
     private var count = 0
-    var at = LongArray(FIRST_ROOM)
+
+    // Most results have about as many points as the input, so the arrays seldom have to grow.
+    private val room = maxOf(FIRST_ROOM, input.count)
+    var at = LongArray(room)
         private set
-    var mark = IntArray(FIRST_ROOM)
+    var mark = IntArray(room)
         private set
-    var next = IntArray(FIRST_ROOM)
+    var next = IntArray(room)
         private set
-    var previous = IntArray(FIRST_ROOM)
+    var previous = IntArray(room)
         private set
-    var ringOf = IntArray(FIRST_ROOM)
+    var ringOf = IntArray(room)
         private set
     val rings = mutableListOf<Ring>()
 
