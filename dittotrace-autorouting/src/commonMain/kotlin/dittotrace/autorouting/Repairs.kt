@@ -31,7 +31,11 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     /** Mends each place where something is missing or wrong, those that are far enough from each other at the same time. */
     fun around(state: Standing, reach: Int, attempt: Int): Standing {
         var now = state
-        val all = if (attempt % FORCE_CYCLE == 0) sites(state, reach) else state.gaps.map { Site(listOf(it.box), FORCE_REACH, it) }
+        val all = if (attempt % FORCE_CYCLE == 0) {
+            sites(state, state.gaps, reach)
+        } else {
+            state.gaps.map { Site(listOf(it.box), FORCE_REACH, it) } + sites(state, emptyList(), reach)
+        }
         // An empty area would stand for the whole board.
         var left = all.filter { !areaOf(it).isEmpty }
         while (left.isNotEmpty() && !stop.isUp()) {
@@ -101,9 +105,9 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         return if (again.score <= before.score) again else before
     }
 
-    /** The places around what is missing or wrong. Those that meet are one where that is not much larger. */
-    private fun sites(state: Standing, reach: Int): List<Site> {
-        val all = state.gaps.mapTo(ArrayList()) { gap ->
+    /** The places around [gaps] and around what is wrong. Those that meet are one where that is not much larger. */
+    private fun sites(state: Standing, gaps: List<Gap>, reach: Int): List<Site> {
+        val all = gaps.mapTo(ArrayList()) { gap ->
             val box = gap.box
             val isLong = box.width + box.height > LONG * reach
             Site(if (isLong) listOf(gap.from.at, gap.to.at).map { boxOf(it, it).inflated(reach) } else listOf(box.inflated(reach)), reach)

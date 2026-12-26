@@ -101,6 +101,9 @@ internal class Standing(private val scope: Scope, val book: RuleBook, private va
 
     /** The fewer the better. */
     val score: Int get() = gaps.size + faults.size
+
+    /** How many of the faults are more than warnings. */
+    val errors: Int = faults.count { it.severity == Severity.ERROR }
     val vias: Int get() = book.facts.board.all<Via>().size - scope.oldVias
 
     /** The standing with the board of [later], where the zones that its new items are in are filled again, or all if [isWhole]. */

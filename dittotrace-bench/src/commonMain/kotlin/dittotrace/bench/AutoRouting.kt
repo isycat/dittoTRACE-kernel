@@ -35,6 +35,7 @@ fun routeAgain(names: List<String>) = names.forEach { name ->
     println("  before: ${routed.summary}")
     println("  now:    ${result.board.summary}")
     result.open.forEach { println("  open: ${routed.nets.name(it.net)} from ${it.from} to ${it.to}, ${it.reason}") }
+    result.faults.forEach { println("  known: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
     newFaults(filled, result).forEach { println("  new: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
 }
 

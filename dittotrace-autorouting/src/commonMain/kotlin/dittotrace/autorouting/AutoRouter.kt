@@ -36,7 +36,7 @@ class AutoRouter(
         state = repaired(state)
         tell(AutoRouteStatus.Stage.FINISHING, state)
         state = cleaned(state)
-        state = sound(state)
+        state = cleaned(sound(state))
         state = state.after(state.book, isWhole = true)
         val reasons = Reasons(scope, options, stop)
         val done = AutoRouteResult(state.book.facts.board, wanted, reasons.of(state), state.vias, state.allFaults)
@@ -56,12 +56,12 @@ class AutoRouter(
                 best = state.score
                 lastGain = attempt
             }
-            if (attempt - lastGain > PATIENCE) break
-            val isGoodEnough = attempt >= LEAST_ATTEMPTS && state.gaps.isEmpty() && state.faults.none { it.severity == Severity.ERROR }
+            if (attempt - lastGain > PATIENCE && state.errors == 0) break
+            val isGoodEnough = attempt >= LEAST_ATTEMPTS && state.gaps.isEmpty() && state.errors == 0
             if (state.score == 0 || isGoodEnough || stop.isUp()) break
             // What new tracks have cut off from its zone can often be joined again without moving anything.
             state = repairs.added(state, scope.task(fineness = Repairs.FINENESS[attempt % Repairs.FINENESS.size]))
-            state = repairs.around(state, LEAST_REACH shl (attempt / Repairs.FORCE_CYCLE % KINDS_OF_REACH), attempt)
+            state = repairs.around(state, LEAST_REACH shl (attempt % KINDS_OF_REACH), attempt)
             tell(AutoRouteStatus.Stage.REPAIRING, state)
         }
         return state
@@ -73,22 +73,31 @@ class AutoRouter(
         state.book.facts.view.forEach { if (scope.isOurs(it)) handles += it.key.handle }
         val cleaning = TrackCleaning(vias = true, merges = true, tracksInPads = true, only = handles)
         val joined = state.book.facts.connectivity.value.pruned(handles).cleaned(cleaning).first
-        return if (joined.board === state.book.facts.board) state else state.after(state.book.after(joined.board))
+        if (joined.board === state.book.facts.board) return state
+        // A short track into a zone can be what a pad needs, though it joins nothing new.
+        val clean = state.after(state.book.after(joined.board))
+        if (clean.score <= state.score) return clean
+        return repairs.added(clean, scope.task()).takeIf { it.score <= state.score } ?: state
     }
 
     /** [state] without the routes that break rules still. Their nets are open then, where there is no other way for them. */
     private fun sound(state: Standing): Standing {
         var now = repairs.added(state, scope.task(care = FULL_CARE))
         var round = 0
-        while (round < MOST_DROPS && now.faults.any { it.severity == Severity.ERROR }) {
+        while (round < MOST_DROPS && now.errors > 0) {
             val bad = now.faults.filter { it.severity == Severity.ERROR }.flatMapTo(HashSet()) { culprits(now, it, round) }
             val board = now.book.facts.board.edited { bad.forEach(::remove) }
-            if (bad.isNotEmpty()) now = cleaned(now.after(now.book.after(board)))
-            now = repairs.added(now, scope.task(care = FULL_CARE))
+            val bare = if (bad.isEmpty()) now else cleaned(now.after(now.book.after(board)))
+            if (bare.errors < now.errors) now = filledUp(bare)
             round++
         }
         return now
     }
+
+    /** [bare] with what is missing laid some other way, if there is one that breaks no more rules. */
+    private fun filledUp(bare: Standing): Standing = Repairs.FINENESS.asSequence()
+        .map { repairs.added(bare, scope.task(fineness = it, care = FULL_CARE)) }
+        .firstOrNull { it.errors <= bare.errors && it.gaps.size < bare.gaps.size } ?: bare
 
     /** The handles of our items that [fault] is about, or of those that come too near to what it is about. */
     private fun culprits(state: Standing, fault: Violation, round: Int): List<Int> {
