@@ -41,7 +41,7 @@ internal class Ends(val from: Int, val to: Int, val leads: Pair<Polyline?, Polyl
  * A way that joins two pieces of a net. Those are parts, by their numbers, or other links, for which the number of parts is added
  * to the [number] of the link.
  */
-internal class Link(val number: Int, val sizes: SizeClass, val places: IntArray, ends: Ends, val missing: Missing) {
+internal class Link(val number: Int, val sizes: SizeClass, val places: IntArray, ends: Ends, val missing: Missing, lattice: Lattice) {
     val from: Int = ends.from
     val to: Int = ends.to
     val leads: Pair<Polyline?, Polyline?> = ends.leads
@@ -50,7 +50,9 @@ internal class Link(val number: Int, val sizes: SizeClass, val places: IntArray,
     var stamp: List<Runs> = emptyList()
 
     /** The least area that all of its places are in. */
-    fun bounds(lattice: Lattice): Window {
+    val bounds: Window = boundsOn(lattice)
+
+    private fun boundsOn(lattice: Lattice): Window {
         var all = Window(0, 0, -1, -1)
         for (place in places) {
             val x = place % lattice.size % lattice.width
@@ -73,7 +75,8 @@ internal class NetPlan(
     val links = ArrayList<Link>()
     private var nextLink = 0
 
-    fun newLinkNumber(): Int = nextLink++
+    /** The first of [count] numbers that no link has had yet. */
+    fun newLinkNumbers(count: Int): Int = nextLink.also { nextLink += count }
 
     /** For each part and then for each of its [links], the number of the group of joined pieces that it is in. */
     fun groups(links: List<Link>): Groups = Groups(parts.size, links)
@@ -90,8 +93,15 @@ internal class NetPlan(
         return all
     }
 
-    /** Takes out the links [bad] and those that hang on them, and gives all of those. */
-    fun drop(bad: List<Link>): Set<Link> = hangingOn(bad).also(links::removeAll)
+    /** Takes out the links [gone] and puts in those of [news] that still have something to hang on, which it gives. */
+    fun replace(gone: Set<Link>, news: List<Link>): List<Link> {
+        links.removeAll(gone)
+        val numbers = links.mapTo(HashSet()) { parts.size + it.number }
+        fun isThere(piece: Int) = piece < parts.size || piece in numbers
+        return news.filter { link ->
+            (isThere(link.from) && isThere(link.to)).also { if (it) numbers += parts.size + link.number }
+        }.also { links += it }
+    }
 }
 
 /** Which pieces of a net are joined. */

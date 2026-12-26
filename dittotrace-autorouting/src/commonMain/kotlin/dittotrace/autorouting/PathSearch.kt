@@ -50,6 +50,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     private var plane = 0
     private var net: Short = 0
     private var present = 0
+    private var ahead = 0
     private var isHard = false
     private var goalLeft = 0
     private var goalTop = 0
@@ -73,6 +74,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     /** How many places the search has looked at. */
     private var visited = 0
+    var visitedAll = 0L
 
     /** The places of the cheapest way, by layer and index in the lattice, from a source to a target; null where there is none. */
     fun find(errand: Errand): IntArray? {
@@ -111,6 +113,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         }
         if (++round == MOST_ROUNDS) startOver()
         visited = 0
+        ahead = maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AH / 100, AM))
         isAtEdge = false
         net = errand.net.toShort()
         present = errand.pressure.present
@@ -242,7 +245,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         } else {
             0
         }
-        return costs.stepAhead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
+        return ahead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
     }
 
     private fun useCost(layer: Int, global: Int, local: Int): Int =
@@ -274,6 +277,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             if (queue.lastTag != state.toInt() || by >= DONE) continue
             if (isGoal(at)) return at
             visited++
+            visitedAll++
             states[at] = stateOf(state.toInt(), by + DONE)
             expand(at, by, state.toInt())
         }
@@ -381,6 +385,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     }
 
     companion object {
+        val AH = System.getenv("AH")?.toInt() ?: 0
+        val AM = System.getenv("AM")?.toInt() ?: 13
         private const val NONE = -1
         private const val TOO_FAR = -2
 

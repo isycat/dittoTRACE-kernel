@@ -30,7 +30,7 @@ class AutoRouter(
         var state = scope.first()
         wanted = state.gaps.size
         tell(AutoRouteStatus.Stage.ROUTING, state)
-        val paired = Pairs(scope, stop, random).laid(state.book)
+        val paired = if (System.getenv("NP") != null) state.book else Pairs(scope, stop, random).laid(state.book)
         state = cleaned(state.after(Pass(paired, scope.task(), stop, random).run()))
         tell(AutoRouteStatus.Stage.REPAIRING, state)
         state = repaired(state)
