@@ -219,7 +219,8 @@ internal class BoardUpdater(
             val footprint = slot.footprint
             val part = partOf(footprint)?.takeIf { !it.part.attributes.isExcludedFromBoard }
             // A footprint that no variant asks for any longer is not needed, though its part is still there.
-            val isStale = part != null && options.exchangesFootprints && part.part.variants.isNotEmpty()
+            val hasVariants = part?.part?.variants.orEmpty().isNotEmpty() || footprint.variants.isNotEmpty()
+            val isStale = part != null && options.exchangesFootprints && hasVariants
             if (part != null && !isStale) continue
             if (isRemovable(footprint, isStale)) {
                 log.did("Removed unused footprint ${footprint.reference}.")

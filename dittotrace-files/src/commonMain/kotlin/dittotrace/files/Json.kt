@@ -45,6 +45,14 @@ sealed interface Json {
             val inner = members[name] as? Object ?: Object(emptyMap())
             return Object(members + (name to inner.with(path.substringAfter('.'), value)))
         }
+
+        /** This without the member at [path]. */
+        fun without(path: String): Object {
+            val name = path.substringBefore('.')
+            if (name == path) return Object(members - name)
+            val inner = members[name] as? Object ?: return this
+            return Object(members + (name to inner.without(path.substringAfter('.'))))
+        }
     }
 
     companion object {
