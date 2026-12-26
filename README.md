@@ -27,7 +27,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic-view` | Where everything on a sheet is, what is under a point or in a box, and what each item is drawn from |
 | `dittotrace-schematic-simulation` | The circuit that a schematic describes, written for SPICE, and fields for simulation from older versions of KiCad |
 | `dittotrace-nets` | Net classes, and the nets that bus names spell out |
-| `dittotrace-packing` | Zstandard packing, and the checksums of embedded files |
+| `dittotrace-packing` | Zstandard and DEFLATE packing, ZIP files, and the check sums of embedded files |
 | `dittotrace-barcode` | QR, Micro QR, Data Matrix, Code 39 and Code 128 codes as grids of modules |
 | `dittotrace-board` | The board: footprints, pads, tracks, vias, zones, drawings, tables, layers and what they are made of |
 | `dittotrace-board-connectivity` | What the copper of a board joins, the shortest lines still to be routed, loose ends and islands, kept up to date through edits |
