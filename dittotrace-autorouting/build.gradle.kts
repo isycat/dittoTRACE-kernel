@@ -2,10 +2,10 @@
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":dittotrace-board-checks"))
             api(project(":dittotrace-board-rules"))
             api(project(":dittotrace-routing"))
             api(project(":dittotrace-work"))
-            implementation(project(":dittotrace-board-checks"))
             implementation(project(":dittotrace-board-connectivity"))
             implementation(project(":dittotrace-board-editing"))
             implementation(project(":dittotrace-board-view"))

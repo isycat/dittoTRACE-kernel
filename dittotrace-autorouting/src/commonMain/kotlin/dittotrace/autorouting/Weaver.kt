@@ -32,21 +32,13 @@ internal class Weaver(private val bench: RoutingBench, private val ground: Groun
     val branch: World = bench.world.branch()
     private val lines = ArrayList<Line>()
 
-    /** How many links could not be laid as they were found. */
-    var refused: Int = 0
-        private set
-
     fun lay(plan: NetPlan) {
         val junctions = plan.links.flatMapTo(HashSet()) { listOf(it.places.first(), it.places.last()) }
         val vias = HashSet<Int>()
         for (link in plan.links) {
             val (tracks, holes) = pieces(link, junctions, plan.net)
             val news = holes.filter { vias.add(it) }.map { RoutedVia(lattice.at(it), link.sizes.via, plan.net) }
-            val isRefused = news.size > viasLeft || !hasRoom(tracks + news)
-            if (isRefused) {
-                refused++
-                continue
-            }
+            if (news.size > viasLeft || !hasRoom(tracks + news)) continue
             viasLeft -= news.size
             news.forEach(branch::add)
             for (track in tracks) {

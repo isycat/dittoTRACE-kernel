@@ -63,9 +63,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     var isAtEdge: Boolean = false
         private set
 
-    /** How many places the last search looked at. */
-    var visited: Int = 0
-        private set
+    /** How many places the search has looked at. */
+    private var visited = 0
 
     /** The places of the cheapest way, by layer and index in the lattice, from a source to a target; null where there is none. */
     fun find(errand: Errand): IntArray? {
@@ -305,7 +304,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         val isThere = viaRounds[inPlane] == round && viaIsThere[inPlane]
         var price = 0
         if (!isThere) {
-            if (SPARSE && (x + y + left + top) and 1 == 1) return
+            // New vias are only tried at every other place, which halves the work and hides next to nothing.
+            if ((x + y + left + top) and 1 == 1) return
             val owner = viaMap[global]
             val isUsed = viaUse[global].toInt().let { it > 0 && it > ownUse(layers * plane + inPlane) }
             val isShut = viaRounds[inPlane] == round || (owner != Ground.FREE && owner != net) || (isHard && isUsed)
@@ -370,9 +370,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
         private val STEP_X = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
         private val STEP_Y = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
-        val QUARTER = if (Tuning["quarter", 1.0] > 0) Costs.QUARTER_TURN else -1
-        val SPARSE = Tuning["sparse", 1.0] > 0
-        private val TURN_COSTS = intArrayOf(0, Costs.EIGHTH_TURN, QUARTER, -1, -1, -1, QUARTER, Costs.EIGHTH_TURN)
+
+        /** What it costs to go on in a direction so many eighths of a turn from the last one. Sharper turns are not made. */
+        private val TURN_COSTS = intArrayOf(0, Costs.EIGHTH_TURN, Costs.QUARTER_TURN, -1, -1, -1, Costs.QUARTER_TURN, Costs.EIGHTH_TURN)
     }
 }
 

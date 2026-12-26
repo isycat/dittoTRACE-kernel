@@ -18,10 +18,9 @@ internal class Negotiation(
     private val distances: Distances,
     private val plans: List<NetPlan>,
     private val stop: StopSign,
-    private val report: (Round) -> Unit,
 ) {
     /** What came of a round. */
-    class Round(val number: Int, val clashes: Int, val open: Int)
+    private class Round(val clashes: Int, val open: Int)
 
     private class Worker(val search: PathSearch, val stamps: Stamps)
 
@@ -47,7 +46,7 @@ internal class Negotiation(
         var lastGain = 0
         var present = FIRST_PRESSURE
         for (number in 0 until MOST_ROUNDS) {
-            val round = round(number, Pressure(present.toInt(), isHard = false))
+            val round = round(Pressure(present.toInt(), isHard = false))
             if (round.clashes == 0 && round.open == 0 && number > 0) break
             if (number > 0 && round.clashes < best) {
                 best = round.clashes
@@ -56,16 +55,16 @@ internal class Negotiation(
             if (number - lastGain > PATIENCE || stop.isUp()) break
             present = minOf(present * GROWTH, MOST_PRESSURE)
         }
-        round(MOST_ROUNDS, Pressure(0, isHard = true))
+        round(Pressure(0, isHard = true))
     }
 
     /** Finds the way for each net alone that takes the least of the others with it, where each of those costs [price]. */
     fun force(price: Int) {
-        round(0, Pressure(price, isHard = false))
+        round(Pressure(price, isHard = false))
     }
 
     @OptIn(ExperimentalAtomicApi::class)
-    private fun round(number: Int, pressure: Pressure): Round {
+    private fun round(pressure: Pressure): Round {
         val jobs = mapInParallel(plans.size) { i -> jobFor(plans[i]) }
             .filter { it.areas.isNotEmpty() }.sortedWith(compareBy({ it.extent }, { it.plan.number }))
         var clashes = 0
@@ -80,7 +79,7 @@ internal class Negotiation(
             clashes += results.sumOf { it.bad }
             failed += results.sumOf { it.failed }
         }
-        return Round(number, clashes, failed).also(report)
+        return Round(clashes, failed)
     }
 
     /**
@@ -236,16 +235,16 @@ internal class Negotiation(
 
     private companion object {
         /** How many nets look for their ways at the same time, whatever the number of threads. */
-        val BATCH = Tuning["batch", 16.0].toInt()
-        val MOST_ROUNDS = Tuning["rounds", 60.0].toInt()
+        const val BATCH = 16
+        const val MOST_ROUNDS = 60
 
         /** For how many rounds things may get no better. */
-        val PATIENCE = Tuning["pat", 12.0].toInt()
+        const val PATIENCE = 12
         const val FIRST_PRESSURE = 6.0
-        val GROWTH = Tuning["growth", 1.5]
-        val MOST_PRESSURE = Tuning["most", 600.0]
-        val HISTORY_STEP = Tuning["hist", 50.0].toInt()
-        val MOST_HISTORY = Tuning["mosth", 4000.0].toInt()
+        const val GROWTH = 1.5
+        const val MOST_PRESSURE = 600.0
+        const val HISTORY_STEP = 50
+        const val MOST_HISTORY = 4000
 
         /** After so many clashes a net makes do with narrow tracks. */
         const val WIDE_TRIES = 4

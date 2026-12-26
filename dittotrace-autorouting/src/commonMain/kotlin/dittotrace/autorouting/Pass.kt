@@ -43,12 +43,6 @@ internal class Task(
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
 internal class Pass(private val book: RuleBook, private val task: Task, private val stop: StopSign, private val random: Random) {
     private val board = book.facts.board
-    private var mark = kotlin.time.TimeSource.Monotonic.markNow()
-
-    private fun note(text: String) {
-        if (Tuning["notes", 1.0] > 0 && (task.area.isEmpty || Tuning["notes", 1.0] > 1)) println("   $text ${mark.elapsedNow().inWholeMilliseconds} ms")
-        mark = kotlin.time.TimeSource.Monotonic.markNow()
-    }
 
     /** The rules with the board as it is then. */
     fun run(): RuleBook {
@@ -58,27 +52,19 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val wirings = nets.map(connectivity::wiring).filter { it.gaps.isNotEmpty() || it.net in starved }.sortedBy { it.net }
         if (wirings.isEmpty() || stop.isUp()) return book
         val bench = RoutingBench(book)
-        note("world")
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
         val lattice = lattice(sizes, bench)
         val ground = Ground(lattice, sizes.all)
-        note("lattice ${lattice.width} x ${lattice.height} x ${lattice.layers}, pitch ${lattice.pitch}, classes ${sizes.all.size}")
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
         Surveyor(bench, ground, task) { numbers[it] ?: 0 }.survey()
-        note("survey")
         val terminals = Terminals(bench, ground, task.starved)
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         val distances = Distances(bench, sizes.all, lattice.layers)
-        note("terminals")
-        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop) {
-            note("round ${it.number}: ${it.clashes} clashes, ${it.open} open")
-        }
+        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop)
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
         val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
         plans.forEach(weaver::lay)
-        note("laid, refused ${weaver.refused}")
         weaver.tidy()
-        note("tidied")
         return book.after(bench.boardWith(weaver.branch, random))
     }
 
@@ -146,11 +132,11 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val VIA_SHARES_OF = intArrayOf(5, 10, 15, 10)
 
         /** How much longer a track may be to save a via, in nanometres. */
-        val USUAL_VIA = Tuning["via", 2_000_000.0].toInt()
+        const val USUAL_VIA = 2_000_000
         const val SPARED_VIA = 8_000_000
         const val CHEAP_VIA = 700_000
 
         /** What a step costs on top that goes across the direction of most tracks on its layer. */
-        val ACROSS = Tuning["across", 3.0].toInt()
+        const val ACROSS = 3
     }
 }

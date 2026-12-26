@@ -60,7 +60,7 @@ class AutoRouter(
             if (state.score == 0 || isGoodEnough || stop.isUp()) break
             // What new tracks have cut off from its zone can often be joined again without moving anything.
             state = repairs.added(state, scope.task(fineness = Repairs.FINENESS[attempt % Repairs.FINENESS.size]))
-            state = repairs.around(state, LEAST_REACH shl (attempt / 3 % 3), attempt)
+            state = repairs.around(state, LEAST_REACH shl (attempt / Repairs.FORCE_CYCLE % KINDS_OF_REACH), attempt)
             tell(AutoRouteStatus.Stage.REPAIRING, state)
         }
         return state
@@ -107,8 +107,10 @@ class AutoRouter(
     }
 
     private companion object {
+        /** How far around what is wrong things are laid anew: this, twice or four times that. */
         const val LEAST_REACH = 1_500_000
-        val ATTEMPTS = Tuning["attempts", 10.0].toInt()
+        const val KINDS_OF_REACH = 3
+        const val ATTEMPTS = 10
 
         /** After so many attempts mere warnings are let be. */
         const val PATIENCE = 4
