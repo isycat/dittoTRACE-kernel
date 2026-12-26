@@ -77,7 +77,9 @@ class AutoRouteResult(
     val open: List<OpenJoint>,
     /** How many vias were put in, less those taken out. */
     val vias: Int,
-    /** What the new routes break that is to be set right by hand, such as lengths that are to be matched. */
+    /**
+     * What the new routes break that is to be set right by hand, such as lengths that are to be matched and pieces of zones that are cut off.
+     */
     val faults: List<Violation>,
 ) {
     /**

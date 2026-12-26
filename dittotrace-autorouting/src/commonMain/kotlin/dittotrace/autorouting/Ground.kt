@@ -68,27 +68,37 @@ internal class Surveyor(
         for (item in bench.world.all) {
             val box = boxOf(item)?.inflated(farthest)
             if (item.isVirtual || box?.intersects(ground.lattice.box) == false) continue
-            val isNear = locals != null && (box == null || ground.local?.isIn(ground.lattice.window(box)) == true)
-            val where = if (isNear) Barrier.Where.ELSEWHERE else Barrier.Where.EVERYWHERE
-            for (sizes in ground.classes) {
-                for (kind in 0..layers) {
-                    look(item, sizes, kind, usual[sizes.number][kind], where)
-                    if (isNear) look(item, sizes, kind, locals[sizes.number][kind], Barrier.Where.LOCAL)
-                }
+            if (locals == null || !isNearLocal(box)) {
+                look(item, usual, Barrier.Where.EVERYWHERE)
+            } else {
+                look(item, usual, Barrier.Where.ELSEWHERE)
+                look(item, locals, Barrier.Where.LOCAL)
             }
         }
-        forEachInParallel(barriers.size, { Painter(ground.lattice) to Runs() }) { (painter, all), i ->
-            val isVia = i % (layers + 1) == layers
-            val map = (i / (layers + 1)).let { if (isVia) ground.vias[it] else ground.tracks[it][i % (layers + 1)] }
+        forEachInParallel(barriers.size, { Painter(ground.lattice) to Runs() }) { (painter, runs), i ->
             for (barrier in barriers[i]) {
-                all.clear()
-                painter.paint(barrier.shape, barrier.reach, !isVia, all)
-                val local = ground.local.takeIf { barrier.where != Barrier.Where.EVERYWHERE }
-                val runs = if (local == null) all else Runs().also { local.cut(all, barrier.where == Barrier.Where.LOCAL, it) }
-                if (barrier.isYielding) use(i, runs, barrier.extra) else map.claim(runs, barrier.owner, ground.lattice.width)
+                runs.clear()
+                painter.paint(barrier.shape, barrier.reach, i % (layers + 1) != layers, runs)
+                put(i, barrier, runs)
             }
         }
         spareSpokes()
+    }
+
+    private fun isNearLocal(box: Box?): Boolean = box == null || ground.local?.isIn(ground.lattice.window(box)) == true
+
+    private fun look(item: RoutedItem, probes: List<List<List<Probe>>>, where: Barrier.Where) {
+        for (sizes in ground.classes) for (kind in 0..layers) look(item, sizes, kind, probes[sizes.number][kind], where)
+    }
+
+    /** Puts [barrier], which takes up [all], on the [kind] of maps. */
+    private fun put(kind: Int, barrier: Barrier, all: Runs) {
+        val local = ground.local.takeIf { barrier.where != Barrier.Where.EVERYWHERE }
+        val runs = if (local == null) all else Runs().also { local.cut(all, barrier.where == Barrier.Where.LOCAL, it) }
+        val number = kind / (layers + 1)
+        val layer = kind % (layers + 1)
+        val map = if (layer == layers) ground.vias[number] else ground.tracks[number][layer]
+        if (barrier.isYielding) use(kind, runs, barrier.extra) else map.claim(runs, barrier.owner, ground.lattice.width)
     }
 
     /** Notes that something is on [runs] for the [kind] of maps that can be pushed out. */

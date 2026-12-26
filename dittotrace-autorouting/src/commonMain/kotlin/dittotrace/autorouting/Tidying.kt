@@ -90,7 +90,7 @@ internal class Tidying(
 
     /** The corners of a line with [count] of them in pieces that share the corners they end on. */
     private fun pieces(count: Int, round: Int): List<IntRange> {
-        if (count <= LONGEST * 3 / 2) return listOf(0 until count)
+        if (count <= LONGEST + LONGEST / 2) return listOf(0 until count)
         val ends = listOf(0) + ((LONGEST / (round + 1))..(count - 1 - LONGEST / 2) step LONGEST) + (count - 1)
         return ends.zipWithNext { a, b -> a..b }
     }

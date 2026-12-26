@@ -9,6 +9,7 @@ import dittotrace.board.rules.readsPlaces
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.model.Layer
 import dittotrace.routing.LayerRange
 import dittotrace.routing.RoutedItem
 import dittotrace.routing.RoutedSegment
@@ -77,28 +78,27 @@ internal class Proof(private val scope: Scope, state: Standing, private val stop
         private val end = maxOf(left - MOST_FOR_ONE, 0)
 
         fun isShutIn(own: List<Node>): Boolean {
-            for (node in own) if (!start(node)) return false
-            while (next.isNotEmpty()) {
-                val (x, y, layer) = next.removeFirst()
-                val at = Point(x * pitch, y * pitch)
-                if (!goOn(at, x, y, layer)) return false
-                if (left <= end || stop.isUp()) return false
-            }
+            var isShut = own.all(::start)
+            while (isShut && next.isNotEmpty()) isShut = goOn(next.removeFirst()) && left > end && !stop.isUp()
+            return isShut
+        }
+
+        /** Goes on from a [square] to those around it, unless other copper of the net is in reach, in which case it says no. */
+        private fun goOn(square: Square): Boolean {
+            val (x, y, layer) = square
+            val at = Point(x * pitch, y * pitch)
+            val hasVia = tried.add(at) && isFree(via(at))
+            val hasTrack = isFree(tracks[layer](at))
+            val on = if (hasVia) null else bench.rules.numbers.layer(layer)
+            if ((hasVia || hasTrack) && isAtOther(at, on)) return false
+            if (hasVia) for (other in 0 until layers) reach(Square(x, y, other))
+            if (hasTrack) for (dy in -1..1) for (dx in -1..1) reach(Square(x + dx, y + dy, layer))
             return true
         }
 
-        /** Goes on from a square to those around it. Says whether all is as before, with no other copper of the net in reach. */
-        private fun goOn(at: Point, x: Int, y: Int, layer: Int): Boolean {
-            if (tried.add(at) && isFree(via(at))) {
-                if (others.any { it.covers(at, near) } || zones.any { it.inflated(near).contains(at) }) return false
-                for (other in 0 until layers) reach(Square(x, y, other))
-            }
-            if (!isFree(tracks[layer](at))) return true
-            val on = bench.rules.numbers.layer(layer)
-            if (others.any { on in it.layers && it.covers(at, near) } || zones.any { it.inflated(near).contains(at) }) return false
-            for (dy in -1..1) for (dx in -1..1) reach(Square(x + dx, y + dy, layer))
-            return true
-        }
+        /** Whether something at [at], on [layer] or on all where that is null, can touch other copper of the net. */
+        private fun isAtOther(at: Point, layer: Layer?): Boolean =
+            others.any { (layer == null || layer in it.layers) && it.covers(at, near) } || zones.any { it.inflated(near).contains(at) }
 
         /** Notes the squares from which a track or via can touch [node]. Says no where there are too many. */
         private fun start(node: Node): Boolean {

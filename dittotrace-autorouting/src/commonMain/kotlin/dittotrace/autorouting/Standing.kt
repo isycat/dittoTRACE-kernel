@@ -90,7 +90,10 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
             BoardCheck.VIA_DIAMETER, BoardCheck.HOLE_ASPECT_RATIO, BoardCheck.ASSERTION_FAILURE, BoardCheck.GENERIC_WARNING,
             BoardCheck.GENERIC_ERROR, BoardCheck.MASK_BRIDGE,
         )
-        private val WATCHED = MENDABLE + LENGTHS
+
+        /** What is wrong in the end is told, but mended by other means, where it can be. */
+        private val LEFT_OVER = setOf(BoardCheck.ISOLATED_COPPER, BoardCheck.DANGLING_TRACK, BoardCheck.DANGLING_VIA)
+        private val WATCHED = MENDABLE + LENGTHS + LEFT_OVER
 
         val Violation.isMendable: Boolean get() = check in MENDABLE
     }
