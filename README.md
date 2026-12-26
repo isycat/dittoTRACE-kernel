@@ -36,7 +36,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-rules` | Design rules: conditions and rule files, the rules that follow from settings and net classes, what they come to for two items, and why |
 | `dittotrace-board-project` | A board opened with its project: net classes, rule settings, component classes and the rule file |
 | `dittotrace-board-zones` | The copper of zones: fills with thermal spokes, hatches and thieving patterns, priorities by what zones are for, and teardrops |
-| `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias and pads, with the delay of each part |
+| `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias, pads and the resistors between, with the delay of each part, and a list of all nets with what is still to be routed |
 | `dittotrace-routing` | The router: single tracks, pairs and several tracks at once that go around or shove what is in the way, dragging, length tuning, spreading, and leading the pads of a part to vias |
 | `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |

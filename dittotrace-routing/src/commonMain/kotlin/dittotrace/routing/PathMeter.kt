@@ -3,7 +3,6 @@ package dittotrace.routing
 import dittotrace.board.PadShape
 import dittotrace.board.PadStack
 import dittotrace.board.Via
-import dittotrace.board.connectivity.Node
 import dittotrace.board.lengths.RouteLength
 import dittotrace.board.lengths.RouteMeter
 import dittotrace.board.lengths.RoutePart
@@ -57,11 +56,7 @@ class PathMeter(private val book: RuleBook, private val numbers: BoardLayerNumbe
     fun measure(path: Polyline, layer: Int, profile: TuningProfile?): RouteLength =
         meter.measure(listOf(RoutePart.Tracks(path, numbers.layer(layer))), profile)
 
-    /** What all there is of [net] on the board comes to. */
-    fun netLength(net: Int): RouteLength {
-        val keys = facts.connectivity.value.wiring(net).clusters.flatMap { it.nodes }.map(Node::key).distinct()
-        return meter.measureJoined(keys.mapNotNull { key -> facts.view[key]?.let(meter::partOf) }, meter.profileOf(net))
-    }
+    fun netLength(net: Int): RouteLength = meter.netLength(net)
 
     /** What the other nets of the net chain that all of [nets] are part of come to, or null where they are not in one. */
     fun restOfChain(nets: List<Int>): RouteLength? {

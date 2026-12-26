@@ -1205,6 +1205,8 @@ dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/ViaStackCh
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/ViaStackChecks.kt	pcbnew/drc/drc_provider_via_stitch.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Violation.kt	pcbnew/pcb_marker.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Violation.kt	pcbnew/drc/drc_item.h
+dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/ChainMeter.kt	-
+dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/NetList.kt	-
 dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/RoutePart.kt	pcbnew/length_delay_calculation/length_delay_calculation_item.cpp
 dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/RouteMeter.kt	pcbnew/length_delay_calculation/length_delay_calculation.cpp
 dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/RouteMeter.kt	pcbnew/length_delay_calculation/tuning_profile_parameters_user_defined.cpp
