@@ -157,7 +157,7 @@ internal class Negotiation(
         val HISTORY_STEP = Tuning["hist", 15.0].toInt()
 
         /** After so many clashes a net makes do with narrow tracks. */
-        val WIDE_TRIES = Tuning["wide", 8.0].toInt()
+        val WIDE_TRIES = Tuning["wide", 4.0].toInt()
         const val MOST_HISTORY = 4000
     }
 }

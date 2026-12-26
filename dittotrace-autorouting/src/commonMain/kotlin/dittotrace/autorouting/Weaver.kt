@@ -88,14 +88,14 @@ internal class Weaver(private val bench: RoutingBench, private val ground: Groun
     private fun leadFrom(place: Int, net: Int, sizes: SizeClass): Polyline {
         val layer = place / lattice.size
         val at = lattice.at(place % lattice.size)
-        val anchor = bench.world.at(at).filter { it.net == net && layer in it.layers }.minByOrNull { it.kind }?.let { anchorOf(it, at) }
+        val anchor = bench.world.at(at).filter { it.net == net && layer in it.layers }.sortedBy { it.kind }.firstNotNullOfOrNull { anchorOf(it, at) }
         if (anchor == null || anchor == at) return Polyline()
         val ways = listOf(true, false).map { cornerTrace(anchor, at, it, CornerMode.MITERED_45) }
         return ways.firstOrNull { branch.firstObstacle(Line(it, sizes.widths[layer], LayerRange.of(layer), net)) == null } ?: ways[0]
     }
 
     private fun anchorOf(item: RoutedItem, near: Point): Point? = when (item) {
-        is Solid -> item.at + item.offset
+        is Solid -> if (item.isRoutable) item.at + item.offset else null
         is RoutedVia -> item.at
         is RoutedSegment -> item.segment.nearestPoint(near)
         is RoutedArc -> item.arc.nearestPoint(near)
