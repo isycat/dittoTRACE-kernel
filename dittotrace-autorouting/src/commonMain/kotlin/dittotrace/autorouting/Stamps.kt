@@ -11,6 +11,9 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
     private val layers = lattice.layers
     private val painter = Painter(lattice)
 
+    /** How many places what is on one can keep others from at most. */
+    private val gap = (distances.largest / lattice.pitch).toInt() + 1
+
     /** A straight piece of a way, by its ends in the lattice; a via where the layer is the one after the last. */
     private inline fun forEachPiece(places: IntArray, action: (layer: Int, from: Int, to: Int) -> Unit) {
         var start = 0
@@ -38,41 +41,50 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
                 for (under in 0..layers) {
                     val isApart = layer < layers && under < layers && layer != under
                     if (isApart) continue
-                    val on = if (layer == layers && isLocal(from, sizes)) layers + 1 else layer
                     val target = stamp[other.number * (layers + 1) + under]
-                    paintFor(other, under, { distances.between(sizes, on, other, it) }, target) { reach, runs ->
-                        paint(from, to, reach, under < layers, runs)
-                    }
+                    paintFor(Kind(sizes, layer, from, to), other, under, target) { reach, runs -> paint(from, to, reach, under < layers, runs) }
                 }
             }
-            leads.first?.let { paint(it, places.first() / lattice.size, sizes, other, stamp) }
-            leads.second?.let { paint(it, places.last() / lattice.size, sizes, other, stamp) }
+            leads.first?.let { paint(it, places.first(), sizes, other, stamp) }
+            leads.second?.let { paint(it, places.last(), sizes, other, stamp) }
         }
         return stamp.map(Runs::sorted)
     }
 
-    private fun isLocal(at: Int, sizes: SizeClass): Boolean = sizes.localVia != null && ground.localVias?.contains(at) == true
+    /** What is on [layer], or a via, between two places. */
+    private class Kind(val sizes: SizeClass, val layer: Int, val from: Int, val to: Int)
 
-    /** Adds to [target] what [draw] paints for the kind [under] of [other]: vias take up less where smaller ones are allowed. */
-    private inline fun paintFor(other: SizeClass, under: Int, reach: (Int) -> Double, target: Runs, draw: (Double, Runs) -> Unit) {
-        val local = ground.localVias.takeIf { under == layers && other.localVia != null }
-        val usual = reach(under)
+    /** Adds to [target] what [draw] paints for the kind [under] of [other], which can be nearer to it where local rules hold. */
+    private inline fun paintFor(what: Kind, other: SizeClass, under: Int, target: Runs, draw: (Double, Runs) -> Unit) {
+        val local = ground.local?.takeIf { it.isIn(windowOf(what)) }
         if (local == null) {
-            if (usual > 0) draw(usual, target)
+            val reach = distances.between(what.sizes, what.layer, other, under)
+            if (reach > 0) draw(reach, target)
             return
         }
+        val on = if (what.from in local && what.to in local) what.layer + layers + 1 else what.layer
         for (isInside in listOf(false, true)) {
+            val reach = distances.between(what.sizes, on, other, if (isInside) under + layers + 1 else under)
+            if (reach <= 0) continue
             val all = Runs()
-            draw(if (isInside) reach(layers + 1) else usual, all)
+            draw(reach, all)
             local.cut(all, isInside, target)
         }
     }
 
+    private fun windowOf(what: Kind): Window {
+        val x = listOf(what.from % lattice.width, what.to % lattice.width)
+        val y = listOf(what.from / lattice.width, what.to / lattice.width)
+        return Window(x.min(), y.min(), x.max(), y.max()).inflated(gap, lattice.whole)
+    }
+
     /** Paints the [lead], which goes from a pad to a place of the lattice. */
-    private fun paint(lead: Polyline, layer: Int, sizes: SizeClass, other: SizeClass, stamp: List<Runs>) {
+    private fun paint(lead: Polyline, place: Int, sizes: SizeClass, other: SizeClass, stamp: List<Runs>) {
+        val layer = place / lattice.size
+        val at = place % lattice.size
         for (under in listOf(layer, layers)) {
             val target = stamp[other.number * (layers + 1) + under]
-            paintFor(other, under, { distances.between(sizes, layer, other, it) }, target) { reach, runs ->
+            paintFor(Kind(sizes, layer, at, at), other, under, target) { reach, runs ->
                 lead.forEachSegment { (a, b) -> painter.capsule(a, b, reach, reach, runs) }
                 val end = lead.last()
                 val x = (end.x - lattice.origin.x) / lattice.pitch

@@ -44,8 +44,9 @@ class AutoRouter(
         return done
     }
 
-    private fun tell(stage: AutoRouteStatus.Stage, state: Standing) =
-        listener(AutoRouteStatus(stage, wanted, state.gaps.size, state.vias, state.faults.size))
+    private val dbg = kotlin.time.TimeSource.Monotonic.markNow()
+    private fun tell(stage: AutoRouteStatus.Stage, state: Standing) = println("DBG $stage ${dbg.elapsedNow().inWholeSeconds}s gaps ${state.gaps.size} errors ${state.errors} faults ${state.faults.size} vias ${state.vias}").also {
+        listener(AutoRouteStatus(stage, wanted, state.gaps.size, state.vias, state.faults.size)) }
 
     private fun repaired(first: Standing): Standing {
         var state = first

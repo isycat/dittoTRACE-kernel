@@ -2,6 +2,7 @@ package dittotrace.autorouting
 
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.ZoneItem
+import dittotrace.geometry.Box
 import dittotrace.geometry.Shape
 import dittotrace.routing.BoardRoutingRules
 import dittotrace.routing.Keepout
@@ -12,7 +13,7 @@ import dittotrace.routing.Solid
 import dittotrace.work.forEachInParallel
 
 /** What stands on the board before anything is routed, and what the routes of this work take up, for each class of sizes. */
-internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val localVias: LocalVias? = null) {
+internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val local: LocalRules.Map? = null) {
     /** Whose copper is near each place, for tracks: [FREE], the number of the one net that may be there, or [BLOCKED]. */
     val tracks: Array<Array<ShortArray>> = Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
     val vias: Array<ShortArray> = Array(classes.size) { ShortArray(lattice.size) }
@@ -25,7 +26,7 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val lo
     val history: Array<ShortArray> = Array(lattice.layers + 1) { ShortArray(lattice.size) }
 
     /** The vias that [sizes] has at the place [at]. */
-    fun viaAt(at: Int, sizes: SizeClass) = sizes.localVia?.takeIf { localVias != null && at in localVias } ?: sizes.via
+    fun viaAt(at: Int, sizes: SizeClass) = sizes.localVia?.takeIf { local != null && at in local } ?: sizes.via
 
     companion object {
         const val FREE: Short = 0
@@ -38,7 +39,7 @@ private class Barrier(val shape: Shape, val reach: Double, val owner: Short, val
     /** Whether it can be pushed out, for [extra] more than others. */
     val isYielding: Boolean get() = extra >= 0
 
-    /** Which places it is about, by whether smaller vias are allowed there. */
+    /** Which places it is about, by whether local rules hold there. */
     enum class Where { EVERYWHERE, LOCAL, ELSEWHERE }
 
     companion object {
@@ -51,6 +52,7 @@ internal class Surveyor(
     private val bench: RoutingBench,
     private val ground: Ground,
     private val task: Task,
+    private val local: LocalRules?,
     private val numberOf: (Int) -> Int,
 ) {
     private val rules get() = bench.rules
@@ -60,12 +62,18 @@ internal class Surveyor(
     private val barriers = List(ground.classes.size * (layers + 1)) { ArrayList<Barrier>() }
 
     fun survey() {
-        val probes = ground.classes.map { sizes -> List(layers + 1) { kind -> probes(sizes, kind.takeIf { it < layers }) } }
-        val locals = ground.classes.map { sizes -> sizes.nets.take(2).map { Probe(sizes, it, null, isLocal = true) } }
+        val usual = probes(null)
+        val locals = if (ground.local == null) null else probes(local)
         for (item in bench.world.all) {
             if (item.isVirtual) continue
-            for (sizes in ground.classes) for (kind in 0..layers) look(item, sizes, kind, probes[sizes.number][kind])
-            if (ground.localVias != null) for (sizes in ground.classes) if (sizes.localVia != null) look(item, sizes, layers, locals[sizes.number], Barrier.Where.LOCAL)
+            val isNear = locals != null && ground.local?.isIn(ground.lattice.window(boxOf(item).inflated(FARTHEST))) == true
+            val where = if (isNear) Barrier.Where.ELSEWHERE else Barrier.Where.EVERYWHERE
+            for (sizes in ground.classes) {
+                for (kind in 0..layers) {
+                    look(item, sizes, kind, usual[sizes.number][kind], where)
+                    if (isNear) look(item, sizes, kind, locals[sizes.number][kind], Barrier.Where.LOCAL)
+                }
+            }
         }
         forEachInParallel(barriers.size, { Painter(ground.lattice) to Runs() }) { (painter, all), i ->
             val isVia = i % (layers + 1) == layers
@@ -73,7 +81,7 @@ internal class Surveyor(
             for (barrier in barriers[i]) {
                 all.clear()
                 painter.paint(barrier.shape, barrier.reach, !isVia, all)
-                val local = ground.localVias.takeIf { barrier.where != Barrier.Where.EVERYWHERE }
+                val local = ground.local.takeIf { barrier.where != Barrier.Where.EVERYWHERE }
                 val runs = if (local == null) all else Runs().also { local.cut(all, barrier.where == Barrier.Where.LOCAL, it) }
                 if (barrier.isYielding) use(i, runs, barrier.extra) else map.claim(runs, barrier.owner, ground.lattice.width)
             }
@@ -121,13 +129,17 @@ internal class Surveyor(
     }
 
     /** Two of them, so that there is one for another net than that of whatever is asked about. */
-    private fun probes(sizes: SizeClass, layer: Int?): List<Probe> = sizes.nets.take(2).map { Probe(sizes, it, layer) }
+    private fun probes(local: LocalRules?): List<List<List<Probe>>> = ground.classes.map { sizes ->
+        List(layers + 1) { kind -> sizes.nets.take(2).map { Probe(sizes, it, kind.takeIf { it < layers }, local) } }
+    }
 
-    private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>, where: Barrier.Where = whereOf(sizes, kind)) {
+    private fun boxOf(item: RoutedItem): Box = item.shape(item.layers.start)?.box ?: Box.EMPTY
+
+    private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>, where: Barrier.Where) {
         val isVia = kind == layers
         val owner = numberOf(item.net).toShort().let { if (it == Ground.FREE) Ground.BLOCKED else it }
         val target = barriers[sizes.number * (layers + 1) + kind]
-        if (isVia && owner != Ground.BLOCKED) keepOwnVias(item, sizes, target)
+        if (isVia && owner != Ground.BLOCKED) keepOwnVias(item, sizes, probes[0].radius, probes[0].holeRadius) { shape, reach -> target += Barrier(shape, reach, Ground.BLOCKED, where = where) }
         val probe = probes.firstOrNull { it.net != item.net } ?: return
         val seen = if (isVia) LayerRange.of(0, layers - 1) else LayerRange.of(kind)
         val extra = if (owner == Ground.BLOCKED) extraFor(item) else Barrier.HARD
@@ -137,10 +149,6 @@ internal class Surveyor(
         if (item.layers.overlaps(seen)) add(item.shape(maxOf(item.layers.start, seen.start)), reachOfCopper(item, probe, seen))
         item.hole?.let { if (it.layers.overlaps(seen)) add(it.shape(0), reachOf(bench, probe, it)) }
     }
-
-    /** What the usual probes are about: vias where smaller ones are allowed are looked at by themselves. */
-    private fun whereOf(sizes: SizeClass, kind: Int): Barrier.Where =
-        if (kind == layers && sizes.localVia != null && ground.localVias != null) Barrier.Where.ELSEWHERE else Barrier.Where.EVERYWHERE
 
     /** What it costs more to push [item] out, or [Barrier.HARD] where that can not be done. */
     private fun extraFor(item: RoutedItem): Int = task.force?.takeIf { it.yielding(item) != null }?.extra(item) ?: Barrier.HARD
@@ -156,20 +164,23 @@ internal class Surveyor(
     private fun isInNetTie(item: RoutedItem): Boolean = item.net <= 0 && rules.isInNetTie(item)
 
     /** Keeps vias out of small pads of their own net, where they would take the solder, and off its holes. */
-    private fun keepOwnVias(item: RoutedItem, sizes: SizeClass, target: MutableList<Barrier>) {
+    private fun keepOwnVias(item: RoutedItem, sizes: SizeClass, radius: Double, holeRadius: Double, add: (Shape, Double) -> Unit) {
         val hole = item.hole
         if (hole != null) {
-            target += Barrier(hole.shape(0), sizes.holeToHole + sizes.drillRadius, Ground.BLOCKED)
+            add(hole.shape(0), sizes.holeToHole + holeRadius)
         } else if (item is Solid && item.isRoutable) {
             val shape = item.shape(item.layers.start) ?: return
-            val isLarge = minOf(shape.box.width, shape.box.height) > LARGE_PAD * 2 * sizes.viaRadius
-            if (!isLarge) target += Barrier(shape, sizes.viaRadius + PAD_TO_VIA, Ground.BLOCKED)
+            val isLarge = minOf(shape.box.width, shape.box.height) > LARGE_PAD * 2 * radius
+            if (!isLarge) add(shape, radius + PAD_TO_VIA)
         }
     }
 
     private companion object {
         /** How many vias wide a pad is that can have vias in it. */
         const val LARGE_PAD = 2.5
+
+        /** Nothing farther than this from an area matters there. */
+        const val FARTHEST = 3_000_000
         const val PAD_TO_VIA = 50_000
         const val SPOKE_COST = 30
         const val MOST_EXTRA = 4000

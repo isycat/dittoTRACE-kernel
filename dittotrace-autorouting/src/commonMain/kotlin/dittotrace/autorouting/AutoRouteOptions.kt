@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.board.Board
+import dittotrace.board.ItemKey
 import dittotrace.board.checks.Violation
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
@@ -39,12 +40,21 @@ class AutoRouteStatus(
 }
 
 /** Two pieces of a net that could not be joined. */
-class OpenJoint(val net: Int, val from: Point, val to: Point, val reason: Reason) {
+class OpenJoint(val net: Int, val from: End, val to: End, val reason: Reason) {
+    /** Where one of the pieces ends, and the [item] that is there, such as a pad. */
+    class End(val at: Point, val item: ItemKey)
+
     enum class Reason {
-        /** Even with no other routes there the rules leave no way for it. */
+        /**
+         * It is certain that no tracks and vias that go through the whole board can join it, wherever the other routes are: what was on the
+         * board before leaves no way, or rules do. Something there has to be moved, or a rule changed.
+         */
+        IMPOSSIBLE,
+
+        /** No way was found for it even with no other routes there. It is likely, but not certain, that there is none. */
         NO_WAY,
 
-        /** There is a way, but others need the room. */
+        /** It can be joined when it is alone, but no way was found beside the other routes. That there is one for all is not known. */
         NO_ROOM,
 
         /** An end of it is out of the area that is to be routed. */
@@ -69,4 +79,13 @@ class AutoRouteResult(
     val vias: Int,
     /** What the new routes break that is to be set right by hand, such as lengths that are to be matched. */
     val faults: List<Violation>,
-)
+) {
+    /**
+     * Whether all that was missing is joined. Anything less may be a dead end, however little is open: where the other routes are now, the
+     * rest may be impossible to route.
+     */
+    val isComplete: Boolean get() = open.isEmpty()
+
+    /** Whether it is certain that no other run with the same board and rules can be complete. */
+    val isKnownImpossible: Boolean get() = open.any { it.reason == OpenJoint.Reason.IMPOSSIBLE }
+}

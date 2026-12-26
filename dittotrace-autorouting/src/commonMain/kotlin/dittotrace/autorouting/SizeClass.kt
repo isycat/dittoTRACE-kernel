@@ -66,7 +66,7 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
     private fun narrower(wide: SizeClass, net: Int, sizes: List<RouteSizes>): SizeClass? {
         val least = sizes.map { minOf(it.trackWidth, maxOf(it.leastTrackWidth, leastWidth(net, it.leastTrackWidth), NARROWEST)) }
         val via = smallestVia(net, wide.via)
-        val local = LocalVias.smallest(bench, via)
+        val local = LocalRules.smallestVia(bench, via)
         val isSame = least == wide.widths.toList() && via == wide.via && local == null
         return if (isSame) null else add(least, via, wide.holeToHole, local)
     }
@@ -114,24 +114,30 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
     }
 }
 
-/** What a class puts on the board, as rules ask about it: a track on [layer], or a via where that is null, perhaps a [isLocal] one. */
-internal class Probe(sizes: SizeClass, val net: Int, layer: Int?, isLocal: Boolean = false) {
-    private val form = sizes.localVia?.takeIf { isLocal } ?: sizes.via
-    private val via = if (layer == null) RoutedVia(Point.ZERO, form, net) else null
-    val copper: RoutedItem = via ?: RoutedSegment(Segment(Point.ZERO, Point.ZERO), sizes.widths[layer!!], LayerRange.of(layer), net)
+/** What a class puts on the board, as rules ask about it: a track on [layer], or a via where that is null, in the area of [local] or elsewhere. */
+internal class Probe(sizes: SizeClass, val net: Int, layer: Int?, local: LocalRules? = null) {
+    private val form = sizes.localVia?.takeIf { local != null } ?: sizes.via
+    private val at = local?.at ?: Point.ZERO
+    private val via = if (layer == null) RoutedVia(at, form, net) else null
+    val copper: RoutedItem = via ?: RoutedSegment(Segment(at, at), sizes.widths[layer!!], LayerRange.of(layer), net)
     val radius: Double = if (layer == null) form.diameters.first() / 2.0 else sizes.widths[layer] / 2.0
     val hole: RoutedItem? = via?.hole
     val holeRadius: Double = form.drill / 2.0
 }
 
 /** How far the middles of what two classes put on the board have to be apart, where they do so for different nets. */
-internal class Distances(private val bench: RoutingBench, private val classes: List<SizeClass>, private val layers: Int) {
-    private val kinds = layers + 2
+internal class Distances(
+    private val bench: RoutingBench,
+    private val classes: List<SizeClass>,
+    private val layers: Int,
+    private val local: LocalRules?,
+) {
+    private val kinds = (layers + 1) * if (local == null) 1 else 2
     private val reaches = DoubleArray(classes.size * kinds * classes.size * kinds) { UNKNOWN }
 
     /**
-     * The distance from what [a] puts on layer [on] to what [b] puts on [under]; the number after the last layer stands for vias, and the next one for
-     * those where smaller ones are allowed.
+     * The distance from what [a] puts on layer [on] to what [b] puts on [under]; the number after the last layer stands
+     * for vias. The same again after that is for what is where [local] rules hold.
      */
     fun between(a: SizeClass, on: Int, b: SizeClass, under: Int): Double = reaches[
         ((a.number * kinds + on) * classes.size + b.number) *
@@ -146,7 +152,8 @@ internal class Distances(private val bench: RoutingBench, private val classes: L
             for (b in classes) {
                 for (on in 0 until kinds) {
                     for (under in 0 until kinds) {
-                        if (on < layers && under < layers && on != under) continue
+                        val pair = listOf(on, under).map { it % (layers + 1) }
+                        if (pair.max() < layers && pair[0] != pair[1]) continue
                         reaches[((a.number * kinds + on) * classes.size + b.number) * kinds + under] = measured(a, on, b, under)
                     }
                 }
@@ -159,10 +166,13 @@ internal class Distances(private val bench: RoutingBench, private val classes: L
         val other =
             b.nets.firstOrNull { it != net } ?: a.nets.firstOrNull { it != b.nets.first() }?.let { return measured(b, under, a, on) }
                 ?: return UNKNOWN
-        val mine = Probe(a, net, on.takeIf { it < layers }, isLocal = on > layers)
-        val its = Probe(b, other, under.takeIf { it < layers }, isLocal = under > layers)
+        val mine = probe(a, net, on)
+        val its = probe(b, other, under)
         return reach(mine, its.copper, its.radius).let { most -> its.hole?.let { maxOf(most, reach(mine, it, its.holeRadius)) } ?: most }
     }
+
+    private fun probe(sizes: SizeClass, net: Int, kind: Int) =
+        Probe(sizes, net, (kind % (layers + 1)).takeIf { it < layers }, local.takeIf { kind > layers })
 
     private fun reach(probe: Probe, item: RoutedItem, radius: Double): Double = reachOf(bench, probe, item) + radius
 

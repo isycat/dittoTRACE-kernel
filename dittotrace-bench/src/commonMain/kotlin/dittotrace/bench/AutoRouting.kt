@@ -34,7 +34,7 @@ fun routeAgain(names: List<String>) = names.forEach { name ->
     println("${design.name}: ${result.wanted - result.open.size} of ${result.wanted} joints in ${time.inWholeMilliseconds} ms")
     println("  before: ${routed.summary}")
     println("  now:    ${result.board.summary}")
-    result.open.forEach { println("  open: ${routed.nets.name(it.net)} from ${it.from} to ${it.to}, ${it.reason}") }
+    result.open.forEach { println("  open: ${routed.nets.name(it.net)} from ${it.from.at} to ${it.to.at}, ${it.reason}") }
     result.faults.forEach { println("  known: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
     newFaults(filled, result).forEach { println("  new: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
 }

@@ -62,13 +62,14 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         if (wirings.isEmpty() || stop.isUp()) return book
         val bench = RoutingBench(book)
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
-        val lattice = lattice(sizes, bench)
-        val ground = Ground(lattice, sizes.all, LocalVias.of(bench, lattice, sizes.all.mapNotNull { it.localVia }))
+        val local = LocalRules.of(bench, sizes.all)
+        val lattice = lattice(sizes, bench, local)
+        val ground = Ground(lattice, sizes.all, local?.Map(lattice))
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
-        Surveyor(bench, ground, task) { numbers[it] ?: 0 }.survey()
+        Surveyor(bench, ground, task, local) { numbers[it] ?: 0 }.survey()
         val terminals = Terminals(bench, ground, task.starved)
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
-        val distances = Distances(bench, sizes.all, lattice.layers)
+        val distances = Distances(bench, sizes.all, lattice.layers, local)
         val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop)
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
         val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
@@ -77,7 +78,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         return book.after(bench.boardWith(weaver.branch, random))
     }
 
-    private fun lattice(sizes: SizeClasses, bench: RoutingBench): Lattice {
+    private fun lattice(sizes: SizeClasses, bench: RoutingBench, local: LocalRules?): Lattice {
         val layers = bench.rules.numbers.count
         var box = Box.EMPTY
         for (item in bench.world.all) {
@@ -87,7 +88,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         }
         box = box.inflated(MARGIN).let { all -> if (task.area.isEmpty) all else all.intersection(task.area) }
         val main = sizes.all.maxBy { it.nets.size }
-        val step = main.widths[0] + bench.sizes(main.nets.first(), 0).clearance
+        val step = main.widths[0] + bench.sizes(main.nets.first(), 0).clearance.let { minOf(it, local?.clearance ?: it) }
         val pitch = (task.effort.fineness downTo 2).map { step / it }.firstOrNull {
             (box.width / it) * (box.height / it) * layers * sizes.all.size <= MOST_PLACES
         } ?: (step / 2)

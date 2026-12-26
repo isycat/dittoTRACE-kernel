@@ -359,7 +359,7 @@ internal class Negotiation(
         const val MOST_ROUNDS = 60
 
         /** For how many rounds things may get no better. */
-        const val PATIENCE = 12
+        const val PATIENCE = 6
         const val FIRST_PRESSURE = 6.0
         const val GROWTH = 1.5
         const val MOST_PRESSURE = 600.0

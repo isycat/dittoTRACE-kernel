@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.board.connectivity.Gap
+import dittotrace.board.connectivity.Joint
 import dittotrace.work.StopSign
 import kotlin.random.Random
 
@@ -10,17 +11,21 @@ internal class Reasons(private val scope: Scope, private val options: AutoRouteO
         if (state.gaps.isEmpty()) return emptyList()
         val area = options.area
         val free = if (stop.isUp()) emptySet() else routableAlone(state)
+        val proof = Proof(scope, state, stop)
         return state.gaps.map { gap ->
             val reason = when {
                 area != null && (gap.from.at !in area || gap.to.at !in area) -> OpenJoint.Reason.OUT_OF_AREA
                 stop.isUp() -> OpenJoint.Reason.STOPPED
+                proof.isImpossible(gap) -> OpenJoint.Reason.IMPOSSIBLE
                 gap.from.node.net !in free -> OpenJoint.Reason.NO_WAY
                 options.mostVias != null && state.vias >= options.mostVias -> OpenJoint.Reason.TOO_MANY_VIAS
                 else -> OpenJoint.Reason.NO_ROOM
             }
-            OpenJoint(gap.from.node.net, gap.from.at, gap.to.at, reason)
+            OpenJoint(gap.from.node.net, gap.from.end, gap.to.end, reason)
         }
     }
+
+    private val Joint.end: OpenJoint.End get() = OpenJoint.End(at, node.key)
 
     /** The open nets that can be routed where nothing else is laid. */
     private fun routableAlone(state: Standing): Set<Int> {
