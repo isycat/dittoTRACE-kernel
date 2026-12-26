@@ -32,6 +32,8 @@ internal class ShoveRun(
     private val settings: RoutingSettings,
     private val filter: ((RoutedItem, RoutedItem) -> Boolean)?,
     private val clearance: ((RoutedItem, RoutedItem) -> Int)?,
+    /** Hears how much of the time or the steps that this may take is used up. */
+    private val tell: (Double) -> Unit = { },
 ) {
     private enum class Step { DONE, STUCK, WALK }
 
@@ -95,7 +97,9 @@ internal class ShoveRun(
     /** Works until nothing collides any more. */
     private fun settle(): Boolean {
         for (step in 1..settings.shoveSteps) {
-            if (pending.isEmpty() || world.isStopped || start.elapsedNow() > settings.shoveTime) return pending.isEmpty()
+            val time = start.elapsedNow()
+            if (pending.isEmpty() || world.isStopped || time > settings.shoveTime) return pending.isEmpty()
+            tell(maxOf(step.toDouble() / settings.shoveSteps, time / settings.shoveTime))
             val last = pending.last()
             isIdle = false
             // Without a way for a via to go, the next step would be this one again.

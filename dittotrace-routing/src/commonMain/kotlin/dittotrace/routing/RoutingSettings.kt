@@ -59,7 +59,17 @@ data class RoutingSettings(
     val spreadDistance: Int = 0,
     /** How long things are moved out of the way at one go. When that is over, the route stays as it was before. */
     val shoveTime: Duration = 1.seconds,
+    /** Whether a track that is too wide for a pad is narrow there, and only there. */
+    val narrowsAtPads: Boolean = false,
 ) {
     val allowsViolations: Boolean get() = mode == RouteMode.MARK_OBSTACLES && keepsViolations
+
+    /** Whether tracks and vias in the way are pushed aside. Locked ones never are. */
+    val pushes: Boolean get() = mode == RouteMode.SHOVE
+
+    /** The same with tracks pushing each other aside, or without: then they do what [otherwise] says. */
+    fun withPush(isOn: Boolean, otherwise: RouteMode = RouteMode.WALK_AROUND): RoutingSettings =
+        if (isOn) copy(mode = RouteMode.SHOVE) else copy(mode = if (pushes) otherwise else mode)
+
     val followsPointer: Boolean get() = mode != RouteMode.MARK_OBSTACLES
 }

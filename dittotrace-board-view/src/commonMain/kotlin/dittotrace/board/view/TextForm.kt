@@ -92,7 +92,7 @@ class TextForm(
             target.add(hull(glyphs, margin + clearance).also { it.subtract(glyphs) })
             return
         }
-        val growth = if (side == ErrorSide.OUTSIDE) clearance + error else clearance
+        val growth = if (side.isOutside) clearance + error else clearance
         if (growth > 0) glyphs.inflate(growth, CornerStyle.ROUNDED, error)
         target.add(glyphs)
     }

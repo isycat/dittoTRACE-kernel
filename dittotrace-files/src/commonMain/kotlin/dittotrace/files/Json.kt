@@ -62,20 +62,23 @@ sealed interface Json {
     }
 }
 
-/** The text of the value, with members in the order of their names, and each on a line of its own. */
-fun Json.format(): String = buildString { append(this@format, 0) }
+/** The text of the value, each member on a line of its own, and in the order of their names where that [isSorted]. */
+fun Json.format(isSorted: Boolean = true): String = buildString { append(this@format, 0, isSorted) }
 
-private fun StringBuilder.append(json: Json, depth: Int) {
+private fun StringBuilder.append(json: Json, depth: Int, isSorted: Boolean) {
     when (json) {
         Json.Null -> append("null")
         is Json.Flag -> append(json.value)
         is Json.Number -> append(json.text)
         is Json.Text -> quoted(json.value)
-        is Json.Array -> block('[', ']', json.items, depth) { append(it, depth + 1) }
-        is Json.Object -> block('{', '}', json.members.entries.sortedBy { it.key }, depth) { (name, value) ->
-            quoted(name)
-            append(": ")
-            append(value, depth + 1)
+        is Json.Array -> block('[', ']', json.items, depth) { append(it, depth + 1, isSorted) }
+        is Json.Object -> {
+            val members = json.members.entries.toList()
+            block('{', '}', if (isSorted) members.sortedBy { it.key } else members, depth) { (name, value) ->
+                quoted(name)
+                append(": ")
+                append(value, depth + 1, isSorted)
+            }
         }
     }
 }

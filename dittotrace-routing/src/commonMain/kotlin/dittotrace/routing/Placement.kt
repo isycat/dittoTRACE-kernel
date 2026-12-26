@@ -38,6 +38,9 @@ interface Placement {
     /** Goes on on [layer]. Whether that is possible. */
     fun switchLayer(layer: Int): Boolean = false
 
+    /** Goes on the way that [settings] say, with the same way of the pointer. What was fixed stays. */
+    fun change(settings: RoutingSettings) = Unit
+
     fun flipPosture() = Unit
     fun resize(sizes: RouteSizes) = Unit
 }

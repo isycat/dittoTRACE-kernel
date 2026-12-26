@@ -200,7 +200,7 @@ class PlacedPad(own: Pad, transform: Transform) {
     private fun customArea(copper: Copper, clearance: Int, error: Int, side: ErrorSide): PolygonSet {
         val (own, size, middle) = copper
         val area = mergedPrimitives(own, size, side).rotated(angle).moved(middle)
-        val growth = if (side == ErrorSide.OUTSIDE) clearance + error else clearance
+        val growth = if (side.isOutside) clearance + error else clearance
         if (growth == 0) return area
         area.inflate(growth, if (growth > 0) CornerStyle.ROUNDED else CornerStyle.SPIKED, error)
         area.fracture()

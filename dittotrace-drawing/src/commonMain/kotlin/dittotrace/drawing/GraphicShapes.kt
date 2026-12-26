@@ -51,7 +51,7 @@ fun Graphic.endingShapes(): List<Shape> = endingOutlines().flatMap { (ending, ou
 }
 
 /** The outline of each ending in its place: open for an open arrow, closed for the others. */
-internal fun Graphic.endingOutlines(): List<Pair<LineEnding, Polyline>> {
+fun Graphic.endingOutlines(): List<Pair<LineEnding, Polyline>> {
     if (startEnding.style == LineEnding.Style.NONE && endEnding.style == LineEnding.Style.NONE) return emptyList()
     val ends = figure.ends ?: return emptyList()
     val (atStart, atEnd) = figure.outwardAngles(startEnding, endEnding, stroke.width)

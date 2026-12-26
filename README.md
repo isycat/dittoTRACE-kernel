@@ -36,7 +36,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-project` | A board opened with its project: net classes, rule settings, component classes and the rule file |
 | `dittotrace-board-zones` | The copper of zones: fills with thermal spokes, hatches and thieving patterns, priorities by what zones are for, and teardrops |
 | `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias and pads, with the delay of each part |
-| `dittotrace-routing` | The router: single tracks and pairs that go around or shove what is in the way, dragging, length tuning and spreading |
+| `dittotrace-routing` | The router: single tracks, pairs and several tracks at once that go around or shove what is in the way, dragging, length tuning, spreading, and leading the pads of a part to vias |
 | `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
 | `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, variants, corners and areas of shapes, mirror images, properties copied from item to item, loose shapes joined, arrays, tracks, shapes and pads cleaned up, items aligned, spread and swapped, nets of pads and gates swapped, corners of tracks rounded, footprints renumbered, lines made into polygons, zones and tracks and back, and pieces that are copied or pasted; commands for these and for adding, changing, deleting, moving, turning and flipping, which can be undone |
@@ -54,6 +54,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, a sign to stop it, and word of how far it is |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-gerber` | Gerber files, object by object: apertures, regions and what each object is |
+| `dittotrace-board-fabrication` | The files a board is made from: Gerber files of its layers with their job file, drill files with maps and reports, and placement files |
+| `dittotrace-parts-list` | The parts of a design as a list to buy and fit them by, as text and as a workbook |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |

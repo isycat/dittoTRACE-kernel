@@ -92,12 +92,11 @@ fun PolygonSet.addArc(arc: Arc, error: Int, side: ErrorSide) {
         return
     }
     val half = width / 2
-    val otherSide = if (side == ErrorSide.INSIDE) ErrorSide.OUTSIDE else ErrorSide.INSIDE
     val outline = Polyline()
     outline.addArcSides(Circle(from, half), chord.startAngle - Angle.HALF, Angle.HALF, error, side)
     outline.addArcSides(from, mid, to, error.toDouble(), side, half.toDouble())
     outline.addArcSides(Circle(to, half), chord.endAngle, Angle.HALF, error, side)
-    if (chord.radius - half > 0) outline.addArcSides(to, mid, from, error.toDouble(), otherSide, -half.toDouble())
+    if (chord.radius - half > 0) outline.addArcSides(to, mid, from, error.toDouble(), side.opposite, -half.toDouble())
     addOutline(outline)
 }
 
@@ -110,7 +109,7 @@ fun PolygonSet.addRing(center: Point, radius: Int, width: Int, error: Int, side:
     }
     val ring = PolygonSet()
     ring.addCircle(center, inner + width, error, side)
-    ring.addHole(circleOutline(center, inner, error, if (side == ErrorSide.OUTSIDE) ErrorSide.INSIDE else ErrorSide.OUTSIDE))
+    ring.addHole(circleOutline(center, inner, error, side.opposite))
     ring.fracture()
     add(ring)
 }

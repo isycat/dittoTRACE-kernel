@@ -131,7 +131,8 @@ private class CornerRounding(private val inflation: Int, private val error: Int,
             addSides(arc, arc.start, first, arc.sweep, step)
             add(Segment(arc.at, arc.center).reflect(arc.start))
         } else {
-            addOutside(arc, arc.start + arc.incoming.perpendicular.resized(-cornerOvershoot(arc.radius, segments)), first, step)
+            val overshoot = if (side == ErrorSide.OUTSIDE) cornerOvershoot(arc.radius, segments) else 0
+            addOutside(arc, arc.start + arc.incoming.perpendicular.resized(-overshoot), first, step)
         }
     }
 
