@@ -15,7 +15,10 @@ internal class Errand(
     /** The links of the net that are on the maps. They are in nobody's way here. */
     val own: List<Link>,
     val pressure: Pressure,
-)
+) {
+    /** The same from the other end. */
+    fun turned(): Errand = Errand(net, sizes, window, targets, sources, vias, own, pressure)
+}
 
 /** Finds the cheapest way from one part of a net to another. One thread uses it at a time, and it keeps its memory for the next one. */
 internal class PathSearch(private val ground: Ground, private val costs: Costs) {
@@ -27,6 +30,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     private var states = LongArray(0)
     private var viaRounds = IntArray(0)
     private var viaIsThere = BooleanArray(0)
+
+    // The round in which a via was tried at each place. The first one leads to all layers, so no later one can be cheaper.
+    private var triedRounds = IntArray(0)
 
     // The round, whether the way may end at the place, and how often links of the net itself are on the maps there; those for vias come
     // after the last layer.
@@ -53,16 +59,29 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     private lateinit var viaMap: ShortArray
     private lateinit var viaUse: ShortArray
 
+    /** Whether the last search came to the edge of its window, so that there may be a way in a larger one. */
+    var isAtEdge: Boolean = false
+        private set
+
     /** How many places the last search looked at. */
     var visited: Int = 0
         private set
 
     /** The places of the cheapest way, by layer and index in the lattice, from a source to a target; null where there is none. */
     fun find(errand: Errand): IntArray? {
-        prepare(errand)
-        if (!markGoals(errand) || !start(errand)) return null
-        val end = run()
+        var end = search(errand, FIRST_LOOK)
+        if (end == TOO_FAR) {
+            // An end with no way out would only be noticed after a look at the whole window, but from that end it is at once.
+            end = search(errand.turned(), LOOK_BACK)
+            if (end != NONE) end = search(errand, Int.MAX_VALUE)
+        }
         return if (end < 0) null else trace(end)
+    }
+
+    /** The place where the way ends, [NONE], or [TOO_FAR] where more than [most] places would have to be looked at. */
+    private fun search(errand: Errand, most: Int): Int {
+        prepare(errand)
+        return if (markGoals(errand) && start(errand)) run(most) else NONE
     }
 
     private fun prepare(errand: Errand) {
@@ -81,9 +100,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         if (plane > viaRounds.size) {
             viaRounds = IntArray(plane)
             viaIsThere = BooleanArray(plane)
+            triedRounds = IntArray(plane)
         }
         if (++round == MOST_ROUNDS) startOver()
         visited = 0
+        isAtEdge = false
         net = errand.net.toShort()
         present = errand.pressure.present
         isHard = errand.pressure.isHard
@@ -101,6 +122,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         states.fill(0)
         marks.fill(0)
         viaRounds.fill(0)
+        triedRounds.fill(0)
         round = 1
     }
 
@@ -216,10 +238,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     private fun byOf(state: Long): Int = (state ushr BY_SHIFT).toInt() and BY_MASK
 
-    private fun run(): Int {
+    private fun run(most: Int): Int {
         while (true) {
             val at = queue.removeFirst()
-            if (at < 0) return -1
+            if (at < 0) return NONE
+            if (visited > most) return TOO_FAR
             val state = states[at]
             val by = byOf(state)
             // A cheaper way there was found after this one, and has been followed already.
@@ -248,7 +271,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             val turn = if (by < WAYS) TURN_COSTS[(way - by) and (WAYS - 1)] else 0
             val nextX = x + STEP_X[way]
             val nextY = y + STEP_Y[way]
-            if (turn < 0 || nextX < 0 || nextY < 0 || nextX >= columns || nextY >= rows) continue
+            if (nextX < 0 || nextY < 0 || nextX >= columns || nextY >= rows) {
+                isAtEdge = true
+                continue
+            }
+            if (turn < 0) continue
             val local = nextY * columns + nextX
             val at = layer * plane + local
             // Most places around have been gone on from already.
@@ -272,7 +299,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     }
 
     private fun goThrough(layer: Int, x: Int, y: Int, inPlane: Int, by: Int, cost: Int) {
-        if (by in VIA until START || layers == 1) return
+        if (by in VIA until START || layers == 1 || triedRounds[inPlane] == round) return
+        triedRounds[inPlane] = round
         val global = global(x, y)
         val isThere = viaRounds[inPlane] == round && viaIsThere[inPlane]
         var price = 0
@@ -311,6 +339,13 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     }
 
     companion object {
+        private const val NONE = -1
+        private const val TOO_FAR = -2
+
+        /** How many places are looked at before a look from the other end, and how many there. */
+        private const val FIRST_LOOK = 20_000
+        private const val LOOK_BACK = 4_000
+
         private const val WAYS = 8
         private const val DIAGONAL_AHEAD = 4
         private const val VIA = 8

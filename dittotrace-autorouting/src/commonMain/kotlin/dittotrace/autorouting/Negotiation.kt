@@ -176,6 +176,7 @@ internal class Negotiation(
         val ends = listOf(missing.from, missing.to).map(groups::of).sortedBy { countOf(plan, groups, it) }
         val vias = plan.links.flatMap { viasOf(it) }
         var sizes: SizeClass? = plan.sizes.narrow?.takeIf { missing.clashes >= WIDE_TRIES } ?: plan.sizes
+        var isAtEdge = false
         while (sizes != null) {
             val isNarrow = sizes !== plan.sizes
             val sources = placesOf(plan, groups, ends[0], isNarrow)
@@ -187,9 +188,10 @@ internal class Negotiation(
                 val leads = plan.parts.getOrNull(from)?.leads?.get(way.first()) to plan.parts.getOrNull(to)?.leads?.get(way.last())
                 return Link(plan.newLinkNumber(), sizes, way, from, to, leads, missing).also { it.stamp = stamps.of(way, sizes, leads) }
             }
+            isAtEdge = isAtEdge || search.isAtEdge
             sizes = sizes.narrow
         }
-        val isWhole = window.width == whole.width && window.height == whole.height
+        val isWhole = !isAtEdge || (window.width == whole.width && window.height == whole.height)
         if (isWhole) missing.isShut = !pressure.isHard else missing.margin *= 2
         return null
     }
