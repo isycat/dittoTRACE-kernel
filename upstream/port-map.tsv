@@ -2230,6 +2230,9 @@ dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/PartsList.kt	common
 dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/PartsWorkbook.kt	-
 dittotrace-parts-list/src/commonTest/kotlin/dittotrace/parts/PartsListTest.kt	qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp
 dittotrace-bench/src/jvmMain/kotlin/dittotrace/bench/Exports.kt	-
+dittotrace-board-fixes/src/commonMain/kotlin/dittotrace/board/fixes/BoardFixes.kt	-
+dittotrace-board-fixes/src/commonMain/kotlin/dittotrace/board/fixes/Mover.kt	-
+dittotrace-board-fixes/src/commonMain/kotlin/dittotrace/board/fixes/Sizer.kt	-
 dittotrace-drawing-files/src/commonMain/kotlin/dittotrace/drawing/files/Contours.kt	-
 dittotrace-drawing-files/src/commonMain/kotlin/dittotrace/drawing/files/DxfReader.kt	-
 dittotrace-drawing-files/src/commonMain/kotlin/dittotrace/drawing/files/DxfSplines.kt	-
