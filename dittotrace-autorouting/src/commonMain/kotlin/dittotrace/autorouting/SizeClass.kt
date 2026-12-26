@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.board.rules.BoardFacts
+import dittotrace.board.rules.ConstraintKind
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
 import dittotrace.routing.LayerRange
@@ -39,7 +40,9 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
     private val layerCount = rules.numbers.count
 
     /** Whether nets with the same clearance keep the same distance from everything, as no rule of the user says otherwise. */
-    private val areAlike = rules.book.userRules.isEmpty()
+    private val areAlike = rules.book.userRules.none { rule ->
+        rule.constraints.any { it.kind in DISTANCES } && rule.condition?.let { NET_WORDS.containsMatchIn(it.text) } == true
+    }
 
     private data class Key(val distances: Any, val widths: List<Int>, val via: ViaForm)
 
@@ -92,6 +95,18 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
         /** Nor are vias made smaller than this, as those cost more to make. */
         const val SMALLEST_VIA = 450_000
         const val SMALLEST_DRILL = 200_000
+
+        val DISTANCES = setOf(
+            ConstraintKind.CLEARANCE,
+            ConstraintKind.HOLE_CLEARANCE,
+            ConstraintKind.HOLE_TO_HOLE,
+            ConstraintKind.EDGE_CLEARANCE,
+            ConstraintKind.PHYSICAL_CLEARANCE,
+            ConstraintKind.PHYSICAL_HOLE_CLEARANCE,
+        )
+
+        /** What conditions of rules that tell nets apart have in them. */
+        val NET_WORDS = Regex("net|diffpair|fromto", RegexOption.IGNORE_CASE)
     }
 }
 

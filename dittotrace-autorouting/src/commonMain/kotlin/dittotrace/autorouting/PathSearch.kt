@@ -25,12 +25,12 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     // The state of each place in the window: the round it is of, how it was come to, and what that has cost. All is in one number, as
     // most of the time goes into waiting for memory.
     private var states = LongArray(0)
-    private var goals = IntArray(0)
     private var viaRounds = IntArray(0)
     private var viaIsThere = BooleanArray(0)
 
-    // How often links of the net itself are on the maps at each place, with the round; those for vias come after the last layer.
-    private var ownUses = IntArray(0)
+    // The round, whether the way may end at the place, and how often links of the net itself are on the maps there; those for vias come
+    // after the last layer.
+    private var marks = IntArray(0)
     private var round = 0
 
     private val queue = BucketQueue()
@@ -75,13 +75,14 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         if (plane * layers > states.size) {
             val size = plane * layers
             states = LongArray(size)
-            goals = IntArray(size)
-            viaRounds = IntArray(size)
-            viaIsThere = BooleanArray(size)
-            ownUses = IntArray(size + size / layers)
+            marks = IntArray(size + size / layers)
             round = 0
         }
-        round++
+        if (plane > viaRounds.size) {
+            viaRounds = IntArray(plane)
+            viaIsThere = BooleanArray(plane)
+        }
+        if (++round == MOST_ROUNDS) startOver()
         visited = 0
         net = errand.net.toShort()
         present = errand.pressure.present
@@ -95,17 +96,30 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         queue.clear()
     }
 
+    /** Forgets all rounds before, as their numbers will be used again. */
+    private fun startOver() {
+        states.fill(0)
+        marks.fill(0)
+        viaRounds.fill(0)
+        round = 1
+    }
+
     private fun markOwn(link: Link, sizes: SizeClass, window: Window) {
         for (kind in 0..layers) {
             link.stamp[sizes.number * (layers + 1) + kind].forEach { y, from, to ->
                 if (y !in window.top..window.bottom) return@forEach
                 val row = kind * plane + (y - top) * columns - left
-                for (at in row + maxOf(from, window.left)..row + minOf(to, window.right)) ownUses[at] = (round shl OWN_BITS) or (ownUse(at) + 1)
+                for (at in row + maxOf(from, window.left)..row + minOf(to, window.right)) marks[at] = markOf(at) + 1
             }
         }
     }
 
-    private fun ownUse(at: Int): Int = ownUses[at].let { if (it ushr OWN_BITS == round) it and OWN_MASK else 0 }
+    /** The mark at a place, which is a new one where the last is of another round. */
+    private fun markOf(at: Int): Int = marks[at].let { if (it ushr MARK_BITS == round) it else round shl MARK_BITS }
+
+    private fun ownUse(at: Int): Int = markOf(at) and OWN_MASK
+
+    private fun isGoal(at: Int): Boolean = markOf(at) and GOAL != 0
 
     /** Whether others are at the place [global] of the [layer], which is [local] in the window. */
     private fun isUsed(layer: Int, global: Int, local: Int): Boolean {
@@ -154,7 +168,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         goalBottom = -1
         forEachPlace(errand.targets) { layer, x, y ->
             if (isBlocked(layer, global(x, y), y * columns + x)) return@forEachPlace
-            goals[layer * plane + y * columns + x] = round
+            (layer * plane + y * columns + x).let { marks[it] = markOf(it) or GOAL }
             goalLeft = minOf(goalLeft, x)
             goalRight = maxOf(goalRight, x)
             goalTop = minOf(goalTop, y)
@@ -210,7 +224,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             val by = byOf(state)
             // A cheaper way there was found after this one, and has been followed already.
             if (queue.lastTag != state.toInt() || by >= DONE) continue
-            if (goals[at] == round) return at
+            if (isGoal(at)) return at
             visited++
             states[at] = stateOf(state.toInt(), by + DONE)
             expand(at, by, state.toInt())
@@ -273,7 +287,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         for (other in 0 until layers) {
             val at = other * plane + inPlane
             if (other == layer || isDone(at) || isBlocked(other, global, inPlane)) continue
-            if (!costs.isOpen[other] && goals[at] != round) continue
+            if (!costs.isOpen[other] && !isGoal(at)) continue
             offer(at, x, y, cost + minOf(price + useCost(other, global, inPlane), Costs.MOST), VIA + layer)
         }
     }
@@ -307,8 +321,13 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         private const val BY_SHIFT = 32
         private const val BY_MASK = 127
         private const val ROUND_SHIFT = 40
-        private const val OWN_BITS = 12
+        private const val OWN_BITS = 11
         private const val OWN_MASK = (1 shl OWN_BITS) - 1
+        private const val GOAL = 1 shl OWN_BITS
+        private const val MARK_BITS = OWN_BITS + 1
+
+        /** As many rounds as there is room for in marks. */
+        private const val MOST_ROUNDS = 1 shl (Int.SIZE_BITS - MARK_BITS)
 
         /** Vias take up more room than a piece of track, so they give way first. */
         private const val VIA_PRESSURE = 3
