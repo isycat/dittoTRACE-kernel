@@ -52,6 +52,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, a sign to stop it, and word of how far it is |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
+| `dittotrace-gerber` | Gerber files, object by object: apertures, regions and what each object is |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
