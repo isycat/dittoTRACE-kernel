@@ -20,7 +20,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
 | `dittotrace-schematic-connectivity` | The nets and buses of a schematic, kept up to date through edits, and which nets an edit would join |
 | `dittotrace-schematic-checks` | The electrical and other checks of a schematic; after an edit only what it can change is checked again |
-| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart, tidying wires and junctions, placing fields, moving things with the wires at them, copying and pasting, aligning, variants, keeping the units of a part alike, updating symbols from their libraries, edits of the libraries themselves, finding and replacing texts, and finding what is like a chosen item |
+| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart, tidying wires and junctions, placing fields, moving things with the wires at them, copying and pasting, aligning, variants, keeping the units of a part alike, updating symbols from their libraries, edits of the libraries themselves, finding and replacing texts, and finding what is like a chosen item, finished blocks kept in step with their library |
 | `dittotrace-netlist` | The parts of a schematic with the nets between their pads, for lists of parts and for boards |
 | `dittotrace-netlist-files` | Netlists as KiCad, PADS, Cadstar, OrCAD PCB II and Allegro read them, and as XML |
 | `dittotrace-simulation` | Simulation models of parts, and the SPICE libraries that hold them. It does not simulate |
@@ -46,7 +46,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic-snapping` | Finds what a point that is moved on a sheet snaps to: pins, ends of wires, points and lines of shapes and their extensions, angles and guides; and what a dragged item is best held by |
 | `dittotrace-handles` | The corners, sides and other handles that shapes are changed by |
 | `dittotrace-board-handles` | Changes items of a board by their corners, sides and other handles, with what constraints tie to them, and drags whole blocks with the lines that join them and their tracks |
-| `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks |
+| `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks, and finished blocks laid out with their tracks |
 | `dittotrace-board-placement` | Finds places on a board for footprints that have none yet, close to what they connect to |
 | `dittotrace-board-constraints` | Geometric constraints between the shapes of a board: met again after each change and drag, and checked for contradictions |
 | `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board; also for boards that have only a part of the design or are laid out for one variant |

@@ -611,6 +611,8 @@ dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/con
 dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BridgeGraph.kt	eeschema/connectivity/conn_netchain_manager.cpp
 dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/NetChain.kt	eeschema/sch_netchain.h
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Alike.kt	-
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/BlockMatch.kt	-
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Blocks.kt	-
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumbersInUse.kt	eeschema/refdes_tracker.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumbersInUse.kt	eeschema/sch_reference_list.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumberedSymbol.kt	eeschema/sch_reference_list.cpp
@@ -1810,6 +1812,7 @@ dittotrace-board-files/src/commonTest/kotlin/dittotrace/board/files/FootprintCom
 dittotrace-board-files/src/commonTest/kotlin/dittotrace/board/files/FootprintComparisonTest.kt	qa/tests/pcbnew/test_save_load.cpp
 dittotrace-syntax/src/commonTest/kotlin/dittotrace/syntax/SyntaxWriterTest.kt	qa/tests/pcbnew/test_prettifier.cpp
 dittotrace-model/src/commonTest/kotlin/dittotrace/model/LayerTest.kt	qa/tests/pcbnew/test_lset.cpp
+dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/BlockLayouts.kt	-
 dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/Circuit.kt	pcbnew/connectivity/topo_match.cpp
 dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/Circuit.kt	pcbnew/connectivity/topo_match.h
 dittotrace-board-channels/src/commonMain/kotlin/dittotrace/board/channels/CircuitMatcher.kt	pcbnew/connectivity/topo_match.cpp

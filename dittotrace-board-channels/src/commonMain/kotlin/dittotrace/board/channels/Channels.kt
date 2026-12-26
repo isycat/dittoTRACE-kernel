@@ -278,7 +278,7 @@ class Channels(facts: BoardFacts, private val random: Random) {
     fun withBlockLayout(group: Int, block: BoardFacts): BlockLayout {
         val source = ChannelBoard(block)
         val all = ArrayList<Int>().also { list -> block.board.items.forEach { handle, _ -> list += handle } }
-        val members = board.items[group].members.mapNotNull(board.handles::get)
+        val members = on.contents(group)
         val lack = if (all.isEmpty()) "The layout of the design block is empty." else "The group has no items."
         if (all.isEmpty() || members.isEmpty()) return BlockLayout.Failed(listOf(lack))
         val parts = source.footprints.toSet()
