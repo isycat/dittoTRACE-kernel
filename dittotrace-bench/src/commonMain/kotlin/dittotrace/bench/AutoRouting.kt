@@ -29,13 +29,15 @@ fun routeAgain(names: List<String>) {
         val listed = ArrayList<List<dittotrace.board.checks.Violation>>()
         fun faults(book: RuleBook) = BoardReport.of(book, surroundings).violations.filter { it.exclusion == null }.also { listed += it }.groupingBy { it.check }.eachCount()
         val before = faults(filled)
-        val (result, time) = measureTimedValue { AutoRouter(filled, random = Random(1)).run() }
+        val mark = kotlin.time.TimeSource.Monotonic.markNow()
+        val (result, time) = measureTimedValue { AutoRouter(filled, random = Random(1)) { println("  ${it.stage} open ${it.open} vias ${it.vias} faults ${it.faults} ${mark.elapsedNow().inWholeMilliseconds} ms") }.run() }
         val refilled = filled.after(ZoneFiller(filled.after(result.board)).fill().board)
         val after = faults(refilled)
         fun sum(b: dittotrace.board.Board) =
             "tracks ${b.all<Track>().size} vias ${b.all<Via>().size} length ${b.all<Track>().sumOf { it.length }.toLong() / 1_000_000} mm"
-        println("== $name: ${time.inWholeMilliseconds} ms; wanted ${result.wanted}, open ${result.open}, faults before ${before.values.sum()}, gaps left ${refilled.facts.connectivity.value.gapCount}")
+        println("== $name: ${time.inWholeMilliseconds} ms; wanted ${result.wanted}, open ${result.open.size}, faults before ${before.values.sum()}, gaps left ${refilled.facts.connectivity.value.gapCount}")
         println("   by hand: ${sum(board)}, gaps ${opened.facts.connectivity.value.gapCount}; now: ${sum(result.board)}")
+        result.open.forEach { println("     open ${board.nets.name(it.net)} ${it.from} ${it.to} ${it.reason}") }
         println("   new faults: " + (after.keys).filter { (after[it] ?: 0) > (before[it] ?: 0) }.associateWith { after.getValue(it) - (before[it] ?: 0) })
         val old = listed[0].map { listOf(it.check, it.ids.toSet()) }.toSet()
         for ((check, all) in listed[1].filter { listOf(it.check, it.ids.toSet()) !in old }.groupBy { it.check }) {

@@ -14,7 +14,6 @@ internal class Negotiation(
     private val distances: Distances,
     private val plans: List<NetPlan>,
     private val stop: StopSign,
-    private val bench: (Int) -> String,
     private val report: (Round) -> Unit,
 ) {
     /** What came of a round. */
@@ -38,7 +37,7 @@ internal class Negotiation(
                 best = round.clashes
                 lastGain = number
             }
-            if (number - lastGain > PATIENCE) break
+            if (number - lastGain > PATIENCE || stop.isUp()) break
             present = minOf(present * GROWTH, MOST_PRESSURE)
         }
         round(MOST_ROUNDS, Pressure(0, isHard = true))
@@ -49,7 +48,6 @@ internal class Negotiation(
         val windows = order.map { it.window(whole) }
         val needs = List(order.size) { i -> (0 until i).filter { windows[i].meets(windows[it], gap) }.toIntArray() }
         val results = mapInParallel(order.size, needs, { Worker(PathSearch(ground, costs), Stamps(ground, distances)) }) { worker, i, _ ->
-            stop.check()
             worker.renew(order[i], pressure, number)
         }
         return Round(number, results.sumOf { it.clashes }, results.sumOf { it.failed }).also(report)
@@ -61,7 +59,7 @@ internal class Negotiation(
         val bad = HashSet<Link>()
         for (link in plan.links) {
             stamps.forEachClash(link) { layer, at ->
-                if (bad.add(link) && Tuning["dbg", 999.0] <= number) println("   DBG $number net ${plan.net} (${bench(plan.net)}) at ${ground.lattice.at(at)} layer $layer class ${link.sizes.number} with " + if (layer == ground.lattice.layers) "" else plans.filter { it !== plan }.flatMap { o -> o.links.filter { l -> var h = false; l.stamp[link.sizes.number * (ground.lattice.layers + 1) + layer].forEach { y, f, t -> if (y == at / ground.lattice.width && at % ground.lattice.width in f..t) h = true }; h }.map { l -> bench(o.net) + " class ${l.sizes.number} " + listOf(l.places.first(), l.places.last()).map { ground.lattice.at(it % ground.lattice.size) } + l.places.map { it / ground.lattice.size }.distinct() + l.leads.toList().map { it.toString() } } })
+                bad += link
                 val history = ground.history[layer]
                 history[at] = minOf(history[at] + HISTORY_STEP, MOST_HISTORY).toShort()
             }
@@ -149,15 +147,17 @@ internal class Negotiation(
         .map { link.places[it] % ground.lattice.size }
 
     private companion object {
-        val MOST_ROUNDS = Tuning["rounds", 60.0].toInt()
-        val PATIENCE = Tuning["patience", 12.0].toInt()
-        val FIRST_PRESSURE = Tuning["first", 6.0]
-        val GROWTH = Tuning["growth", 1.5]
-        val MOST_PRESSURE = Tuning["most", 4000.0]
-        val HISTORY_STEP = Tuning["hist", 15.0].toInt()
+        const val MOST_ROUNDS = 60
+
+        /** For how many rounds things may get no better. */
+        const val PATIENCE = 12
+        const val FIRST_PRESSURE = 6.0
+        const val GROWTH = 1.5
+        const val MOST_PRESSURE = 4000.0
+        const val HISTORY_STEP = 15
+        const val MOST_HISTORY = 4000
 
         /** After so many clashes a net makes do with narrow tracks. */
-        val WIDE_TRIES = Tuning["wide", 4.0].toInt()
-        const val MOST_HISTORY = 4000
+        const val WIDE_TRIES = 4
     }
 }

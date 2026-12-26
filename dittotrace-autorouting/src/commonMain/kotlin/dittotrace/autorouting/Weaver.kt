@@ -25,7 +25,7 @@ import dittotrace.routing.at
 import dittotrace.routing.firstObstacle
 
 /** Makes tracks and vias out of the ways of nets. Each is held against the rules as it is, so nothing that breaks one gets through. */
-internal class Weaver(private val bench: RoutingBench, private val ground: Ground) {
+internal class Weaver(private val bench: RoutingBench, private val ground: Ground, private var viasLeft: Int) {
     private val lattice = ground.lattice
 
     /** What is laid. */
@@ -42,11 +42,12 @@ internal class Weaver(private val bench: RoutingBench, private val ground: Groun
         for (link in plan.links) {
             val (tracks, holes) = pieces(link, junctions, plan.net)
             val news = holes.filter { vias.add(it) }.map { RoutedVia(lattice.at(it), link.sizes.via, plan.net) }
-            if (tracks.any { branch.firstObstacle(it) != null } || news.any { branch.firstObstacle(it) != null }) {
+            val isRefused = news.size > viasLeft || (tracks + news).any { branch.firstObstacle(it) != null }
+            if (isRefused) {
                 refused++
-                for (t in tracks + news) branch.firstObstacle(t)?.let { println("   REFUSED ${plan.net} ${t::class.simpleName} ${(t as? Line)?.path} by ${it.item::class.simpleName} net ${it.item.net} at ${it.item.shape(-1)?.center} needs ${it.clearance}") }
                 continue
             }
+            viasLeft -= news.size
             news.forEach(branch::add)
             for (track in tracks) {
                 branch.add(track)

@@ -199,7 +199,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     private fun goAlong(layer: Int, x: Int, y: Int, at: Int, by: Int, cost: Int) {
         val isUpright = costs.isUpright[layer]
-        val extra = costs.extra[layer]
         for (way in 0 until WAYS) {
             val turn = if (by < WAYS) TURN_COSTS[(way - by) and (WAYS - 1)] else 0
             val nextX = x + STEP_X[way]
@@ -209,7 +208,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             if (isBlocked(layer, global)) continue
             val isDiagonal = way and 1 == 1
             val isAcross = !isDiagonal && (way and 2 == 0) != isUpright
-            val step = (if (isDiagonal) Costs.DIAGONAL else Costs.STEP) + extra + turn + if (isAcross) costs.across[layer] else 0
+            val step = (if (isDiagonal) Costs.DIAGONAL else Costs.STEP) + turn + if (isAcross) costs.across else 0
             offer(at + STEP_Y[way] * columns + STEP_X[way], nextX, nextY, cost + minOf(step + useCost(layer, global), Costs.MOST), way)
         }
     }

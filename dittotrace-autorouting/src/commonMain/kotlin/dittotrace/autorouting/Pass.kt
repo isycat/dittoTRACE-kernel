@@ -1,15 +1,14 @@
 package dittotrace.autorouting
 
-import dittotrace.board.Board
 import dittotrace.board.BoardLayers
 import dittotrace.board.Pad
-import dittotrace.board.connectivity.NetWiring
+import dittotrace.board.Via
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PadItem
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.intersection
-import dittotrace.model.LayerSet
+import dittotrace.routing.BoardLayerNumbers
 import dittotrace.routing.NoNet
 import dittotrace.routing.RoutingBench
 import dittotrace.work.StopSign
@@ -18,11 +17,15 @@ import kotlin.random.Random
 /** What one pass is to do. */
 internal class Task(
     val nets: Collection<Int>,
-    val layers: LayerSet?,
+    val options: AutoRouteOptions,
     /** Nothing is laid out of this, unless it is empty. */
-    val area: Box = Box.EMPTY,
+    val area: Box,
+    /** How many vias the board may have then. */
+    val mostVias: Int,
     /** How many places there are, at most, for each track and the gap beside it. */
-    val fineness: Int = 4,
+    val fineness: Int,
+    /** How much is put up with to keep off the spokes that join pads to zones. */
+    val care: Int,
 )
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
@@ -35,10 +38,11 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         mark = kotlin.time.TimeSource.Monotonic.markNow()
     }
 
-    fun run(): Board {
+    /** The rules with the board as it is then. */
+    fun run(): RuleBook {
         val connectivity = book.facts.connectivity.value
         val wirings = task.nets.map(connectivity::wiring).filter { it.gaps.isNotEmpty() }.sortedBy { it.net }
-        if (wirings.isEmpty()) return board
+        if (wirings.isEmpty() || stop.isUp()) return book
         val bench = RoutingBench(book)
         note("world")
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
@@ -46,21 +50,21 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val ground = Ground(lattice, sizes.all)
         note("lattice ${lattice.width} x ${lattice.height} x ${lattice.layers}, pitch ${lattice.pitch}, classes ${sizes.all.size}")
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
-        Surveyor(bench, ground) { numbers[it] ?: 0 }.survey()
+        Surveyor(bench, ground, task.care) { numbers[it] ?: 0 }.survey()
         note("survey")
         val terminals = Terminals(bench, ground)
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         val distances = Distances(bench, sizes.all, lattice.layers)
         note("terminals")
-        Negotiation(ground, costs(lattice), distances, plans, stop, board.nets::name) {
+        Negotiation(ground, costs(lattice), distances, plans, stop) {
             note("round ${it.number}: ${it.clashes} clashes, ${it.open} open")
         }.run()
-        val weaver = Weaver(bench, ground)
+        val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size)
         plans.forEach(weaver::lay)
         note("laid, refused ${weaver.refused}")
         weaver.tidy()
         note("tidied")
-        return bench.boardWith(weaver.branch, random)
+        return book.after(bench.boardWith(weaver.branch, random))
     }
 
     private fun lattice(sizes: SizeClasses, bench: RoutingBench): Lattice {
@@ -70,7 +74,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
             box = box.merged(item.shape(item.layers.start)?.box ?: continue)
         }
         box = box.inflated(MARGIN).let { all -> if (task.area.isEmpty) all else all.intersection(task.area) }
-        val main = sizes.all.filter { it.narrow != null || true }.maxBy { it.nets.size }
+        val main = sizes.all.maxBy { it.nets.size }
         val step = main.widths[0] + bench.sizes(main.nets.first(), 0).clearance
         val pitch = (task.fineness downTo 2).map { step / it }.firstOrNull {
             (box.width / it) * (box.height / it) * layers * sizes.all.size <= MOST_PLACES
@@ -98,15 +102,19 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
     }
 
     private fun costs(lattice: Lattice): Costs {
-        val uses = List(lattice.layers) { board.layers.use(dittotrace.routing.BoardLayerNumbers(lattice.layers).layer(it)) }
+        val layers = BoardLayerNumbers(lattice.layers).let { numbers -> List(lattice.layers, numbers::layer) }
+        val length = when (task.options.aim) {
+            AutoRouteOptions.Aim.FEWER_VIAS -> SPARED_VIA
+            AutoRouteOptions.Aim.BALANCED -> if (task.options.mostVias == null) USUAL_VIA else SPARED_VIA
+            AutoRouteOptions.Aim.SHORTER_TRACKS -> CHEAP_VIA
+        }
         return Costs(
-            via = (VIA_LENGTH / lattice.pitch * Costs.STEP).coerceAtMost(Costs.MOST / 4),
-            across = IntArray(lattice.layers) { 3 },
-            isUpright = BooleanArray(lattice.layers) { it % 2 == 1 },
-            isOpen = BooleanArray(lattice.layers) {
-                task.layers?.contains(dittotrace.routing.BoardLayerNumbers(lattice.layers).layer(it)) ?: (uses[it] != BoardLayers.Use.POWER)
+            via = (length / lattice.pitch * Costs.STEP).coerceAtMost(Costs.MOST / 4),
+            across = ACROSS,
+            isUpright = BooleanArray(layers.size) { it % 2 == 1 },
+            isOpen = BooleanArray(layers.size) {
+                task.options.layers?.contains(layers[it]) ?: (board.layers.use(layers[it]) != BoardLayers.Use.POWER)
             },
-            extra = IntArray(lattice.layers),
         )
     }
 
@@ -116,6 +124,13 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
 
         /** Pads narrower than so many places need the lattice to go through their middles. */
         const val SMALL_PAD = 6
-        const val VIA_LENGTH = 2_000_000
+
+        /** How much longer a track may be to save a via, in nanometres. */
+        const val USUAL_VIA = 2_000_000
+        const val SPARED_VIA = 8_000_000
+        const val CHEAP_VIA = 700_000
+
+        /** What a step costs on top that goes across the direction of most tracks on its layer. */
+        const val ACROSS = 3
     }
 }

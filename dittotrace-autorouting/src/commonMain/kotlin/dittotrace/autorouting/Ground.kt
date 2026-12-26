@@ -33,7 +33,7 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>) {
 private class Barrier(val shape: Shape, val reach: Double, val owner: Short)
 
 /** Draws all that is on the board of [bench] on [ground]. [numberOf] gives the number of a net that is routed, or 0. */
-internal class Surveyor(private val bench: RoutingBench, private val ground: Ground, private val numberOf: (Int) -> Int) {
+internal class Surveyor(private val bench: RoutingBench, private val ground: Ground, private val care: Int, private val numberOf: (Int) -> Int) {
     private val rules get() = bench.rules
     private val layers = ground.lattice.layers
 
@@ -72,7 +72,7 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
                 runs.clear()
                 painter.paint(pad.shape(on) ?: continue, zone.item.style.let { it.thermalGap + it.spokeWidth }.toDouble(), true, runs)
                 val costs = ground.history[layer]
-                runs.forEach { y, from, to -> costs.fill(SPOKE_COST, y * ground.lattice.width + from, y * ground.lattice.width + to + 1) }
+                runs.forEach { y, from, to -> costs.fill((SPOKE_COST * care).toShort(), y * ground.lattice.width + from, y * ground.lattice.width + to + 1) }
             }
         }
     }
@@ -125,7 +125,7 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
         /** How many vias wide a pad is that can have vias in it. */
         const val LARGE_PAD = 2.5
         const val PAD_TO_VIA = 50_000
-        val SPOKE_COST: Short = Tuning["spoke", 30.0].toInt().toShort()
+        const val SPOKE_COST = 30
     }
 }
 
