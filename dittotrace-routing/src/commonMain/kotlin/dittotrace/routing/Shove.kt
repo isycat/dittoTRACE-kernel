@@ -9,7 +9,7 @@ import dittotrace.geometry.looksLike
  * Moves what is in the way of lines and vias that are put into a world, the heads. Each [run] starts from the result of the
  * one before as far as the heads still need it, so that what was moved goes back once there is room.
  */
-class Shove(private val root: World, private val settings: RoutingSettings) {
+class Shove(internal val root: World, internal var settings: RoutingSettings) {
     /** Whether the first, which is in the world, is in the way of the second. */
     var filter: ((RoutedItem, RoutedItem) -> Boolean)? = null
     var clearance: ((RoutedItem, RoutedItem) -> Int)? = null
@@ -57,14 +57,16 @@ class Shove(private val root: World, private val settings: RoutingSettings) {
     fun via(head: Int): ViaHandle? = heads[head].via
 
     /** Makes room for the heads. Where there is none, nothing changes and the answer is false. */
-    fun run(): Boolean {
+    fun run(): Boolean = root.watched(MoveWatch.SHOVE_SHARE, ::run)
+
+    private fun run(tell: (Double) -> Unit): Boolean {
         for (head in heads) {
             head.isChanged = false
             head.newLine = null
         }
         val start = unwound()
         val world = start.branch()
-        val run = ShoveRun(world, settings, filter, clearance)
+        val run = ShoveRun(world, settings, filter, clearance, tell)
         for (head in heads) {
             world.clearRanks()
             if (run.put(head, world)) continue
@@ -150,4 +152,10 @@ fun Shove.rewindToLock(): Boolean {
     while (layers.size > 1 && !layers.last().isLocked) layers.removeLast()
     current = layers.last().world
     return layers.last().isLocked
+}
+
+/** Drops the results of all runs after [world], or of all where that is not one that was locked. */
+internal fun Shove.rewindBehind(world: World) {
+    while (layers.isNotEmpty() && layers.last().world !== world) layers.removeLast()
+    current = layers.lastOrNull()?.world ?: root
 }

@@ -13,7 +13,7 @@ import dittotrace.geometry.simplify
 import kotlin.math.abs
 
 /** Routes both tracks of a differential pair together. */
-class PairPlacer(private val board: World, private val settings: RoutingSettings, private var sizes: RouteSizes) : Placement {
+class PairPlacer(private val board: World, private var settings: RoutingSettings, private var sizes: RouteSizes) : Placement {
     /** What is needed to take a fix back. */
     private class Stage(val fixed: World, val begin: PairEnds, val last: PairEnds?, val isDiagonal: Boolean, val layer: Int, val at: Point)
 
@@ -178,6 +178,19 @@ class PairPlacer(private val board: World, private val settings: RoutingSettings
         begin()
         move(end, null)
         return true
+    }
+
+    override fun change(settings: RoutingSettings) {
+        val isOther = settings.mode != this.settings.mode
+        this.settings = settings
+        shove.settings = settings
+        if (isIdle || !isOther) return
+        val item = endItem
+        val isUnderWay = hasTrace
+        val isVia = placesVia
+        begin()
+        placesVia = isVia
+        if (isUnderWay) move(end, item)
     }
 
     override fun flipPosture() {
