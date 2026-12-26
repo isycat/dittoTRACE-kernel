@@ -7,9 +7,11 @@ import dittotrace.schematic.Label
 import dittotrace.schematic.Line
 import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.Symbol
+import dittotrace.work.Stopped
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class IncrementalChecksTest {
@@ -75,5 +77,31 @@ class IncrementalChecksTest {
         val sheets = work.checkedSheets
         project.find()
         assertEquals(sheets, work.checkedSheets)
+    }
+
+    @Test
+    fun aCheckThatIsStoppedLeavesTheNextOneRight() {
+        val project = kicadProject("netlists/video/video")
+        val expected = project.findAnew().sort()
+        for (patience in listOf(0, 3, 20, 200)) {
+            project.find()
+            // Settings that differ make the check start anew, so that it can be stopped anywhere.
+            val others = only(Check.WIRES_LOOSE)
+            var asked = 0
+            assertFailsWith<Stopped> {
+                project.checks.check(project.schematic, project.nets, others, stop = { asked++ >= patience })
+            }
+            assertEquals(expected, project.find().sort(), "after $patience")
+        }
+    }
+
+    @Test
+    fun aCheckTellsHowFarItIs() {
+        val project = kicadProject("netlists/video/video")
+        val heard = ArrayList<Double>()
+        project.checks.check(project.schematic, project.nets, progress = { heard += it })
+        assertEquals(heard.sorted(), heard)
+        assertTrue(heard.size > 20)
+        assertEquals(1.0, heard.last())
     }
 }

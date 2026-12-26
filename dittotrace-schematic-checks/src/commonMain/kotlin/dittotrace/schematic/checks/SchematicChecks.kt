@@ -16,6 +16,9 @@ import dittotrace.schematic.connectivity.Nets
 import dittotrace.schematic.simulation.EmbeddedLibraries
 import dittotrace.simulation.LibraryFiles
 import dittotrace.simulation.ModelLibraries
+import dittotrace.work.Progress
+import dittotrace.work.Stages
+import dittotrace.work.StopSign
 
 /**
  * Checks a schematic, and checks it again after edits: of what was found before, only that is looked at again which the edits
@@ -68,8 +71,18 @@ class SchematicChecks(
         last = null
     }
 
-    /** What is wrong with [schematic], whose [nets] are given, by the pages it is on. */
-    fun check(schematic: Schematic, nets: Nets, settings: CheckSettings = CheckSettings(), variant: String = ""): List<Violation> {
+    /**
+     * What is wrong with [schematic], whose [nets] are given, by the pages it is on. A check that is stopped leaves nothing
+     * behind, so the next one looks at everything.
+     */
+    fun check(
+        schematic: Schematic,
+        nets: Nets,
+        settings: CheckSettings = CheckSettings(),
+        variant: String = "",
+        stop: StopSign = StopSign.NEVER,
+        progress: Progress = Progress.NONE,
+    ): List<Violation> {
         if (last?.schematic?.embedded !== schematic.embedded) {
             last = null
             knownModels = models?.let { ModelLibraries(EmbeddedLibraries(schematic.embedded, it)) }
@@ -85,14 +98,26 @@ class SchematicChecks(
             it.schematic.hierarchy === schematic.hierarchy && it.schematic.settings === schematic.settings && it.settings == settings &&
                 it.variant == variant && it.chainClasses == chainClasses && !hasSharedSuffixes(schematic)
         }
+        last = null
         if (before == null) forget()
         val changedNets = netsSince(before?.nets, nets)
         val sheets = if (before == null) places else sheetsToCheck(places, before, design, changedNets)
-        for (place in sheets) checkSheet(design, place)
-        for (net in changedNets + sheets.flatMap { netsOn(nets, it) } + netsOfChangedChains(design)) checkNet(design, net)
-        for (group in groups) work.checkedGroups += group.judge(design)
+        val stages = Stages(progress, WEIGHTS)
+        stages.each(SHEETS, sheets, stop) { checkSheet(design, it) }
+        stages.each(NETS, changedNets + sheets.flatMap { netsOn(nets, it) } + netsOfChangedChains(design), stop) { checkNet(design, it) }
+        stages.each(GROUPS, groups, stop) { work.checkedGroups += it.judge(design) }
+        stages.end()
         last = Checked(schematic, nets, settings, variant, chainClasses)
         return result(schematic, settings)
+    }
+
+    private inline fun <T> Stages.each(stage: Int, all: Collection<T>, stop: StopSign, check: (T) -> Unit) {
+        begin(stage, all.size)
+        for (one in all) {
+            stop.check()
+            check(one)
+            step()
+        }
     }
 
     private fun forget() {
@@ -216,6 +241,14 @@ class SchematicChecks(
     private fun <T : Comparable<T>> compareAll(a: List<T>, b: List<T>): Int {
         for (i in 0..<minOf(a.size, b.size)) a[i].compareTo(b[i]).let { if (it != 0) return it }
         return a.size.compareTo(b.size)
+    }
+
+    private companion object {
+        // The stages of a check, and how long they take next to each other.
+        const val SHEETS = 0
+        const val NETS = 1
+        const val GROUPS = 2
+        val WEIGHTS = listOf(7, 2, 1)
     }
 }
 

@@ -431,4 +431,11 @@ class ZoneFillerTest {
         val book = kicadBook("issue24758/issue24758")
         assertFailsWith<Stopped> { ZoneFiller(book, StopSign { ++asked > 3 }).fill() }
     }
+
+    @Test
+    fun aFillTellsHowFarItIs() {
+        val heard = Heard()
+        ZoneFiller(kicadBook("issue24758/issue24758"), progress = heard).fill()
+        heard.assertWhole(3)
+    }
 }

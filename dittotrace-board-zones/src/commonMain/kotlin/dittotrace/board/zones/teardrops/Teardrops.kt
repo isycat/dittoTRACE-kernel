@@ -46,6 +46,8 @@ import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.work.Progress
+import dittotrace.work.Stages
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
 import kotlin.math.max
@@ -55,8 +57,11 @@ private const val FIRST_PRIORITY = 30_000
 private const val LEAST_WIDTH = 25_400
 private const val LEAST_FILTER = 0.1
 
+/** How many times as long as making the teardrops it takes to fill the zones about them. */
+private const val FILL_WEIGHT = 9
+
 /** Makes the teardrops that pads, vias and tracks of the board of [book] ask for: zones that widen tracks where they end. */
-class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSign.NEVER) {
+class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSign.NEVER, private val progress: Progress = Progress.NONE) {
     private val facts = book.facts
     private val board = facts.board
     private val view = facts.view
@@ -79,17 +84,18 @@ class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSig
     }
 
     /** The board with all of its teardrops made anew. Pads that a zone joins as well get theirs by how the zones are filled now. */
-    fun remade(): Board = remade(isBeforeFill = false).board
+    fun remade(): Board = remade(isBeforeFill = false, progress).board
 
-    private fun remade(isBeforeFill: Boolean): Made {
-        if (board.hasOldTeardrops) return Made(board, emptySet(), emptyList())
-        return Run(facts.zones.filterTo(HashSet()) { it.isTeardrop }, isBeforeFill, stale = null).made()
+    private fun remade(isBeforeFill: Boolean, progress: Progress): Made {
+        if (board.hasOldTeardrops) return Made(board, emptySet(), emptyList()).also { progress.report(1.0) }
+        return Run(facts.zones.filterTo(HashSet()) { it.isTeardrop }, isBeforeFill, stale = null, progress).made()
     }
 
     /** The board with new teardrops and all zones filled about them. */
     fun filled(): ZoneFiller.Result {
-        val made = remade(isBeforeFill = true)
-        val filler = ZoneFiller(book.after(made.board), stop)
+        val stages = Stages(progress, listOf(1, FILL_WEIGHT))
+        val made = remade(isBeforeFill = true, stages.part(0))
+        val filler = ZoneFiller(book.after(made.board), stop, stages.part(1))
         val result = filler.fill()
         // Whether a zone joins a pad and its track is only known now.
         val after = book.after(result.board)
@@ -114,7 +120,7 @@ class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSig
         stale.addChanges(before)
         while (true) {
             val gone = stale.zones()
-            val made = Run(gone, isBeforeFill = false, stale).made()
+            val made = Run(gone, isBeforeFill = false, stale, Progress.NONE).made()
             // A teardrop that is not as it was changes what room there is for those made after it.
             val old = gone.filter { it.item.isOnCopper }.map(::Outlined).toSet()
             val new = made.copper.map { Outlined(ZoneItem(ItemKey(it), made.board.items[it] as Zone)) }.toSet()
@@ -154,7 +160,13 @@ class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSig
     }
 
     /** Makes the teardrops at all [stale] places, or everywhere, without the zones that are [gone]. */
-    private inner class Run(private val gone: Set<ZoneItem>, private val isBeforeFill: Boolean, private val stale: StaleTeardrops?) {
+    private inner class Run(
+        private val gone: Set<ZoneItem>,
+        private val isBeforeFill: Boolean,
+        private val stale: StaleTeardrops?,
+        progress: Progress,
+    ) {
+        private val stages = Stages(progress, listOf(1))
         private val connectivity = facts.connectivity.value
         private val rings = ZoneRings(board, connectivity, emptyMap())
         private val reach = widestClearance(book)
@@ -163,9 +175,10 @@ class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSig
 
         fun made(): Made {
             val places = places()
+            stages.begin(0, places.size)
             val found = mapInParallel(places.size, ::fitter) { fitter, i ->
                 stop.check()
-                places[i](fitter).map { it to fitter.fit(it.style, it.place) }
+                places[i](fitter).map { it to fitter.fit(it.style, it.place) }.also { stages.step() }
             }.flatten().sortedWith(compareBy({ it.first.place.kind }, { it.first.place.id }))
             val added = Added()
             val fitter = fitter()
@@ -178,7 +191,7 @@ class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSig
                 added.add(zones.first())
                 made += wanted to zones
             }
-            return result(made)
+            return result(made).also { stages.end() }
         }
 
         private fun result(made: List<Pair<Wanted, List<Zone>>>): Made {

@@ -4,6 +4,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":dittotrace-schematic-connectivity"))
             api(project(":dittotrace-schematic-simulation"))
+            api(project(":dittotrace-work"))
             implementation(project(":dittotrace-maths"))
         }
         commonTest.dependencies {
