@@ -17,9 +17,9 @@ private object StillWorld : Surroundings {
     override fun random(): Double = 0.5
 }
 
-/** The board of KiCad's tests at [path] from `qa/data/pcbnew`. */
-internal fun kicadBook(path: String): RuleBook =
-    checkNotNull(openBoard("qa/data/pcbnew/$path.kicad_pcb", StillWorld) { runCatching { kicadFile(it) }.getOrNull() }).rules
+/** The board of KiCad's tests at [path] from `qa/data/pcbnew`, as [variant] has it. */
+internal fun kicadBook(path: String, variant: String = ""): RuleBook =
+    checkNotNull(openBoard("qa/data/pcbnew/$path.kicad_pcb", StillWorld, variant) { runCatching { kicadFile(it) }.getOrNull() }).rules
 
 /** A board called `test` of [copper] copper layers, with what [setup] and [items] say in the words of a board file. */
 internal fun book(items: String, copper: Int = 2, setup: String = "", variant: String = ""): RuleBook {

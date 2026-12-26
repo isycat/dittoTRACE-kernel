@@ -31,6 +31,13 @@ internal class Margins(private val book: RuleBook) {
         else -> if (item is PadItem) maskOfPad(item, layer) else 0
     }
 
+    /** How much larger than its copper [pad] is on [layer] on each side, across and down. */
+    fun around(pad: PadItem, layer: Layer): Point = when {
+        layer.isSolderMask -> mask(pad, layer).let { Point(it, it) }
+        layer == Layer.FRONT_PASTE || layer == Layer.BACK_PASTE -> paste(pad, layer)
+        else -> Point.ZERO
+    }
+
     private fun maskMargin(item: PlacedItem, layer: Layer): Int =
         judge.verdict(ConstraintKind.MASK_EXPANSION, item, null, layer).let { if (it.hasWanted) it.wanted else setup.maskExpansion }
 
@@ -42,7 +49,7 @@ internal class Margins(private val book: RuleBook) {
     }
 
     /** How much larger than the copper of [pad] its paste on [layer] is on each side, across and down. */
-    fun paste(pad: PadItem, layer: Layer): Point {
+    private fun paste(pad: PadItem, layer: Layer): Point {
         if (pad.item.layers.copper.isEmpty()) return Point.ZERO
         val size = pad.placed.size(outerCopper(layer))
         val margin = pasteMargin(pad, layer)

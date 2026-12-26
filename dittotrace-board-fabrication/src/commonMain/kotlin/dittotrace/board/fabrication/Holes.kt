@@ -37,6 +37,9 @@ internal data class DrillSpan(
     }
 }
 
+/** Whether the hole is longer than wide. A round one may be given two sizes too, of which the smaller counts. */
+internal val Drill.isOblong: Boolean get() = isSlot && size.x != size.y
+
 /** A hole that a drill file asks for. */
 internal class Hole(
     /** The via or pad that the hole is of. */
@@ -144,14 +147,14 @@ internal class Holes(private val facts: BoardFacts) {
             pad.item.role == Pad.Role.PRESS_FIT -> HoleKind.PRESS_FIT
             else -> HoleKind.PAD
         }
-        val isSlot = drill.size.y > 0 && drill.size.x != drill.size.y
+        val isSlot = drill.isOblong && drill.size.y > 0
         add(Hole(pad, kind, drill.size, isSlot, frontMouth = stack.front.mouth, backMouth = stack.back.mouth))
     }
 
     private fun MutableList<Hole>.addWidened(item: PlacedItem, kind: HoleKind, stack: PadStack, span: DrillSpan) {
         for (drill in listOfNotNull(stack.secondDrill, stack.thirdDrill)) {
             if (!isMade(drill) || drill.widening != span) continue
-            add(Hole(item, kind, drill.size, drill.isSlot && drill.size.x != drill.size.y, depth(drill)))
+            add(Hole(item, kind, drill.size, drill.isOblong, depth(drill)))
         }
     }
 
