@@ -23,7 +23,12 @@ import kotlin.concurrent.atomics.fetchAndIncrement
  * Makes [lines] in the [world] shorter and simpler where there is room for that. Several lines are looked at at the same time, each thread
  * with a world of its own that is the same as this one.
  */
-internal class Tidying(private val book: RuleBook, private val world: World, private val lines: List<Line>, private val vias: List<RoutedVia>) {
+internal class Tidying(
+    private val book: RuleBook,
+    private val world: World,
+    private val lines: List<Line>,
+    private val vias: List<RoutedVia>,
+) {
     /** A world for one thread, with its copies of the lines. */
     private class Desk(val world: World, val lines: List<Line>)
 
@@ -38,7 +43,9 @@ internal class Tidying(private val book: RuleBook, private val world: World, pri
                 if (desks.size == 1) {
                     for (i in batch.indices) ways[i] = tidied(desks[0], batch[i], round)
                 } else {
-                    forEachInParallel(batch.size, { desks[next.fetchAndIncrement()] }) { desk, i -> ways[i] = tidied(desk, batch[i], round) }
+                    forEachInParallel(batch.size, { desks[next.fetchAndIncrement()] }) { desk, i ->
+                        ways[i] = tidied(desk, batch[i], round)
+                    }
                 }
                 val taken = ArrayList<Box>()
                 val news = batch.indices.filter { i -> ways[i].let { it != null && isTaken(lines[batch[i]], it, taken) } }

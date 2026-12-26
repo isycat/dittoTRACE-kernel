@@ -58,30 +58,24 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val connectivity = book.facts.connectivity.value
         val starved = task.starved.keys.flatMapTo(HashSet()) { key -> connectivity.nodes(key).map { it.net } }
         val nets = task.nets.toSet() + starved
-        val t = kotlin.time.TimeSource.Monotonic.markNow(); val ts = ArrayList<Long>(); fun lap() { ts += t.elapsedNow().inWholeMilliseconds }
         val wirings = nets.map(connectivity::wiring).filter { it.gaps.isNotEmpty() || it.net in starved }.sortedBy { it.net }
         if (wirings.isEmpty() || stop.isUp()) return book
         val bench = RoutingBench(book)
-        lap()
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
         val local = LocalRules.of(bench, sizes.all)
         val lattice = lattice(sizes, bench, local)
         val ground = Ground(lattice, sizes.all, local?.Map(lattice))
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
         Surveyor(bench, ground, task, local) { numbers[it] ?: 0 }.survey()
-        lap()
         val terminals = Terminals(bench, ground, task.starved)
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         val distances = Distances(bench, sizes.all, lattice.layers, local)
         val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop)
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
-        lap()
         val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
         plans.forEach(weaver::lay)
-        lap()
         weaver.tidy()
-        lap()
-        return book.after(bench.boardWith(weaver.branch, random)).also { lap(); println("PASS plans ${plans.size} area ${task.area.width / 1000000}x${task.area.height / 1000000} laps bench/survey/negotiation/lay/tidy/book $ts") }
+        return book.after(bench.boardWith(weaver.branch, random))
     }
 
     private fun lattice(sizes: SizeClasses, bench: RoutingBench, local: LocalRules?): Lattice {
@@ -146,7 +140,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         /** Pads narrower than so many places need the lattice to go through their middles. */
         const val SMALL_PAD = 6
 
-        /** Vias are dearer in one attempt and cheaper in the next, so that each finds other ways. The first of these is not used at first. */
+        /** Vias are dearer in one attempt and cheaper in the next, so that each finds other ways. The first one is not used at first. */
         const val VIA_SHARES = 10
         val VIA_SHARES_OF = intArrayOf(5, 10, 15, 10)
 

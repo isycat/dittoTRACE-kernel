@@ -114,7 +114,7 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
     }
 }
 
-/** What a class puts on the board, as rules ask about it: a track on [layer], or a via where that is null, in the area of [local] or elsewhere. */
+/** What a class puts on the board, as rules ask about it: a track on [layer], or a via where that is null, where [local] rules hold or not. */
 internal class Probe(sizes: SizeClass, val net: Int, layer: Int?, local: LocalRules? = null) {
     private val form = sizes.localVia?.takeIf { local != null } ?: sizes.via
     private val at = local?.at ?: Point.ZERO

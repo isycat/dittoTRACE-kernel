@@ -58,7 +58,7 @@ internal class Weaver(
         for (item in items) {
             while (true) {
                 val obstacle = branch.firstObstacle(item) ?: break
-                branch.remove(force?.yielding(obstacle.item) ?: return false.also { if (System.getenv("RF") != null) println("REFUSED ${if (item is Line) "line w${item.width} l${item.layers.start} ${item.path.size} ${item.path[0]}..${item.path[item.path.size - 1]}" else "via ${(item as RoutedVia).at} ${item.form.diameters}"} net ${item.net} by ${obstacle.item::class.simpleName} net ${obstacle.item.net} l${obstacle.item.layers} ${obstacle.item.shape(obstacle.item.layers.start)?.box} new ${obstacle.item.parent == null} needs ${bench.rules.clearance(item, obstacle.item, false)}") })
+                branch.remove(force?.yielding(obstacle.item) ?: return false)
             }
         }
         return true

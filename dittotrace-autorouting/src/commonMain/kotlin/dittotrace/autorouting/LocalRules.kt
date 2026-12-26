@@ -51,13 +51,15 @@ internal class LocalRules private constructor(
         private val SIZES = setOf(ConstraintKind.VIA_DIAMETER, ConstraintKind.HOLE_SIZE)
         private const val TRIES = 16
 
-        /** The smallest via that a rule of the user allows in some area, for nets of all kinds, or null where none is smaller than [usual]. */
+        /** The smallest via that a rule of the user allows in some area, for all nets, or null where none is smaller than [usual]. */
         fun smallestVia(bench: RoutingBench, usual: ViaForm): ViaForm? {
             val limits = bench.rules.book.userRules.filter { rule ->
                 rule.condition.let { it != null && it.readsPlaces && !SizeClasses.NET_WORDS.containsMatchIn(it.text) }
             }.flatMap { it.constraints }.filter { it.kind in SIZES }
-            fun least(kind: ConstraintKind, usual: Int): Int =
-                limits.filter { it.kind == kind }.mapNotNull { it.limits.least }.filter { it > 0 }.minOrNull()?.let { minOf(it, usual) } ?: usual
+            fun least(kind: ConstraintKind, usual: Int): Int {
+                val all = limits.filter { it.kind == kind }.mapNotNull { it.limits.least }.filter { it > 0 }
+                return minOf(all.minOrNull() ?: usual, usual)
+            }
             val drill = least(ConstraintKind.HOLE_SIZE, usual.drill)
             val ring = bench.rules.book.settings.least.viaRing
             val diameter = maxOf(least(ConstraintKind.VIA_DIAMETER, usual.diameters.first()), drill + 2 * ring)
@@ -95,7 +97,8 @@ internal class LocalRules private constructor(
 
         private fun RoutingBench.allows(via: RoutedVia): Boolean {
             fun least(constraint: RoutingConstraint) = rules.limits(constraint, via, null, 0)?.least ?: 0
-            return least(RoutingConstraint.VIA_DIAMETER) <= via.form.diameters.first() && least(RoutingConstraint.VIA_HOLE) <= via.form.drill
+            val isWide = least(RoutingConstraint.VIA_DIAMETER) <= via.form.diameters.first()
+            return isWide && least(RoutingConstraint.VIA_HOLE) <= via.form.drill
         }
     }
 }

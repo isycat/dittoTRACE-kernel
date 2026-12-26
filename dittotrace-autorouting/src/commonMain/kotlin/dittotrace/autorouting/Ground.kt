@@ -140,21 +140,29 @@ internal class Surveyor(
 
     private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>, where: Barrier.Where) {
         val isVia = kind == layers
-        val owner = numberOf(item.net).toShort().let { if (it == Ground.FREE) Ground.BLOCKED else it }
+        val owner = ownerOf(item)
         val target = barriers[sizes.number * (layers + 1) + kind]
-        if (isVia && owner != Ground.BLOCKED) keepOwnVias(item, sizes, probes[0].radius, probes[0].holeRadius) { shape, reach -> target += Barrier(shape, reach, Ground.BLOCKED, where = where) }
+        if (isVia && owner != Ground.BLOCKED) {
+            keepOwnVias(item, sizes, probes[0]) { shape, reach -> target += Barrier(shape, reach, Ground.BLOCKED, where = where) }
+        }
         val probe = probes.firstOrNull { it.net != item.net } ?: return
         val seen = if (isVia) LayerRange.of(0, layers - 1) else LayerRange.of(kind)
-        val extra = if (owner == Ground.BLOCKED) extraFor(item) else Barrier.HARD
+        val extra = extraFor(item, owner)
         fun add(shape: Shape?, reach: Double) {
             if (shape != null && reach >= 0) target += Barrier(shape, reach, owner, extra, where)
         }
         if (item.layers.overlaps(seen)) add(item.shape(maxOf(item.layers.start, seen.start)), reachOfCopper(item, probe, seen))
-        item.hole?.let { if (it.layers.overlaps(seen)) add(it.shape(0), reachOf(bench, probe, it)) }
+        val hole = item.hole?.takeIf { it.layers.overlaps(seen) }
+        if (hole != null) add(hole.shape(0), reachOf(bench, probe, hole))
     }
 
+    private fun ownerOf(item: RoutedItem): Short = numberOf(item.net).toShort().let { if (it == Ground.FREE) Ground.BLOCKED else it }
+
     /** What it costs more to push [item] out, or [Barrier.HARD] where that can not be done. */
-    private fun extraFor(item: RoutedItem): Int = task.force?.takeIf { it.yielding(item) != null }?.extra(item) ?: Barrier.HARD
+    private fun extraFor(item: RoutedItem, owner: Short): Int {
+        val isYielding = owner == Ground.BLOCKED && task.force?.yielding(item) != null
+        return if (isYielding) task.force.extra(item) else Barrier.HARD
+    }
 
     /** How far from [item] itself the middle of what [probe] stands for has to be, or less than 0 where it may be anywhere. */
     private fun reachOfCopper(item: RoutedItem, probe: Probe, seen: LayerRange): Double = when (rules.keepout(item, probe.copper)) {
@@ -167,14 +175,14 @@ internal class Surveyor(
     private fun isInNetTie(item: RoutedItem): Boolean = item.net <= 0 && rules.isInNetTie(item)
 
     /** Keeps vias out of small pads of their own net, where they would take the solder, and off its holes. */
-    private fun keepOwnVias(item: RoutedItem, sizes: SizeClass, radius: Double, holeRadius: Double, add: (Shape, Double) -> Unit) {
+    private fun keepOwnVias(item: RoutedItem, sizes: SizeClass, probe: Probe, add: (Shape, Double) -> Unit) {
         val hole = item.hole
         if (hole != null) {
-            add(hole.shape(0), sizes.holeToHole + holeRadius)
+            add(hole.shape(0), sizes.holeToHole + probe.holeRadius)
         } else if (item is Solid && item.isRoutable) {
             val shape = item.shape(item.layers.start) ?: return
-            val isLarge = minOf(shape.box.width, shape.box.height) > LARGE_PAD * 2 * radius
-            if (!isLarge) add(shape, radius + PAD_TO_VIA)
+            val isLarge = minOf(shape.box.width, shape.box.height) > LARGE_PAD * 2 * probe.radius
+            if (!isLarge) add(shape, probe.radius + PAD_TO_VIA)
         }
     }
 

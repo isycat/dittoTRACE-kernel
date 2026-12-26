@@ -42,7 +42,9 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
                     val isApart = layer < layers && under < layers && layer != under
                     if (isApart) continue
                     val target = stamp[other.number * (layers + 1) + under]
-                    paintFor(Kind(sizes, layer, from, to), other, under, target) { reach, runs -> paint(from, to, reach, under < layers, runs) }
+                    paintFor(Kind(sizes, layer, from, to), other, under, target) { reach, runs ->
+                        paint(from, to, reach, under < layers, runs)
+                    }
                 }
             }
             leads.first?.let { paint(it, places.first(), sizes, other, stamp) }
@@ -168,8 +170,8 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
     }
 
     /**
-     * Calls [action] with each place of [link], by its index, layer and place on that, where others than the [own] links of its net are in the way, where all of them are on
-     * the maps. For vias the layer is the one after the last.
+     * Calls [action] with each place of [link], by its index, layer and place on that, where others than the [own] links of its net are in
+     * the way, where all of them are on the maps. For vias the layer is the one after the last.
      */
     inline fun forEachClash(link: Link, own: List<Link>, action: (index: Int, layer: Int, at: Int) -> Unit) {
         val use = ground.trackUse[link.sizes.number]

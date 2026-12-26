@@ -54,12 +54,13 @@ internal class Proof(private val scope: Scope, state: Standing, private val stop
         // Zones are filled anew around new tracks, so all of their area may come to be joined.
         val net = cluster.nodes.first().net
         val zones = bare.facts.zones.filter { it.net == net && it.item.rule == null }.map { it.box }
-        return own.isNotEmpty() && Flood(net, others, zones).isShutIn(own)
+        // Large squares are quicker, but miss some narrow walls.
+        return own.isNotEmpty() && FINENESS.any { Flood(net, it, others, zones).isShutIn(own) }
     }
 
-    private inner class Flood(net: Int, private val others: List<Node>, private val zones: List<Box>) {
+    private inner class Flood(net: Int, fineness: Int, private val others: List<Node>, private val zones: List<Box>) {
         private val narrowest = sizes.of.getValue(net).let { it.narrow ?: it }
-        private val pitch = narrowest.widths.min() / FINENESS
+        private val pitch = narrowest.widths.min() / fineness
 
         /** How far any point of a square is from its middle, at most. */
         private val slack = (pitch / sqrt(2.0)).toInt() + 1
@@ -73,6 +74,7 @@ internal class Proof(private val scope: Scope, state: Standing, private val stop
         private val seen = HashSet<Square>()
         private val next = ArrayDeque<Square>()
         private val tried = HashSet<Point>()
+        private val end = maxOf(left - MOST_FOR_ONE, 0)
 
         fun isShutIn(own: List<Node>): Boolean {
             for (node in own) if (!start(node)) return false
@@ -80,7 +82,7 @@ internal class Proof(private val scope: Scope, state: Standing, private val stop
                 val (x, y, layer) = next.removeFirst()
                 val at = Point(x * pitch, y * pitch)
                 if (!goOn(at, x, y, layer)) return false
-                if (left <= 0 || stop.isUp()) return false
+                if (left <= end || stop.isUp()) return false
             }
             return true
         }
@@ -124,11 +126,12 @@ internal class Proof(private val scope: Scope, state: Standing, private val stop
     private data class Square(val x: Int, val y: Int, val layer: Int)
 
     private companion object {
-        /** How many squares there are across a track. */
-        const val FINENESS = 8
+        /** How many squares there are across a track, in one attempt after the other. */
+        val FINENESS = listOf(2, 4, 8)
 
         /** How many places are looked at for all joints together, so that this takes no more than some seconds. */
-        const val MOST_PROBES = 400_000
+        const val MOST_PROBES = 1_000_000
+        const val MOST_FOR_ONE = 100_000
 
         /** [form] smaller by [slack] on all sides. */
         fun ViaForm(form: ViaForm, slack: Int): ViaForm =

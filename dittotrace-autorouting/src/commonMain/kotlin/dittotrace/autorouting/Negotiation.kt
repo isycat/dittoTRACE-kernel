@@ -25,11 +25,18 @@ internal class Negotiation(
     private class Worker(val search: PathSearch, val stamps: Stamps)
 
     /** What was found for a job: the links that go, those that come, and where others were in the way of the ones that go. */
-    private class Result(val plan: NetPlan, val gone: Set<Link>, val news: List<Link>, val clashes: List<Pair<Int, Int>>, val bad: Int, val failed: Int)
+    private class Result(
+        val plan: NetPlan,
+        val gone: Set<Link>,
+        val news: List<Link>,
+        val clashes: List<Pair<Int, Int>>,
+        val bad: Int,
+        val failed: Int,
+    )
 
     /**
-     * What is to be done for one net in one [area] in a round: its links there that are in the way of others, and what is to be joined. What
-     * a net needs in places far from each other makes several jobs, so that a large net does not keep all others waiting.
+     * What is to be done for one net in one [area] in a round: its links there that are in the way of others, and what is to be joined.
+     * What a net needs in places far from each other makes several jobs, so that a large net does not keep all others waiting.
      */
     private inner class Job(
         val plan: NetPlan,
@@ -54,17 +61,13 @@ internal class Negotiation(
     private val stamps = Stamps(ground, distances)
     private val workers = List(threadCount) { Worker(PathSearch(ground, costs), Stamps(ground, distances)) }
 
-    private val busy = java.util.concurrent.atomic.AtomicLong()
-
     fun run() {
         var best = Int.MAX_VALUE
         var work = 0
         var lastGain = 0
-        var t0 = kotlin.time.TimeSource.Monotonic.markNow()
         var present = FIRST_PRESSURE
         for (number in 0 until MOST_ROUNDS) {
             val round = round(Pressure(present.toInt(), isHard = false))
-            println("  round $number clashes ${round.clashes} open ${round.open} ${t0.elapsedNow().inWholeMilliseconds} visited ${workers.sumOf { it.search.visitedAll } / 1000}k"); t0 = kotlin.time.TimeSource.Monotonic.markNow()
             if (round.clashes == 0 && round.open == 0 && number > 0) break
             if (number > 0 && round.clashes < best) {
                 best = round.clashes
@@ -91,24 +94,17 @@ internal class Negotiation(
         for (job in jobs) job.firstNumber = job.plan.newLinkNumbers(job.missing.size)
         var clashes = 0
         var failed = 0
-        val nn = { System.nanoTime() }
-        var a = nn(); val bs = batches(jobs); val tb = nn() - a; var tp = 0L; var ts = 0L; busy.set(0); val slow = ArrayList<Long>()
-        for (batch in bs) {
-            a = nn()
-            // Where some are on top of each other still, only the first of them gets laid.
+        for (batch in batches(jobs)) {
             if (stop.isUp()) break
             // All of them see the maps as they are now, so that it does not matter which one is done first.
             val next = AtomicInt(0)
             val results = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i ->
-                val q = nn(); worker.renewed(batch[i], pressure).also { busy.addAndGet(nn() - q) }
+                worker.renewed(batch[i], pressure)
             }
-            tp += nn() - a; slow += (nn() - a) / 1000000; a = nn()
             settle(results)
-            ts += nn() - a
             clashes += results.sumOf { it.bad }
             failed += results.sumOf { it.failed }
         }
-        println("   batches ${bs.size} jobs ${jobs.size} batching ${tb / 1000000} parallel ${tp / 1000000} busy ${busy.get() / 1000000} settle ${ts / 1000000} slowest ${slow.sortedDescending().take(6)}")
         return Round(clashes, failed)
     }
 
@@ -137,7 +133,8 @@ internal class Negotiation(
     private fun jobsFor(plan: NetPlan): List<Job> {
         val bad = plan.links.filter { stamps.isInTheWay(it, plan.links) }
         val pieces = bad.mapNotNull { link ->
-            piecesOf(link, plan)?.let { all -> Job(plan, listOf(link), emptyList(), all.map { areaOf(link, it) }.reduce(Window::merged), all) }
+            val all = piecesOf(link, plan) ?: return@mapNotNull null
+            Job(plan, listOf(link), emptyList(), all.map { areaOf(link, it) }.reduce(Window::merged), all)
         }
         val mended = pieces.mapTo(HashSet()) { it.bad.first() }
         val whole = bad.filter { it !in mended }
@@ -223,7 +220,8 @@ internal class Negotiation(
         val after = places.copyOfRange(piece.last + 1, minOf(piece.last + 1 + PIECE_END, places.size))
         val window = areaOf(link, piece)
         val work = workIn(window, job.plan.links, viasOf(link))
-        val way = search.find(Errand(job.plan.number, link.sizes, window, placesOf(before) to placesOf(after), work, pressure)) ?: return null
+        val ends = placesOf(before) to placesOf(after)
+        val way = search.find(Errand(job.plan.number, link.sizes, window, ends, work, pressure)) ?: return null
         val rest = places.copyOfRange(piece.last + 1 + after.indexOf(way.last()) + 1, places.size)
         return places.copyOfRange(0, start + before.indexOf(way.first())) + way + rest
     }
@@ -378,12 +376,14 @@ internal class Negotiation(
         const val WIDE_TRIES = 4
 
         /** Of so many times that a link is in the way of others, all of it is laid anew once, and else only a piece of it. */
-        val WHOLE_CYCLE = System.getenv("WC")?.toInt() ?: 3
+        const val WHOLE_CYCLE = 3
 
         /** How many places before and after what is in the way are laid anew too, and how far around them a way is looked for. */
-        val PIECE_MARGIN = System.getenv("PM")?.toInt() ?: 12
+        const val PIECE_MARGIN = 12
         const val PIECE_END = 100
-        val SHORT = System.getenv("SH")?.toInt() ?: 60
+
+        /** Shorter links than this are laid anew as a whole. */
+        const val SHORT = 60
         const val PIECE_SHARE = 4
     }
 }

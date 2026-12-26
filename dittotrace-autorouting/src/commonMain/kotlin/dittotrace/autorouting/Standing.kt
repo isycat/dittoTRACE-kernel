@@ -121,9 +121,8 @@ internal class Standing(private val scope: Scope, val book: RuleBook, private va
 
     /** The standing with the board of [later], where the zones that its new items are in are filled again, or all if [isWhole]. */
     fun after(later: RuleBook, isWhole: Boolean = false): Standing {
-        val t = kotlin.time.TimeSource.Monotonic.markNow()
-        val filled = refilled(later, isWhole); val a = t.elapsedNow().inWholeMilliseconds
-        return Standing(scope, filled, report.after(filled)).also { println("STAND fill $a all ${t.elapsedNow().inWholeMilliseconds} gaps ${it.gaps.size} faults ${it.faults.size}") }
+        val filled = refilled(later, isWhole)
+        return Standing(scope, filled, report.after(filled))
     }
 
     private fun refilled(later: RuleBook, isWhole: Boolean): RuleBook {

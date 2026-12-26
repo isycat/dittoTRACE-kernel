@@ -29,8 +29,8 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         if (state.score == 0) state else better(state, Pass(state.book, task.feeding(state.starved), stop, random).run())
 
     /**
-     * Mends each place where something is missing or wrong, those that are far enough from each other at the same time. What comes of all of
-     * them is judged at once, as filling zones and checking the board takes longer than laying a few tracks.
+     * Mends each place where something is missing or wrong, those that are far enough from each other at the same time. What comes
+     * of all of them is judged at once, as filling zones and checking the board takes longer than laying a few tracks.
      */
     fun around(state: Standing, reach: Int, attempt: Int): Standing {
         val all = if (attempt % FORCE_CYCLE == 0) {
@@ -50,7 +50,9 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         // Where the last of them spoils it for the others, it is as far as it goes well.
         var count = books.lastIndex
         while (count > 0) {
-            if (books[count] !== state.book) better(state, books[count], all.map { it.area }.reduce(Box::merged)).let { if (it !== state) return it }
+            val area = all.map { it.area }.reduce(Box::merged)
+            val now = if (books[count] === state.book) state else better(state, books[count], area)
+            if (now !== state) return now
             count /= 2
         }
         return state
@@ -191,7 +193,10 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         return listOf(copy(end = at(from)), copy(start = at(to))).filter { it.start != it.end }
     }
 
-    /** The board of [before], which came from [state], with what was laid at [site] taken up again, and laid anew together with what was missing there. */
+    /**
+     * The board of [before], which came from [state], with what was laid at [site] taken up again, and laid anew together with what was
+     * missing there.
+     */
     private fun relaid(state: Standing, before: Try, site: Site, way: Way): Try {
         val nets = HashSet<Int>()
         for (gap in state.gaps) if (gap.box in site.outer) nets += gap.from.node.net

@@ -96,31 +96,31 @@ class AutoRouterTest {
 
     @Test
     fun whatOnlyFindsNoWayIsNotCalledImpossible() {
-        val result = crossing.route(AutoRouteOptions(layers = LayerSet.of(listOf(Layer.FRONT_COPPER))))
+        // There is room for one of the three on each layer, whichever it is.
+        val names = listOf("A", "B", "C")
+        val pads = names.withIndex().joinToString("") { (i, name) -> pad(name, 5, 8 + 4 * i) + pad(name, 35, 8 + 4 * i) }
+        val book = book(wall(opening = 0.65) + pads)
+        val result = book.route(AutoRouteOptions(nets = names.mapTo(HashSet()) { book.net(it) }))
+        assertEquals(listOf(OpenJoint.Reason.NO_ROOM), result.open.map { it.reason })
         assertTrue(!result.isComplete && !result.isKnownImpossible)
-        assertTrue(result.open.none { it.reason == OpenJoint.Reason.IMPOSSIBLE })
         assertTrue(crossing.route().isComplete)
     }
 
     @Test
     fun rulesOfAnAreaHoldThere() {
         // The gap in the wall is too narrow for the usual clearance of 0.2 mm on both sides of a track.
-        val wall = listOf("F.Cu", "B.Cu").joinToString("") { layer ->
-            listOf("1" to "11.65", "12.35" to "24").joinToString("") { (from, to) ->
-                "(segment (start 20 $from) (end 20 $to) (width 0.2) (locked yes) (layer \"$layer\") (net \"W\"))"
-            }
-        }
         val kept = "(keepout (tracks allowed) (vias allowed) (pads allowed) (copperpour allowed) (footprints allowed))"
         val area = "(zone (net 0) (net_name \"\") (layers \"F.Cu\" \"B.Cu\") (name \"tight\") (hatch edge 0.5) $kept " +
             "(polygon (pts (xy 17 9) (xy 23 9) (xy 23 15) (xy 17 15))))"
-        val items = wall + area + pad("A", 5, 10) + pad("A", 35, 10)
+        val items = wall(opening = 0.5) + area + pad("A", 5, 10) + pad("A", 35, 10)
         val rule = "(rule near (condition \"A.intersectsArea('tight')\") (constraint clearance (min 0.1mm)))"
         val strict = book(items)
         val lenient = book(items, rule)
         assertEquals(1, strict.route(AutoRouteOptions(nets = setOf(strict.net("A")))).open.size)
         val result = lenient.route(AutoRouteOptions(nets = setOf(lenient.net("A"))))
         assertEquals(emptyList(), result.open)
-        lenient.assertSound(result.board, gaps = 2)
+        // The four pieces of the wall are not joined.
+        lenient.assertSound(result.board, gaps = 3)
     }
 
     @Test
@@ -236,6 +236,14 @@ class AutoRouterTest {
 
     private fun pad(net: String, x: Int, y: Int, size: Double = 1.0): String = "(footprint \"P\" (layer \"F.Cu\") (at $x $y) (attr smd) " +
         "(pad \"1\" smd rect (at 0 0) (size $size $size) (layers \"F.Cu\" \"F.Mask\") (net \"$net\")))"
+
+    /** Locked tracks from top to bottom of both layers, but for an [opening] in the middle of so many millimetres. */
+    private fun wall(opening: Double): String = listOf("F.Cu", "B.Cu").joinToString("") { layer ->
+        val half = (opening + 0.2) / 2
+        listOf(1.0 to 12 - half, 12 + half to 24.0).joinToString("") { (from, to) ->
+            "(segment (start 20 $from) (end 20 $to) (width 0.2) (locked yes) (layer \"$layer\") (net \"W\"))"
+        }
+    }
 
     private fun track(from: Pair<Int, Int>, to: Pair<Int, Int>, layer: String, net: String, more: String = ""): String =
         "(segment (start ${from.first} ${from.second}) (end ${to.first} ${to.second}) (width 0.2)$more (layer \"$layer\") (net \"$net\"))"

@@ -74,7 +74,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     /** How many places the search has looked at. */
     private var visited = 0
-    var visitedAll = 0L
 
     /** The places of the cheapest way, by layer and index in the lattice, from a source to a target; null where there is none. */
     fun find(errand: Errand): IntArray? {
@@ -113,10 +112,10 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         }
         if (++round == MOST_ROUNDS) startOver()
         visited = 0
-        ahead = maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AH / 100, AM))
         isAtEdge = false
         net = errand.net.toShort()
         present = errand.pressure.present
+        ahead = maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AHEAD_SHARE / PERCENT, MOST_AHEAD))
         isHard = errand.pressure.isHard
         trackMaps = ground.tracks[errand.sizes.number]
         trackUse = ground.trackUse[errand.sizes.number]
@@ -277,7 +276,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             if (queue.lastTag != state.toInt() || by >= DONE) continue
             if (isGoal(at)) return at
             visited++
-            visitedAll++
             states[at] = stateOf(state.toInt(), by + DONE)
             expand(at, by, state.toInt())
         }
@@ -385,8 +383,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     }
 
     companion object {
-        val AH = System.getenv("AH")?.toInt() ?: 0
-        val AM = System.getenv("AM")?.toInt() ?: 13
         private const val NONE = -1
         private const val TOO_FAR = -2
 
@@ -400,6 +396,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         private const val WAYS = 8
         private const val DIAGONAL_AHEAD = 4
         private const val VIA = 8
+
+        /** The higher the pressure, the more each step ahead is taken to cost, as others are in the way there too, up to this. */
+        private const val MOST_AHEAD = 20
+        private const val AHEAD_SHARE = 30
+        private const val PERCENT = 100
 
         /** The most layers there can be, after [VIA]. */
         private const val START = 8 + 40
