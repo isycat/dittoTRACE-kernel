@@ -123,7 +123,9 @@ path = [
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PlotOptions.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ShapePlot.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/pdf/BoardPdf.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/RaisedBodies.kt",
     "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/ipc/IpcFileTest.kt",
+    "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/step/BoardStepFileTest.kt",
     "dittotrace-board-fabrication/src/jvmTest/kotlin/dittotrace/board/fabrication/ipc/IpcSchemaTest.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PlotSettings.kt",
     "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/Generators.kt",
@@ -989,6 +991,27 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/ArcFitting.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/BoardHeights.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/BoardStepFile.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/Contours.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/DrilledHole.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/Drilling.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/LayerSheets.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/ModelShelf.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/StepColors.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/step/StepOptions.kt",
+]
+SPDX-FileCopyrightText = [
+    "2016 Cirilo Bernardo <cirilo.bernardo@gmail.com>",
+    "2022 Mark Roszko <mark.roszko@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [

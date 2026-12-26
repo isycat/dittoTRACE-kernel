@@ -10,6 +10,9 @@ import dittotrace.board.fabrication.ipc.IpcOptions
 import dittotrace.board.fabrication.ipc.ipc2581File
 import dittotrace.board.fabrication.pdf.boardPdf
 import dittotrace.board.fabrication.placementFile
+import dittotrace.board.fabrication.step.ModelSource
+import dittotrace.board.fabrication.step.StepProblem
+import dittotrace.board.fabrication.step.boardStepFile
 import dittotrace.board.rules.RuleBook
 import dittotrace.drawing.FontSource
 import dittotrace.model.Layer
@@ -26,19 +29,33 @@ import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 
-/** A board with the schematic it is of, all as one variant has it. Without a schematic there is no parts list and no drawing of it. */
-class ExportSource(val board: RuleBook, val parts: PartsSource? = null, val schematic: SchematicSource? = null)
+/**
+ * A board with the schematic it is of, all as one variant has it. Without a schematic there is no parts list and no drawing of it.
+ * What parts look like in space comes from [models], where the board does not have it itself.
+ */
+class ExportSource(
+    val board: RuleBook,
+    val parts: PartsSource? = null,
+    val schematic: SchematicSource? = null,
+    val models: ModelSource = ModelSource.NONE,
+)
 
 /** What a file is for. */
-enum class ExportPurpose(internal val folder: String) { FABRICATION("fabrication"), ASSEMBLY("assembly"), DRAWING("drawings") }
+enum class ExportPurpose(internal val folder: String) { FABRICATION("fabrication"), ASSEMBLY("assembly"), DRAWING("drawings"), MODEL("3d") }
 
 /** A file of a set by its [path] in the set. One that is of a single layer names that [layer]. */
 class PlannedFile internal constructor(
     val path: String,
     val purpose: ExportPurpose,
     val layer: Layer?,
-    internal val make: (StopSign) -> ByteArray,
+    internal val make: (StopSign) -> Made,
 )
+
+/** The [content] of a file, and what could not be shown in it. */
+internal class Made(val content: ByteArray, val problems: List<StepProblem> = emptyList())
+
+/** All files of a set, and what could not be shown in the model of the board. */
+class ExportResult(val files: List<ExportedFile>, val problems: List<StepProblem>)
 
 /** How far the making of a set is: [file] was begun last, and [done] of [count] files are finished. */
 class ExportStep(val file: PlannedFile, val done: Int, val count: Int)
@@ -61,24 +78,31 @@ class ExportSet(private val source: ExportSource, private val choice: ExportChoi
         }
         addPartsList()
         addDrawings()
+        choice.model?.let { options ->
+            val model = { stop: StopSign -> boardStepFile(book, options, stamp, source.models, stop).run { Made(file.content, problems) } }
+            add(PlannedFile(path("$name.step", ExportPurpose.MODEL), ExportPurpose.MODEL, layer = null, model))
+        }
     }
 
     /** Makes the files, several at once. [hears] is told of each as it is begun and as it is done, by several threads. */
     @OptIn(ExperimentalAtomicApi::class)
-    fun make(stop: StopSign = StopSign.NEVER, hears: (ExportStep) -> Unit = {}): List<ExportedFile> {
+    fun make(stop: StopSign = StopSign.NEVER, hears: (ExportStep) -> Unit = {}): ExportResult {
         val done = AtomicInt(0)
-        return mapInParallel(files.size) { i ->
+        val made = mapInParallel(files.size) { i ->
             stop.check()
             val file = files[i]
             hears(ExportStep(file, done.load(), files.size))
-            val content = file.make(stop)
+            val made = file.make(stop)
             hears(ExportStep(file, done.incrementAndFetch(), files.size))
-            ExportedFile(file.path, content)
+            made
         }
+        return ExportResult(files.zip(made) { file, own -> ExportedFile(file.path, own.content) }, made.flatMap { it.problems })
     }
 
+    private fun path(name: String, purpose: ExportPurpose) = if (choice.hasFolders) "${purpose.folder}/$name" else name
+
     private fun MutableList<PlannedFile>.plan(name: String, purpose: ExportPurpose, layer: Layer? = null, make: (StopSign) -> ByteArray) {
-        add(PlannedFile(if (choice.hasFolders) "${purpose.folder}/$name" else name, purpose, layer, make))
+        add(PlannedFile(path(name, purpose), purpose, layer) { Made(make(it)) })
     }
 
     private fun MutableList<PlannedFile>.add(file: ExportedFile, purpose: ExportPurpose) = plan(file.name, purpose) { file.content }

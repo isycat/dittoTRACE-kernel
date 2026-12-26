@@ -144,7 +144,8 @@ qa/tests/pcbnew/test_gencad_export.cpp	Plotters and fabrication outputs are a la
 qa/tests/pcbnew/test_idf_export.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_d356_export.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_glb_utils.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_step_export_degenerate_bspline.cpp	Models of parts are taken over as they are written, without a library that could not write them again
+qa/tests/pcbnew/test_step_export_modified_board.cpp	How the application hands a changed board to a program of its own
 qa/tests/pcbnew/test_pdf_output_path.cpp	Where files go on disk is up to the program that writes them
 qa/tests/pcbnew/test_fab_stackup.cpp	A stackup is a plain value, which no export can change
 qa/tests/pcbnew/test_fab_pad_geometry.cpp	All exports take the outline of a pad from one place

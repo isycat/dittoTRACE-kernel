@@ -17,8 +17,18 @@ internal class StepWriter {
         return count
     }
 
-    /** Adds all of [file], and says what each number became. */
-    fun add(file: StepFile): (Int) -> Int = file.copyTo(out, count + 1).also { count += file.size }
+    /** Adds all of [file], and says what each number became. Nothing is added where the file turns out to be broken. */
+    fun add(file: StepFile): (Int) -> Int {
+        val size = out.size
+        val number = try {
+            file.copyTo(out, count + 1)
+        } catch (error: StepError) {
+            out.cut(size)
+            throw error
+        }
+        count += file.size
+        return number
+    }
 
     fun point(at: Place): Int = add("CARTESIAN_POINT('',(${number(at.x)},${number(at.y)},${number(at.z)}))")
 

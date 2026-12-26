@@ -66,6 +66,7 @@ class StepFile private constructor(private val entities: List<Entity>) {
         fun read(data: ByteArray): StepFile {
             val entities = ArrayList<Entity>()
             var isData = false
+            var isWhole = false
             val statements = Statements(data)
             if (!statements.next() || statements.word() != "ISO-10303-21") throw StepError("This is not a STEP file")
             while (statements.next()) {
@@ -73,10 +74,13 @@ class StepFile private constructor(private val entities: List<Entity>) {
                 when {
                     isData && word.startsWith('#') -> entities += statements.entity() ?: continue
                     word.startsWith("DATA") -> isData = true
-                    word.startsWith("ENDSEC") -> isData = false
+                    word.startsWith("ENDSEC") -> {
+                        isWhole = isData
+                        isData = false
+                    }
                 }
             }
-            if (entities.isEmpty()) throw StepError("The STEP file has no content")
+            if (!isWhole || entities.isEmpty()) throw StepError("The STEP file is cut off or has no content")
             return StepFile(entities)
         }
     }

@@ -3,7 +3,8 @@ package dittotrace.step
 /** Text that grows, kept as bytes, because the files are large. */
 internal class ByteText {
     private var buffer = ByteArray(FIRST_ROOM)
-    private var size = 0
+    var size = 0
+        private set
 
     fun add(text: String): ByteText {
         room(text.length)
@@ -50,6 +51,11 @@ internal class ByteText {
 
     private fun room(more: Int) {
         if (size + more > buffer.size) buffer = buffer.copyOf(maxOf(buffer.size * 2, size + more))
+    }
+
+    /** Forgets all after the first [length] bytes. */
+    fun cut(length: Int) {
+        size = length
     }
 
     fun bytes(): ByteArray = buffer.copyOf(size)

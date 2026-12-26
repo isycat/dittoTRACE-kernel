@@ -19,6 +19,9 @@ import dittotrace.board.fabrication.pdf.BoardPage
 import dittotrace.board.fabrication.pdf.BoardPdfOptions
 import dittotrace.board.fabrication.pdf.boardPdf
 import dittotrace.board.fabrication.placementFile
+import dittotrace.board.fabrication.step.ModelSource
+import dittotrace.board.fabrication.step.StepOptions
+import dittotrace.board.fabrication.step.boardStepFile
 import dittotrace.gerber.GerberFormat
 import dittotrace.model.Layer
 import dittotrace.nets.NetClassFinder
@@ -76,6 +79,10 @@ object Exports {
         )
         save("ipc", listOf(ipc2581File(rules, IpcOptions(sections = IpcSection.entries.toSet()), stamp)))
         save("ipcb", listOf(ipc2581File(rules, IpcOptions(isRevisionB = true, isMetric = false), stamp)))
+        val models = ModelSource { model -> design.file(model.replace("\${KIPRJMOD}", File(path).parent.orEmpty())) }
+        save("step", listOf(boardStepFile(rules, StepOptions(), stamp, models).file))
+        val whole = StepOptions(hasParts = false, hasViaHoles = true, copper = StepOptions.Copper.ALL, hasPrint = true, hasMask = true)
+        save("solid", listOf(boardStepFile(rules, whole, stamp).file))
         val layers = BoardPage.each(facts.board, mirrorsBack = true)
         val pages = BoardPdfOptions(layers, listOf(Layer.EDGE_CUTS), hasDrillMaps = true, hasStack = true)
         save("layers", listOfNotNull(boardPdf(rules, pages, stamp)))

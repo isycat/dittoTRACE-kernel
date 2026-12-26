@@ -85,4 +85,23 @@ class ZipTest {
             }
         }
     }
+
+    /** What gzip makes of [text], with the name and the remark that it can hold. */
+    private fun gzip(text: String): ByteArray {
+        val data = text.encodeToByteArray()
+        fun little(value: Int) = ByteArray(4) { (value shr (8 * it)).toByte() }
+        val head = byteArrayOf(0x1F, 0x8B.toByte(), 8, 0x18, 0, 0, 0, 0, 0, 3) + "a.txt\u0000hello\u0000".encodeToByteArray()
+        return head + Deflate.pack(data) + little(crc32(data)) + little(data.size)
+    }
+
+    @Test
+    fun aFilePackedByItselfIsRead() {
+        val file = gzip("Hello, World!")
+        assertTrue(Gzip.isGzip(file))
+        assertEquals("Hello, World!", Gzip.unpack(file).decodeToString())
+        assertFailsWith<PackingError> { Gzip.unpack(file, limit = 5) }
+        assertFailsWith<PackingError> { Gzip.unpack(file.copyOf(file.size - 1)) }
+        assertFailsWith<PackingError> { Gzip.unpack(file.also { it[it.size - 8]++ }) }
+        assertFailsWith<PackingError> { Gzip.unpack(byteArrayOf(1, 2, 3)) }
+    }
 }

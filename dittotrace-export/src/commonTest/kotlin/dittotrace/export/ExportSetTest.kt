@@ -4,6 +4,8 @@ import dittotrace.board.fabrication.DrillOptions
 import dittotrace.board.fabrication.ExportStamp
 import dittotrace.board.fabrication.StartPoint
 import dittotrace.board.fabrication.ipc.IpcOptions
+import dittotrace.board.fabrication.step.StepOptions
+import dittotrace.board.fabrication.step.StepProblem
 import dittotrace.board.project.openBoard
 import dittotrace.expressions.Surroundings
 import dittotrace.model.Layer
@@ -52,17 +54,21 @@ class ExportSetTest {
 
     @Test
     fun theWholeSetHasAFolderForEachPurpose() {
-        val choice = ExportChoice.wholeSet(board).copy(schematicDrawing = SchematicPdfOptions(), ipc = IpcOptions())
+        val choice = ExportChoice.wholeSet(board).copy(schematicDrawing = SchematicPdfOptions(), ipc = IpcOptions(), model = StepOptions())
         val set = ExportSet(source, choice, stamp)
-        val files = set.make()
+        val made = set.make()
+        val files = made.files
         assertEquals(set.files.map { it.path }, files.map { it.name })
         assertEquals(files.size, files.map { it.name }.toSet().size)
-        assertEquals(setOf("fabrication", "assembly", "drawings"), files.map { it.name.substringBefore('/') }.toSet())
+        assertEquals(setOf("fabrication", "assembly", "drawings", "3d"), files.map { it.name.substringBefore('/') }.toSet())
         assertTrue(files.all { it.content.isNotEmpty() })
+        // The models are in a library that is not at hand.
+        assertEquals(setOf(StepProblem.Kind.MODEL_MISSING), made.problems.map { it.kind }.toSet())
         for (path in listOf(
             "assembly/pic_programmer-parts.csv",
             "assembly/pic_programmer-all-pos.csv",
             "drawings/pic_programmer-board.pdf",
+            "3d/pic_programmer.step",
         )) {
             assertTrue(files.any { it.name == path }, path)
         }
@@ -85,7 +91,7 @@ class ExportSetTest {
     @Test
     fun placesCanCountFromTheBottomLeftOfTheBoard() {
         val choice = ExportChoice.wholeSet(board).startingAt(StartPoint.BOTTOM_LEFT)
-        val files = ExportSet(source, choice, stamp).make()
+        val files = ExportSet(source, choice, stamp).make().files
         val outline = files.single { "Edge_Cuts" in it.name }.content.decodeToString()
         val places = Regex("X(-?\\d+)Y(-?\\d+)").findAll(outline).map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
         assertEquals(0 to 0, places.minOf { it.first } to places.minOf { it.second })

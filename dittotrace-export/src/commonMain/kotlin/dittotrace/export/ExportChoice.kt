@@ -8,6 +8,7 @@ import dittotrace.board.fabrication.StartPoint
 import dittotrace.board.fabrication.ipc.IpcOptions
 import dittotrace.board.fabrication.pdf.BoardPage
 import dittotrace.board.fabrication.pdf.BoardPdfOptions
+import dittotrace.board.fabrication.step.StepOptions
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.parts.PartsListOptions
@@ -52,6 +53,7 @@ data class ExportChoice(
     val placementDrawing: PlacementDrawing? = null,
     val boardDrawing: BoardPdfOptions? = null,
     val schematicDrawing: SchematicPdfOptions? = null,
+    val model: StepOptions? = null,
     /** Whether the files for each purpose are in a folder of their own. */
     val hasFolders: Boolean = false,
 ) {
@@ -61,6 +63,7 @@ data class ExportChoice(
         drills = drills?.copy(start = start),
         placement = placement?.copy(start = start),
         placementDrawing = placementDrawing?.run { copy(options = options.copy(start = start)) },
+        model = model?.copy(start = start),
     )
 
     companion object {
