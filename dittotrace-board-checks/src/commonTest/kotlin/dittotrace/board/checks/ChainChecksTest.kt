@@ -266,4 +266,19 @@ class ChainChecksTest {
         assertEquals(50.0 * MM, route.length, 2.5 * MM)
         assertEquals(5 * 5_900_000.0, route.delay, 1.0)
     }
+
+    @Test
+    fun theLayersOfAPadThatNoTrackIsOnAreNoStubs() {
+        fun pad(x: Int) = "(footprint \"f\" (layer \"F.Cu\") (at $x 0) (pad \"1\" thru_hole circle (at 0 0) (size 1 1) (drill 0.5) " +
+            "(layers \"*.Cu\") (net \"/A\")))"
+        val track = "(segment (start 0 0) (end 10 0) (width 0.2) (layer \"F.Cu\") (net \"/A\"))"
+        val book = book(pad(0) + pad(10) + track) { board -> chained(board, "SIG") { it == "/A" } }
+        val items = ArrayList<PlacedItem>()
+        book.facts.view.forEach { items += it }
+        val (start, end) = items.filterIsInstance<PadItem>().sortedBy { it.placed.at.x }.map { it.item.id }
+        val route = ChainRoute.of(items.filter { it.net != Nets.NONE }, start, end, RouteMeter(book.facts, book.settings), 0.0)
+        assertEquals(ChainRoute.State.WHOLE, route.state)
+        assertEquals(10.0 * MM, route.length, 1.0)
+        assertEquals(0, route.stubs.size)
+    }
 }

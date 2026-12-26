@@ -2140,3 +2140,5 @@ dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineSliceTest.
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SlcCases.kt	qa/tests/libs/kimath/geometry/test_shape_line_chain.cpp
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseCollisionTest.kt	qa/tests/libs/kimath/geometry/test_shape_ellipse.cpp
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseCrossingTest.kt	qa/tests/libs/kimath/geometry/test_shape_ellipse.cpp
+dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/BoardWorkTest.kt	-
+dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/KnownDifferencesTest.kt	-
