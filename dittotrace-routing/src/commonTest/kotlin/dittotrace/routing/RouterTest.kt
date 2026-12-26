@@ -3,13 +3,16 @@ package dittotrace.routing
 import dittotrace.board.Footprint
 import dittotrace.board.Pad
 import dittotrace.board.Track
+import dittotrace.board.changeTo
 import dittotrace.board.moved
 import dittotrace.board.project.openBoard
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.TrackItem
 import dittotrace.geometry.Point
+import dittotrace.model.Document
 import dittotrace.model.Layer
+import dittotrace.model.Outcome
 import dittotrace.testkit.kicadFile
 import dittotrace.work.StopSign
 import kotlin.random.Random
@@ -216,5 +219,20 @@ class RouterTest {
                 assertEquals(fresh, kept)
             }
         }
+    }
+
+    @Test
+    fun aRouteIsAStepThatCanBeUndone() {
+        val router = router("simple", RouteMode.SHOVE)
+        val document = Document(router.board)
+        router.route(Point(167_820_000, 92_710_000), Point(165_600_000, 109_900_000))
+        document.run(document.current.changeTo(router.commit(), "Route Track"))
+        assertEquals(router.board.handles, document.current.handles)
+        document.undo()
+        router.sync(router.book.after(document.current))
+        val (kept, fresh) = router.told()
+        assertEquals(fresh, kept)
+        router.route(Point(167_820_000, 92_710_000), Point(165_600_000, 109_900_000))
+        assertTrue(document.run(document.current.changeTo(router.commit(), "Route Track")) is Outcome.Done)
     }
 }

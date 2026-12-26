@@ -8,6 +8,9 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
 import dittotrace.geometry.toList
 import dittotrace.handles.HandleId
+import dittotrace.model.Document
+import dittotrace.model.Outcome
+import dittotrace.model.Uuid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -150,5 +153,21 @@ class OutlineHandlesTest {
         val (first, second) = parted.map { it.figure as Figure.Arc }
         assertEquals(at(50, 0), first.center)
         assertTrue(first.end == second.start && (first.end - at(50, -50)).length <= 2)
+    }
+
+    @Test
+    fun cornersAreChangedByCommands() {
+        val handle = bench.handle(bench.polygon(SQUARE))
+        val document = Document(bench.board)
+        document.run(AddCorner(handle, at(40, -20), Uuid(1, 2)))
+        assertEquals(5, corners(document.current.items[handle]).size)
+        document.run(CutCorner(handle, HandleId(0)))
+        assertEquals(6, corners(document.current.items[handle]).size)
+        document.run(RemoveCorner(handle, HandleId(0)))
+        assertEquals(5, corners(document.current.items[handle]).size)
+        assertEquals(listOf("Remove Corner", "Chamfer Corner", "Add Corner"), document.undoable)
+        assertTrue(document.run(RemoveCorner(99, HandleId(0))) is Outcome.Refused)
+        repeat(3) { document.undo() }
+        assertEquals(SQUARE, corners(document.current.items[handle]))
     }
 }
