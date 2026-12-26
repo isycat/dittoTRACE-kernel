@@ -74,7 +74,13 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
             if (scope.options.mostVias == null) waysThrough(errand, layers) else emptyList()
         val possible = ways.filter { errand.from.isOn(it.layers.first()) && errand.to.isOn(it.layers.last()) }.take(MOST_WAYS)
         return possible.firstNotNullOfOrNull { way ->
-            bench.withPair(world, way.layers, way.turns, errand.from.pad to errand.from.at, errand.to.pad to errand.to.at)?.takeIf(::isInside)
+            bench.withPair(
+                world,
+                way.layers,
+                way.turns,
+                errand.from.pad to errand.from.at,
+                errand.to.pad to errand.to.at,
+            )?.takeIf(::isInside)
         }
     }
 
@@ -85,11 +91,15 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
         fun between(share: Double) = from + ((to - from).toReal() * share).rounded()
         val spots = OFFSETS.map { minOf(it / errand.length, MOST_OFFSET) }.distinct()
         return buildList {
-            for (first in layers) for (second in layers) if (second != first) {
-                for (spot in spots) {
-                    add(Way(listOf(first, second), listOf(between(spot))))
-                    add(Way(listOf(first, second), listOf(between(1 - spot))))
-                    add(Way(listOf(first, second, first), listOf(between(spot), between(1 - spot))))
+            for (first in layers) {
+                for (second in layers) {
+                    if (second != first) {
+                        for (spot in spots) {
+                            add(Way(listOf(first, second), listOf(between(spot))))
+                            add(Way(listOf(first, second), listOf(between(1 - spot))))
+                            add(Way(listOf(first, second, first), listOf(between(spot), between(1 - spot))))
+                        }
+                    }
                 }
             }
         }

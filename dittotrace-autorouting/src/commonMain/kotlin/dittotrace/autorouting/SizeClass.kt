@@ -125,21 +125,32 @@ internal class Distances(private val bench: RoutingBench, private val classes: L
     private val reaches = DoubleArray(classes.size * kinds * classes.size * kinds) { UNKNOWN }
 
     /** The distance from what [a] puts on layer [on] to what [b] puts on [under]; the number after the last layer stands for vias. */
-    fun between(a: SizeClass, on: Int, b: SizeClass, under: Int): Double = reaches[((a.number * kinds + on) * classes.size + b.number) * kinds + under]
+    fun between(a: SizeClass, on: Int, b: SizeClass, under: Int): Double = reaches[
+        ((a.number * kinds + on) * classes.size + b.number) *
+            kinds +
+            under,
+    ]
 
     val largest: Double get() = reaches.max()
 
     init {
-        for (a in classes) for (b in classes) for (on in 0 until kinds) for (under in 0 until kinds) {
-            if (on < layers && under < layers && on != under) continue
-            reaches[((a.number * kinds + on) * classes.size + b.number) * kinds + under] = measured(a, on, b, under)
+        for (a in classes) {
+            for (b in classes) {
+                for (on in 0 until kinds) {
+                    for (under in 0 until kinds) {
+                        if (on < layers && under < layers && on != under) continue
+                        reaches[((a.number * kinds + on) * classes.size + b.number) * kinds + under] = measured(a, on, b, under)
+                    }
+                }
+            }
         }
     }
 
     private fun measured(a: SizeClass, on: Int, b: SizeClass, under: Int): Double {
         val net = a.nets.first()
-        val other = b.nets.firstOrNull { it != net } ?: a.nets.firstOrNull { it != b.nets.first() }?.let { return measured(b, under, a, on) }
-            ?: return UNKNOWN
+        val other =
+            b.nets.firstOrNull { it != net } ?: a.nets.firstOrNull { it != b.nets.first() }?.let { return measured(b, under, a, on) }
+                ?: return UNKNOWN
         val mine = Probe(a, net, on.takeIf { it < layers })
         val its = Probe(b, other, under.takeIf { it < layers })
         return reach(mine, its.copper, its.radius).let { most -> its.hole?.let { maxOf(most, reach(mine, it, its.holeRadius)) } ?: most }

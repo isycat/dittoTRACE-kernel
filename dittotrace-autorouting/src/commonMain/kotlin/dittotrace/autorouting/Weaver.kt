@@ -25,7 +25,12 @@ import dittotrace.routing.at
 import dittotrace.routing.firstObstacle
 
 /** Makes tracks and vias out of the ways of nets. Each is held against the rules as it is, so nothing that breaks one gets through. */
-internal class Weaver(private val bench: RoutingBench, private val ground: Ground, private var viasLeft: Int, private val force: Force? = null) {
+internal class Weaver(
+    private val bench: RoutingBench,
+    private val ground: Ground,
+    private var viasLeft: Int,
+    private val force: Force? = null,
+) {
     private val lattice = ground.lattice
 
     /** What is laid. */
@@ -92,7 +97,9 @@ internal class Weaver(private val bench: RoutingBench, private val ground: Groun
     private fun leadFrom(place: Int, net: Int, sizes: SizeClass): Polyline {
         val layer = place / lattice.size
         val at = lattice.at(place % lattice.size)
-        val anchor = bench.world.at(at).filter { it.net == net && layer in it.layers }.sortedBy { it.kind }.firstNotNullOfOrNull { anchorOf(it, at) }
+        val anchor = bench.world.at(at).filter {
+            it.net == net && layer in it.layers
+        }.sortedBy { it.kind }.firstNotNullOfOrNull { anchorOf(it, at) }
         if (anchor == null || anchor == at) return Polyline()
         val ways = listOf(true, false).map { cornerTrace(anchor, at, it, CornerMode.MITERED_45) }
         return ways.firstOrNull { branch.firstObstacle(Line(it, sizes.widths[layer], LayerRange.of(layer), net)) == null } ?: ways[0]

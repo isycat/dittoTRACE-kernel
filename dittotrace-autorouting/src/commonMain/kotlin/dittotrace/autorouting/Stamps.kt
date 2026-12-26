@@ -56,7 +56,11 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
                 painter.capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, reach, runs)
             }
             val end = lead.last()
-            if (under < layers) paintAround((end.x - lattice.origin.x) / lattice.pitch, (end.y - lattice.origin.y) / lattice.pitch, reach, runs)
+            if (under <
+                layers
+            ) {
+                paintAround((end.x - lattice.origin.x) / lattice.pitch, (end.y - lattice.origin.y) / lattice.pitch, reach, runs)
+            }
         }
     }
 
@@ -78,9 +82,13 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         while ((2 * near + 1) * lattice.pitch / SQRT_2 < reach - 1) {
             val far = near + 1
             val isFar = sqrt((near * near + far * far).toDouble()) * lattice.pitch >= reach - 1
-            if (isFar) for (side in listOf(-1, 1)) for (end in listOf(-1, 1)) {
-                add(x + side * near, y + end * far, runs)
-                add(x + side * far, y + end * near, runs)
+            if (isFar) {
+                for (side in listOf(-1, 1)) {
+                    for (end in listOf(-1, 1)) {
+                        add(x + side * near, y + end * far, runs)
+                        add(x + side * far, y + end * near, runs)
+                    }
+                }
             }
             near++
         }

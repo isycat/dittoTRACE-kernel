@@ -155,13 +155,15 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         for (via in errand.vias) {
             val x = via % lattice.width - left
             val y = via / lattice.width - top
-            for (dy in -most..most) for (dx in -most..most) {
-                val isInside = x + dx in 0 until columns && y + dy in 0 until rows
-                if (!isInside || dx * dx + dy * dy >= reach * reach) continue
-                val at = (y + dy) * columns + x + dx
-                if (viaRounds[at] == round && viaIsThere[at]) continue
-                viaRounds[at] = round
-                viaIsThere[at] = dx == 0 && dy == 0
+            for (dy in -most..most) {
+                for (dx in -most..most) {
+                    val isInside = x + dx in 0 until columns && y + dy in 0 until rows
+                    if (!isInside || dx * dx + dy * dy >= reach * reach) continue
+                    val at = (y + dy) * columns + x + dx
+                    if (viaRounds[at] == round && viaIsThere[at]) continue
+                    viaRounds[at] = round
+                    viaIsThere[at] = dx == 0 && dy == 0
+                }
             }
         }
     }
@@ -214,8 +216,20 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
      * cheapest, but far fewer places are looked at.
      */
     private fun rest(x: Int, y: Int): Int {
-        val dx = if (x < goalLeft) goalLeft - x else if (x > goalRight) x - goalRight else 0
-        val dy = if (y < goalTop) goalTop - y else if (y > goalBottom) y - goalBottom else 0
+        val dx = if (x < goalLeft) {
+            goalLeft - x
+        } else if (x > goalRight) {
+            x - goalRight
+        } else {
+            0
+        }
+        val dy = if (y < goalTop) {
+            goalTop - y
+        } else if (y > goalBottom) {
+            y - goalBottom
+        } else {
+            0
+        }
         return costs.stepAhead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
     }
 

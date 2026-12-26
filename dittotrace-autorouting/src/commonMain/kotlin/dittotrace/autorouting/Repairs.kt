@@ -55,7 +55,13 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         val tries = mapInParallel(seeds.size) { i ->
             val site = sites[i / variants]
             val variant = attempt + i % variants
-            if (site.gap == null) relaid(state, site, variant, Random(seeds[i])) else forced(state, site, site.gap, variant, Random(seeds[i]))
+            if (site.gap ==
+                null
+            ) {
+                relaid(state, site, variant, Random(seeds[i]))
+            } else {
+                forced(state, site, site.gap, variant, Random(seeds[i]))
+            }
         }
         val changes = sites.indices.mapNotNull { i ->
             val best = (0 until variants).map { tries[i * variants + it] }.minWith(compareBy({ it.gaps }, { it.vias }))

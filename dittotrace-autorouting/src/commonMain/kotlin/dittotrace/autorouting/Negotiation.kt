@@ -206,7 +206,11 @@ internal class Negotiation(
         val links = plan.links.filter { groups.of(plan.parts.size + it.number) == group }
         if (parts.size == 1 && links.isEmpty()) return parts[0].placesFor(isNarrow)
         val all = List(ground.lattice.layers) { Runs() }
-        for (part in parts) part.placesFor(isNarrow).forEachIndexed { layer, runs -> runs.forEach { y, from, to -> all[layer].add(y, from, to) } }
+        for (part in parts) {
+            part.placesFor(isNarrow).forEachIndexed { layer, runs ->
+                runs.forEach { y, from, to -> all[layer].add(y, from, to) }
+            }
+        }
         for (link in links) {
             for (place in link.places) {
                 val at = place % ground.lattice.size

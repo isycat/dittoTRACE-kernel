@@ -125,9 +125,8 @@ class BoardRoutingRules(book: RuleBook, internal val mindsMask: Boolean = false)
     }
 
     /** Whether [this] leaves the [mask] open where that may not bridge others. */
-    internal fun PlacedItem.isOpenIn(mask: Layer): Boolean =
-        mask in layers && (this is PadItem || this is ViaItem || this is DrawnItem) &&
-            parent?.item?.attributes?.contains(Footprint.Attribute.ALLOWS_MASK_BRIDGES) != true
+    internal fun PlacedItem.isOpenIn(mask: Layer): Boolean = mask in layers && (this is PadItem || this is ViaItem || this is DrawnItem) &&
+        parent?.item?.attributes?.contains(Footprint.Attribute.ALLOWS_MASK_BRIDGES) != true
 
     private fun growthInMask(item: PlacedItem, copper: Layer): Int {
         val verdict = judge.verdict(ConstraintKind.MASK_EXPANSION, item, null, copper)

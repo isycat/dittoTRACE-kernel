@@ -71,8 +71,10 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
     private fun lattice(sizes: SizeClasses, bench: RoutingBench): Lattice {
         val layers = bench.rules.numbers.count
         var box = Box.EMPTY
-        for (item in bench.world.all) if (item.net != NoNet.NEVER || item.parent?.item?.let { it is Pad } == true) {
-            box = box.merged(item.shape(item.layers.start)?.box ?: continue)
+        for (item in bench.world.all) {
+            if (item.net != NoNet.NEVER || item.parent?.item?.let { it is Pad } == true) {
+                box = box.merged(item.shape(item.layers.start)?.box ?: continue)
+            }
         }
         box = box.inflated(MARGIN).let { all -> if (task.area.isEmpty) all else all.intersection(task.area) }
         val main = sizes.all.maxBy { it.nets.size }
@@ -110,7 +112,9 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
             AutoRouteOptions.Aim.SHORTER_TRACKS -> CHEAP_VIA
         }
         return Costs(
-            via = (length / VIA_SHARES * VIA_SHARES_OF[task.care % VIA_SHARES_OF.size] / lattice.pitch * Costs.STEP).coerceAtMost(Costs.MOST / 4),
+            via = (length / VIA_SHARES * VIA_SHARES_OF[task.care % VIA_SHARES_OF.size] / lattice.pitch * Costs.STEP).coerceAtMost(
+                Costs.MOST / 4,
+            ),
             across = ACROSS,
             isUpright = BooleanArray(layers.size) { (it + if (task.isHasty) 0 else task.care) % 2 == 1 },
             isOpen = BooleanArray(layers.size) {

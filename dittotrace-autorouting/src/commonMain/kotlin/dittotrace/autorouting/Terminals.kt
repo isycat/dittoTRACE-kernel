@@ -85,13 +85,19 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
     private fun isSmall(node: Node.PadNode, layer: Layer): Boolean = node.pad.size(layer).let { minOf(it.x, it.y) } < SMALL * lattice.pitch
 
     /** Finds the nearest place each way from the middle of the pad [node] that a track can go to, straight for as long as it can. */
-    private fun lead(node: Node.PadNode, layer: Int, number: Int, sizes: SizeClass, places: Runs, leads: MutableMap<Int, Polyline>): Boolean {
+    private fun lead(
+        node: Node.PadNode,
+        layer: Int,
+        number: Int,
+        sizes: SizeClass,
+        places: Runs,
+        leads: MutableMap<Int, Polyline>,
+    ): Boolean {
         val on = bench.rules.numbers.layer(layer)
         val from = node.pad.center(on)
         val steps = (node.pad.size(on).let { maxOf(it.x, it.y) } / 2 + FARTHEST) / lattice.pitch + FARTHEST_STEPS
         val map = ground.tracks[sizes.number][layer]
-        fun isFree(way: Polyline) =
-            bench.world.firstObstacle(Line(way, sizes.widths[layer], LayerRange.of(layer), node.net)) == null
+        fun isFree(way: Polyline) = bench.world.firstObstacle(Line(way, sizes.widths[layer], LayerRange.of(layer), node.net)) == null
         var isFound = false
         for (direction in Direction.entries) {
             for (step in 0..steps) {

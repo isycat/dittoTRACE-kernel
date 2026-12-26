@@ -34,8 +34,8 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
-import dittotrace.geometry.collides
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.collides
 import dittotrace.geometry.simplify
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

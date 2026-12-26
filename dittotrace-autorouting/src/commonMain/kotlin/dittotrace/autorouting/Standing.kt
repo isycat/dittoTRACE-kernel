@@ -58,15 +58,24 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     val mostVias: Int = options.mostVias?.let { oldVias + it } ?: Int.MAX_VALUE
 
     /** What it takes to route [nets] in [area], or all over where that is empty. */
-    fun task(nets: Collection<Int> = this.nets, area: Box = options.area ?: Box.EMPTY, fineness: Int = USUAL_FINENESS, care: Int = 1): Task =
-        Task(nets, options, area, mostVias, fineness, care, isHasty = care == 1)
+    fun task(
+        nets: Collection<Int> = this.nets,
+        area: Box = options.area ?: Box.EMPTY,
+        fineness: Int = USUAL_FINENESS,
+        care: Int = 1,
+    ): Task = Task(nets, options, area, mostVias, fineness, care, isHasty = care == 1)
 
     companion object {
         private const val USUAL_FINENESS = 2
 
         /** What can only be set right by making whole nets longer or shorter. */
         private val LENGTHS = setOf(
-            BoardCheck.LENGTH, BoardCheck.SKEW, BoardCheck.PAIR_UNCOUPLED, BoardCheck.PAIR_GAP, BoardCheck.STUB_LENGTH, BoardCheck.VIA_COUNT,
+            BoardCheck.LENGTH,
+            BoardCheck.SKEW,
+            BoardCheck.PAIR_UNCOUPLED,
+            BoardCheck.PAIR_GAP,
+            BoardCheck.STUB_LENGTH,
+            BoardCheck.VIA_COUNT,
         )
 
         /** What routes can break and other routes can mend. */
@@ -94,8 +103,12 @@ internal class Standing(private val scope: Scope, val book: RuleBook, private va
 
     /** The pads that too few spokes join to a zone, with the layer of it. */
     val starved: Map<ItemKey, Layer> = buildMap {
-        for (fault in faults) if (fault.check == BoardCheck.STARVED_THERMAL) for (key in fault.items) {
-            if (book.facts.view[key] is PadItem) put(key, fault.layer)
+        for (fault in faults) {
+            if (fault.check == BoardCheck.STARVED_THERMAL) {
+                for (key in fault.items) {
+                    if (book.facts.view[key] is PadItem) put(key, fault.layer)
+                }
+            }
         }
     }
 

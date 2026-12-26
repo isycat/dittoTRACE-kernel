@@ -40,7 +40,12 @@ private class Barrier(val shape: Shape, val reach: Double, val owner: Short, val
 }
 
 /** Draws all that is on the board of [bench] on [ground]. [numberOf] gives the number of a net that is routed, or 0. */
-internal class Surveyor(private val bench: RoutingBench, private val ground: Ground, private val task: Task, private val numberOf: (Int) -> Int) {
+internal class Surveyor(
+    private val bench: RoutingBench,
+    private val ground: Ground,
+    private val task: Task,
+    private val numberOf: (Int) -> Int,
+) {
     private val rules get() = bench.rules
     private val layers = ground.lattice.layers
 
@@ -75,7 +80,12 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
         // What it costs more is the same for all classes.
         if (extra == 0 || number > 0) return
         val history = ground.history[layer]
-        runs.forEach { y, from, to -> for (at in y * width + from..y * width + to) history[at] = minOf(history[at] + extra, MOST_EXTRA).toShort() }
+        runs.forEach { y, from, to ->
+            for (at in y * width + from..y * width + to) {
+                history[at] =
+                    minOf(history[at] + extra, MOST_EXTRA).toShort()
+            }
+        }
     }
 
     /** Makes the places dear where tracks would cut the spokes that join pads to the zones around them. */
@@ -86,13 +96,21 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
         val runs = Runs()
         facts.view.forEach { pad ->
             if (pad !is PadItem) return@forEach
-            for (zone in zones[pad.net].orEmpty()) for (layer in 0 until layers) {
-                val on = rules.numbers.layer(layer)
-                if (on !in pad.layers || on !in zone.layers || !zone.box.intersects(pad.box)) continue
-                runs.clear()
-                painter.paint(pad.shape(on) ?: continue, zone.item.style.let { it.thermalGap + it.spokeWidth }.toDouble(), true, runs)
-                val costs = ground.history[layer]
-                runs.forEach { y, from, to -> costs.fill((SPOKE_COST * task.care).toShort(), y * ground.lattice.width + from, y * ground.lattice.width + to + 1) }
+            for (zone in zones[pad.net].orEmpty()) {
+                for (layer in 0 until layers) {
+                    val on = rules.numbers.layer(layer)
+                    if (on !in pad.layers || on !in zone.layers || !zone.box.intersects(pad.box)) continue
+                    runs.clear()
+                    painter.paint(pad.shape(on) ?: continue, zone.item.style.let { it.thermalGap + it.spokeWidth }.toDouble(), true, runs)
+                    val costs = ground.history[layer]
+                    runs.forEach { y, from, to ->
+                        costs.fill(
+                            (SPOKE_COST * task.care).toShort(),
+                            y * ground.lattice.width + from,
+                            y * ground.lattice.width + to + 1,
+                        )
+                    }
+                }
             }
         }
     }

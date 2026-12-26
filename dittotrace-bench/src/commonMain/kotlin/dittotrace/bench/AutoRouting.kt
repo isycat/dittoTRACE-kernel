@@ -47,7 +47,10 @@ private val Board.summary: String get() {
 /** What a check of the whole board finds that it did not find before, but for what is still to be joined. */
 private fun newFaults(before: RuleBook, result: AutoRouteResult): List<Violation> {
     val after = before.after(ZoneFiller(before.after(result.board)).fill().board)
-    fun faults(book: RuleBook) = BoardReport.of(book, surroundings).violations.filter { it.exclusion == null && it.check != BoardCheck.UNCONNECTED }
+    fun faults(book: RuleBook) = BoardReport.of(book, surroundings).violations.filter {
+        it.exclusion == null &&
+            it.check != BoardCheck.UNCONNECTED
+    }
     val known = faults(before).mapTo(HashSet()) { it.check to it.ids.toSet() }
     return faults(after).filter { it.check to it.ids.toSet() !in known }
 }

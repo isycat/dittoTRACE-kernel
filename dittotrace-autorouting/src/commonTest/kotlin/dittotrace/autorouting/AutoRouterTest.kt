@@ -178,7 +178,12 @@ class AutoRouterTest {
     private fun RuleBook.assertSound(board: Board, gaps: Int) {
         val fresh = RuleBook(facts(board), settings, userRules).filled()
         val known = faults(this).mapTo(HashSet()) { it.check to it.ids.toSet() }
-        assertEquals(emptyList(), faults(fresh).filter { it.check to it.ids.toSet() !in known }.map { "${it.check} ${it.text} at ${it.at}" })
+        assertEquals(
+            emptyList(),
+            faults(fresh).filter {
+                it.check to it.ids.toSet() !in known
+            }.map { "${it.check} ${it.text} at ${it.at}" },
+        )
         assertEquals(gaps, fresh.facts.connectivity.value.gapCount)
     }
 
@@ -195,9 +200,8 @@ class AutoRouterTest {
         return RuleBook(facts, RuleSettings(), user)
     }
 
-    private fun pad(net: String, x: Int, y: Int, size: Double = 1.0): String =
-        "(footprint \"P\" (layer \"F.Cu\") (at $x $y) (attr smd) " +
-            "(pad \"1\" smd rect (at 0 0) (size $size $size) (layers \"F.Cu\" \"F.Mask\") (net \"$net\")))"
+    private fun pad(net: String, x: Int, y: Int, size: Double = 1.0): String = "(footprint \"P\" (layer \"F.Cu\") (at $x $y) (attr smd) " +
+        "(pad \"1\" smd rect (at 0 0) (size $size $size) (layers \"F.Cu\" \"F.Mask\") (net \"$net\")))"
 
     private fun track(from: Pair<Int, Int>, to: Pair<Int, Int>, layer: String, net: String, more: String = ""): String =
         "(segment (start ${from.first} ${from.second}) (end ${to.first} ${to.second}) (width 0.2)$more (layer \"$layer\") (net \"$net\"))"
