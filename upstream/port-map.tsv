@@ -1303,6 +1303,7 @@ dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/BoardUpdater.k
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/BoardUpdater.kt	pcbnew/netlist_reader/board_netlist_updater.h
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/FootprintUpdates.kt	pcbnew/netlist_reader/board_netlist_updater.cpp
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/FootprintUpdates.kt	pcbnew/netlist_reader/board_netlist_updater.h
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SingleChanges.kt	-
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/VariantUpdate.kt	pcbnew/netlist_reader/board_netlist_updater.cpp
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/VariantUpdate.kt	pcbnew/netlist_reader/board_netlist_updater.h
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/GroupUpdates.kt	pcbnew/netlist_reader/board_netlist_updater.cpp

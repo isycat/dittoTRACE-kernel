@@ -15,6 +15,7 @@ import dittotrace.board.project.withExclusions
 import dittotrace.board.sync.BoardScope
 import dittotrace.board.sync.BoardUpdate
 import dittotrace.board.sync.BoardUpdateOptions
+import dittotrace.board.sync.ChangeId
 import dittotrace.board.sync.boardNetlist
 import dittotrace.board.sync.differences
 import dittotrace.board.sync.updated
@@ -191,19 +192,21 @@ fun Project.compared(source: NetlistSource, world: Surroundings, boards: List<Pr
 
 /**
  * Updates each of [boards] from the schematic of [source] with one set of [options]. Locked boards are left out. The project stays as it
- * is, so the results can be looked at before [withBoard] saves them.
+ * is, so the results can be looked at before [withBoard] saves them. Only the changes that are [chosen] for a board are made to it.
  */
 fun Project.updated(
     source: NetlistSource,
     libraries: FootprintLibraries,
     options: BoardUpdateOptions = BoardUpdateOptions(),
     boards: List<ProjectBoard> = head.boards,
+    chosen: (ProjectBoard, ChangeId) -> Boolean = { _, _ -> true },
 ): Map<ProjectBoard, BoardUpdate> {
     val netlists = Netlists(source)
     val updates = LinkedHashMap<ProjectBoard, BoardUpdate>()
     for (board in boards) {
         if (board.isLocked) continue
-        updates[board] = (readBoard(board) ?: continue).updated(netlists.of(scopeOf(board)), libraries, options)
+        val design = netlists.of(scopeOf(board))
+        updates[board] = (readBoard(board) ?: continue).updated(design, libraries, options) { chosen(board, it) }
     }
     return updates
 }

@@ -39,9 +39,13 @@ class SchematicUpdate(val schematic: Schematic, val notes: List<UpdateNote>) {
     val errorCount: Int get() = notes.count { it.severity == Severity.ERROR }
 }
 
-/** The schematic of this with what was changed on its [board]. This itself stays as it is, so the result can be looked at first and be left. */
+/**
+ * The schematic of this with what was changed on its [board]. This itself stays as it is, so the result can be looked at first and be
+ * left. Only what is [chosen] of the [changes] is done.
+ */
 fun NetlistSource.updatedFrom(
     board: Board,
     options: SchematicUpdateOptions = SchematicUpdateOptions(),
     random: Random = Random.Default,
-): SchematicUpdate = SchematicUpdater(this, board, options, random).run()
+    chosen: (ChangeId) -> Boolean = { true },
+): SchematicUpdate = SchematicUpdater(this, board, options, random, chosen).run()

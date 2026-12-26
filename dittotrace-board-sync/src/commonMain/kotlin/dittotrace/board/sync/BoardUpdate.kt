@@ -33,9 +33,6 @@ data class BoardUpdateOptions(
     val exchange: FootprintExchange = FootprintExchange(alignsPads = true),
 )
 
-/** A line about something that an update did or could not do. What it did is of severity [Severity.IGNORED]. */
-data class UpdateNote(val severity: Severity, val text: String)
-
 /** A board after an update, what was done, and the ids of the footprints that are new. */
 class BoardUpdate(val board: Board, val notes: List<UpdateNote>, val added: List<Uuid>) {
     val errorCount: Int get() = notes.count { it.severity == Severity.ERROR }
@@ -44,36 +41,25 @@ class BoardUpdate(val board: Board, val notes: List<UpdateNote>, val added: List
 
 /**
  * This board as [netlist], that of its schematic, says it is to be: with a footprint for each part, joined to the nets of its pins.
- * Footprints come from [libraries]. The board itself stays as it is, so the result can be looked at first and be left.
+ * Footprints come from [libraries]. The board itself stays as it is, so the result can be looked at first and be left. Only what is
+ * [chosen] of the [changes] is done, with what follows from it.
  */
 fun Board.updated(
     netlist: Netlist,
     libraries: FootprintLibraries,
     options: BoardUpdateOptions = BoardUpdateOptions(),
     random: Random = Random.Default,
-): BoardUpdate = BoardUpdater(this, Design(netlist), libraries, options, random).run()
+    chosen: (ChangeId) -> Boolean = { true },
+): BoardUpdate = BoardUpdater(this, UpdateLog(this, Design(netlist), chosen), libraries, options, random).run()
 
 /** What the parts of an update share: the notes, and the nets of the board under change. */
-internal class UpdateLog(board: Board, val design: Design) {
+internal class UpdateLog(board: Board, val design: Design, chosen: (ChangeId) -> Boolean) : UpdateNotes(chosen) {
     private val old = board.nets
-    val notes = ArrayList<UpdateNote>()
     var nets = board.nets
         private set
 
     /** What became of a net that pads were on, by name. */
     val renamed = HashMap<String, String>()
-
-    fun did(text: String) {
-        notes += UpdateNote(Severity.IGNORED, text)
-    }
-
-    fun warn(text: String) {
-        notes += UpdateNote(Severity.WARNING, text)
-    }
-
-    fun fail(text: String) {
-        notes += UpdateNote(Severity.ERROR, text)
-    }
 
     /** The handle of the net called [name], which is made where the board does not have it. */
     fun net(name: String): Int = nets.find(name) ?: run {
@@ -86,5 +72,5 @@ internal class UpdateLog(board: Board, val design: Design) {
     fun oldName(net: Int): String = old.name(net)
 }
 
-/** A footprint under the handle it has on the board; null for a new one. */
-internal class Slot(val handle: Int?, var footprint: Footprint)
+/** A footprint under the handle it has on the board; null for a new one, which came with the change [adding]. */
+internal class Slot(val handle: Int?, var footprint: Footprint, val adding: ChangeId? = null)

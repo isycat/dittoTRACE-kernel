@@ -2,6 +2,7 @@ package dittotrace.board.sync
 
 import dittotrace.board.Board
 import dittotrace.board.Footprint
+import dittotrace.board.sync.ChangeId.Kind
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.expressions.VariableText
@@ -36,23 +37,11 @@ import kotlin.random.Random
 internal class Linked(val placed: PlacedSymbol, val footprint: Footprint, val nets: Map<String, String>)
 
 /** What the parts of an update of a schematic share: the notes, and the sheets under change. */
-internal class SchematicChange(val source: NetlistSource, private val random: Random) {
-    val notes = ArrayList<UpdateNote>()
+internal class SchematicChange(val source: NetlistSource, private val random: Random, chosen: (ChangeId) -> Boolean) :
+    UpdateNotes(chosen) {
     val schematic: Schematic get() = source.symbols.schematic
     private val drafts = HashMap<String, SheetDraft>()
     private val handles = HashMap<String, Map<Uuid, Int>>()
-
-    fun did(text: String) {
-        notes += UpdateNote(Severity.IGNORED, text)
-    }
-
-    fun warn(text: String) {
-        notes += UpdateNote(Severity.WARNING, text)
-    }
-
-    fun fail(text: String) {
-        notes += UpdateNote(Severity.ERROR, text)
-    }
 
     fun name(it: PlacedSymbol): String = source.symbols.reference(it)
 
@@ -77,10 +66,11 @@ internal class SchematicUpdater(
     private val board: Board,
     private val options: SchematicUpdateOptions,
     random: Random,
+    chosen: (ChangeId) -> Boolean,
 ) {
     private val variant = options.scope.variant
     private val source = if (variant.isEmpty()) given else given.withVariant(variant)
-    private val change = SchematicChange(source, random)
+    private val change = SchematicChange(source, random, chosen)
     private val symbols = source.symbols
     private val parts = symbols.all.filter { symbols.drawn(it)?.isPower != true && !source.reference(it).startsWith('#') }
 
@@ -174,14 +164,17 @@ internal class SchematicUpdater(
             UnitPins(unit.placed.unit, symbols.drawn(unit.placed)?.pinNumbers(unit.placed.unit).orEmpty(), drawnNets(unit.placed))
         }
         val wanted = (if (null in units) null else unitsAsOnBoard(units.filterNotNull(), onBoard)) ?: return
+        val change = sorted[0].footprint.change(Kind.UNIT)
+        if (!this.change.isChosen(change)) return
         for ((unit, number) in sorted.zip(wanted)) {
             val placed = unit.placed
             if (number == placed.unit) continue
-            change.edit(placed) { symbol ->
+            this.change.edit(placed) { symbol ->
                 val instances = symbol.instances.map { if (it.path == placed.place.path) it.copy(unit = number) else it }
                 symbol.copy(unit = number, instances = instances)
             }
-            change.did("Changed unit ${change.name(placed)} to ${source.reference(placed)}${symbols.unitName(placed, number)}.")
+            val to = "${source.reference(placed)}${symbols.unitName(placed, number)}"
+            this.change.wants(change, "Changed unit ${this.change.name(placed)} to $to.")
             swapped += unit
         }
     }
@@ -198,7 +191,11 @@ internal class SchematicUpdater(
         return nets
     }
 
-    private fun references(linked: List<Linked>): List<Pair<PlacedSymbol, String>> {
+    private fun references(all: List<Linked>): List<Pair<PlacedSymbol, String>> {
+        val linked = all.filter {
+            change.isChosen(it.footprint.change(Kind.REFERENCE)) ||
+                source.reference(it.placed) == it.footprint.reference
+        }
         val references = symbols.baseReferences(linked.map { BoardReference(it.placed, it.footprint.reference) })
         val accepted = ArrayList<Pair<PlacedSymbol, String>>()
         for ((it, result) in linked.zip(references)) {
@@ -207,7 +204,7 @@ internal class SchematicUpdater(
             when (result) {
                 is BoardReferenceResult.Accepted -> {
                     accepted += it.placed to result.base
-                    change.did("Changed reference ${change.name(it.placed)} to $new.")
+                    change.wants(it.footprint.change(Kind.REFERENCE), "Changed reference ${change.name(it.placed)} to $new.")
                 }
                 is BoardReferenceResult.LacksSuffix ->
                     change.fail("Cannot change ${change.name(it.placed)} to $new, which lacks the suffix ${result.suffix} of its sheet.")
@@ -224,7 +221,8 @@ internal class SchematicUpdater(
             val field = it.placed.symbol.field(kind)
             val old = field?.let { own -> symbols.text(it.placed, own) }.orEmpty()
             if (old == new || field.hasVariables) return
-            change.did("Changed $name ${kind.fixedName.orEmpty().lowercase()} from '$old' to '$new'.")
+            val id = it.footprint.change(if (kind == FieldKind.VALUE) Kind.VALUE else Kind.FOOTPRINT)
+            if (!change.wants(id, "Changed $name ${kind.fixedName.orEmpty().lowercase()} from '$old' to '$new'.")) return
             setText(it.placed, kind, checkNotNull(kind.fixedName), new)
         }
         if (options.updatesFootprints) text(FieldKind.FOOTPRINT, it.footprint.source.toString())
@@ -241,8 +239,8 @@ internal class SchematicUpdater(
         fun flag(attribute: Footprint.Attribute, isShown: Boolean, own: Boolean, title: String): Boolean {
             val onBoard = attribute in it.footprint
             if (onBoard == isShown || onBoard == own) return own
-            change.did("${if (onBoard) "Set" else "Cleared"} '$title' of $name.")
-            return onBoard
+            val text = "${if (onBoard) "Set" else "Cleared"} '$title' of $name."
+            return if (change.wants(it.footprint.change(Kind.ATTRIBUTE, title), text)) onBoard else own
         }
         val new = Attributes(
             flag(
@@ -283,14 +281,10 @@ internal class SchematicUpdater(
         val name = change.name(it.placed)
         val old = it.placed.symbol.fields.named(field)
         val kind = FieldKind.OF_SYMBOLS.find { fixed -> fixed.fixedName == field } ?: FieldKind.USER
-        if (old == null) {
-            if (kind != FieldKind.USER && text.isEmpty()) return
-            change.did("Added field '$field' of $name as '$text'.")
-        } else {
-            if (old.hasVariables || shown(it.placed, old) == text) return
-            change.did("Changed field '$field' of $name to '$text'.")
-        }
-        setText(it.placed, kind, field, text)
+        val isSame = if (old == null) kind != FieldKind.USER && text.isEmpty() else old.hasVariables || shown(it.placed, old) == text
+        if (isSame) return
+        val note = if (old == null) "Added field '$field' of $name as '$text'." else "Changed field '$field' of $name to '$text'."
+        if (change.wants(it.footprint.change(Kind.FIELD, field), note)) setText(it.placed, kind, field, text)
     }
 
     private fun shown(it: PlacedSymbol, field: Field): String {
@@ -308,7 +302,7 @@ internal class SchematicUpdater(
         for (field in it.placed.symbol.fields) {
             val isKept = field.kind != FieldKind.USER || field.isPrivate
             if (isKept || field.name in onBoard || field.name in OWN_FIELDS) continue
-            change.did("Removed field '${field.name}' of $name.")
+            if (!change.wants(it.footprint.change(Kind.FIELD, field.name), "Removed field '${field.name}' of $name.")) continue
             change.edit(it.placed) { symbol -> symbol.copy(fields = symbol.fields.filter { own -> own.name != field.name }) }
         }
     }
