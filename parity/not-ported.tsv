@@ -150,7 +150,7 @@ qa/tests/pcbnew/test_fab_stackup.cpp	A stackup is a plain value, which no export
 qa/tests/pcbnew/test_fab_pad_geometry.cpp	All exports take the outline of a pad from one place
 qa/tests/pcbnew/test_bbox_3d.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/pcbnew/test_embedded_model_extractor.cpp	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_drill_chart.cpp	About how the program selects, shows, copies and sends drill charts and drill maps
 qa/tests/pcbnew/test_complex_padstack_export.cpp	Plotters and fabrication outputs are a later plan
 qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	SVG drawings are not written
 qa/tests/eeschema/test_symbol_svg_export.cpp	Plotters and fabrication outputs are a later plan

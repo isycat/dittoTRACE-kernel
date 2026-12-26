@@ -159,3 +159,4 @@ Sheets of insulation in IPC-2581 files	KiCad gives every sheet of a layer the th
 What IPC-2581 files draw	KiCad leaves out zones of footprints, hatching, line endings, barcodes, tables, dimensions, targets and all but the first line of texts. The kernel draws them as in Gerber files	IpcFileTest
 Pads in IPC-2581 files that are cut off and rounded at corners, or made of several parts	KiCad drops the rounding or all parts but the first. The kernel writes their outline	IpcSchemaTest
 Packages in IPC-2581 files that are first met on the back of the board	KiCad writes them mirrored and says that they lie on the back. The kernel always describes them as seen from the front	IpcFileTest
+How often a drill chart counts holes of pads that are widened from one side	KiCad counts them once with the plated and once with the bare holes. The kernel counts each once	BoardTablesTest

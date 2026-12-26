@@ -6768,40 +6768,40 @@ qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFile
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesDecodeEncodedOnlyAttachmentsWithoutMutatingSource	not ported	Files are written in KiCad's current format only
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRejectMalformedEncodedOnlyAttachments	not ported	Files are written in KiCad's current format only
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRestoreCommittedWorksheetChecksums	not ported	Files are written in KiCad's current format only
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupsHolesBySizeAndPlating	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DoubleClickSelectsOriginalRowAfterDisambiguation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsCellIdentity	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/AChartFollowsTheBoardWithoutBeingAsked	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HolesReportTheDrillSymbolLayerOfAMap	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitAtItsMarksAndNowhereElse	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIgnoresRotateAndFlipsOnlyItsLayer	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapWithoutABoardIsUsableAndFlippable	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitOnItsOutlineWhenTheBoardHasNoHoles	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapOwnsItsSymbolSizeAndOnlyExposesOffsets	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesCloneSwapAndProtobuf	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesBoardFileRoundTrip	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HoleViewBoundsIncludeDisplacedMapSymbols	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapBoardOutlineFollowsItsOffset	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/SpanChoiceRoundTripsThroughTheBoardSpans	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartCellTextIsNotUserEditableButItsFormattingIs	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/OnlyHolesCarryTheDrillSymbolMargin	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MovingAMapUpdatesTheHoleViewBounds	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingSurvivesARebuild	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsAdded	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsRemoved	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowsKeepSeparateCellsWhenARebuildReordersThem	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowKeysSurviveABoardFileRoundTrip	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartIsVisitedOnceWhenBothTypesAreScanned	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/FreshChartIsBuiltAtTheOrigin	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsChartPosition	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CloneAndSwapPreserveChartSettings	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/EverySymbolResolvesWithoutAChart	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HandFormattedCellsSurviveABoardFileRoundTrip	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DefaultColumnHeadingsSurviveBeingLeftOutOfTheFile	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RouterSyncSkipsDrillMaps	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DrillMapShapeMatchesHitTest	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupDuplicateSkipsDrillMaps	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapLayerPropertyKeepsTheMapOnADocumentationLayer	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupsHolesBySizeAndPlating	ported	BoardTablesTest.holesAreGroupedBySizeAndPlating
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DoubleClickSelectsOriginalRowAfterDisambiguation	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsCellIdentity	ported	BoardTablesTest.cellsStayTheSameCells
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/AChartFollowsTheBoardWithoutBeingAsked	ported	BoardTablesTest.aTableFollowsTheBoard
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HolesReportTheDrillSymbolLayerOfAMap	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitAtItsMarksAndNowhereElse	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIgnoresRotateAndFlipsOnlyItsLayer	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapWithoutABoardIsUsableAndFlippable	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitOnItsOutlineWhenTheBoardHasNoHoles	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapOwnsItsSymbolSizeAndOnlyExposesOffsets	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesCloneSwapAndProtobuf	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesBoardFileRoundTrip	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HoleViewBoundsIncludeDisplacedMapSymbols	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapBoardOutlineFollowsItsOffset	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/SpanChoiceRoundTripsThroughTheBoardSpans	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartCellTextIsNotUserEditableButItsFormattingIs	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/OnlyHolesCarryTheDrillSymbolMargin	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MovingAMapUpdatesTheHoleViewBounds	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingSurvivesARebuild	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsAdded	ported	BoardTablesTest.looksFollowTheGroupAndNotTheRow
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsRemoved	ported	BoardTablesTest.looksFollowTheGroupAndNotTheRow
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowsKeepSeparateCellsWhenARebuildReordersThem	ported	BoardTablesTest.cellsStayTheSameCells
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowKeysSurviveABoardFileRoundTrip	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartIsVisitedOnceWhenBothTypesAreScanned	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/FreshChartIsBuiltAtTheOrigin	ported	BoardTablesTest.aTableIsWhereItIsPut
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsChartPosition	ported	BoardTablesTest.aTableIsWhereItIsPut
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CloneAndSwapPreserveChartSettings	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/EverySymbolResolvesWithoutAChart	ported	BoardTablesTest.aMapMarksEveryHoleWithoutAChart
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HandFormattedCellsSurviveABoardFileRoundTrip	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DefaultColumnHeadingsSurviveBeingLeftOutOfTheFile	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RouterSyncSkipsDrillMaps	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DrillMapShapeMatchesHitTest	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupDuplicateSkipsDrillMaps	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapLayerPropertyKeepsTheMapOnADocumentationLayer	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/ClosedEllipseRoundTrip	ported	SaveItemsTest.ellipses
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseArcRoundTrip	ported	SaveItemsTest.ellipses
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseStrokeAndFillRoundTrip	ported	SaveItemsTest.ellipses

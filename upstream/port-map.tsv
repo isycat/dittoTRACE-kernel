@@ -1205,6 +1205,8 @@ dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/ViaStackCh
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/ViaStackChecks.kt	pcbnew/drc/drc_provider_via_stitch.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Violation.kt	pcbnew/pcb_marker.cpp
 dittotrace-board-checks/src/commonMain/kotlin/dittotrace/board/checks/Violation.kt	pcbnew/drc/drc_item.h
+dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/ChainMeter.kt	-
+dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/NetList.kt	-
 dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/RoutePart.kt	pcbnew/length_delay_calculation/length_delay_calculation_item.cpp
 dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/RouteMeter.kt	pcbnew/length_delay_calculation/length_delay_calculation.cpp
 dittotrace-board-lengths/src/commonMain/kotlin/dittotrace/board/lengths/RouteMeter.kt	pcbnew/length_delay_calculation/tuning_profile_parameters_user_defined.cpp
@@ -1537,6 +1539,7 @@ dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/Ge
 dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/Generators.kt	pcbnew/generators/pcb_via_stitch.h
 dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/Generators.kt	pcbnew/generators/pcb_via_stack.cpp
 dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/Generators.kt	pcbnew/generators/pcb_via_stack.h
+dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/LengthMatch.kt	-
 dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/ViaStack.kt	pcbnew/generators/pcb_via_stack.cpp
 dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/ViaStack.kt	pcbnew/generators/pcb_via_stack.h
 dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/StackBuilder.kt	pcbnew/generators/pcb_via_stack.cpp
@@ -2230,6 +2233,9 @@ dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/PartsList.kt	common
 dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/PartsWorkbook.kt	-
 dittotrace-parts-list/src/commonTest/kotlin/dittotrace/parts/PartsListTest.kt	qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp
 dittotrace-bench/src/jvmMain/kotlin/dittotrace/bench/Exports.kt	-
+dittotrace-board-fixes/src/commonMain/kotlin/dittotrace/board/fixes/BoardFixes.kt	-
+dittotrace-board-fixes/src/commonMain/kotlin/dittotrace/board/fixes/Mover.kt	-
+dittotrace-board-fixes/src/commonMain/kotlin/dittotrace/board/fixes/Sizer.kt	-
 dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PadOutlines.kt	pcbnew/plot_board_layers.cpp
 dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PadOutlines.kt	pcbnew/exporters/fab_model/fab_pad_geometry.cpp
 dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ViaTreatment.kt	-
@@ -2258,6 +2264,16 @@ dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/
 dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/ipc/IpcFileTest.kt	qa/tests/pcbnew/test_fab_pin.cpp
 dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/ipc/Element.kt	-
 dittotrace-board-fabrication/src/jvmTest/kotlin/dittotrace/board/fabrication/ipc/IpcSchemaTest.kt	qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/BoardTables.kt	pcbnew/pcb_generated_table.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/DrillMarks.kt	common/plotters/drill_markers.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/HoleGroup.kt	pcbnew/drill/drill_symbol_assigner.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/HoleGroup.kt	pcbnew/drill/drill_chart_model.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/MachinedHole.kt	pcbnew/drill/drill_enumerator.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/MachinedHole.kt	pcbnew/drill/drill_symbol_profile.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/TableLayout.kt	pcbnew/pcb_generated_table.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/TableTexts.kt	pcbnew/pcb_drill_chart.cpp
+dittotrace-board-tables/src/commonMain/kotlin/dittotrace/board/tables/TableTexts.kt	pcbnew/board_tables/stackup_table_model.cpp
+dittotrace-board-tables/src/commonTest/kotlin/dittotrace/board/tables/BoardTablesTest.kt	qa/tests/pcbnew/test_drill_chart.cpp
 dittotrace-drawing-files/src/commonMain/kotlin/dittotrace/drawing/files/Contours.kt	-
 dittotrace-drawing-files/src/commonMain/kotlin/dittotrace/drawing/files/DxfReader.kt	-
 dittotrace-drawing-files/src/commonMain/kotlin/dittotrace/drawing/files/DxfSplines.kt	-
@@ -2295,3 +2311,7 @@ dittotrace-pdf/src/commonMain/kotlin/dittotrace/pdf/PngFile.kt	-
 dittotrace-schematic-pdf/src/commonMain/kotlin/dittotrace/schematic/pdf/SchematicColors.kt	common/settings/builtin_color_themes.h
 dittotrace-schematic-pdf/src/commonMain/kotlin/dittotrace/schematic/pdf/SchematicPdf.kt	eeschema/sch_plotter.cpp
 dittotrace-schematic-pdf/src/commonMain/kotlin/dittotrace/schematic/pdf/SheetPdf.kt	eeschema/sch_shape.cpp
+dittotrace-pdf/src/commonTest/kotlin/dittotrace/pdf/PdfFileTest.kt	qa/tests/common/test_pdf_circle_plot.cpp
+dittotrace-pdf/src/jvmTest/kotlin/dittotrace/pdf/PictureTest.kt	-
+dittotrace-schematic-pdf/src/jvmTest/kotlin/dittotrace/schematic/pdf/SchematicPdfTest.kt	qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp
+dittotrace-board-fabrication/src/jvmTest/kotlin/dittotrace/board/fabrication/pdf/BoardPdfTest.kt	-
