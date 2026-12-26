@@ -144,3 +144,6 @@ A hidden text in a library symbol of an old file becomes a hidden field with the
 The aliases of buses and the chains of nets are written with the schematic	KiCad reads the aliases there but only writes them to the project file, which is not the kernel's	SchematicFileTest
 The own properties of a pin that is on a sheet are kept	KiCad reads them and leaves them out when it saves	SchematicFileTest
 The middle of a half circle from an old file may be 100 nm from KiCad's	KiCad rounds the centre before it works out the middle	ShapeFileTest
+Where footprints that are placed automatically find room	KiCad looks at points only and roughly: parts can stick out over the edge by half a step, holes in the board and drawings of some kinds are not seen. The kernel goes by the true shapes and keeps half a step from every edge	AutoplacerTest
+What a place near a footprint costs when others are placed automatically	KiCad means it to fall with the distance, but does that on two sides only and adds up on the back what it does not on the front. The kernel does the same on all sides	AutoplacerTest
+A footprint for which the board has no room	KiCad puts it at the corner of the board, the kernel leaves it where it was and says so	AutoplacerTest

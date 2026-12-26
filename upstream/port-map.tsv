@@ -1898,6 +1898,10 @@ dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.k
 dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.kt	thirdparty/rectpack2d/rectpack2d/insert_and_split.h
 dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RectanglePacking.kt	thirdparty/rectpack2d/rectpack2d/finders_interface.h
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintPacking.kt	pcbnew/autorouter/spread_footprints.cpp
+dittotrace-board-placement/src/commonMain/kotlin/dittotrace/board/placement/Autoplacer.kt	pcbnew/autorouter/ar_autoplacer.cpp
+dittotrace-board-placement/src/commonMain/kotlin/dittotrace/board/placement/PlacingGrid.kt	pcbnew/autorouter/ar_matrix.cpp
+dittotrace-board-placement/src/commonMain/kotlin/dittotrace/board/placement/NetPads.kt	-
+dittotrace-board-placement/src/commonTest/kotlin/dittotrace/board/placement/AutoplacerTest.kt	-
 dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/ShapeScaling.kt	pcbnew/tools/pcb_point_editor.cpp
 dittotrace-board-handles/src/commonMain/kotlin/dittotrace/board/handles/CornerCommands.kt	-
 dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RectanglePackingTest.kt	-
