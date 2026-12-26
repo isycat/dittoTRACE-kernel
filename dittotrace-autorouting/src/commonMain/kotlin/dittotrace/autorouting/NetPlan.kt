@@ -25,6 +25,9 @@ internal class Missing(val from: Int, val to: Int, val box: Window) {
     /** Whether there is no way at all, wherever others go. */
     var isShut: Boolean = false
 
+    /** How often the way for it was in the way of others. */
+    var clashes: Int = 0
+
     private companion object {
         const val LEAST_MARGIN = 20
         const val MARGIN_SHARE = 12
@@ -43,6 +46,7 @@ internal class Link(
     val to: Int,
     /** The ways from pads to the first place and to the last one, where they do not begin on it. */
     val leads: Pair<Polyline?, Polyline?>,
+    val missing: Missing,
 ) {
     /** The places it keeps other nets from, for each class: those for tracks on each layer, then those for vias. */
     var stamp: List<Runs> = emptyList()

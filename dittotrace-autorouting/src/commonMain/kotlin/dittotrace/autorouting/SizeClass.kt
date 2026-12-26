@@ -4,6 +4,7 @@ import dittotrace.board.rules.BoardFacts
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
 import dittotrace.routing.LayerRange
+import dittotrace.routing.RouteSizes
 import dittotrace.routing.RoutedItem
 import dittotrace.routing.RoutedSegment
 import dittotrace.routing.RoutedVia
@@ -45,15 +46,19 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
             val sizes = List(layerCount) { bench.sizes(net, it) }
             val widths = sizes.map { it.trackWidth }
             val made = byKey.getOrPut(Key(facts.netClass(net), widths, sizes[0].via)) {
-                add(widths, sizes[0].via, sizes[0].holeToHole).also { wide ->
-                    val least = sizes.map { minOf(it.trackWidth, maxOf(it.leastTrackWidth, leastWidth(net, it.leastTrackWidth), NARROWEST)) }
-                    if (least != widths) wide.narrow = add(least, wide.via, wide.holeToHole)
-                }
+                add(widths, sizes[0].via, sizes[0].holeToHole).also { wide -> wide.narrow = narrower(wide, net, sizes) }
             }
             made.nets += net
             made.narrow?.nets?.add(net)
             of[net] = made
         }
+    }
+
+    /** The class with the narrowest tracks and the smallest vias that rules allow where [wide] has no room, or null if it is that. */
+    private fun narrower(wide: SizeClass, net: Int, sizes: List<RouteSizes>): SizeClass? {
+        val least = sizes.map { minOf(it.trackWidth, maxOf(it.leastTrackWidth, leastWidth(net, it.leastTrackWidth), NARROWEST)) }
+        val via = smallestVia(net, wide.via)
+        return if (least == wide.widths.toList() && via == wide.via) null else add(least, via, wide.holeToHole)
     }
 
     private fun leastWidth(net: Int, usual: Int): Int = rules.limits(
@@ -63,12 +68,27 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
         0,
     )?.least ?: usual
 
+    private fun smallestVia(net: Int, usual: ViaForm): ViaForm {
+        val least = rules.book.settings.least
+        val via = RoutedVia(Point.ZERO, usual, net)
+        fun least(constraint: RoutingConstraint) = rules.limits(constraint, via, null, 0)?.least ?: 0
+        val drill = minOf(usual.drill, maxOf(least.hole, least(RoutingConstraint.VIA_HOLE), SMALLEST_DRILL))
+        val wanted = maxOf(least.viaDiameter, least(RoutingConstraint.VIA_DIAMETER), maxOf(drill + 2 * least.viaRing, SMALLEST_VIA))
+        val diameter = minOf(usual.diameters.first(), wanted)
+        // A smaller hole alone would gain nothing.
+        return if (diameter < usual.diameters.first()) usual.copy(diameters = listOf(diameter), drill = drill) else usual
+    }
+
     private fun add(widths: List<Int>, via: ViaForm, holeToHole: Int): SizeClass =
         SizeClass(all.size, widths.toIntArray(), via, holeToHole).also(all::add)
 
     private companion object {
         /** No track is made narrower than this for want of room, whatever the rules allow. */
         const val NARROWEST = 125_000
+
+        /** Nor are vias made smaller than this, as those cost more to make. */
+        const val SMALLEST_VIA = 450_000
+        const val SMALLEST_DRILL = 200_000
     }
 }
 

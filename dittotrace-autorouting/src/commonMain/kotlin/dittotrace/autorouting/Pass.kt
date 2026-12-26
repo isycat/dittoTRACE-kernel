@@ -83,14 +83,15 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val across = HashMap<Int, Int>()
         val down = HashMap<Int, Int>()
         book.facts.view.forEach { item ->
-            if (item is PadItem) {
-                across.merge(item.placed.at.x.mod(pitch) / (pitch / SHARES))
-                down.merge(item.placed.at.y.mod(pitch) / (pitch / SHARES))
+            if (item is PadItem && minOf(item.box.width, item.box.height) < SMALL_PAD * pitch) {
+                across.merge(item.placed.at.x.mod(pitch))
+                down.merge(item.placed.at.y.mod(pitch))
             }
         }
-        fun most(counts: Map<Int, Int>) = (counts.maxByOrNull { it.value }?.key ?: 0) * (pitch / SHARES) + pitch / SHARES / 2
-        return Point(most(across), most(down))
+        return Point(across.most, down.most)
     }
+
+    private val Map<Int, Int>.most: Int get() = entries.maxWithOrNull(compareBy({ it.value }, { -it.key }))?.key ?: 0
 
     private fun HashMap<Int, Int>.merge(key: Int) {
         this[key] = (this[key] ?: 0) + 1
@@ -112,7 +113,9 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
     private companion object {
         const val MARGIN = 1_000_000
         const val MOST_PLACES = 60_000_000L
-        const val SHARES = 10
+
+        /** Pads narrower than so many places need the lattice to go through their middles. */
+        const val SMALL_PAD = 6
         const val VIA_LENGTH = 2_000_000
     }
 }

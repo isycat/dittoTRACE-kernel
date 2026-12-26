@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.last
 import kotlin.math.sqrt
 
 /** Works out which places the ways of a net keep others from. One thread uses it at a time. */
@@ -46,38 +47,47 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         return stamp
     }
 
+    /** Paints the [lead], which goes from a pad to a place of the lattice. */
     private fun paint(lead: Polyline, layer: Int, sizes: SizeClass, other: SizeClass, stamp: List<Runs>) {
         for (under in listOf(layer, layers)) {
             val reach = distances.between(sizes, layer, other, under)
-            val cap = if (under < layers) sqrt(reach * reach + lattice.pitch.toDouble() * lattice.pitch / 2) else reach
+            val runs = stamp[other.number * (layers + 1) + under]
             lead.forEachSegment { (a, b) ->
-                val runs = stamp[other.number * (layers + 1) + under]
-                painter.capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, cap, runs)
+                painter.capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, reach, runs)
             }
+            val end = lead.last()
+            if (under < layers) paintAround((end.x - lattice.origin.x) / lattice.pitch, (end.y - lattice.origin.y) / lattice.pitch, reach, runs)
         }
     }
 
     private fun paint(from: Int, to: Int, reach: Double, isForTracks: Boolean, runs: Runs) {
         val a = lattice.at(from)
         val b = lattice.at(to)
-        val cap = if (isForTracks) capReach(reach) else reach
-        painter.capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, cap, runs)
+        painter.capsule(a.x.toDouble(), a.y.toDouble(), b.x.toDouble(), b.y.toDouble(), reach, reach, runs)
+        if (!isForTracks) return
+        paintAround(from % lattice.width, from / lattice.width, reach, runs)
+        if (to != from) paintAround(to % lattice.width, to / lattice.width, reach, runs)
     }
 
     /**
-     * How far from a corner in the lattice places have to be, so that no diagonal step between two of them is closer to it than
-     * [reach]. The middle of a diagonal step can only be an odd number of half diagonals away.
+     * Paints the places near the corner at ([x], [y]) that are far enough from it themselves, but have a diagonal step between them
+     * whose middle is not.
      */
-    private fun capReach(reach: Double): Double {
-        val half = lattice.pitch / sqrt(2.0)
-        var most = reach
-        var distance = half
-        while (distance < reach - 1) {
-            val ends = sqrt(distance * distance + half * half)
-            if (ends >= reach - 1) most = maxOf(most, ends + 1)
-            distance += 2 * half
+    private fun paintAround(x: Int, y: Int, reach: Double, runs: Runs) {
+        var near = 0
+        while ((2 * near + 1) * lattice.pitch / SQRT_2 < reach - 1) {
+            val far = near + 1
+            val isFar = sqrt((near * near + far * far).toDouble()) * lattice.pitch >= reach - 1
+            if (isFar) for (side in listOf(-1, 1)) for (end in listOf(-1, 1)) {
+                add(x + side * near, y + end * far, runs)
+                add(x + side * far, y + end * near, runs)
+            }
+            near++
         }
-        return most
+    }
+
+    private fun add(x: Int, y: Int, runs: Runs) {
+        if (lattice.whole.contains(x, y)) runs.add(y, x, x)
     }
 
     fun put(link: Link) = change(link.stamp, 1)
@@ -106,5 +116,9 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
             val isVia = i > 0 && link.places[i - 1] / lattice.size != layer
             if (isVia && viaUse[at] > 0) action(layers, at)
         }
+    }
+
+    private companion object {
+        val SQRT_2 = sqrt(2.0)
     }
 }

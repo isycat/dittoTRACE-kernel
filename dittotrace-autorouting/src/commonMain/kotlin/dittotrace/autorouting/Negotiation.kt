@@ -61,11 +61,12 @@ internal class Negotiation(
         val bad = HashSet<Link>()
         for (link in plan.links) {
             stamps.forEachClash(link) { layer, at ->
-                if (bad.add(link) && Tuning["dbg", 999.0] <= number) println("   DBG $number net ${plan.net} (${bench(plan.net)}) at ${ground.lattice.at(at)} layer $layer")
+                if (bad.add(link) && Tuning["dbg", 999.0] <= number) println("   DBG $number net ${plan.net} (${bench(plan.net)}) at ${ground.lattice.at(at)} layer $layer class ${link.sizes.number} with " + if (layer == ground.lattice.layers) "" else plans.filter { it !== plan }.flatMap { o -> o.links.filter { l -> var h = false; l.stamp[link.sizes.number * (ground.lattice.layers + 1) + layer].forEach { y, f, t -> if (y == at / ground.lattice.width && at % ground.lattice.width in f..t) h = true }; h }.map { l -> bench(o.net) + " class ${l.sizes.number} " + listOf(l.places.first(), l.places.last()).map { ground.lattice.at(it % ground.lattice.size) } + l.places.map { it / ground.lattice.size }.distinct() + l.leads.toList().map { it.toString() } } })
                 val history = ground.history[layer]
                 history[at] = minOf(history[at] + HISTORY_STEP, MOST_HISTORY).toShort()
             }
         }
+        for (link in bad) link.missing.clashes++
         plan.drop { it in bad }
         var routed = 0
         var failed = 0
@@ -90,7 +91,7 @@ internal class Negotiation(
         // From the smaller side, as all places of a side are looked at.
         val ends = listOf(missing.from, missing.to).map(groups::of).sortedBy { countOf(plan, groups, it) }
         val vias = plan.links.flatMap { viasOf(it) }
-        var sizes: SizeClass? = plan.sizes
+        var sizes: SizeClass? = plan.sizes.narrow?.takeIf { missing.clashes >= WIDE_TRIES } ?: plan.sizes
         while (sizes != null) {
             val isNarrow = sizes !== plan.sizes
             val sources = placesOf(plan, groups, ends[0], isNarrow)
@@ -100,7 +101,7 @@ internal class Negotiation(
                 val from = pieceAt(plan, groups, ends[0], way.first(), isNarrow)
                 val to = pieceAt(plan, groups, ends[1], way.last(), isNarrow)
                 val leads = plan.parts.getOrNull(from)?.leads?.get(way.first()) to plan.parts.getOrNull(to)?.leads?.get(way.last())
-                return Link(plan.newLinkNumber(), sizes, way, from, to, leads).also { it.stamp = stamps.of(way, sizes, leads) }
+                return Link(plan.newLinkNumber(), sizes, way, from, to, leads, missing).also { it.stamp = stamps.of(way, sizes, leads) }
             }
             sizes = sizes.narrow
         }
@@ -154,6 +155,9 @@ internal class Negotiation(
         val GROWTH = Tuning["growth", 1.5]
         val MOST_PRESSURE = Tuning["most", 4000.0]
         val HISTORY_STEP = Tuning["hist", 15.0].toInt()
+
+        /** After so many clashes a net makes do with narrow tracks. */
+        val WIDE_TRIES = Tuning["wide", 8.0].toInt()
         const val MOST_HISTORY = 4000
     }
 }
