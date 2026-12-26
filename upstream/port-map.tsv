@@ -1364,6 +1364,7 @@ dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/DiffPair.kt	pcbnew/r
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Drag.kt	pcbnew/router/pns_drag_algo.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Drag.kt	pcbnew/router/pns_dragger.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Drag.kt	pcbnew/router/pns_dragger.h
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/FanOut.kt	-
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/InsideTest.kt	pcbnew/router/pns_utils.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/InsideTest.kt	pcbnew/router/pns_utils.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/InsideTest.kt	pcbnew/router/pns_walkaround.cpp
@@ -1406,6 +1407,8 @@ dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MoveWatch.kt	-
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MultiDrag.kt	pcbnew/router/pns_multi_dragger.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/MultiDrag.kt	pcbnew/router/pns_multi_dragger.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/NearestEnd.kt	pcbnew/router/pns_line_placer.cpp
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/NeckPlacer.kt	-
+dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Necks.kt	-
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Obstacles.kt	pcbnew/router/pns_node.cpp
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Obstacles.kt	pcbnew/router/pns_node.h
 dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Obstacles.kt	pcbnew/router/pns_item.cpp

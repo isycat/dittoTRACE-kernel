@@ -11,7 +11,7 @@ fun Router.startTrack(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSi
     val number = numbers.number(layer)
     refusal(at, number)?.let { return it }
     if (!settings.allowsViolations && !hasRoom(at, item, number, sizes)) return RouteRefusal.TOO_CLOSE
-    val placer = LinePlacer(world, settings, sizes)
+    val placer = if (settings.narrowsAtPads) NeckPlacer(world, settings, sizes) else LinePlacer(world, settings, sizes)
     placer.switchLayer(number)
     this.sizes = sizes
     return begin(placer, at, item)

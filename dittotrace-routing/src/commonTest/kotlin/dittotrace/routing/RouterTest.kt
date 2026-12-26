@@ -3,6 +3,7 @@ package dittotrace.routing
 import dittotrace.board.Footprint
 import dittotrace.board.Pad
 import dittotrace.board.Track
+import dittotrace.board.Via
 import dittotrace.board.changeTo
 import dittotrace.board.moved
 import dittotrace.board.project.openBoard
@@ -293,5 +294,21 @@ class RouterTest {
             router.move(start)
             assertFalse(1.0 in told)
         }
+    }
+
+    @Test
+    fun thePadsOfAPartAreLedToVias() {
+        val router = router("simple", RouteMode.SHOVE)
+        val part = router.parts().maxBy { it.pads.size }
+        val count = router.board.all<Via>().count()
+        val done = router.fanOut(listOf(part))
+        val vias = router.board.all<Via>().count() - count
+        assertEquals(router.board, done.board)
+        assertTrue(vias > 0)
+        val (now, fresh) = router.told()
+        assertEquals(fresh, now)
+        // What has a via needs no other.
+        assertEquals(done.noRoom.size, router.fanOut(listOf(router.parts().single { it.item.id == part.item.id })).noRoom.size)
+        assertEquals(vias, router.board.all<Via>().count() - count)
     }
 }

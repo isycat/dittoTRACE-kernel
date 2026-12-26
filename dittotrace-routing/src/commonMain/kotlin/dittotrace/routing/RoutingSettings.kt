@@ -59,6 +59,8 @@ data class RoutingSettings(
     val spreadDistance: Int = 0,
     /** How long things are moved out of the way at one go. When that is over, the route stays as it was before. */
     val shoveTime: Duration = 1.seconds,
+    /** Whether a track that is too wide for a pad is narrow there, and only there. */
+    val narrowsAtPads: Boolean = false,
 ) {
     val allowsViolations: Boolean get() = mode == RouteMode.MARK_OBSTACLES && keepsViolations
 
