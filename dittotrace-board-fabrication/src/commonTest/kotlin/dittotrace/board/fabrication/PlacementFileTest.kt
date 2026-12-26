@@ -4,6 +4,7 @@ import dittotrace.board.rules.RuleBook
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class PlacementFileTest {
     private fun part(reference: String, attributes: String = "smd", at: String = "0 0", side: String = "F"): String {
@@ -76,6 +77,18 @@ class PlacementFileTest {
         val some = places(PlacementChoice(withoutUnlisted = true))
         assertEquals(listOf("R1"), listOf("R1", "R2", "R3", "R4").filter { it in some })
         assertContains(all, "%TF.FileFunction,Component,L1,Top*%")
+    }
+
+    @Test
+    fun gerberPlacementMarksEachPin() {
+        val book = book(part("R1") + footprint("M1", "", more = "(attr smd)"))
+        val file = gerberPlacementFiles(book, PlacementOptions(), hasOutline = false, STAMP).named("test-pnp_top.gbr").lines
+        val pin = file.indexOf("%TO.P,R1,1*%")
+        assertContains(file.take(pin), "%TO.C,R1*%")
+        assertFalse(file.subList(file.indexOf("%TO.C,R1*%"), pin).any { it.startsWith("%TD") })
+        // A part without pads has a place, but no box around them.
+        val places = file.drop(file.indexOf("%TO.C,M1*%")).filter { it.startsWith("X") }
+        assertEquals(listOf("X50000000Y-50000000D03*"), places)
     }
 
     @Test

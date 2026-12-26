@@ -1,35 +1,155 @@
 # How the kernel's results compare with KiCad's. tools/compare-with-kicad.py writes it and holds new results against it.
 # Design	What	Result
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export drawn	same
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export drills	1 files differ, 314 objects only KiCad's, 164 only the kernel's
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export gerbers	1 files differ, 33 objects only KiCad's, 0 only the kernel's
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export inches	same
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export ipc	1 files differ, 175 objects only KiCad's, 181 only the kernel's
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export ipcb	1 files differ, 176 objects only KiCad's, 177 only the kernel's
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export nets	same
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export old	1 files differ, 33 objects only KiCad's, 0 only the kernel's
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export parts	same
+demos/cm5_minima/CM5_MINIMA_3.kicad_pcb	export places	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export drawn	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export drills	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export gerbers	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export inches	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export ipc	1 files differ, 136 objects only KiCad's, 136 only the kernel's
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export ipcb	1 files differ, 136 objects only KiCad's, 136 only the kernel's
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export nets	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export old	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export parts	same
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	export places	2 files differ, 513 objects only KiCad's, 513 only the kernel's
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area +0.016 %
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	findings	2 findings only KiCad's, 0 only the kernel's
 demos/complex_hierarchy/complex_hierarchy.kicad_pcb	saved	1 lines only KiCad's, 1 only the kernel's
+demos/constraints/constraints.kicad_pcb	export drawn	same
+demos/constraints/constraints.kicad_pcb	export drills	2 files differ, 50 objects only KiCad's, 50 only the kernel's
+demos/constraints/constraints.kicad_pcb	export gerbers	1 files differ, 101 objects only KiCad's, 101 only the kernel's
+demos/constraints/constraints.kicad_pcb	export inches	same
+demos/constraints/constraints.kicad_pcb	export ipc	1 files differ, 0 objects only KiCad's, 12 only the kernel's
+demos/constraints/constraints.kicad_pcb	export ipcb	1 files differ, 0 objects only KiCad's, 12 only the kernel's
+demos/constraints/constraints.kicad_pcb	export nets	same
+demos/constraints/constraints.kicad_pcb	export old	24 files differ, 600 objects only KiCad's, 600 only the kernel's
+demos/constraints/constraints.kicad_pcb	export parts	same
+demos/constraints/constraints.kicad_pcb	export places	2 files differ, 202 objects only KiCad's, 202 only the kernel's
+demos/ecc83/ecc83-pp.kicad_pcb	export drawn	same
+demos/ecc83/ecc83-pp.kicad_pcb	export drills	same
+demos/ecc83/ecc83-pp.kicad_pcb	export gerbers	same
+demos/ecc83/ecc83-pp.kicad_pcb	export inches	same
+demos/ecc83/ecc83-pp.kicad_pcb	export ipc	1 files differ, 14 objects only KiCad's, 14 only the kernel's
+demos/ecc83/ecc83-pp.kicad_pcb	export ipcb	1 files differ, 14 objects only KiCad's, 14 only the kernel's
+demos/ecc83/ecc83-pp.kicad_pcb	export nets	same
+demos/ecc83/ecc83-pp.kicad_pcb	export old	same
+demos/ecc83/ecc83-pp.kicad_pcb	export parts	same
+demos/ecc83/ecc83-pp.kicad_pcb	export places	same
 demos/ecc83/ecc83-pp.kicad_pcb	filled	same
 demos/ecc83/ecc83-pp.kicad_pcb	findings	same
 demos/ecc83/ecc83-pp.kicad_pcb	saved	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export drawn	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export drills	1 files differ, 161 objects only KiCad's, 86 only the kernel's
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export gerbers	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export inches	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export ipc	1 files differ, 22 objects only KiCad's, 22 only the kernel's
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export ipcb	1 files differ, 22 objects only KiCad's, 22 only the kernel's
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export nets	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export old	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export parts	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	export places	same
 demos/ecc83/ecc83-pp_v2.kicad_pcb	filled	same
 demos/ecc83/ecc83-pp_v2.kicad_pcb	findings	same
 demos/ecc83/ecc83-pp_v2.kicad_pcb	saved	same
 demos/ecc83/ecc83-pp_v2.kicad_sch	findings	same
 demos/ecc83/ecc83-pp_v2.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/interf_u/interf_u.kicad_pcb	export drawn	same
+demos/interf_u/interf_u.kicad_pcb	export drills	same
+demos/interf_u/interf_u.kicad_pcb	export gerbers	same
+demos/interf_u/interf_u.kicad_pcb	export inches	same
+demos/interf_u/interf_u.kicad_pcb	export ipc	1 files differ, 30 objects only KiCad's, 33 only the kernel's
+demos/interf_u/interf_u.kicad_pcb	export ipcb	1 files differ, 29 objects only KiCad's, 32 only the kernel's
+demos/interf_u/interf_u.kicad_pcb	export nets	same
+demos/interf_u/interf_u.kicad_pcb	export old	same
+demos/interf_u/interf_u.kicad_pcb	export parts	same
+demos/interf_u/interf_u.kicad_pcb	export places	same
 demos/interf_u/interf_u.kicad_pcb	filled	same
 demos/interf_u/interf_u.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
 demos/interf_u/interf_u.kicad_pcb	saved	same
 demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_sch	findings	same
 demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_sch	saved	0 lines only KiCad's, 4 only the kernel's
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export drawn	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export drills	1 files differ, 150 objects only KiCad's, 75 only the kernel's
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export gerbers	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export inches	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export ipc	1 files differ, 75 objects only KiCad's, 75 only the kernel's
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export ipcb	1 files differ, 75 objects only KiCad's, 75 only the kernel's
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export nets	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export old	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export parts	1 files differ, 2 objects only KiCad's, 2 only the kernel's
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	export places	same
 demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	filled	same
 demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	findings	same
 demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	saved	same
 demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_sch	findings	same
 demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/multichannel/multichannel_mixer.kicad_pcb	export drawn	same
+demos/multichannel/multichannel_mixer.kicad_pcb	export drills	1 files differ, 157 objects only KiCad's, 82 only the kernel's
+demos/multichannel/multichannel_mixer.kicad_pcb	export gerbers	same
+demos/multichannel/multichannel_mixer.kicad_pcb	export inches	same
+demos/multichannel/multichannel_mixer.kicad_pcb	export ipc	1 files differ, 47 objects only KiCad's, 50 only the kernel's
+demos/multichannel/multichannel_mixer.kicad_pcb	export ipcb	1 files differ, 48 objects only KiCad's, 48 only the kernel's
+demos/multichannel/multichannel_mixer.kicad_pcb	export nets	same
+demos/multichannel/multichannel_mixer.kicad_pcb	export old	same
+demos/multichannel/multichannel_mixer.kicad_pcb	export parts	same
+demos/multichannel/multichannel_mixer.kicad_pcb	export places	same
 demos/multichannel/multichannel_mixer.kicad_pcb	filled	same
 demos/multichannel/multichannel_mixer.kicad_pcb	findings	same
 demos/multichannel/multichannel_mixer.kicad_pcb	saved	same
+demos/openair-max/One-Air-Max.kicad_pcb	export drawn	same
+demos/openair-max/One-Air-Max.kicad_pcb	export drills	1 files differ, 293 objects only KiCad's, 143 only the kernel's
+demos/openair-max/One-Air-Max.kicad_pcb	export gerbers	same
+demos/openair-max/One-Air-Max.kicad_pcb	export inches	same
+demos/openair-max/One-Air-Max.kicad_pcb	export ipc	1 files differ, 87 objects only KiCad's, 124 only the kernel's
+demos/openair-max/One-Air-Max.kicad_pcb	export ipcb	1 files differ, 99 objects only KiCad's, 99 only the kernel's
+demos/openair-max/One-Air-Max.kicad_pcb	export nets	same
+demos/openair-max/One-Air-Max.kicad_pcb	export old	same
+demos/openair-max/One-Air-Max.kicad_pcb	export parts	same
+demos/openair-max/One-Air-Max.kicad_pcb	export places	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export drawn	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export drills	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export gerbers	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export inches	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export ipc	1 files differ, 57 objects only KiCad's, 57 only the kernel's
+demos/pic_programmer/pic_programmer.kicad_pcb	export ipcb	1 files differ, 56 objects only KiCad's, 56 only the kernel's
+demos/pic_programmer/pic_programmer.kicad_pcb	export nets	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export old	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export parts	same
+demos/pic_programmer/pic_programmer.kicad_pcb	export places	same
 demos/pic_programmer/pic_programmer.kicad_pcb	filled	same
 demos/pic_programmer/pic_programmer.kicad_pcb	findings	same
 demos/pic_programmer/pic_programmer.kicad_pcb	saved	same
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export drawn	same
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export drills	1 files differ, 143 objects only KiCad's, 68 only the kernel's
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export gerbers	2 files differ, 234 objects only KiCad's, 234 only the kernel's
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export inches	same
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export ipc	1 files differ, 447 objects only KiCad's, 457 only the kernel's
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export ipcb	1 files differ, 448 objects only KiCad's, 455 only the kernel's
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export nets	same
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export old	2 files differ, 234 objects only KiCad's, 234 only the kernel's
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export parts	same
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	export places	same
 demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	filled	26 pieces only KiCad's, 26 only the kernel's, area +0.000 %
 demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	findings	same
 demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	saved	3333 lines only KiCad's, 2533 only the kernel's
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export drawn	same
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export drills	same
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export gerbers	2 files differ, 145 objects only KiCad's, 3 only the kernel's
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export inches	same
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export ipc	1 files differ, 5 objects only KiCad's, 6 only the kernel's
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export ipcb	1 files differ, 5 objects only KiCad's, 6 only the kernel's
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export nets	same
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export old	2 files differ, 145 objects only KiCad's, 3 only the kernel's
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export parts	same
+demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb	export places	same
 demos/simulation/analog-multiplier/a-multi.kicad_sch	findings	same
 demos/simulation/analog-multiplier/a-multi.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
 demos/simulation/gain_control/mult_vca810.kicad_sch	findings	same
@@ -48,8 +168,38 @@ demos/simulation/up-down-counter/up-down-c.kicad_sch	findings	same
 demos/simulation/up-down-counter/up-down-c.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
 demos/simulation/v_i_sources/v_i_sources.kicad_sch	findings	same
 demos/simulation/v_i_sources/v_i_sources.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/stickhub/StickHub.kicad_pcb	export drawn	same
+demos/stickhub/StickHub.kicad_pcb	export drills	same
+demos/stickhub/StickHub.kicad_pcb	export gerbers	2 files differ, 841 objects only KiCad's, 841 only the kernel's
+demos/stickhub/StickHub.kicad_pcb	export inches	same
+demos/stickhub/StickHub.kicad_pcb	export ipc	1 files differ, 219 objects only KiCad's, 230 only the kernel's
+demos/stickhub/StickHub.kicad_pcb	export ipcb	1 files differ, 214 objects only KiCad's, 214 only the kernel's
+demos/stickhub/StickHub.kicad_pcb	export nets	same
+demos/stickhub/StickHub.kicad_pcb	export old	1 files differ, 57 objects only KiCad's, 57 only the kernel's
+demos/stickhub/StickHub.kicad_pcb	export parts	same
+demos/stickhub/StickHub.kicad_pcb	export places	same
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export drawn	same
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export drills	same
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export gerbers	2 files differ, 365 objects only KiCad's, 365 only the kernel's
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export inches	same
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export ipc	1 files differ, 167 objects only KiCad's, 179 only the kernel's
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export ipcb	1 files differ, 167 objects only KiCad's, 178 only the kernel's
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export nets	same
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export old	2 files differ, 296 objects only KiCad's, 296 only the kernel's
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export parts	same
+demos/tiny_tapeout/tinytapeout-demo.kicad_pcb	export places	2 files differ, 1384 objects only KiCad's, 1384 only the kernel's
 demos/tiny_tapeout/tinytapeout-demo.kicad_sch	findings	same
 demos/tiny_tapeout/tinytapeout-demo.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/video/video.kicad_pcb	export drawn	same
+demos/video/video.kicad_pcb	export drills	same
+demos/video/video.kicad_pcb	export gerbers	same
+demos/video/video.kicad_pcb	export inches	same
+demos/video/video.kicad_pcb	export ipc	1 files differ, 69 objects only KiCad's, 72 only the kernel's
+demos/video/video.kicad_pcb	export ipcb	1 files differ, 68 objects only KiCad's, 70 only the kernel's
+demos/video/video.kicad_pcb	export nets	same
+demos/video/video.kicad_pcb	export old	same
+demos/video/video.kicad_pcb	export parts	1 files differ, 6 objects only KiCad's, 6 only the kernel's
+demos/video/video.kicad_pcb	export places	same
 demos/video/video.kicad_sch	findings	same
 demos/video/video.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
 demos/vme-wren/vme-wren.kicad_sch	findings	4 findings only KiCad's, 4 only the kernel's
@@ -136,9 +286,27 @@ qa/data/pcbnew/complex_hierarchy.kicad_pcb	saved	same
 qa/data/pcbnew/component_classes.kicad_pcb	filled	same
 qa/data/pcbnew/component_classes.kicad_pcb	findings	same
 qa/data/pcbnew/component_classes.kicad_pcb	saved	same
+qa/data/pcbnew/connect/connect.kicad_pcb	export drawn	same
+qa/data/pcbnew/connect/connect.kicad_pcb	export drills	2 files differ, 323 objects only KiCad's, 233 only the kernel's
+qa/data/pcbnew/connect/connect.kicad_pcb	export gerbers	same
+qa/data/pcbnew/connect/connect.kicad_pcb	export inches	same
+qa/data/pcbnew/connect/connect.kicad_pcb	export ipc	1 files differ, 83 objects only KiCad's, 83 only the kernel's
+qa/data/pcbnew/connect/connect.kicad_pcb	export ipcb	1 files differ, 83 objects only KiCad's, 83 only the kernel's
+qa/data/pcbnew/connect/connect.kicad_pcb	export nets	same
+qa/data/pcbnew/connect/connect.kicad_pcb	export old	same
+qa/data/pcbnew/connect/connect.kicad_pcb	export places	same
 qa/data/pcbnew/connect/connect.kicad_pcb	filled	same
 qa/data/pcbnew/connect/connect.kicad_pcb	findings	same
 qa/data/pcbnew/connect/connect.kicad_pcb	saved	1 lines only KiCad's, 1 only the kernel's
+qa/data/pcbnew/custom_pads.kicad_pcb	export drawn	same
+qa/data/pcbnew/custom_pads.kicad_pcb	export drills	same
+qa/data/pcbnew/custom_pads.kicad_pcb	export gerbers	same
+qa/data/pcbnew/custom_pads.kicad_pcb	export inches	same
+qa/data/pcbnew/custom_pads.kicad_pcb	export ipc	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/custom_pads.kicad_pcb	export ipcb	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/custom_pads.kicad_pcb	export nets	same
+qa/data/pcbnew/custom_pads.kicad_pcb	export old	same
+qa/data/pcbnew/custom_pads.kicad_pcb	export places	same
 qa/data/pcbnew/drc_courtyard/invalid/single_footprint_no_courtyard.kicad_pcb	filled	same
 qa/data/pcbnew/drc_courtyard/invalid/single_footprint_no_courtyard.kicad_pcb	findings	same
 qa/data/pcbnew/drc_courtyard/invalid/single_footprint_no_courtyard.kicad_pcb	saved	same
@@ -157,12 +325,129 @@ qa/data/pcbnew/graphics_load_save_v20240108.kicad_pcb	saved	same
 qa/data/pcbnew/intersectingzones.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area +0.000 %
 qa/data/pcbnew/intersectingzones.kicad_pcb	findings	same
 qa/data/pcbnew/intersectingzones.kicad_pcb	saved	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export ipc	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export ipcb	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/control-char-field.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export ipc	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export ipcb	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/dielectric-sublayer.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export ipc	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export ipcb	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/edgecuts-circles-only.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export ipc	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export ipcb	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/filled-silk-circle.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export ipc	1 files differ, 3 objects only KiCad's, 3 only the kernel's
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export ipcb	1 files differ, 3 objects only KiCad's, 3 only the kernel's
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/filled-tented-via.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export ipc	1 files differ, 10 objects only KiCad's, 9 only the kernel's
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export ipcb	1 files differ, 9 objects only KiCad's, 9 only the kernel's
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/netted_unnumbered.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export ipc	1 files differ, 31 objects only KiCad's, 36 only the kernel's
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export ipcb	1 files differ, 31 objects only KiCad's, 36 only the kernel's
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/round_unequal_drill.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export ipc	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export ipcb	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/textbox-border.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export ipc	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export ipcb	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export ipc	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export ipcb	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/user10-content.kicad_pcb	export places	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export drawn	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export drills	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export gerbers	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export inches	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export ipc	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export ipcb	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export nets	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export old	same
+qa/data/pcbnew/ipc2581/whitespace-text.kicad_pcb	export places	same
+qa/data/pcbnew/issue10906.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue10906.kicad_pcb	export drills	same
+qa/data/pcbnew/issue10906.kicad_pcb	export gerbers	same
+qa/data/pcbnew/issue10906.kicad_pcb	export inches	same
+qa/data/pcbnew/issue10906.kicad_pcb	export ipc	same
+qa/data/pcbnew/issue10906.kicad_pcb	export ipcb	same
+qa/data/pcbnew/issue10906.kicad_pcb	export nets	same
+qa/data/pcbnew/issue10906.kicad_pcb	export old	same
+qa/data/pcbnew/issue10906.kicad_pcb	export places	same
 qa/data/pcbnew/issue10906.kicad_pcb	filled	same
 qa/data/pcbnew/issue10906.kicad_pcb	findings	same
 qa/data/pcbnew/issue10906.kicad_pcb	saved	same
 qa/data/pcbnew/issue11814.kicad_pcb	filled	7 pieces only KiCad's, 7 only the kernel's, area -0.001 %
 qa/data/pcbnew/issue11814.kicad_pcb	findings	same
 qa/data/pcbnew/issue11814.kicad_pcb	saved	6 lines only KiCad's, 6 only the kernel's
+qa/data/pcbnew/issue12609.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue12609.kicad_pcb	export drills	same
+qa/data/pcbnew/issue12609.kicad_pcb	export gerbers	1 files differ, 192 objects only KiCad's, 192 only the kernel's
+qa/data/pcbnew/issue12609.kicad_pcb	export inches	same
+qa/data/pcbnew/issue12609.kicad_pcb	export ipc	1 files differ, 30 objects only KiCad's, 45 only the kernel's
+qa/data/pcbnew/issue12609.kicad_pcb	export ipcb	1 files differ, 30 objects only KiCad's, 32 only the kernel's
+qa/data/pcbnew/issue12609.kicad_pcb	export nets	same
+qa/data/pcbnew/issue12609.kicad_pcb	export old	1 files differ, 30 objects only KiCad's, 30 only the kernel's
+qa/data/pcbnew/issue12609.kicad_pcb	export places	same
 qa/data/pcbnew/issue12609.kicad_pcb	filled	same
 qa/data/pcbnew/issue12609.kicad_pcb	findings	same
 qa/data/pcbnew/issue12609.kicad_pcb	saved	5 lines only KiCad's, 5 only the kernel's
@@ -229,9 +514,27 @@ qa/data/pcbnew/issue22536.kicad_pcb	saved	20 lines only KiCad's, 4 only the kern
 qa/data/pcbnew/issue22597/issue22597.kicad_pcb	filled	same
 qa/data/pcbnew/issue22597/issue22597.kicad_pcb	findings	same
 qa/data/pcbnew/issue22597/issue22597.kicad_pcb	saved	same
+qa/data/pcbnew/issue22794.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue22794.kicad_pcb	export drills	same
+qa/data/pcbnew/issue22794.kicad_pcb	export gerbers	same
+qa/data/pcbnew/issue22794.kicad_pcb	export inches	same
+qa/data/pcbnew/issue22794.kicad_pcb	export ipc	same
+qa/data/pcbnew/issue22794.kicad_pcb	export ipcb	same
+qa/data/pcbnew/issue22794.kicad_pcb	export nets	same
+qa/data/pcbnew/issue22794.kicad_pcb	export old	same
+qa/data/pcbnew/issue22794.kicad_pcb	export places	same
 qa/data/pcbnew/issue22794.kicad_pcb	filled	same
 qa/data/pcbnew/issue22794.kicad_pcb	findings	same
 qa/data/pcbnew/issue22794.kicad_pcb	saved	same
+qa/data/pcbnew/issue22798.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue22798.kicad_pcb	export drills	same
+qa/data/pcbnew/issue22798.kicad_pcb	export gerbers	same
+qa/data/pcbnew/issue22798.kicad_pcb	export inches	same
+qa/data/pcbnew/issue22798.kicad_pcb	export ipc	1 files differ, 2 objects only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue22798.kicad_pcb	export ipcb	1 files differ, 2 objects only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue22798.kicad_pcb	export nets	same
+qa/data/pcbnew/issue22798.kicad_pcb	export old	same
+qa/data/pcbnew/issue22798.kicad_pcb	export places	same
 qa/data/pcbnew/issue22798.kicad_pcb	filled	same
 qa/data/pcbnew/issue22798.kicad_pcb	findings	same
 qa/data/pcbnew/issue22798.kicad_pcb	saved	same
@@ -247,6 +550,15 @@ qa/data/pcbnew/issue23123_minimal.kicad_pcb	saved	same
 qa/data/pcbnew/issue23339_zone_layer_rules.kicad_pcb	filled	same
 qa/data/pcbnew/issue23339_zone_layer_rules.kicad_pcb	findings	same
 qa/data/pcbnew/issue23339_zone_layer_rules.kicad_pcb	saved	same
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export drills	same
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export gerbers	same
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export inches	same
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export ipc	1 files differ, 10 objects only KiCad's, 11 only the kernel's
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export ipcb	1 files differ, 10 objects only KiCad's, 10 only the kernel's
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export nets	same
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export old	same
+qa/data/pcbnew/issue23451/3Rs_bv.kicad_pcb	export places	same
 qa/data/pcbnew/issue23469/issue23469.kicad_pcb	filled	same
 qa/data/pcbnew/issue23469/issue23469.kicad_pcb	findings	same
 qa/data/pcbnew/issue23469/issue23469.kicad_pcb	saved	same
@@ -286,6 +598,15 @@ qa/data/pcbnew/issue24900/TestProject.kicad_pcb	saved	same
 qa/data/pcbnew/issue24951/issue24951.kicad_pcb	filled	same
 qa/data/pcbnew/issue24951/issue24951.kicad_pcb	findings	same
 qa/data/pcbnew/issue24951/issue24951.kicad_pcb	saved	same
+qa/data/pcbnew/issue25101.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue25101.kicad_pcb	export drills	1 files differ, 443 objects only KiCad's, 218 only the kernel's
+qa/data/pcbnew/issue25101.kicad_pcb	export gerbers	2 files differ, 648 objects only KiCad's, 648 only the kernel's
+qa/data/pcbnew/issue25101.kicad_pcb	export inches	same
+qa/data/pcbnew/issue25101.kicad_pcb	export ipc	1 files differ, 95 objects only KiCad's, 96 only the kernel's
+qa/data/pcbnew/issue25101.kicad_pcb	export ipcb	1 files differ, 93 objects only KiCad's, 93 only the kernel's
+qa/data/pcbnew/issue25101.kicad_pcb	export nets	same
+qa/data/pcbnew/issue25101.kicad_pcb	export old	2 files differ, 142 objects only KiCad's, 142 only the kernel's
+qa/data/pcbnew/issue25101.kicad_pcb	export places	same
 qa/data/pcbnew/issue25101.kicad_pcb	filled	same
 qa/data/pcbnew/issue25101.kicad_pcb	findings	same
 qa/data/pcbnew/issue25101.kicad_pcb	saved	same
@@ -313,6 +634,15 @@ qa/data/pcbnew/issue26076/issue26076.kicad_pcb	saved	same
 qa/data/pcbnew/issue2904.kicad_pcb	filled	same
 qa/data/pcbnew/issue2904.kicad_pcb	findings	2 findings only KiCad's, 2 only the kernel's
 qa/data/pcbnew/issue2904.kicad_pcb	saved	same
+qa/data/pcbnew/issue3812.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue3812.kicad_pcb	export drills	1 files differ, 153 objects only KiCad's, 78 only the kernel's
+qa/data/pcbnew/issue3812.kicad_pcb	export gerbers	same
+qa/data/pcbnew/issue3812.kicad_pcb	export inches	same
+qa/data/pcbnew/issue3812.kicad_pcb	export ipc	1 files differ, 68 objects only KiCad's, 68 only the kernel's
+qa/data/pcbnew/issue3812.kicad_pcb	export ipcb	1 files differ, 68 objects only KiCad's, 68 only the kernel's
+qa/data/pcbnew/issue3812.kicad_pcb	export nets	same
+qa/data/pcbnew/issue3812.kicad_pcb	export old	same
+qa/data/pcbnew/issue3812.kicad_pcb	export places	same
 qa/data/pcbnew/issue3812.kicad_pcb	filled	same
 qa/data/pcbnew/issue3812.kicad_pcb	findings	same
 qa/data/pcbnew/issue3812.kicad_pcb	saved	same
@@ -340,6 +670,15 @@ qa/data/pcbnew/issue5830.kicad_pcb	saved	same
 qa/data/pcbnew/issue5854.kicad_pcb	filled	same
 qa/data/pcbnew/issue5854.kicad_pcb	findings	same
 qa/data/pcbnew/issue5854.kicad_pcb	saved	same
+qa/data/pcbnew/issue5990.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue5990.kicad_pcb	export drills	1 files differ, 155 objects only KiCad's, 80 only the kernel's
+qa/data/pcbnew/issue5990.kicad_pcb	export gerbers	same
+qa/data/pcbnew/issue5990.kicad_pcb	export inches	same
+qa/data/pcbnew/issue5990.kicad_pcb	export ipc	1 files differ, 46 objects only KiCad's, 57 only the kernel's
+qa/data/pcbnew/issue5990.kicad_pcb	export ipcb	1 files differ, 46 objects only KiCad's, 57 only the kernel's
+qa/data/pcbnew/issue5990.kicad_pcb	export nets	same
+qa/data/pcbnew/issue5990.kicad_pcb	export old	same
+qa/data/pcbnew/issue5990.kicad_pcb	export places	same
 qa/data/pcbnew/issue5990.kicad_pcb	filled	same
 qa/data/pcbnew/issue5990.kicad_pcb	findings	same
 qa/data/pcbnew/issue5990.kicad_pcb	saved	same
@@ -358,6 +697,15 @@ qa/data/pcbnew/issue6945.kicad_pcb	saved	4 lines only KiCad's, 4 only the kernel
 qa/data/pcbnew/issue7004.kicad_pcb	filled	same
 qa/data/pcbnew/issue7004.kicad_pcb	findings	2 findings only KiCad's, 2 only the kernel's
 qa/data/pcbnew/issue7004.kicad_pcb	saved	same
+qa/data/pcbnew/issue7241.kicad_pcb	export drawn	same
+qa/data/pcbnew/issue7241.kicad_pcb	export drills	same
+qa/data/pcbnew/issue7241.kicad_pcb	export gerbers	same
+qa/data/pcbnew/issue7241.kicad_pcb	export inches	same
+qa/data/pcbnew/issue7241.kicad_pcb	export ipc	same
+qa/data/pcbnew/issue7241.kicad_pcb	export ipcb	same
+qa/data/pcbnew/issue7241.kicad_pcb	export nets	same
+qa/data/pcbnew/issue7241.kicad_pcb	export old	same
+qa/data/pcbnew/issue7241.kicad_pcb	export places	same
 qa/data/pcbnew/issue7325.kicad_pcb	filled	same
 qa/data/pcbnew/issue7325.kicad_pcb	findings	same
 qa/data/pcbnew/issue7325.kicad_pcb	saved	same
@@ -385,27 +733,72 @@ qa/data/pcbnew/net_chains/return_path_unshadowed.kicad_pcb	saved	same
 qa/data/pcbnew/net_tie_drc.kicad_pcb	filled	same
 qa/data/pcbnew/net_tie_drc.kicad_pcb	findings	same
 qa/data/pcbnew/net_tie_drc.kicad_pcb	saved	same
+qa/data/pcbnew/notched_zones.kicad_pcb	export drawn	same
+qa/data/pcbnew/notched_zones.kicad_pcb	export drills	same
+qa/data/pcbnew/notched_zones.kicad_pcb	export gerbers	same
+qa/data/pcbnew/notched_zones.kicad_pcb	export inches	same
+qa/data/pcbnew/notched_zones.kicad_pcb	export ipc	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/notched_zones.kicad_pcb	export ipcb	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/notched_zones.kicad_pcb	export nets	same
+qa/data/pcbnew/notched_zones.kicad_pcb	export old	same
+qa/data/pcbnew/notched_zones.kicad_pcb	export places	same
 qa/data/pcbnew/npth_mask_bridge_test.kicad_pcb	filled	same
 qa/data/pcbnew/npth_mask_bridge_test.kicad_pcb	findings	same
 qa/data/pcbnew/npth_mask_bridge_test.kicad_pcb	saved	same
 qa/data/pcbnew/odbpp/knockout_textbox_unicode.kicad_pcb	filled	same
 qa/data/pcbnew/odbpp/knockout_textbox_unicode.kicad_pcb	findings	same
 qa/data/pcbnew/odbpp/knockout_textbox_unicode.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export drawn	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export drills	2 files differ, 323 objects only KiCad's, 233 only the kernel's
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export gerbers	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export inches	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export ipc	1 files differ, 85 objects only KiCad's, 105 only the kernel's
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export ipcb	1 files differ, 85 objects only KiCad's, 105 only the kernel's
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export nets	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export old	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	export places	same
 qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	filled	same
 qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
 qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export drawn	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export drills	2 files differ, 323 objects only KiCad's, 233 only the kernel's
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export gerbers	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export inches	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export ipc	1 files differ, 83 objects only KiCad's, 103 only the kernel's
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export ipcb	1 files differ, 83 objects only KiCad's, 103 only the kernel's
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export nets	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export old	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	export places	same
 qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	filled	same
 qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
 qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	saved	same
 qa/data/pcbnew/odbpp/reverse_backdrill.kicad_pcb	filled	same
 qa/data/pcbnew/odbpp/reverse_backdrill.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
 qa/data/pcbnew/odbpp/reverse_backdrill.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export drawn	same
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export drills	2 files differ, 323 objects only KiCad's, 233 only the kernel's
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export gerbers	same
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export inches	same
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export ipc	1 files differ, 85 objects only KiCad's, 105 only the kernel's
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export ipcb	1 files differ, 85 objects only KiCad's, 105 only the kernel's
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export nets	same
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export old	same
+qa/data/pcbnew/odbpp/slot_machining.kicad_pcb	export places	same
 qa/data/pcbnew/odbpp/variant_field_textvar.kicad_pcb	filled	same
 qa/data/pcbnew/odbpp/variant_field_textvar.kicad_pcb	findings	same
 qa/data/pcbnew/odbpp/variant_field_textvar.kicad_pcb	saved	same
 qa/data/pcbnew/orientation_drc.kicad_pcb	filled	same
 qa/data/pcbnew/orientation_drc.kicad_pcb	findings	same
 qa/data/pcbnew/orientation_drc.kicad_pcb	saved	same
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export drawn	same
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export drills	same
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export gerbers	same
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export inches	same
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export ipc	1 files differ, 7 objects only KiCad's, 7 only the kernel's
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export ipcb	1 files differ, 7 objects only KiCad's, 7 only the kernel's
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export nets	same
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export old	same
+qa/data/pcbnew/padstacks_complex.kicad_pcb	export places	same
 qa/data/pcbnew/plugins/kicad_sexpr/Issue19775_ZoneLayers/LayerEnumerate.kicad_pcb	filled	same
 qa/data/pcbnew/plugins/kicad_sexpr/Issue19775_ZoneLayers/LayerEnumerate.kicad_pcb	findings	same
 qa/data/pcbnew/plugins/kicad_sexpr/Issue19775_ZoneLayers/LayerEnumerate.kicad_pcb	saved	same
@@ -424,6 +817,15 @@ qa/data/pcbnew/severities.kicad_pcb	saved	2 lines only KiCad's, 2 only the kerne
 qa/data/pcbnew/skew_within_diff_pairs_drc.kicad_pcb	filled	same
 qa/data/pcbnew/skew_within_diff_pairs_drc.kicad_pcb	findings	same
 qa/data/pcbnew/skew_within_diff_pairs_drc.kicad_pcb	saved	same
+qa/data/pcbnew/sliver.kicad_pcb	export drawn	same
+qa/data/pcbnew/sliver.kicad_pcb	export drills	same
+qa/data/pcbnew/sliver.kicad_pcb	export gerbers	same
+qa/data/pcbnew/sliver.kicad_pcb	export inches	same
+qa/data/pcbnew/sliver.kicad_pcb	export ipc	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/sliver.kicad_pcb	export ipcb	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/sliver.kicad_pcb	export nets	same
+qa/data/pcbnew/sliver.kicad_pcb	export old	same
+qa/data/pcbnew/sliver.kicad_pcb	export places	same
 qa/data/pcbnew/sliver.kicad_pcb	filled	same
 qa/data/pcbnew/sliver.kicad_pcb	findings	same
 qa/data/pcbnew/sliver.kicad_pcb	saved	same
@@ -454,18 +856,56 @@ qa/data/pcbnew/teardrop_offcenter_two_segment.kicad_pcb	saved	same
 qa/data/pcbnew/teardrop_spike.kicad_pcb	filled	same
 qa/data/pcbnew/teardrop_spike.kicad_pcb	findings	same
 qa/data/pcbnew/teardrop_spike.kicad_pcb	saved	1 lines only KiCad's, 1 only the kernel's
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export drawn	same
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export drills	same
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export gerbers	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export inches	same
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export ipc	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export ipcb	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export nets	same
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export old	1 files differ, 1 objects only KiCad's, 1 only the kernel's
+qa/data/pcbnew/test_copper_graphics.kicad_pcb	export places	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export drawn	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export drills	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export gerbers	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export inches	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export ipc	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export ipcb	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export nets	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export old	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export parts	same
+qa/data/pcbnew/tracks_arcs_vias.kicad_pcb	export places	same
 qa/data/pcbnew/tuning_path_through_pad.kicad_pcb	filled	same
 qa/data/pcbnew/tuning_path_through_pad.kicad_pcb	findings	same
 qa/data/pcbnew/tuning_path_through_pad.kicad_pcb	saved	same
 qa/data/pcbnew/two_segment_teardrop.kicad_pcb	filled	same
 qa/data/pcbnew/two_segment_teardrop.kicad_pcb	findings	2 findings only KiCad's, 0 only the kernel's
 qa/data/pcbnew/two_segment_teardrop.kicad_pcb	saved	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export drawn	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export drills	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export gerbers	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export inches	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export ipc	1 files differ, 6 objects only KiCad's, 6 only the kernel's
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export ipcb	1 files differ, 6 objects only KiCad's, 6 only the kernel's
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export nets	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export old	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export parts	same
+qa/data/pcbnew/variant_test/variant_test.kicad_pcb	export places	same
 qa/data/pcbnew/via_dangling.kicad_pcb	filled	same
 qa/data/pcbnew/via_dangling.kicad_pcb	findings	same
 qa/data/pcbnew/via_dangling.kicad_pcb	saved	same
 qa/data/pcbnew/via_stack_uvia_rule.kicad_pcb	filled	same
 qa/data/pcbnew/via_stack_uvia_rule.kicad_pcb	findings	same
 qa/data/pcbnew/via_stack_uvia_rule.kicad_pcb	saved	same
+qa/data/pcbnew/via_stacks.kicad_pcb	export drawn	same
+qa/data/pcbnew/via_stacks.kicad_pcb	export drills	same
+qa/data/pcbnew/via_stacks.kicad_pcb	export gerbers	same
+qa/data/pcbnew/via_stacks.kicad_pcb	export inches	same
+qa/data/pcbnew/via_stacks.kicad_pcb	export ipc	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/via_stacks.kicad_pcb	export ipcb	1 files differ, 4 objects only KiCad's, 4 only the kernel's
+qa/data/pcbnew/via_stacks.kicad_pcb	export nets	same
+qa/data/pcbnew/via_stacks.kicad_pcb	export old	same
+qa/data/pcbnew/via_stacks.kicad_pcb	export places	same
 qa/data/pcbnew/zone_refill_cascading_islands.kicad_pcb	filled	same
 qa/data/pcbnew/zone_refill_cascading_islands.kicad_pcb	findings	same
 qa/data/pcbnew/zone_refill_cascading_islands.kicad_pcb	saved	same

@@ -14,8 +14,10 @@ import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.Segment
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
+import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.inflate
 import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
@@ -50,6 +52,13 @@ class TextForm(
     /** The strokes and outlines of the glyphs. */
     val glyphs: CompoundShape by lazy(LazyThreadSafetyMode.PUBLICATION) {
         outlines?.let { CompoundShape(it.map(::SimplePolygon)) } ?: textShape(text, at, format, fonts)
+    }
+
+    /** The lines that a pen draws the text with. A pen that is not as wide as the text asks for also begins elsewhere. */
+    fun penLines(): List<Segment> {
+        val pen = format.penWidth()
+        val drawn = if (pen == format.thickness) glyphs else textShape(text, at, format.copy(thickness = pen, isBold = false), fonts)
+        return drawn.parts.map { (it as ThickSegment).segment }
     }
 
     /** The outlines of each glyph, or null where the text is drawn with a pen. */

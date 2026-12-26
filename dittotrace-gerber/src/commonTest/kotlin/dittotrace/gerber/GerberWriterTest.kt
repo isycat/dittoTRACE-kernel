@@ -59,7 +59,7 @@ class GerberWriterTest {
 
     @Test
     fun attributesAreSaidOnceAndTakenBack() {
-        val pad = ItemAttributes(ApertureFunction.SURFACE_PAD, PinName("R1", "1", "a,b"), "Netz_ü", "R1")
+        val pad = ItemAttributes(ApertureFunction.SURFACE_PAD, PinName("R1", "1", "a,b"), "Netz_ü")
         val lines = drawn {
             flash(FlashedShape.Circle(10), Point.ZERO, pad)
             flash(FlashedShape.Circle(10), Point(1, 0), pad.copy(pin = PinName("R1", "2")))

@@ -82,6 +82,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | The same on Linux native | `./gradlew :dittotrace-bench:linkReleaseExecutableLinuxX64`, then run the program it makes |
 | A `kicad-cli` to compare with, once | `tools/build-kicad.sh <folder>` |
 | Results held against KiCad's | `tools/compare-with-kicad.py results <kicad-cli> <checkout>` |
+| Files for making boards held against KiCad's | `tools/compare-with-kicad.py exports <kicad-cli> <checkout>` |
 | Times next to KiCad's | `tools/compare-with-kicad.py times <kicad-cli> <checkout> video "zone fill"` |
 
 - `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file

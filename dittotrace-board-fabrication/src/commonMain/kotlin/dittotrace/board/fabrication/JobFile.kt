@@ -147,7 +147,8 @@ internal class JobFile(private val book: RuleBook, private val stamp: ExportStam
 
     private fun materials(): Json {
         val stackup = board.stackup.fittedTo(board.layers.enabled, board.setup.thickness)
-        val isKnown = board.setup.stackup?.layers?.map { it.layer to it.dielectric } == stackup.layers.map { it.layer to it.dielectric }
+        val given = board.setup.stackup?.layers?.map { it.layer to it.dielectric }
+        val isKnown = given == null || given == stackup.layers.map { it.layer to it.dielectric }
         var above = Layer.FRONT_COPPER
         val all = stackup.layers.flatMap { layer ->
             if (layer.kind == StackLayer.Kind.COPPER) above = layer.layer

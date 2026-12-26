@@ -435,6 +435,15 @@ class IpcFileTest {
     }
 
     @Test
+    fun theSamePartOnBothSidesHasOnePackage() {
+        fun part(reference: String, side: String) =
+            footprint(reference, "(pad \"1\" smd rect (at -1 0) (size 1 1) (layers \"$side.Cu\"))", side = side)
+        val file = read(book(part("U1", "F") + part("U2", "B")))
+        assertEquals(1, file.all("Package").size)
+        assertEquals(1, file.all("Component").map { it["packageRef"] }.toSet().size)
+    }
+
+    @Test
     fun packagesAreDescribedAsSeenFromTheFront() {
         fun pads(side: String) = "(pad \"1\" smd rect (at -1 0) (size 1 1) (layers \"$side.Cu\")) " +
             "(pad \"2\" smd circle (at 1 0.5) (size 1 1) (layers \"$side.Cu\"))"

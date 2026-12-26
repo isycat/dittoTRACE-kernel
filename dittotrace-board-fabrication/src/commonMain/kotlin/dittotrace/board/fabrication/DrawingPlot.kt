@@ -22,7 +22,6 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
-import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.fracture
 import dittotrace.geometry.hasHoles
 import dittotrace.geometry.rotated
@@ -90,7 +89,7 @@ internal class DrawingPlot(private val desk: LayerDesk) {
         if (text.isKnockout) return fillText(PolygonSet().also { text.addTo(it, 0, desk.error, ErrorSide.INSIDE) })
         val outlines = text.glyphOutlines()
         if (outlines != null) return outlines.forEach { fillText(it.copy()) }
-        writer.strokes(text.glyphs.parts.map { (it as ThickSegment).segment }, text.format.penWidth(), textAttributes)
+        writer.strokes(text.penLines(), text.format.penWidth(), textAttributes)
     }
 
     /** Draws a line through the middle of a [text]. */

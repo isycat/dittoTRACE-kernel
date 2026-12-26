@@ -38,7 +38,7 @@ internal class PadPlot(private val desk: LayerDesk) {
             else -> desk.netName(pad).ifEmpty { ItemAttributes.NOT_CONNECTED }
         }
         val pin = if (layer.isOuterCopper) PinName(part, own.number, if (own.number.isEmpty()) "" else own.pinName) else null
-        return ItemAttributes(function(own), pin, net, part)
+        return ItemAttributes(function(own), pin, net, part.takeIf { pin == null })
     }
 
     private fun function(pad: Pad): ApertureFunction = when {

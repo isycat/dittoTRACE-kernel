@@ -85,12 +85,13 @@ private class PlacementDesk(private val book: RuleBook, private val side: Layer,
     private fun drawRoom(part: PlacedPart, item: ItemAttributes) {
         val courtyard = part.item.form.run { if (isBack) backCourtyard else frontCourtyard }
         val outlines = if (courtyard.isWhole) courtyard.area.polygons.map { it.outline }.filter { it.size > 0 } else emptyList()
-        val drawn = outlines.ifEmpty { listOf(padsBox(part.footprint)) }
-        val function = if (outlines.isEmpty()) ApertureFunction.PART_BODY else ApertureFunction.PART_COURTYARD
+        val drawn = outlines.ifEmpty { listOfNotNull(padsBox(part.footprint)) }
+        val function = if (outlines.isEmpty()) ApertureFunction.PART_OUTLINE else ApertureFunction.PART_COURTYARD
         for (outline in drawn) writer.outline(outline, LINE_WIDTH, item.copy(function = function))
     }
 
-    private fun padsBox(footprint: Footprint): Polyline {
+    private fun padsBox(footprint: Footprint): Polyline? {
+        if (footprint.pads.isEmpty()) return null
         val upright = footprint.transform.copy(offset = Point.ZERO, rotation = Angle.ZERO)
         val box = footprint.pads.fold(Box.EMPTY) { all, pad -> all.merged(PlacedPad(pad, upright).box) }
         val corners = listOf(
