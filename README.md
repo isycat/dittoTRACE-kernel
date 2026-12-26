@@ -16,11 +16,12 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-strokefont` | The outlines of KiCad's stroke font, one glyph for each character |
 | `dittotrace-outlinefont` | Text drawn with TrueType and OpenType fonts that the program hands over as files: their outlines, and the rules for ligatures, kerning, accents and joined scripts |
 | `dittotrace-drawing` | Text and shapes as they are drawn: fonts, markup, line breaks, line endings, hatching, hit tests |
+| `dittotrace-drawing-files` | Drawings of others as shapes: DXF and SVG as outlines or filled, and pictures traced into filled shapes |
 | `dittotrace-expressions` | The `${variables}` and `@{expressions}` in texts |
 | `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
-| `dittotrace-schematic-connectivity` | The nets and buses of a schematic, kept up to date through edits |
+| `dittotrace-schematic-connectivity` | The nets and buses of a schematic, kept up to date through edits, and which nets an edit would join |
 | `dittotrace-schematic-checks` | The electrical and other checks of a schematic; after an edit only what it can change is checked again |
-| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart, tidying wires and junctions, placing fields, moving things with the wires at them, copying and pasting, aligning, variants, keeping the units of a part alike, updating symbols from their libraries, and edits of the libraries themselves |
+| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart, tidying wires and junctions, placing fields, moving things with the wires at them, copying and pasting, aligning, variants, keeping the units of a part alike, updating symbols from their libraries, edits of the libraries themselves, finding and replacing texts, and finding what is like a chosen item, finished blocks kept in step with their library |
 | `dittotrace-netlist` | The parts of a schematic with the nets between their pads, for lists of parts and for boards |
 | `dittotrace-netlist-files` | Netlists as KiCad, PADS, Cadstar, OrCAD PCB II and Allegro read them, and as XML |
 | `dittotrace-simulation` | Simulation models of parts, and the SPICE libraries that hold them. It does not simulate |
@@ -31,30 +32,32 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-barcode` | QR, Micro QR, Data Matrix, Code 39 and Code 128 codes as grids of modules |
 | `dittotrace-board` | The board: footprints, pads, tracks, vias, zones, drawings, tables, layers and what they are made of |
 | `dittotrace-board-connectivity` | What the copper of a board joins, the shortest lines still to be routed, loose ends and islands, kept up to date through edits |
-| `dittotrace-board-view` | What everything on a board covers, layer by layer: shapes, texts, courtyards, the outline, and what is at a point or in an area |
-| `dittotrace-board-rules` | Design rules: conditions and rule files, the rules that follow from settings and net classes, and what they come to for two items |
+| `dittotrace-board-view` | What everything on a board covers, layer by layer: shapes, texts, courtyards, the outline, and what is at a point or in an area, and what of that a click picks |
+| `dittotrace-board-rules` | Design rules: conditions and rule files, the rules that follow from settings and net classes, what they come to for two items, and why |
 | `dittotrace-board-project` | A board opened with its project: net classes, rule settings, component classes and the rule file |
 | `dittotrace-board-zones` | The copper of zones: fills with thermal spokes, hatches and thieving patterns, priorities by what zones are for, and teardrops |
 | `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias and pads, with the delay of each part |
 | `dittotrace-routing` | The router: single tracks, pairs and several tracks at once that go around or shove what is in the way, dragging, length tuning, spreading, and leading the pads of a part to vias |
 | `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
-| `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, variants, corners and areas of shapes, mirror images, properties copied from item to item, loose shapes joined, arrays, tracks, shapes and pads cleaned up, items aligned, spread and swapped, nets of pads and gates swapped, corners of tracks rounded, footprints renumbered, lines made into polygons, zones and tracks and back, and pieces that are copied or pasted; commands for these and for adding, changing, deleting, moving, turning and flipping, which can be undone |
+| `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, variants, corners and areas of shapes, mirror images, properties copied from item to item, loose shapes joined, arrays, tracks, shapes and pads cleaned up, items aligned, spread and swapped, nets of pads and gates swapped, corners of tracks rounded, footprints renumbered, lines made into polygons, zones and tracks and back, pieces that are copied or pasted, texts found and replaced, and what is like a chosen item; commands for these and for adding, changing, deleting, moving, turning and flipping, which can be undone |
 | `dittotrace-solver` | Finds numbers that meet a system of geometric relations, and says which of them contradict or repeat others |
 | `dittotrace-snapping` | Finds what a dragged point or box can snap to, as curves, crossings, tangents, alignments and equal gaps, and the best place that meets several of them at once |
 | `dittotrace-board-snapping` | Finds what a point that is moved on a board snaps to: points and lines of items and their extensions, local grids, angles and guides; and what a dragged item is best held by |
 | `dittotrace-schematic-snapping` | Finds what a point that is moved on a sheet snaps to: pins, ends of wires, points and lines of shapes and their extensions, angles and guides; and what a dragged item is best held by |
 | `dittotrace-handles` | The corners, sides and other handles that shapes are changed by |
 | `dittotrace-board-handles` | Changes items of a board by their corners, sides and other handles, with what constraints tie to them, and drags whole blocks with the lines that join them and their tracks |
-| `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks |
+| `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks, and finished blocks laid out with their tracks |
 | `dittotrace-board-placement` | Finds places on a board for footprints that have none yet, close to what they connect to |
 | `dittotrace-board-constraints` | Geometric constraints between the shapes of a board: met again after each change and drag, and checked for contradictions |
-| `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board |
+| `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board; also for boards that have only a part of the design or are laid out for one variant, and with each change to be chosen by itself |
+| `dittotrace-project` | A whole project: one schematic with any number of boards, saved as a directory or as one file. See [docs/project-files.md](docs/project-files.md) |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, a sign to stop it, and word of how far it is |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-gerber` | Gerber files, object by object: apertures, regions and what each object is |
 | `dittotrace-board-fabrication` | The files a board is made from: Gerber files of its layers with their job file, drill files with maps and reports, placement files, and IPC-2581 files with the whole board |
 | `dittotrace-parts-list` | The parts of a design as a list to buy and fit them by, as text and as a workbook |
+| `dittotrace-library-search` | One search over the symbols, footprints and finished blocks of all libraries, best finds first, and the footprints that suit a symbol |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |

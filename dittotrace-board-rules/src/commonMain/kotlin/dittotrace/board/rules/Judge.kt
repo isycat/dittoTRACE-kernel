@@ -97,6 +97,27 @@ class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFi
         }
     }
 
+    /**
+     * All rules that say something of this [kind] on [layer], from the one that would win over all others on, and whether each holds
+     * for [a] and [b]. Of areas that ban things those are in it that do.
+     */
+    internal fun considered(kind: ConstraintKind, a: PlacedItem, b: PlacedItem?, layer: Layer): List<Pair<Clause, Boolean>> {
+        val question = RuleQuestion(memo, a, b, layer, kind)
+        val all = clauses(kind, layer)
+        val isInScope = !isOutOfScope(kind, a, b)
+        val classA = classNumber(a)
+        val classB = classNumber(b)
+        val ruled = all.others.reversed().map { clause ->
+            val isAbout = kind != ConstraintKind.DISALLOW || clause.isAbout(question)
+            clause to (isInScope && isAbout && clause.holds(question, classA, classB))
+        }
+        val areas = all.areas.asReversed().filter {
+            a !== it.area?.parent && a.box.intersects(checkNotNull(it.area).box) &&
+                it.isMet(question)
+        }
+        return ruled + areas.map { it to true }
+    }
+
     /** Gives [report] the assertions that do not hold for [item], and the layer each was asked on. */
     fun forEachFailedAssertion(item: PlacedItem, report: (Rule, Constraint, Layer) -> Unit) {
         for (clause in book.clauses(ConstraintKind.ASSERTION)) {

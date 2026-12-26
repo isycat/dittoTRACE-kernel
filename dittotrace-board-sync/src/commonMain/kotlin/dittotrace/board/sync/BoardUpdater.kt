@@ -16,6 +16,7 @@ import dittotrace.board.connectivity.Node
 import dittotrace.board.editing.exchangedFor
 import dittotrace.board.find
 import dittotrace.board.renewed
+import dittotrace.board.sync.ChangeId.Kind
 import dittotrace.drawing.box
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
@@ -32,12 +33,12 @@ internal fun isSameFootprint(board: LibraryId, wanted: LibraryId): Boolean =
 
 internal class BoardUpdater(
     private val board: Board,
-    private val design: Design,
+    private val log: UpdateLog,
     private val libraries: FootprintLibraries,
     private val options: BoardUpdateOptions,
     private val random: Random,
 ) {
-    private val log = UpdateLog(board, design)
+    private val design = log.design
     private val connectivity by lazy { Connectivity.of(board) }
     private val slots = ArrayList<Slot>().also { list ->
         board.items.forEach { handle, item -> if (item is Footprint) list += Slot(handle, item) }
@@ -78,7 +79,7 @@ internal class BoardUpdater(
             }
         }
         updated = connectivity.after(updated).settled().board
-        updated = updated.withoutUnusedNets().withChains(log).copy(variants = variants())
+        updated = updated.withoutUnusedNets().withChains(log).let { it.copy(variants = variants(it)) }
         return BoardUpdate(updated, log.notes, added.map { it.footprint.id })
     }
 
@@ -92,8 +93,10 @@ internal class BoardUpdater(
         }
         val ofPart = slotsOf(part)
         for (slot in ofPart.all) {
-            slot.footprint = updates.updated(slot.footprint, part)
-            if (options.updatesGroups) groups.put(slot.footprint, design.groupOf(part))
+            log.within(slot.adding) {
+                slot.footprint = updates.updated(slot.footprint, part)
+                if (options.updatesGroups) groups.put(slot.footprint, design.groupOf(part))
+            }
         }
         if (!part.footprint.isEmpty) VariantUpdate(part, ofPart.all, ofPart.base, options, log).run()
         return ofPart.base
@@ -163,11 +166,12 @@ internal class BoardUpdater(
             log.fail("Cannot add ${part.reference} (footprint '$id' not found).")
             return null
         }
-        log.did("Added ${part.reference} (footprint '$id').")
+        val change = ChangeId(Kind.ADD_PART, "${part.path}", "$id")
+        if (!log.wants(change, "Added ${part.reference} (footprint '$id').")) return null
         val ids = HashMap<Uuid, Uuid>()
         val placed = footprint.copy(transform = footprint.transform.copy(offset = newPlace), componentClasses = emptyList())
             .renewed { ids.getOrPut(it) { Uuid.random(random) } }
-        return Slot(null, placed.onBoard()).also {
+        return Slot(null, placed.onBoard(), change).also {
             slots += it
             added += it
         }
@@ -178,10 +182,11 @@ internal class BoardUpdater(
         if (part.footprint.isEmpty) return log.fail("Cannot update ${part.reference} (no footprint assigned).")
         val new = load(part.footprint) ?: return log.fail("Cannot update ${part.reference} (footprint '${part.footprint}' not found).")
         val change = "${footprint.reference} footprint from '${footprint.source}' to '${part.footprint}'"
-        if (footprint.isLocked && !options.changesLockedFootprints) return log.warn("Could not change $change (footprint is locked).")
+        val isKept = footprint.isLocked && !options.changesLockedFootprints
+        if (isKept) log.warn("Could not change $change (footprint is locked).")
+        if (isKept || !log.wants(footprint.change(Kind.FOOTPRINT), "Changed $change.")) return
         slot.footprint = footprint.exchangedFor(new.onBoard(), options.exchange, board.layers.enabled.copper.size, random)
         added += slot
-        log.did("Changed $change.")
     }
 
     /** The footprint with its holes through all layers of this board, unless it is made for boards of a certain number. */
@@ -219,11 +224,11 @@ internal class BoardUpdater(
             val footprint = slot.footprint
             val part = partOf(footprint)?.takeIf { !it.part.attributes.isExcludedFromBoard }
             // A footprint that no variant asks for any longer is not needed, though its part is still there.
-            val isStale = part != null && options.exchangesFootprints && part.part.variants.isNotEmpty()
+            val hasVariants = part?.part?.variants.orEmpty().isNotEmpty() || footprint.variants.isNotEmpty()
+            val isStale = part != null && options.exchangesFootprints && hasVariants
             if (part != null && !isStale) continue
             if (isRemovable(footprint, isStale)) {
-                log.did("Removed unused footprint ${footprint.reference}.")
-                removed += slot
+                if (log.wants(footprint.change(Kind.REMOVE_PART), "Removed unused footprint ${footprint.reference}.")) removed += slot
             } else if (footprint.origin.path.steps.isNotEmpty()) {
                 slot.footprint = footprint.copy(origin = footprint.origin.copy(path = UuidPath()))
             }
@@ -328,17 +333,27 @@ internal class BoardUpdater(
         return copy(nets = nets.edited { unused.forEach(::remove) })
     }
 
-    /** The variants of the design, by the names that the board has for them already. */
-    private fun variants(): Map<String, String> {
+    /** The variants of the design, by the names that the board has for them already, and any that a footprint of [updated] still has. */
+    private fun variants(updated: Board): Map<String, String> {
         val names = board.variants.keys
+        val used = HashSet<String>()
+        updated.items.forEach { _, item -> if (item is Footprint) used += item.variants.keys }
+        fun wants(name: String, text: String) = log.wants(ChangeId(Kind.VARIANT, "", name), text)
         val wanted = LinkedHashMap<String, String>()
         for ((name, description) in design.netlist.variants) {
             val known = names.find { it.equals(name, ignoreCase = true) }
-            if (known == null) log.did("Added variant '$name'.")
-            if (known != null && board.variants[known] != description) log.did("Updated description for variant '$known'.")
-            wanted[known ?: name] = description
+            if (known == null) {
+                if (wants(name, "Added variant '$name'.") || name in used) wanted[name] = description
+            } else {
+                val old = board.variants.getValue(known)
+                val isNew = old != description && wants(known, "Updated description for variant '$known'.")
+                wanted[known] = if (isNew) description else old
+            }
         }
-        for (name in names) if (name !in wanted) log.did("Removed variant '$name'.")
+        for (name in names) {
+            val isKnown = design.netlist.variants.keys.any { it.equals(name, ignoreCase = true) }
+            if (!isKnown && (!wants(name, "Removed variant '$name'.") || name in used)) wanted[name] = board.variants.getValue(name)
+        }
         return wanted
     }
 

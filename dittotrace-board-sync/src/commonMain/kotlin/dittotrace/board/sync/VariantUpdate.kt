@@ -2,6 +2,7 @@ package dittotrace.board.sync
 
 import dittotrace.board.Footprint
 import dittotrace.board.FootprintVariant
+import dittotrace.board.sync.ChangeId.Kind
 import dittotrace.netlist.PartVariant
 
 /**
@@ -18,25 +19,28 @@ internal class VariantUpdate(
     private val hasOthers = slots.size > 1
 
     fun run() {
-        for (slot in slots) slot.footprint = updated(slot.footprint, slot === base)
+        for (slot in slots) log.within(slot.adding) { slot.footprint = updated(slot.footprint, slot === base) }
     }
 
     private fun updated(footprint: Footprint, isBase: Boolean): Footprint {
         val wasFitted = Footprint.Attribute.NOT_FITTED !in footprint
         var updated = footprint
         if (!isBase && wasFitted && hasOthers) {
-            log.did("Added ${footprint.reference} 'Do not place' fabrication attribute.")
-            updated = updated.copy(attributes = updated.attributes + Footprint.Attribute.NOT_FITTED)
+            val text = "Added ${footprint.reference} 'Do not place' fabrication attribute."
+            if (log.wants(footprint.change(Kind.ATTRIBUTE, "Do not place"), text)) {
+                updated = updated.copy(attributes = updated.attributes + Footprint.Attribute.NOT_FITTED)
+            }
         }
         val variants = variantsOf(footprint, updated, isBase)
-        for (name in footprint.variants.keys) {
+        for ((name, old) in footprint.variants) {
             if (part.part.variants.any { it.name.equals(name, ignoreCase = true) } && name in variants) continue
-            log.did("Removed variant ${footprint.reference}:$name no longer associated with footprint ${footprint.source}.")
+            val text = "Removed variant ${footprint.reference}:$name no longer associated with footprint ${footprint.source}."
+            if (!log.wants(footprint.change(Kind.VARIANT, name), text)) variants[name] = old
         }
         return if (variants == footprint.variants) updated else updated.copy(variants = variants)
     }
 
-    private fun variantsOf(footprint: Footprint, updated: Footprint, isBase: Boolean): Map<String, FootprintVariant> {
+    private fun variantsOf(footprint: Footprint, updated: Footprint, isBase: Boolean): MutableMap<String, FootprintVariant> {
         val variants = LinkedHashMap<String, FootprintVariant>()
         val own = if (isBase) part.footprint else footprint.source
         for (variant in part.part.variants) {
@@ -62,8 +66,8 @@ internal class VariantUpdate(
         /** What the variant is to say of [attribute]: nothing new where it is so already. */
         fun flag(isTrue: Boolean, own: Boolean?, attribute: Footprint.Attribute, title: String): Boolean? {
             if ((own ?: (attribute in footprint)) == isTrue) return own
-            log.did("${if (isTrue) "Added" else "Removed"} ${footprint.reference} '$title' attribute ${place(footprint, name, isTrue)}.")
-            return isTrue
+            val text = "${if (isTrue) "Added" else "Removed"} ${footprint.reference} '$title' attribute ${place(footprint, name, isTrue)}."
+            return if (log.wants(footprint.change(Kind.VARIANT, name), text)) isTrue else own
         }
         return FootprintVariant(
             isNotFitted = flag(attributes.isNotFitted || !isWanted, before?.isNotFitted, Footprint.Attribute.NOT_FITTED, "Do not place"),
@@ -91,16 +95,19 @@ internal class VariantUpdate(
         val old = before?.fields.orEmpty()
         val wanted = variant.fields.filter { !it.name.equals(FOOTPRINT_FIELD, ignoreCase = true) }
         val fields = LinkedHashMap<String, String>()
+        fun wants(text: String) = log.wants(footprint.change(Kind.VARIANT, name), text)
         for ((field, text) in wanted) {
             val shown = old[field] ?: footprint.field(field)?.value.orEmpty()
-            if (shown != text) log.did("Changed ${footprint.reference} field '$field' to '$text' on ${place(footprint, name).drop(TO)}.")
-            if (shown != text || field in old) fields[field] = text
+            val isNew = shown != text &&
+                wants("Changed ${footprint.reference} field '$field' to '$text' on ${place(footprint, name).drop(TO)}.")
+            if (isNew) fields[field] = text else old[field]?.let { fields[field] = it }
         }
         for ((field, text) in old) {
             if (field.equals(FOOTPRINT_FIELD, ignoreCase = true)) {
                 fields[field] = text
             } else if (wanted.none { it.name == field }) {
-                log.did("Removed ${footprint.reference} field '$field' override on ${place(footprint, name).drop(TO)}.")
+                val isGone = wants("Removed ${footprint.reference} field '$field' override on ${place(footprint, name).drop(TO)}.")
+                if (!isGone) fields[field] = text
             }
         }
         return fields

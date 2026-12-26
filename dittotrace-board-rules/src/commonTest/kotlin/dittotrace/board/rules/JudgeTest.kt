@@ -51,6 +51,8 @@ private class Judged(rules: String = "", settings: RuleSettings = RuleSettings()
 
     fun ask(kind: ConstraintKind, a: PlacedItem, b: PlacedItem? = null) = judge.verdict(kind, a, b, Layer.FRONT_COPPER)
 
+    fun why(a: PlacedItem, b: PlacedItem? = null) = judge.explain(ConstraintKind.CLEARANCE, a, b, Layer.FRONT_COPPER)
+
     fun failed(item: PlacedItem) = buildList { judge.forEachFailedAssertion(item) { rule, _, _ -> add(rule.name) } }
 }
 
@@ -205,5 +207,23 @@ class JudgeTest {
             )
         }.map { it.title }
         assertEquals(1, titles.distinct().size, "$titles")
+    }
+
+    @Test
+    fun aVerdictCanBeExplained() {
+        with(Judged("""(version 1) (rule near (condition "A.NetName == 'A'") (constraint clearance (min 0.25mm)))""")) {
+            val why = why(a, b)
+            assertEquals(250_000, why.verdict.least)
+            assertEquals("near", why.reasons.single { it.part == Reason.Part.COUNTS }.rule.name)
+            val overruled = why.reasons.filter { it.part == Reason.Part.OVERRULED }
+            assertEquals(listOf(400_000, 200_000), overruled.map { it.limits.least })
+            assertTrue(why.reasons.any { it.part == Reason.Part.DOES_NOT_HOLD })
+            assertEquals("netclass 'Wide'", why(b, positive).reasons.first { it.part == Reason.Part.COUNTS }.rule.title)
+        }
+        with(Judged(pad = "(clearance 0.7)")) {
+            val why = why(pads[0], b)
+            assertEquals("pad", why.verdict.title)
+            assertTrue(why.reasons.none { it.part == Reason.Part.COUNTS })
+        }
     }
 }

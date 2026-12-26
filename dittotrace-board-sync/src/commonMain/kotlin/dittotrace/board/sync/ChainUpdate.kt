@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.Net
 import dittotrace.board.Pad
+import dittotrace.board.sync.ChangeId.Kind
 import dittotrace.model.Uuid
 import dittotrace.netlist.Netlist
 import dittotrace.nets.NetClasses
@@ -38,7 +39,12 @@ internal fun Board.withChains(log: UpdateLog): Board {
     return copy(
         nets = nets.edited {
             nets.table.forEach { handle, net ->
-                val chain = chainOf[net.name].orEmpty()
+                val wanted = chainOf[net.name].orEmpty()
+                val isChosen = wanted == net.chain || log.isChosen(ChangeId(Kind.NET, net.name, "chain"))
+                val chain = if (isChosen) wanted else net.chain
+                if (chain != net.chain && chain.isNotEmpty()) {
+                    log.wants(ChangeId(Kind.NET, net.name, "chain"), "Put net ${net.name} into the net chain '$chain'.")
+                }
                 if (net.chain.isNotEmpty() && chain.isEmpty()) {
                     log.warn("Net chain assignment '${net.chain}' on net '${net.name}' cleared by netlist update.")
                 }
