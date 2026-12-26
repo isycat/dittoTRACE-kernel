@@ -613,6 +613,7 @@ dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/NetChain.kt	eesc
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Alike.kt	-
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/BlockMatch.kt	-
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Blocks.kt	-
+dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/ManySymbols.kt	-
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumbersInUse.kt	eeschema/refdes_tracker.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumbersInUse.kt	eeschema/sch_reference_list.cpp
 dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/NumberedSymbol.kt	eeschema/sch_reference_list.cpp
@@ -1317,6 +1318,7 @@ dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/ParityCheck.kt
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alignment.kt	common/item_realignment.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alignment.kt	include/item_realignment.h
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alike.kt	-
+dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ManyItems.kt	-
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadChanges.kt	pcbnew/footprint_utils.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadChanges.kt	pcbnew/board_exchange_footprint.cpp
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/FootprintExchange.kt	pcbnew/board_exchange_footprint.cpp
