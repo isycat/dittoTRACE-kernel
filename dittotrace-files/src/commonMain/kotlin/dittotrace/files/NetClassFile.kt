@@ -100,6 +100,10 @@ private fun netClass(entry: Json.Object): NetClass {
 
 private fun rounded(value: Double): Int = (value + value.sign / 2).toInt()
 
+/** These `net_settings` in the form of the newest version. Those that are in it already stay as they are, with all that they say. */
+fun newestNetSettings(settings: Json.Object): Json.Object =
+    if ((settings.whole("meta.version") ?: NEWEST) >= NEWEST) settings else netClasses(settings).toJson()
+
 /** The `net_settings` of a project file that say this. */
 fun NetClasses.toJson(): Json.Object {
     fun texts(map: Map<String, String>) = Json.Object(map.mapValues { Json.Text(it.value) })

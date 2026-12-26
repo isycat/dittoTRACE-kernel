@@ -49,7 +49,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks |
 | `dittotrace-board-placement` | Finds places on a board for footprints that have none yet, close to what they connect to |
 | `dittotrace-board-constraints` | Geometric constraints between the shapes of a board: met again after each change and drag, and checked for contradictions |
-| `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board |
+| `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board; also for boards that have only a part of the design or are laid out for one variant |
+| `dittotrace-project` | A whole project: one schematic with any number of boards, saved as a directory or as one file. See [docs/project-files.md](docs/project-files.md) |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, a sign to stop it, and word of how far it is |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-gerber` | Gerber files, object by object: apertures, regions and what each object is |

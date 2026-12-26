@@ -25,7 +25,9 @@ import dittotrace.schematic.editing.BoardReference
 import dittotrace.schematic.editing.BoardReferenceResult
 import dittotrace.schematic.editing.SheetDraft
 import dittotrace.schematic.editing.baseReferences
+import dittotrace.schematic.editing.variant
 import dittotrace.schematic.editing.withBoardReferences
+import dittotrace.schematic.editing.withVariant
 import dittotrace.schematic.find
 import dittotrace.schematic.named
 import kotlin.random.Random
@@ -71,11 +73,13 @@ internal class SchematicChange(val source: NetlistSource, private val random: Ra
 }
 
 internal class SchematicUpdater(
-    private val source: NetlistSource,
+    given: NetlistSource,
     private val board: Board,
     private val options: SchematicUpdateOptions,
     random: Random,
 ) {
+    private val variant = options.scope.variant
+    private val source = if (variant.isEmpty()) given else given.withVariant(variant)
     private val change = SchematicChange(source, random)
     private val symbols = source.symbols
     private val parts = symbols.all.filter { symbols.drawn(it)?.isPower != true && !source.reference(it).startsWith('#') }
@@ -144,10 +148,13 @@ internal class SchematicUpdater(
     private fun reportMissing(linked: List<Linked>) {
         val present = linked.mapTo(HashSet()) { it.placed.place.path to it.placed.symbol.id }
         for (it in parts) {
-            if (it.place.path to it.symbol.id in present || source.areas.attributes(it).isExcludedFromBoard) continue
+            if (isLeftOut(it) || it.place.path to it.symbol.id in present || source.areas.attributes(it).isExcludedFromBoard) continue
             change.warn("${change.name(it)} is not on the board.")
         }
     }
+
+    private fun isLeftOut(it: PlacedSymbol) = options.scope.leftOut.isNotEmpty() &&
+        source.unitsOf(it).any { unit -> unit.place.path.belowTop + unit.symbol.id in options.scope.leftOut }
 
     private fun swapUnits(linked: List<Linked>): Set<Linked> {
         val swapped = HashSet<Linked>()
@@ -215,10 +222,10 @@ internal class SchematicUpdater(
         val name = change.name(it.placed)
         fun text(kind: FieldKind, new: String) {
             val field = it.placed.symbol.field(kind)
-            val old = field?.text.orEmpty()
+            val old = field?.let { own -> symbols.text(it.placed, own) }.orEmpty()
             if (old == new || field.hasVariables) return
             change.did("Changed $name ${kind.fixedName.orEmpty().lowercase()} from '$old' to '$new'.")
-            change.edit(it.placed) { symbol -> symbol.withField(kind, checkNotNull(kind.fixedName), new) }
+            setText(it.placed, kind, checkNotNull(kind.fixedName), new)
         }
         if (options.updatesFootprints) text(FieldKind.FOOTPRINT, it.footprint.source.toString())
         if (options.updatesValues) text(FieldKind.VALUE, it.footprint.value.takeIf { value -> value != "~" }.orEmpty())
@@ -227,7 +234,8 @@ internal class SchematicUpdater(
 
     private fun updateAttributes(it: Linked, name: String) {
         val shown = source.areas.attributes(it.placed)
-        val old = it.placed.symbol.attributes
+        val path = it.placed.place.path
+        val old = if (variant.isEmpty()) it.placed.symbol.attributes else it.placed.symbol.variant(path, variant).attributes
 
         /** What the symbol is to say itself: as before where that comes to what the board has, with what its sheet and areas say. */
         fun flag(attribute: Footprint.Attribute, isShown: Boolean, own: Boolean, title: String): Boolean {
@@ -253,7 +261,22 @@ internal class SchematicUpdater(
             ),
             flag(Footprint.Attribute.NOT_FITTED, shown.isNotFitted, old.isNotFitted, "Do not populate"),
         )
-        if (new != old) change.edit(it.placed) { symbol -> symbol.copy(attributes = new) }
+        if (new == old) return
+        change.edit(it.placed) { symbol ->
+            if (variant.isEmpty()) {
+                symbol.copy(attributes = new)
+            } else {
+                symbol.withVariant(path, variant, symbol.variant(path, variant).copy(attributes = new))
+            }
+        }
+    }
+
+    /** Gives a field of the symbol its [text], in the variant of the board where that is laid out for one. */
+    private fun setText(it: PlacedSymbol, kind: FieldKind, name: String, text: String) = change.edit(it) { symbol ->
+        if (variant.isEmpty()) return@edit symbol.withField(kind, name, text)
+        val own = symbol.variant(it.place.path, variant)
+        val isUsual = own.symbol == null && symbol.fields.named(name)?.text == text
+        symbol.withVariant(it.place.path, variant, own.copy(fields = if (isUsual) own.fields - name else own.fields + (name to text)))
     }
 
     private fun setField(it: Linked, field: String, text: String) {
@@ -264,16 +287,24 @@ internal class SchematicUpdater(
             if (kind != FieldKind.USER && text.isEmpty()) return
             change.did("Added field '$field' of $name as '$text'.")
         } else {
-            if (old.hasVariables || source.texts.shown(TextOwner.OfSymbol(it.placed), old) == text) return
+            if (old.hasVariables || shown(it.placed, old) == text) return
             change.did("Changed field '$field' of $name to '$text'.")
         }
-        change.edit(it.placed) { symbol -> symbol.withField(kind, field, text) }
+        setText(it.placed, kind, field, text)
+    }
+
+    private fun shown(it: PlacedSymbol, field: Field): String {
+        val owner = TextOwner.OfSymbol(it)
+        return if (variant.isEmpty()) source.texts.shown(owner, field) else source.texts.shown(symbols.text(it, field), owner)
     }
 
     private fun updateFields(it: Linked) {
         val name = change.name(it.placed)
         val onBoard = it.footprint.sharedFields.associate { field -> field.name to field.value }
         for ((field, text) in onBoard) setField(it, field, text)
+
+        // A variant can have other texts than the design, but not fewer fields.
+        if (variant.isNotEmpty()) return
         for (field in it.placed.symbol.fields) {
             val isKept = field.kind != FieldKind.USER || field.isPrivate
             if (isKept || field.name in onBoard || field.name in OWN_FIELDS) continue

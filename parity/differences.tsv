@@ -147,6 +147,7 @@ The middle of a half circle from an old file may be 100 nm from KiCad's	KiCad ro
 Where footprints that are placed automatically find room	KiCad looks at points only and roughly: parts can stick out over the edge by half a step, holes in the board and drawings of some kinds are not seen. The kernel goes by the true shapes and keeps half a step from every edge	AutoplacerTest
 What a place near a footprint costs when others are placed automatically	KiCad means it to fall with the distance, but does that on two sides only and adds up on the back what it does not on the front. The kernel does the same on all sides	AutoplacerTest
 A footprint for which the board has no room	KiCad puts it at the corner of the board, the kernel leaves it where it was and says so	AutoplacerTest
+A footprint that only a variant asked for, when the last variant of its part is gone	KiCad leaves it on the board beside that of the part. The kernel takes it away, as it does while there are other variants. Boards that share a schematic need that, where one of them is laid out for a variant	ProjectBoardsTest
 Attributes of Gerber objects	The kernel takes back each that no longer holds, KiCad only some of them	GerberWriterTest
 Apertures in Gerber files that nothing is drawn with	KiCad selects one before each text and each polygon without a line, the kernel only what it draws with	GerberWriterTest
 What a file for the protection of vias says that it is for	KiCad writes a comma where the format wants a dot, so readers do not see it. The kernel writes it as the format says	DrillFilesTest
