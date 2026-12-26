@@ -38,8 +38,11 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
                 for (under in 0..layers) {
                     val isApart = layer < layers && under < layers && layer != under
                     if (isApart) continue
-                    val reach = distances.between(sizes, layer, other, under)
-                    if (reach > 0) paint(from, to, reach, under < layers, stamp[other.number * (layers + 1) + under])
+                    val on = if (layer == layers && isLocal(from, sizes)) layers + 1 else layer
+                    val target = stamp[other.number * (layers + 1) + under]
+                    paintFor(other, under, { distances.between(sizes, on, other, it) }, target) { reach, runs ->
+                        paint(from, to, reach, under < layers, runs)
+                    }
                 }
             }
             leads.first?.let { paint(it, places.first() / lattice.size, sizes, other, stamp) }
@@ -48,17 +51,34 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         return stamp.map(Runs::sorted)
     }
 
+    private fun isLocal(at: Int, sizes: SizeClass): Boolean = sizes.localVia != null && ground.localVias?.contains(at) == true
+
+    /** Adds to [target] what [draw] paints for the kind [under] of [other]: vias take up less where smaller ones are allowed. */
+    private inline fun paintFor(other: SizeClass, under: Int, reach: (Int) -> Double, target: Runs, draw: (Double, Runs) -> Unit) {
+        val local = ground.localVias.takeIf { under == layers && other.localVia != null }
+        val usual = reach(under)
+        if (local == null) {
+            if (usual > 0) draw(usual, target)
+            return
+        }
+        for (isInside in listOf(false, true)) {
+            val all = Runs()
+            draw(if (isInside) reach(layers + 1) else usual, all)
+            local.cut(all, isInside, target)
+        }
+    }
+
     /** Paints the [lead], which goes from a pad to a place of the lattice. */
     private fun paint(lead: Polyline, layer: Int, sizes: SizeClass, other: SizeClass, stamp: List<Runs>) {
         for (under in listOf(layer, layers)) {
-            val reach = distances.between(sizes, layer, other, under)
-            val runs = stamp[other.number * (layers + 1) + under]
-            lead.forEachSegment { (a, b) ->
-                painter.capsule(a, b, reach, reach, runs)
+            val target = stamp[other.number * (layers + 1) + under]
+            paintFor(other, under, { distances.between(sizes, layer, other, it) }, target) { reach, runs ->
+                lead.forEachSegment { (a, b) -> painter.capsule(a, b, reach, reach, runs) }
+                val end = lead.last()
+                val x = (end.x - lattice.origin.x) / lattice.pitch
+                val y = (end.y - lattice.origin.y) / lattice.pitch
+                if (under < layers) paintAround(x, y, reach, runs)
             }
-            val end = lead.last()
-            if (under == layers) continue
-            paintAround((end.x - lattice.origin.x) / lattice.pitch, (end.y - lattice.origin.y) / lattice.pitch, reach, runs)
         }
     }
 

@@ -63,7 +63,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val bench = RoutingBench(book)
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
         val lattice = lattice(sizes, bench)
-        val ground = Ground(lattice, sizes.all)
+        val ground = Ground(lattice, sizes.all, LocalVias.of(bench, lattice, sizes.all.mapNotNull { it.localVia }))
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
         Surveyor(bench, ground, task) { numbers[it] ?: 0 }.survey()
         val terminals = Terminals(bench, ground, task.starved)

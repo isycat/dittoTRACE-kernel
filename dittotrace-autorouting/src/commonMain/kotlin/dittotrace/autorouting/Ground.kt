@@ -12,7 +12,7 @@ import dittotrace.routing.Solid
 import dittotrace.work.forEachInParallel
 
 /** What stands on the board before anything is routed, and what the routes of this work take up, for each class of sizes. */
-internal class Ground(val lattice: Lattice, val classes: List<SizeClass>) {
+internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val localVias: LocalVias? = null) {
     /** Whose copper is near each place, for tracks: [FREE], the number of the one net that may be there, or [BLOCKED]. */
     val tracks: Array<Array<ShortArray>> = Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
     val vias: Array<ShortArray> = Array(classes.size) { ShortArray(lattice.size) }
@@ -24,6 +24,9 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>) {
     /** How much more a place costs because routes were in each other's way there before. */
     val history: Array<ShortArray> = Array(lattice.layers + 1) { ShortArray(lattice.size) }
 
+    /** The vias that [sizes] has at the place [at]. */
+    fun viaAt(at: Int, sizes: SizeClass) = sizes.localVia?.takeIf { localVias != null && at in localVias } ?: sizes.via
+
     companion object {
         const val FREE: Short = 0
         const val BLOCKED: Short = -1
@@ -31,9 +34,12 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>) {
 }
 
 /** A shape that keeps the nets other than [owner] at a distance of [reach]. */
-private class Barrier(val shape: Shape, val reach: Double, val owner: Short, val extra: Int = HARD) {
+private class Barrier(val shape: Shape, val reach: Double, val owner: Short, val extra: Int = HARD, val where: Where = Where.EVERYWHERE) {
     /** Whether it can be pushed out, for [extra] more than others. */
     val isYielding: Boolean get() = extra >= 0
+
+    /** Which places it is about, by whether smaller vias are allowed there. */
+    enum class Where { EVERYWHERE, LOCAL, ELSEWHERE }
 
     companion object {
         const val HARD = -1
@@ -55,16 +61,20 @@ internal class Surveyor(
 
     fun survey() {
         val probes = ground.classes.map { sizes -> List(layers + 1) { kind -> probes(sizes, kind.takeIf { it < layers }) } }
+        val locals = ground.classes.map { sizes -> sizes.nets.take(2).map { Probe(sizes, it, null, isLocal = true) } }
         for (item in bench.world.all) {
             if (item.isVirtual) continue
             for (sizes in ground.classes) for (kind in 0..layers) look(item, sizes, kind, probes[sizes.number][kind])
+            if (ground.localVias != null) for (sizes in ground.classes) if (sizes.localVia != null) look(item, sizes, layers, locals[sizes.number], Barrier.Where.LOCAL)
         }
-        forEachInParallel(barriers.size, { Painter(ground.lattice) to Runs() }) { (painter, runs), i ->
+        forEachInParallel(barriers.size, { Painter(ground.lattice) to Runs() }) { (painter, all), i ->
             val isVia = i % (layers + 1) == layers
             val map = (i / (layers + 1)).let { if (isVia) ground.vias[it] else ground.tracks[it][i % (layers + 1)] }
             for (barrier in barriers[i]) {
-                runs.clear()
-                painter.paint(barrier.shape, barrier.reach, !isVia, runs)
+                all.clear()
+                painter.paint(barrier.shape, barrier.reach, !isVia, all)
+                val local = ground.localVias.takeIf { barrier.where != Barrier.Where.EVERYWHERE }
+                val runs = if (local == null) all else Runs().also { local.cut(all, barrier.where == Barrier.Where.LOCAL, it) }
                 if (barrier.isYielding) use(i, runs, barrier.extra) else map.claim(runs, barrier.owner, ground.lattice.width)
             }
         }
@@ -113,7 +123,7 @@ internal class Surveyor(
     /** Two of them, so that there is one for another net than that of whatever is asked about. */
     private fun probes(sizes: SizeClass, layer: Int?): List<Probe> = sizes.nets.take(2).map { Probe(sizes, it, layer) }
 
-    private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>) {
+    private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>, where: Barrier.Where = whereOf(sizes, kind)) {
         val isVia = kind == layers
         val owner = numberOf(item.net).toShort().let { if (it == Ground.FREE) Ground.BLOCKED else it }
         val target = barriers[sizes.number * (layers + 1) + kind]
@@ -122,11 +132,15 @@ internal class Surveyor(
         val seen = if (isVia) LayerRange.of(0, layers - 1) else LayerRange.of(kind)
         val extra = if (owner == Ground.BLOCKED) extraFor(item) else Barrier.HARD
         fun add(shape: Shape?, reach: Double) {
-            if (shape != null && reach >= 0) target += Barrier(shape, reach, owner, extra)
+            if (shape != null && reach >= 0) target += Barrier(shape, reach, owner, extra, where)
         }
         if (item.layers.overlaps(seen)) add(item.shape(maxOf(item.layers.start, seen.start)), reachOfCopper(item, probe, seen))
         item.hole?.let { if (it.layers.overlaps(seen)) add(it.shape(0), reachOf(bench, probe, it)) }
     }
+
+    /** What the usual probes are about: vias where smaller ones are allowed are looked at by themselves. */
+    private fun whereOf(sizes: SizeClass, kind: Int): Barrier.Where =
+        if (kind == layers && sizes.localVia != null && ground.localVias != null) Barrier.Where.ELSEWHERE else Barrier.Where.EVERYWHERE
 
     /** What it costs more to push [item] out, or [Barrier.HARD] where that can not be done. */
     private fun extraFor(item: RoutedItem): Int = task.force?.takeIf { it.yielding(item) != null }?.extra(item) ?: Barrier.HARD

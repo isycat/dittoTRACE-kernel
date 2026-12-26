@@ -42,7 +42,7 @@ internal class Weaver(
         val vias = HashSet<Int>()
         for (link in plan.links) {
             val (tracks, holes) = pieces(link, junctions, plan.net)
-            val news = holes.filter { vias.add(it) }.map { RoutedVia(lattice.at(it), link.sizes.via, plan.net) }
+            val news = holes.filter { vias.add(it) }.map { RoutedVia(lattice.at(it), ground.viaAt(it, link.sizes), plan.net) }
             if (news.size > viasLeft || !hasRoom(tracks + news)) continue
             viasLeft -= news.size
             news.forEach(branch::add)
