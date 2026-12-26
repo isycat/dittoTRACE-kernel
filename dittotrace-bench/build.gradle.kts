@@ -7,6 +7,7 @@ kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs { binaries.executable() }
     sourceSets.commonMain.dependencies {
+        implementation(project(":dittotrace-autorouting"))
         implementation(project(":dittotrace-board-checks"))
         implementation(project(":dittotrace-board-connectivity"))
         implementation(project(":dittotrace-board-fabrication"))
