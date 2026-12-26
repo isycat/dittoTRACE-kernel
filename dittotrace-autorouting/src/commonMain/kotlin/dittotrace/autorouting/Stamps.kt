@@ -90,18 +90,38 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         if (lattice.whole.contains(x, y)) runs.add(y, x, x)
     }
 
-    fun put(link: Link) = change(link.stamp, 1)
+    fun put(link: Link) = change(link.stamp, 1, lattice.whole)
 
-    fun take(link: Link) = change(link.stamp, -1)
+    fun take(link: Link) = change(link.stamp, -1, lattice.whole)
 
-    private fun change(stamp: List<Runs>, by: Int) {
+    /** Puts what [link] keeps others from in [area] on the maps. */
+    fun put(link: Link, area: Window) = change(link.stamp, 1, area)
+
+    fun take(link: Link, area: Window) = change(link.stamp, -1, area)
+
+    private fun change(stamp: List<Runs>, by: Int, area: Window) {
         for ((i, runs) in stamp.withIndex()) {
             val kind = i % (layers + 1)
             val map = (i / (layers + 1)).let { if (kind == layers) ground.viaUse[it] else ground.trackUse[it][kind] }
             runs.forEach { y, from, to ->
-                for (at in y * lattice.width + from..y * lattice.width + to) map[at] = (map[at] + by).toShort()
+                if (y in area.top..area.bottom) {
+                    val row = y * lattice.width
+                    for (at in row + maxOf(from, area.left)..row + minOf(to, area.right)) map[at] = (map[at] + by).toShort()
+                }
             }
         }
+    }
+
+    /** Whether others than the [own] links of its net are in the way of [link], where all of them are on the maps. */
+    fun isInTheWay(link: Link, own: List<Link>): Boolean {
+        val first = link.sizes.number * (layers + 1)
+        forEachClash(link) { layer, at ->
+            val use = if (layer == layers) ground.viaUse[link.sizes.number][at] else ground.trackUse[link.sizes.number][layer][at]
+            val x = at % lattice.width
+            val y = at / lattice.width
+            if (use > own.sumOf { it.stamp[first + layer].countAt(x, y) }) return true
+        }
+        return false
     }
 
     /** Calls [action] with each place of [link] that is in the way of what is on the maps; for vias with the layer after the last. */

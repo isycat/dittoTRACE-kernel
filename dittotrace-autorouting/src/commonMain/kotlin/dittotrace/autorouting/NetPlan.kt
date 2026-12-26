@@ -50,6 +50,17 @@ internal class Link(
 ) {
     /** The places it keeps other nets from, for each class: those for tracks on each layer, then those for vias. */
     var stamp: List<Runs> = emptyList()
+
+    /** The least area that all of its places are in. */
+    fun bounds(lattice: Lattice): Window {
+        var all = Window(0, 0, -1, -1)
+        for (place in places) {
+            val x = place % lattice.size % lattice.width
+            val y = place % lattice.size / lattice.width
+            if (!all.contains(x, y)) all = all.merged(Window(x, y, x, y))
+        }
+        return all
+    }
 }
 
 /** A net that is to be routed. */
@@ -64,28 +75,27 @@ internal class NetPlan(
     val links = ArrayList<Link>()
     private var nextLink = 0
 
-    fun window(whole: Window): Window =
-        missing.fold(Window(0, 0, -1, -1)) { all, it -> all.merged(it.box.inflated(it.margin, whole)) }
-
     fun newLinkNumber(): Int = nextLink++
 
-    /** For each part and then for each link, the number of the group of joined pieces that it is in. */
-    fun groups(): Groups = Groups(parts.size, links)
+    /** For each part and then for each of its [links], the number of the group of joined pieces that it is in. */
+    fun groups(links: List<Link>): Groups = Groups(parts.size, links)
 
-    /** Takes out all links that [isBad] is true for, and those that hang on them. */
-    fun drop(isBad: (Link) -> Boolean): List<Link> {
-        val gone = links.filterTo(LinkedHashSet(), isBad)
-        while (true) {
-            val numbers = gone.mapTo(HashSet()) { parts.size + it.number }
-            val more = links.filter { it !in gone && (it.from in numbers || it.to in numbers) }
+    /** The links [bad] and those that hang on them. */
+    fun hangingOn(bad: List<Link>): Set<Link> {
+        val all = bad.toCollection(LinkedHashSet())
+        while (all.isNotEmpty()) {
+            val numbers = all.mapTo(HashSet()) { parts.size + it.number }
+            val more = links.filter { it !in all && (it.from in numbers || it.to in numbers) }
             if (more.isEmpty()) break
-            gone += more
+            all += more
         }
-        links.removeAll(gone)
-        return gone.toList()
+        return all
     }
 
-    val openCount: Int get() = groups().let { groups -> missing.count { groups.of(it.from) != groups.of(it.to) } }
+    /** Takes out the links [bad] and those that hang on them. */
+    fun drop(bad: List<Link>) {
+        links.removeAll(hangingOn(bad))
+    }
 }
 
 /** Which pieces of a net are joined. */

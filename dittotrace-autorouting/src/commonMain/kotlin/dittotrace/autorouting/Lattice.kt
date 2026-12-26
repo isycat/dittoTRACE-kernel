@@ -108,6 +108,13 @@ internal class Runs(capacity: Int = 16) {
         return sum
     }
 
+    /** How many of them the place in column [x] of row [y] is in. */
+    fun countAt(x: Int, y: Int): Int {
+        var sum = 0
+        forEach { row, from, to -> if (row == y && x in from..to) sum++ }
+        return sum
+    }
+
     val window: Window get() {
         var all = Window(0, 0, -1, -1)
         forEach { y, from, to -> all = all.merged(Window(from, y, to, y)) }
