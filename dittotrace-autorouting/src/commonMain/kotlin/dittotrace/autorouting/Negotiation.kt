@@ -59,6 +59,11 @@ internal class Negotiation(
         round(MOST_ROUNDS, Pressure(0, isHard = true))
     }
 
+    /** Finds the way for each net alone that takes the least of the others with it, where each of those costs [price]. */
+    fun force(price: Int) {
+        round(0, Pressure(price, isHard = false))
+    }
+
     @OptIn(ExperimentalAtomicApi::class)
     private fun round(number: Int, pressure: Pressure): Round {
         val jobs = mapInParallel(plans.size) { i -> jobFor(plans[i]) }

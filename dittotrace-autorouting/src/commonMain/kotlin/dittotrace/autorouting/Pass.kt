@@ -32,8 +32,12 @@ internal class Task(
     val isHasty: Boolean,
     /** Pads that too few spokes join to a zone, with the layer: they get a track into it. */
     val starved: Map<ItemKey, Layer> = emptyMap(),
+    /** What may be pushed out, or null where nothing may. */
+    val force: Force? = null,
 ) {
     fun feeding(starved: Map<ItemKey, Layer>): Task = Task(nets, options, area, mostVias, fineness, care, isHasty, starved)
+
+    fun forcing(force: Force): Task = Task(nets, options, area, mostVias, fineness, care, isHasty, force = force)
 }
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
@@ -60,16 +64,17 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val ground = Ground(lattice, sizes.all)
         note("lattice ${lattice.width} x ${lattice.height} x ${lattice.layers}, pitch ${lattice.pitch}, classes ${sizes.all.size}")
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
-        Surveyor(bench, ground, task.care) { numbers[it] ?: 0 }.survey()
+        Surveyor(bench, ground, task) { numbers[it] ?: 0 }.survey()
         note("survey")
         val terminals = Terminals(bench, ground, task.starved)
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         val distances = Distances(bench, sizes.all, lattice.layers)
         note("terminals")
-        Negotiation(ground, costs(lattice), distances, plans, stop) {
+        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop) {
             note("round ${it.number}: ${it.clashes} clashes, ${it.open} open")
-        }.run()
-        val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size)
+        }
+        if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
+        val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
         plans.forEach(weaver::lay)
         note("laid, refused ${weaver.refused}")
         weaver.tidy()

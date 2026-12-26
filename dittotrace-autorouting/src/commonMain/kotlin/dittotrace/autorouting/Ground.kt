@@ -30,10 +30,17 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>) {
 }
 
 /** A shape that keeps the nets other than [owner] at a distance of [reach]. */
-private class Barrier(val shape: Shape, val reach: Double, val owner: Short)
+private class Barrier(val shape: Shape, val reach: Double, val owner: Short, val extra: Int = HARD) {
+    /** Whether it can be pushed out, for [extra] more than others. */
+    val isYielding: Boolean get() = extra >= 0
+
+    companion object {
+        const val HARD = -1
+    }
+}
 
 /** Draws all that is on the board of [bench] on [ground]. [numberOf] gives the number of a net that is routed, or 0. */
-internal class Surveyor(private val bench: RoutingBench, private val ground: Ground, private val care: Int, private val numberOf: (Int) -> Int) {
+internal class Surveyor(private val bench: RoutingBench, private val ground: Ground, private val task: Task, private val numberOf: (Int) -> Int) {
     private val rules get() = bench.rules
     private val layers = ground.lattice.layers
 
@@ -52,10 +59,23 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
             for (barrier in barriers[i]) {
                 runs.clear()
                 painter.paint(barrier.shape, barrier.reach, !isVia, runs)
-                map.claim(runs, barrier.owner, ground.lattice.width)
+                if (barrier.isYielding) use(i, runs, barrier.extra) else map.claim(runs, barrier.owner, ground.lattice.width)
             }
         }
         spareSpokes()
+    }
+
+    /** Notes that something is on [runs] for the [kind] of maps that can be pushed out. */
+    private fun use(kind: Int, runs: Runs, extra: Int) {
+        val number = kind / (layers + 1)
+        val layer = kind % (layers + 1)
+        val width = ground.lattice.width
+        val map = if (layer == layers) ground.viaUse[number] else ground.trackUse[number][layer]
+        runs.forEach { y, from, to -> for (at in y * width + from..y * width + to) map[at]++ }
+        // What it costs more is the same for all classes.
+        if (extra == 0 || number > 0) return
+        val history = ground.history[layer]
+        runs.forEach { y, from, to -> for (at in y * width + from..y * width + to) history[at] = minOf(history[at] + extra, MOST_EXTRA).toShort() }
     }
 
     /** Makes the places dear where tracks would cut the spokes that join pads to the zones around them. */
@@ -72,7 +92,7 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
                 runs.clear()
                 painter.paint(pad.shape(on) ?: continue, zone.item.style.let { it.thermalGap + it.spokeWidth }.toDouble(), true, runs)
                 val costs = ground.history[layer]
-                runs.forEach { y, from, to -> costs.fill((SPOKE_COST * care).toShort(), y * ground.lattice.width + from, y * ground.lattice.width + to + 1) }
+                runs.forEach { y, from, to -> costs.fill((SPOKE_COST * task.care).toShort(), y * ground.lattice.width + from, y * ground.lattice.width + to + 1) }
             }
         }
     }
@@ -88,6 +108,8 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
         val target = barriers[sizes.number * (layers + 1) + kind]
         if (isVia && owner != Ground.BLOCKED) keepOwnVias(item, sizes, target)
         if (probe == null) return
+        val force = task.force?.takeIf { owner == Ground.BLOCKED && it.yielding(item) != null }
+        val extra = force?.extra(item) ?: Barrier.HARD
         if (item.layers.overlaps(seen)) {
             val on = if (isVia) item.layers.start else kind
             val shape = item.shape(on)
@@ -96,12 +118,12 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
                 Keepout.ALLOWS -> -1.0
                 Keepout.NONE -> if (rules.hasCopper(item, seen)) reachOf(bench, probe, item) else -1.0
             }
-            if (shape != null && reach >= 0 && !rules.isInNetTie(item, owner)) target += Barrier(shape, reach, owner)
+            if (shape != null && reach >= 0 && !rules.isInNetTie(item, owner)) target += Barrier(shape, reach, owner, extra)
         }
         val hole = item.hole
         if (hole != null && hole.layers.overlaps(seen)) {
             val reach = reachOf(bench, probe, hole)
-            if (reach >= 0) target += Barrier(hole.shape(0), reach, owner)
+            if (reach >= 0) target += Barrier(hole.shape(0), reach, owner, extra)
         }
     }
 
@@ -126,6 +148,7 @@ internal class Surveyor(private val bench: RoutingBench, private val ground: Gro
         const val LARGE_PAD = 2.5
         const val PAD_TO_VIA = 50_000
         const val SPOKE_COST = 30
+        const val MOST_EXTRA = 4000
     }
 }
 

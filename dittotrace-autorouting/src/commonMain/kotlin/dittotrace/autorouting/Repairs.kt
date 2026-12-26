@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.board.TrackSegment
 import dittotrace.board.Via
+import dittotrace.board.connectivity.Gap
 import dittotrace.board.rules.RuleBook
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
@@ -18,7 +19,7 @@ import kotlin.random.Random
 /** Makes a board better bit by bit: a change is only kept where less is missing or wrong after it. */
 internal class Repairs(private val scope: Scope, private val stop: StopSign, private val random: Random) {
     /** A place that is to be mended: what is laid in [inner] is taken up again, and nothing is laid out of [area]. */
-    private class Site(val inner: List<Box>, val reach: Int) {
+    private class Site(val inner: List<Box>, val reach: Int, val gap: Gap? = null) {
         val outer: Box = inner.reduce(Box::merged).inflated(reach)
         val area: Box = outer.inflated(reach / 2)
     }
@@ -30,7 +31,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     /** Mends each place where something is missing or wrong, those that are far enough from each other at the same time. */
     fun around(state: Standing, reach: Int, attempt: Int): Standing {
         var now = state
-        var left = sites(state, reach)
+        var left = if (attempt % 2 == 0) state.gaps.map { Site(listOf(boxOf(it.from.at, it.to.at)), FORCE_REACH, it) } else sites(state, reach)
         while (left.isNotEmpty() && !stop.isUp()) {
             val batch = ArrayList<Site>()
             for (site in left) if (batch.none { it.area.intersects(site.area) }) batch += site
@@ -45,7 +46,11 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         // Where there are few places, several ways are tried for each of them at once.
         val variants = maxOf(1, MOST_TRIES / sites.size)
         val seeds = List(sites.size * variants) { random.nextInt() }
-        val tries = mapInParallel(seeds.size) { i -> relaid(state, sites[i / variants], attempt + i % variants, Random(seeds[i])) }
+        val tries = mapInParallel(seeds.size) { i ->
+            val site = sites[i / variants]
+            val variant = attempt + i % variants
+            if (site.gap == null) relaid(state, site, variant, Random(seeds[i])) else forced(state, site, site.gap, variant, Random(seeds[i]))
+        }
         val changes = sites.indices.mapNotNull { i ->
             val best = (0 until variants).map { tries[i * variants + it] }.minWith(compareBy({ it.gaps }, { it.vias }))
             if (best.gaps <= state.gaps.size) Change(before, best.book) else null
@@ -115,6 +120,30 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
     private fun boxOf(a: Point, b: Point) = Box(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
 
+    /**
+     * The board of [state] with the [gap] closed by pushing out what is in the way for it, and those that were pushed out laid anew, if
+     * need be by pushing out others.
+     */
+    private fun forced(state: Standing, site: Site, gap: Gap, variant: Int, random: Random): Try {
+        val force = Force(scope)
+        val area = scope.options.area?.let { site.area.intersection(it) } ?: site.area
+        val fineness = FINENESS[variant % FINENESS.size]
+        var now = Try(state.book)
+        var best: Try? = null
+        var net = gap.from.node.net
+        repeat(MOST_PUSHES) {
+            val pushed = Pass(now.book, scope.task(listOf(net), area, fineness, care = 2 + variant).forcing(force), stop, random).run()
+            pushed.facts.board.items.changesSince(now.book.facts.board.items) { _, _, item -> if (item != null) force.note(item.id) }
+            val open = scope.nets.filter { other -> pushed.facts.connectivity.value.wiring(other).gaps.any { boxOf(it.from.at, it.to.at) in area } }
+            now = Try(Pass(pushed, scope.task(open, area, fineness, care = 2 + variant), stop, random).run())
+            if (best.let { it == null || now.gaps < it.gaps }) best = now
+            if (now.gaps < state.gaps.size || stop.isUp()) return now
+            val left = now.book.facts.connectivity.value.let { all -> open.filter { net -> all.wiring(net).gaps.any { boxOf(it.from.at, it.to.at) in area } } }
+            net = left.randomOrNull(random) ?: return now
+        }
+        return checkNotNull(best)
+    }
+
     /** The pieces of this that are out of [box]. */
     private fun TrackSegment.outside(box: Box): List<TrackSegment> {
         val way = end - start
@@ -158,6 +187,10 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
         /** How many places are laid anew at the same time at least, or ways tried for one. */
         private const val MOST_TRIES = 4
+
+        /** How far around a gap others are pushed about, and how often. */
+        private const val FORCE_REACH = 4_000_000
+        private const val MOST_PUSHES = 8
         /** Of joints longer than so many times the reach only the ends are cleared. */
         private const val LONG = 8
 

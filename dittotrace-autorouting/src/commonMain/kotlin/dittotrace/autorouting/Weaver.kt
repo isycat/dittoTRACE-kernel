@@ -25,7 +25,7 @@ import dittotrace.routing.at
 import dittotrace.routing.firstObstacle
 
 /** Makes tracks and vias out of the ways of nets. Each is held against the rules as it is, so nothing that breaks one gets through. */
-internal class Weaver(private val bench: RoutingBench, private val ground: Ground, private var viasLeft: Int) {
+internal class Weaver(private val bench: RoutingBench, private val ground: Ground, private var viasLeft: Int, private val force: Force? = null) {
     private val lattice = ground.lattice
 
     /** What is laid. */
@@ -42,7 +42,7 @@ internal class Weaver(private val bench: RoutingBench, private val ground: Groun
         for (link in plan.links) {
             val (tracks, holes) = pieces(link, junctions, plan.net)
             val news = holes.filter { vias.add(it) }.map { RoutedVia(lattice.at(it), link.sizes.via, plan.net) }
-            val isRefused = news.size > viasLeft || (tracks + news).any { branch.firstObstacle(it) != null }
+            val isRefused = news.size > viasLeft || !hasRoom(tracks + news)
             if (isRefused) {
                 refused++
                 continue
@@ -54,6 +54,17 @@ internal class Weaver(private val bench: RoutingBench, private val ground: Groun
                 lines += track
             }
         }
+    }
+
+    /** Whether nothing is in the way of [items], or only what can be pushed out, which is done then. */
+    private fun hasRoom(items: List<RoutedItem>): Boolean {
+        for (item in items) {
+            while (true) {
+                val obstacle = branch.firstObstacle(item) ?: break
+                branch.remove(force?.yielding(obstacle.item) ?: return false)
+            }
+        }
+        return true
     }
 
     /** The tracks of [link] between its vias and [junctions], and where its vias are. */
