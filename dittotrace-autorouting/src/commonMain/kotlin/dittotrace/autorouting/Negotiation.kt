@@ -236,7 +236,7 @@ internal class Negotiation(
         val PATIENCE = Tuning["pat", 12.0].toInt()
         const val FIRST_PRESSURE = 6.0
         val GROWTH = Tuning["growth", 1.5]
-        val MOST_PRESSURE = Tuning["most", 4000.0]
+        val MOST_PRESSURE = Tuning["most", 600.0]
         val HISTORY_STEP = Tuning["hist", 50.0].toInt()
         val MOST_HISTORY = Tuning["mosth", 4000.0].toInt()
 
