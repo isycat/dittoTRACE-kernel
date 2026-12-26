@@ -153,3 +153,9 @@ Apertures in Gerber files that nothing is drawn with	KiCad selects one before ea
 What a file for the protection of vias says that it is for	KiCad writes a comma where the format wants a dot, so readers do not see it. The kernel writes it as the format says	DrillFilesTest
 A drill report	KiCad closes a bracket twice where it counts the holes of a tool, the kernel once	DrillFilesTest
 A part in a parts list that a rule area leaves out	KiCad leaves it out of the list, but its columns do not say so. In the kernel they do	PartsListTest
+Circles and rectangles in the pad stacks, packages and via layers of IPC-2581 files	KiCad writes round pads as rings of a 0.2 mm line and moves shapes of packages twice. The kernel writes them filled and where they are	IpcFileTest
+Openings in IPC-2581 files that are smaller than the copper	KiCad takes twice as much off as the margin says, and writes pads of which nothing is left	IpcFileTest
+Sheets of insulation in IPC-2581 files	KiCad gives every sheet of a layer the thickness and material of the first	IpcFileTest
+What IPC-2581 files draw	KiCad leaves out zones of footprints, hatching, line endings, barcodes, tables, dimensions, targets and all but the first line of texts. The kernel draws them as in Gerber files	IpcFileTest
+Pads in IPC-2581 files that are cut off and rounded at corners, or made of several parts	KiCad drops the rounding or all parts but the first. The kernel writes their outline	IpcSchemaTest
+Packages in IPC-2581 files that are first met on the back of the board	KiCad writes them mirrored and says that they lie on the back. The kernel always describes them as seen from the front	IpcFileTest

@@ -6012,53 +6012,53 @@ qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/MultilayerBoa
 qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/MultilayerBoardVias	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/GoodfetBoardLoad	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/Scsi2sdBoardLoad	not ported	Importing other programs' files is a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581.cpp	Ipc2581Io/Issue18013_FlippedFootprintRotation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581PadHoleMatchesNcDrill	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581User10FeaturesHaveDeclaredLayer	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581LogicalNetUsesPackagePinName	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ViaProtectionUsesBoardDefaults	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/CompressedExportKeepsXmlAtArchiveRoot	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyIpcSectionSelectionFailsExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsPopulation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsAvlMpn	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcBackBlindDrillSpanUsesStackOrder	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcExportLeavesBoardStackupUntouched	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SurfaceFinishExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoSurfaceFinishExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RequiredSchemaCheckRejectsMissingXmllint	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationRejectsInvalidDocument	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/XmllintFailureWithoutStderrIsReported	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionB	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionC	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSchemaValidation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSuppressedReferences	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ComplexBoardExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/DegenerateTrackArcExportsAsLine	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TextBoxUsesDrawPosition	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SmdPadSolderMaskExport_Issue16658	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TentedThermalViaPadsDoNotOpenMask	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyRefDesProducesValidXml	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FlippedComponentRotation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ContentBomRef	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/KnockoutTextMultiContour_Issue23968	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SecondaryDrillPostMachiningSpecs	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityUsesDrillPosition	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityFullBoardSchema	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackdrillSpecEncoding	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ExposedPadPasteRespected_Issue24318	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/GrRectCornerRadius_Issue24754	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackOnlyMaskNoFrontOpening_Issue24753	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundRectMaskRadius_Issue24751	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/MultiLayerFootprintGraphic_Issue24752	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SolderMaskMarginExpandsMaskPrimitive_Issue24749	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidation_Issue25149	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoClosedOutline_Issue25149	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ProcessLayerViaPads_Issue25149	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundUnequalDrillHasPadstackHole	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotPostMachiningSpecRefs	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NpthMaskOnlyOpeningUsesAuthoredSize	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ComponentAndPartNamesStayInTheirOwnNamespaces	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ControlCharacterInFieldKeepsXmlWellFormed_Issue26218	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581.cpp	Ipc2581Io/Issue18013_FlippedFootprintRotation	ported	IpcFileTest.partsOnTheBackAreMirroredBeforeTheyAreTurned
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581PadHoleMatchesNcDrill	ported	IpcFileTest.holesOfPadsAreAsLargeAsTheDrillFilesHaveThem
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581User10FeaturesHaveDeclaredLayer	ported	IpcFileTest.allLayersThatHaveSomethingAreDeclared
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581LogicalNetUsesPackagePinName	ported	IpcFileTest.pinsWithoutANumberAreCalledAlikeEverywhere
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ViaProtectionUsesBoardDefaults	ported	IpcFileTest.viasAreProtectedAsTheBoardSaysWhereTheyDoNot
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/CompressedExportKeepsXmlAtArchiveRoot	not ported	An archive is packed by the module that packs all files
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyIpcSectionSelectionFailsExport	ported	IpcFileTest.aFileNeedsSomethingInIt
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsPopulation	ported	IpcFileTest.variantsDecideWhatIsFittedAndWhatItIs
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsAvlMpn	ported	IpcFileTest.variantsDecideWhatIsFittedAndWhatItIs
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcBackBlindDrillSpanUsesStackOrder	ported	IpcFileTest.blindHolesNameTheLayersThatTheyJoinInTheOrderOfTheBoard
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcExportLeavesBoardStackupUntouched	not ported	A board is a plain value, which no export can change
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SurfaceFinishExport	ported	IpcFileTest.theFinishOfTheCopperIsALayerOfItsOwn
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoSurfaceFinishExport	ported	IpcFileTest.theFinishOfTheCopperIsALayerOfItsOwn
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RequiredSchemaCheckRejectsMissingXmllint	not ported	It is about KiCad's own test tools
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationRejectsInvalidDocument	ported	IpcSchemaTest.aFileWithSomethingElseInItIsNotValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/XmllintFailureWithoutStderrIsReported	not ported	It is about KiCad's own test tools
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionB	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionC	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSchemaValidation	ported	IpcSchemaTest.filesForEachPurposeAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSuppressedReferences	ported	IpcSchemaTest.filesWithFewSectionsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ComplexBoardExport	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/DegenerateTrackArcExportsAsLine	ported	IpcFileTest.anArcAsShortAsADotIsALine
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TextBoxUsesDrawPosition	ported	IpcFileTest.textBoxesAreDrawnWhereTheyAre
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SmdPadSolderMaskExport_Issue16658	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TentedThermalViaPadsDoNotOpenMask	ported	IpcFileTest.onlyPadsWithAnOpeningAreOnTheMask
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyRefDesProducesValidXml	ported	IpcFileTest.partsWithoutAReferenceGetOne
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FlippedComponentRotation	ported	IpcFileTest.partsOnTheBackAreMirroredBeforeTheyAreTurned
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ContentBomRef	ported	IpcFileTest.theContentNamesThePartsListAndTheVendors
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/KnockoutTextMultiContour_Issue23968	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SecondaryDrillPostMachiningSpecs	ported	IpcFileTest.countersinksAndCounterboresAreSpecifications
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityUsesDrillPosition	ported	IpcFileTest.aSlotIsWhereItsHoleIsAndNotItsPad
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityFullBoardSchema	ported	IpcFileTest.aSlotIsWhereItsHoleIsAndNotItsPad
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackdrillSpecEncoding	ported	IpcFileTest.aBackdrillNamesTheLayerThatItMustNotCut
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ExposedPadPasteRespected_Issue24318	ported	IpcFileTest.onlyPadsWithAnOpeningAreOnTheMask
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/GrRectCornerRadius_Issue24754	ported	IpcFileTest.aRoundedRectangleKeepsItsCorners
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackOnlyMaskNoFrontOpening_Issue24753	ported	IpcFileTest.aPadOpenOnTheBackIsNotOnTheFrontMask
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundRectMaskRadius_Issue24751	ported	IpcFileTest.theMaskOfARoundedPadShrinksItsCorners
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/MultiLayerFootprintGraphic_Issue24752	ported	IpcFileTest.drawingsOfFootprintsAreOnAllTheirLayers
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SolderMaskMarginExpandsMaskPrimitive_Issue24749	ported	IpcFileTest.theMaskOfARoundPadGrowsWithItsMargin
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidation_Issue25149	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoClosedOutline_Issue25149	ported	IpcFileTest.aBoardWithoutAClosedOutlineHasNoProfile
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ProcessLayerViaPads_Issue25149	ported	IpcFileTest.protectedViasAreDrawnWhereTheyAre
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundUnequalDrillHasPadstackHole	ported	IpcFileTest.aHoleTallerThanWideIsAsLargeAsTheDrill
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotPostMachiningSpecRefs	ported	IpcFileTest.slotsAreMachinedToo
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NpthMaskOnlyOpeningUsesAuthoredSize	ported	IpcFileTest.anOpeningAroundABareHoleIsAsLargeAsItWasDrawn
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ComponentAndPartNamesStayInTheirOwnNamespaces	ported	IpcFileTest.componentsAreNamedApartFromWhatTheyAre
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ControlCharacterInFieldKeepsXmlWellFormed_Issue26218	ported	IpcFileTest.charactersThatNoFileCanHoldAreLeftOut
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/Issue19775_ZoneLayerWildcards	ported	SaveBoardTest.filledZonesKeepWhatIsOnEachLayer
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/Issue23125_EmptyZoneDiscarded	ported	SaveBoardTest.zonesWithoutAnOutlineAreLeftOut
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/CoincidentDrawingsSurviveSave	ported	SaveBoardTest.itemsAtOnePlaceAreAllKept
@@ -6827,9 +6827,9 @@ qa/tests/pcbnew/test_exchange_pad_changes.cpp	ExchangePadChanges/SharedPadNumber
 qa/tests/pcbnew/test_extruded_body_load_save.cpp	ExtrudedBodyLoadSave/FullRoundTrip	ported	SaveItemsTest.extrudedModels
 qa/tests/pcbnew/test_extruded_body_load_save.cpp	ExtrudedBodyLoadSave/DefaultsRoundTrip	ported	SaveItemsTest.extrudedModels
 qa/tests/pcbnew/test_extruded_body_load_save.cpp	ExtrudedBodyLoadSave/NoExtrudedBodyRoundTrip	ported	SaveItemsTest.extrudedModels
-qa/tests/pcbnew/test_fab_pad_geometry.cpp	/FabPadLayerMatchesPlotterOnRealBoards	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_fab_pin.cpp	/FabPinRoles	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_fab_stackup.cpp	/FabStackupSnapshotsRealBoard	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_fab_pad_geometry.cpp	/FabPadLayerMatchesPlotterOnRealBoards	not ported	All exports take the outline of a pad from one place
+qa/tests/pcbnew/test_fab_pin.cpp	/FabPinRoles	ported	IpcFileTest.everyPinOfAPackageHasItsOwnName
+qa/tests/pcbnew/test_fab_stackup.cpp	/FabStackupSnapshotsRealBoard	not ported	A stackup is a plain value, which no export can change
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UntouchedMissingPresetFieldRemainsAbsent	not ported	It tests the window with the table of fields
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExplicitEmptyValueCreatesField	not ported	It tests the window with the table of fields
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExistingEmptyFieldCanBeCleared	not ported	It tests the window with the table of fields

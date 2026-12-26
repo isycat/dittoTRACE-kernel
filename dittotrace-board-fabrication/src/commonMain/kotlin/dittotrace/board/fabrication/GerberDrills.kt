@@ -34,8 +34,8 @@ internal class GerberDrills(private val desk: DrillDesk) {
             if (set.plating == Plating.BARE || set.span.isWidening) continue
             val own = set.tools.flatMap { it.holes }.mapNotNull { it.item as? ViaItem }
             val span = desk.spanName(set.span)
-            addTreated("filling-$span", "Filling", own, ::drill) { it.item.stack.isFilled ?: usual.isFilled }
-            addTreated("capping-$span", "Capping", own, ::drill) { it.item.stack.isCapped ?: usual.isCapped }
+            addTreated("filling-$span", "Filling", own, ::drill) { it.item.isFilled(usual) }
+            addTreated("capping-$span", "Capping", own, ::drill) { it.item.isCapped(usual) }
             vias += own
         }
         addSide(Layer.BACK_COPPER, vias)
@@ -46,22 +46,12 @@ internal class GerberDrills(private val desk: DrillDesk) {
 
     /** What is done with vias on one side of the board. */
     private fun MutableList<ExportedFile>.addSide(side: Layer, vias: List<ViaItem>) {
-        val isFront = side == Layer.FRONT_COPPER
         val word = layerWord(side)
-        val name = if (isFront) "Front" else "Back"
-        val here = vias.filter { (if (isFront) it.item.first else it.item.last) == side }
-        fun finish(via: ViaItem) = if (isFront) via.item.stack.front else via.item.stack.back
+        val name = if (side == Layer.FRONT_COPPER) "Front" else "Back"
         fun ring(via: ViaItem) = via.item.width(side)
-        addTreated("covering-$word", "Covering-$name", here, ::ring) {
-            finish(it).isCovered ?: if (isFront) usual.isFrontCovered else usual.isBackCovered
-        }
-        addTreated("plugging-$word", "Plugging-$name", here, ::drill) {
-            finish(it).isPlugged ?: if (isFront) usual.isFrontPlugged else usual.isBackPlugged
-        }
-        if (!desk.options.listsMaskedVias) return
-        addTreated("tenting-$word", "Tenting-$name", here, ::ring) {
-            finish(it).hasMask ?: if (isFront) usual.hasFrontMask else usual.hasBackMask
-        }
+        addTreated("covering-$word", "Covering-$name", vias, ::ring) { it.item.isCovered(side, usual) }
+        addTreated("plugging-$word", "Plugging-$name", vias, ::drill) { it.item.isPlugged(side, usual) }
+        if (desk.options.listsMaskedVias) addTreated("tenting-$word", "Tenting-$name", vias, ::ring) { it.item.isMasked(side, usual) }
     }
 
     /** Adds a file with the vias that something [isDone] to, if there are any. */

@@ -11,6 +11,9 @@ import dittotrace.board.fabrication.PlotOptions
 import dittotrace.board.fabrication.drillFiles
 import dittotrace.board.fabrication.gerberFiles
 import dittotrace.board.fabrication.gerberPlacementFiles
+import dittotrace.board.fabrication.ipc.IpcOptions
+import dittotrace.board.fabrication.ipc.IpcSection
+import dittotrace.board.fabrication.ipc.ipc2581File
 import dittotrace.board.fabrication.placementFile
 import dittotrace.gerber.GerberFormat
 import dittotrace.model.Layer
@@ -61,5 +64,7 @@ object Exports {
                 placementFile(facts, PlacementOptions(PlacementChoice(onlySurface = true), isTable = false, isMetric = false), stamp),
             ) + gerberPlacementFiles(rules, PlacementOptions(all), hasOutline = true, stamp),
         )
+        save("ipc", listOf(ipc2581File(rules, IpcOptions(sections = IpcSection.entries.toSet()), stamp)))
+        save("ipcb", listOf(ipc2581File(rules, IpcOptions(isRevisionB = true, isMetric = false), stamp)))
     }
 }

@@ -122,6 +122,8 @@ path = [
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PlacementFile.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PlotOptions.kt",
     "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ShapePlot.kt",
+    "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/ipc/IpcFileTest.kt",
+    "dittotrace-board-fabrication/src/jvmTest/kotlin/dittotrace/board/fabrication/ipc/IpcSchemaTest.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PlotSettings.kt",
     "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/Generators.kt",
     "dittotrace-board-generators/src/commonMain/kotlin/dittotrace/board/generators/StackBuilder.kt",
@@ -326,6 +328,16 @@ path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ZonePropertyGroups.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/PropertyCopyingTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeTrimmingTest.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcBill.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcDrawings.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcFeatures.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcFile.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcHoles.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcNames.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcNets.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcOptions.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcPads.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcShapes.kt",
     "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/DrillFilesTest.kt",
     "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/ComponentClassReader.kt",
     "dittotrace-board-snapping/src/commonTest/kotlin/dittotrace/board/snapping/BoardSnappingTest.kt",
@@ -596,6 +608,9 @@ path = [
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PadChanges.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/AlignmentTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/FootprintExchangeTest.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PadOutlines.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcDesk.kt",
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcParts.kt",
     "dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/GerberFilesTest.kt",
     "dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/HandleDragTest.kt",
     "dittotrace-board-handles/src/commonTest/kotlin/dittotrace/board/handles/OutlineHandlesTest.kt",
@@ -931,6 +946,29 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/ipc/IpcStack.kt",
+    "dittotrace-board-files/src/commonTest/kotlin/dittotrace/board/files/SaveItemsTest.kt",
+    "dittotrace-board-view/src/commonTest/kotlin/dittotrace/board/view/FormsTest.kt",
+    "dittotrace-model/src/commonTest/kotlin/dittotrace/model/NamesTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ConnectivityTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadConnectivityTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/WiringTest.kt",
+    "dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/PastingTest.kt",
+    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/InstancesTest.kt",
+    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/LoadedSheetsTest.kt",
+    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SchematicTextsTest.kt",
+    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/WholeSchematicTest.kt",
+    "dittotrace-schematic-simulation/src/commonTest/kotlin/dittotrace/schematic/simulation/CircuitTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/BoardReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/BoardWriter.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/ConductorReader.kt",
@@ -1001,28 +1039,6 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2020 Joshua Redstone redstone at gmail.com",
-    "The KiCad Developers, see AUTHORS.TXT for contributors",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-board-files/src/commonTest/kotlin/dittotrace/board/files/SaveItemsTest.kt",
-    "dittotrace-board-view/src/commonTest/kotlin/dittotrace/board/view/FormsTest.kt",
-    "dittotrace-model/src/commonTest/kotlin/dittotrace/model/NamesTest.kt",
-    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ConnectivityTest.kt",
-    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadConnectivityTest.kt",
-    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/WiringTest.kt",
-    "dittotrace-schematic-editing/src/commonTest/kotlin/dittotrace/schematic/editing/PastingTest.kt",
-    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/InstancesTest.kt",
-    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/LoadedSheetsTest.kt",
-    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SchematicTextsTest.kt",
-    "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/WholeSchematicTest.kt",
-    "dittotrace-schematic-simulation/src/commonTest/kotlin/dittotrace/schematic/simulation/CircuitTest.kt",
-]
-SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.TXT for contributors",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
