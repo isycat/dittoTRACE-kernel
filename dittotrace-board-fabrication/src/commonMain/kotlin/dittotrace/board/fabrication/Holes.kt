@@ -4,7 +4,6 @@ import dittotrace.board.Drill
 import dittotrace.board.HoleMouth
 import dittotrace.board.Pad
 import dittotrace.board.PadStack
-import dittotrace.board.StackLayer
 import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.drill
 import dittotrace.board.view.FootprintItem
@@ -154,17 +153,8 @@ internal class Holes(private val facts: BoardFacts) {
     private fun MutableList<Hole>.addWidened(item: PlacedItem, kind: HoleKind, stack: PadStack, span: DrillSpan) {
         for (drill in listOfNotNull(stack.secondDrill, stack.thirdDrill)) {
             if (!isMade(drill) || drill.widening != span) continue
-            add(Hole(item, kind, drill.size, drill.isOblong, depth(drill)))
+            add(Hole(item, kind, drill.size, drill.isOblong, board.stackup.drillDepth(drill.first, drill.last)))
         }
-    }
-
-    /** How deep the tool of [drill] goes: from the outside through its last layer and halfway into what is after that. */
-    private fun depth(drill: Drill): Int {
-        val solid = board.stackup.layers.filter { it.kind == StackLayer.Kind.COPPER || it.kind == StackLayer.Kind.DIELECTRIC }
-        val way = if (drill.last.isBelow(drill.first)) solid else solid.reversed()
-        val end = way.indexOfFirst { it.layer == drill.last }
-        if (end < 0) return way.sumOf { it.thickness }
-        return way.take(end + 1).sumOf { it.thickness } + (way.getOrNull(end + 1)?.sheets?.sumOf { it.thickness / 2 } ?: 0)
     }
 
     private companion object {

@@ -89,6 +89,15 @@ data class Stackup(
         }
     }
 
+    /** How deep a drill goes from the outside on the side of [first] to be sure to go through [last]: halfway into what is after that. */
+    fun drillDepth(first: Layer, last: Layer): Int {
+        val solid = layers.filter { it.kind == StackLayer.Kind.COPPER || it.kind == StackLayer.Kind.DIELECTRIC }
+        val way = if (last.isBelow(first)) solid else solid.reversed()
+        val end = way.indexOfFirst { it.layer == last }
+        if (end < 0) return way.sumOf { it.thickness }
+        return way.take(end + 1).sumOf { it.thickness } + (way.getOrNull(end + 1)?.sheets?.sumOf { it.thickness / 2 } ?: 0)
+    }
+
     /** This stack for a board [thickness] thick with [enabled] layers: what it lacks is as usual, and what it has too much is gone. */
     fun fittedTo(enabled: LayerSet, thickness: Int): Stackup = copy(
         layers = usual(enabled, thickness).layers.map { wanted ->
