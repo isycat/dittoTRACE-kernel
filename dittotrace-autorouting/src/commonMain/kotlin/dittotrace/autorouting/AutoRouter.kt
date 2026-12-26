@@ -60,7 +60,7 @@ class AutoRouter(
             if (state.score == 0 || isGoodEnough || stop.isUp()) break
             // What new tracks have cut off from its zone can often be joined again without moving anything.
             state = repairs.added(state, scope.task(fineness = Repairs.FINENESS[attempt % Repairs.FINENESS.size]))
-            state = repairs.around(state, LEAST_REACH shl (attempt / 2 % 3), attempt)
+            state = repairs.around(state, LEAST_REACH shl (attempt / 3 % 3), attempt)
             tell(AutoRouteStatus.Stage.REPAIRING, state)
         }
         return state

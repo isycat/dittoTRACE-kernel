@@ -31,7 +31,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     /** Mends each place where something is missing or wrong, those that are far enough from each other at the same time. */
     fun around(state: Standing, reach: Int, attempt: Int): Standing {
         var now = state
-        var left = if (attempt % 2 == 0) state.gaps.map { Site(listOf(boxOf(it.from.at, it.to.at)), FORCE_REACH, it) } else sites(state, reach)
+        var left = if (attempt % 3 != 0) state.gaps.map { Site(listOf(boxOf(it.from.at, it.to.at)), FORCE_REACH, it) } else sites(state, reach)
         while (left.isNotEmpty() && !stop.isUp()) {
             val batch = ArrayList<Site>()
             for (site in left) if (batch.none { it.area.intersects(site.area) }) batch += site
@@ -56,11 +56,12 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
             if (best.gaps <= state.gaps.size) Change(before, best.book) else null
         }
         if (changes.isEmpty()) return state
-        val all = better(state, state.book.after(before.edited { changes.forEach { it.applyTo(this) } }))
+        val area = sites.map { it.area }.reduce(Box::merged)
+        val all = better(state, state.book.after(before.edited { changes.forEach { it.applyTo(this) } }), area)
         if (all !== state || changes.size == 1) return all
         // One of them may spoil it for the others.
         return changes.fold(state) { now, change ->
-            better(now, now.book.after(now.book.facts.board.edited { change.applyTo(this) }))
+            better(now, now.book.after(now.book.facts.board.edited { change.applyTo(this) }), area)
         }
     }
 
@@ -89,9 +90,13 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     }
 
     /** The one of the two that is better. Of two that are as good the later one is taken, as it may lead on. */
-    private fun better(before: Standing, book: RuleBook): Standing {
+    private fun better(before: Standing, book: RuleBook, area: Box? = null): Standing {
         val now = before.after(book)
-        return if (now.score <= before.score) now else before
+        if (now.score <= before.score) return now
+        if (area == null || now.score > before.score + MOST_HARM) return before
+        // New tracks can cut zones in two, which often takes no more than a via to mend.
+        val again = now.after(Pass(now.book, scope.task(area = area, care = 2).feeding(now.starved), stop, random).run())
+        return if (again.score <= before.score) again else before
     }
 
     /** The places around what is missing or wrong. Those that meet are one where that is not much larger. */
@@ -182,6 +187,9 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     }
 
     companion object {
+        /** How much worse a change may make it at first. */
+        private const val MOST_HARM = 6
+
         /** How fine the lattices of successive attempts are. */
         val FINENESS = listOf(4, 2, 5)
 
