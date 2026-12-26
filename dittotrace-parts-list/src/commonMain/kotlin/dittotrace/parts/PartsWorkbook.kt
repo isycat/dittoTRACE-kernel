@@ -1,5 +1,12 @@
 package dittotrace.parts
 
+import dittotrace.packing.Zip
+import dittotrace.packing.ZipEntry
+
+/** The list as a workbook that spreadsheet programs open, the content of an `.xlsx` file. */
+fun PartsList.workbook(format: PartsTextFormat = PartsTextFormat.COMMAS): ByteArray =
+    Zip.write(workbookFiles(format).map { (path, text) -> ZipEntry(path, text.encodeToByteArray()) })
+
 /** The files that make up a workbook of this list as spreadsheet programs read it, by their paths in its ZIP archive. */
 internal fun PartsList.workbookFiles(format: PartsTextFormat): Map<String, String> = mapOf(
     "[Content_Types].xml" to HEAD + "<Types xmlns=\"$PACKAGE/content-types\">" +

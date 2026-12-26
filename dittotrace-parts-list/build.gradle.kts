@@ -4,6 +4,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":dittotrace-schematic"))
             api(project(":dittotrace-files"))
+            implementation(project(":dittotrace-packing"))
         }
         commonTest.dependencies { implementation(project(":dittotrace-schematic-files")) }
     }

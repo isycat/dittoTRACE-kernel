@@ -2,6 +2,7 @@ package dittotrace.parts
 
 import dittotrace.expressions.Surroundings
 import dittotrace.files.Json
+import dittotrace.packing.Zip
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.SchematicTexts
 import dittotrace.schematic.files.loadSchematicProject
@@ -129,6 +130,13 @@ class PartsListTest {
         assertEquals(expected, PartsListOptions.of(preset))
         val format = Json.parse("""{"field_delimiter": ";", "string_delimiter": "'", "ref_delimiter": " ", "keep_tabs": true}""")
         assertEquals(PartsTextFormat(";", "'", " ", keepsTabs = true), PartsTextFormat.of(format as Json.Object))
+    }
+
+    @Test
+    fun aWorkbookIsAnArchiveOfItsFiles() {
+        val list = PartsList(source(variants), PartsListOptions.USUAL)
+        val files = Zip.read(list.workbook()).associate { it.name to it.bytes.decodeToString() }
+        assertEquals(list.workbookFiles(PartsTextFormat.COMMAS), files)
     }
 
     @Test
