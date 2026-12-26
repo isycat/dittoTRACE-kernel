@@ -119,9 +119,9 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
             AutoRouteOptions.Aim.SHORTER_TRACKS -> CHEAP_VIA
         }
         return Costs(
-            via = (length / lattice.pitch * Costs.STEP).coerceAtMost(Costs.MOST / 4),
+            via = (length / VIA_SHARES * VIA_SHARES_OF[task.care % VIA_SHARES_OF.size] / lattice.pitch * Costs.STEP).coerceAtMost(Costs.MOST / 4),
             across = ACROSS,
-            isUpright = BooleanArray(layers.size) { it % 2 == 1 },
+            isUpright = BooleanArray(layers.size) { (it + if (task.isHasty) 0 else task.care) % 2 == 1 },
             isOpen = BooleanArray(layers.size) {
                 task.options.layers?.contains(layers[it]) ?: (board.layers.use(layers[it]) != BoardLayers.Use.POWER)
             },
@@ -135,6 +135,10 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
 
         /** Pads narrower than so many places need the lattice to go through their middles. */
         const val SMALL_PAD = 6
+
+        /** Vias are dearer in one attempt and cheaper in the next, so that each finds other ways. The first of these is not used at first. */
+        const val VIA_SHARES = 10
+        val VIA_SHARES_OF = intArrayOf(5, 10, 15, 10)
 
         /** How much longer a track may be to save a via, in nanometres. */
         val USUAL_VIA = Tuning["via", 2_000_000.0].toInt()

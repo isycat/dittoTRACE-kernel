@@ -34,7 +34,8 @@ class AutoRouter(
         tell(AutoRouteStatus.Stage.REPAIRING, state)
         state = repaired(state)
         tell(AutoRouteStatus.Stage.FINISHING, state)
-        state = sound(cleaned(state))
+        state = cleaned(state)
+        state = sound(state)
         state = state.after(state.book, isWhole = true)
         val reasons = Reasons(scope, options, stop)
         val done = AutoRouteResult(state.book.facts.board, wanted, reasons.of(state), state.vias, state.allFaults)
@@ -47,13 +48,19 @@ class AutoRouter(
 
     private fun repaired(first: Standing): Standing {
         var state = first
+        var best = state.score
+        var lastGain = 0
         for (attempt in 0 until ATTEMPTS) {
+            if (state.score < best) {
+                best = state.score
+                lastGain = attempt
+            }
+            if (attempt - lastGain > PATIENCE) break
             val isGoodEnough = attempt >= LEAST_ATTEMPTS && state.gaps.isEmpty() && state.faults.none { it.severity == Severity.ERROR }
             if (state.score == 0 || isGoodEnough || stop.isUp()) break
-            val fineness = FINENESS[attempt % FINENESS.size]
             // What new tracks have cut off from its zone can often be joined again without moving anything.
-            state = repairs.added(state, scope.task(fineness = fineness))
-            state = repairs.around(state, LEAST_REACH shl (attempt / 2), fineness, attempt)
+            state = repairs.added(state, scope.task(fineness = Repairs.FINENESS[attempt % Repairs.FINENESS.size]))
+            state = repairs.around(state, LEAST_REACH shl (attempt / 2 % 3), attempt)
             tell(AutoRouteStatus.Stage.REPAIRING, state)
         }
         return state
@@ -63,9 +70,9 @@ class AutoRouter(
     private fun cleaned(state: Standing): Standing {
         val handles = HashSet<Int>()
         state.book.facts.view.forEach { if (scope.isOurs(it)) handles += it.key.handle }
-        val cleaning = TrackCleaning(vias = true, merges = true, looseTracks = true, looseVias = true, tracksInPads = true, only = handles)
-        val (joined, done) = state.book.facts.connectivity.value.cleaned(cleaning)
-        return if (done.isEmpty()) state else state.after(state.book.after(joined.board))
+        val cleaning = TrackCleaning(vias = true, merges = true, tracksInPads = true, only = handles)
+        val joined = state.book.facts.connectivity.value.pruned(handles).cleaned(cleaning).first
+        return if (joined.board === state.book.facts.board) state else state.after(state.book.after(joined.board))
     }
 
     /** [state] without the routes that break rules still. Their nets are open then, where there is no other way for them. */
@@ -101,15 +108,15 @@ class AutoRouter(
 
     private companion object {
         const val LEAST_REACH = 1_500_000
-        val ATTEMPTS = Tuning["attempts", 6.0].toInt()
+        val ATTEMPTS = Tuning["attempts", 10.0].toInt()
 
         /** After so many attempts mere warnings are let be. */
+        const val PATIENCE = 4
         const val LEAST_ATTEMPTS = 2
         const val MOST_DROPS = 4
         const val FULL_CARE = 20
 
         /** How near tracks are that can cut the spokes of a pad, in nanometres. */
         const val NEAR = 500_000
-        val FINENESS = when (Tuning["seq", 0.0].toInt()) { 0 -> listOf(5, 4, 6); 1 -> listOf(4, 2, 5); else -> listOf(3, 5, 2, 4) }
     }
 }

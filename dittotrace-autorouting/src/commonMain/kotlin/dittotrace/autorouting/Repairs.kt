@@ -2,6 +2,7 @@ package dittotrace.autorouting
 
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
+import dittotrace.board.Via
 import dittotrace.board.rules.RuleBook
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
@@ -24,23 +25,28 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         if (state.score == 0) state else better(state, Pass(state.book, task.feeding(state.starved), stop, random).run())
 
     /** Mends each place where something is missing or wrong, those that are far enough from each other at the same time. */
-    fun around(state: Standing, reach: Int, fineness: Int, attempt: Int): Standing {
+    fun around(state: Standing, reach: Int, attempt: Int): Standing {
         var now = state
         var left = sites(state, reach)
         while (left.isNotEmpty() && !stop.isUp()) {
             val batch = ArrayList<Site>()
             for (site in left) if (batch.none { it.area.intersects(site.area) }) batch += site
             left = left - batch.toSet()
-            now = mended(now, batch, fineness, attempt)
+            now = mended(now, batch, attempt)
         }
         return now
     }
 
-    private fun mended(state: Standing, sites: List<Site>, fineness: Int, attempt: Int): Standing {
-        val seeds = List(sites.size) { random.nextInt() }
+    private fun mended(state: Standing, sites: List<Site>, attempt: Int): Standing {
         val before = state.book.facts.board
-        val books = mapInParallel(sites.size) { i -> relaid(state, sites[i], fineness, attempt, Random(seeds[i])) }
-        val changes = books.zip(sites).filter { (book, site) -> isPromising(state, book, site) }.map { (book, _) -> Change(before, book) }
+        // Where there are few places, several ways are tried for each of them at once.
+        val variants = maxOf(1, MOST_TRIES / sites.size)
+        val seeds = List(sites.size * variants) { random.nextInt() }
+        val tries = mapInParallel(seeds.size) { i -> relaid(state, sites[i / variants], attempt + i % variants, Random(seeds[i])) }
+        val changes = sites.indices.mapNotNull { i ->
+            val best = (0 until variants).map { tries[i * variants + it] }.minWith(compareBy({ it.gaps }, { it.vias }))
+            if (best.gaps <= state.gaps.size) Change(before, best.book) else null
+        }
         if (changes.isEmpty()) return state
         val all = better(state, state.book.after(before.edited { changes.forEach { it.applyTo(this) } }))
         if (all !== state || changes.size == 1) return all
@@ -48,6 +54,12 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         return changes.fold(state) { now, change ->
             better(now, now.book.after(now.book.facts.board.edited { change.applyTo(this) }))
         }
+    }
+
+    /** The board of [book] with one place laid anew, before zones are filled. */
+    private inner class Try(val book: RuleBook) {
+        val gaps: Int = book.facts.connectivity.value.let { all -> scope.nets.sumOf { all.wiring(it).gaps.size } }
+        val vias: Int = book.facts.board.all<Via>().size
     }
 
     /** What was taken out and put in. */
@@ -68,17 +80,10 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         }
     }
 
-    /** Whether [book] may turn out better than [state], as far as that can be told before zones are filled. */
-    private fun isPromising(state: Standing, book: RuleBook, site: Site): Boolean {
-        val wiring = book.facts.connectivity.value
-        val now = scope.nets.sumOf { wiring.wiring(it).gaps.size }
-        val hasFaults = state.faults.any { Box(it.at.x, it.at.y, it.at.x, it.at.y) in site.outer }
-        return if (hasFaults || Tuning["even", 1.0] > 0) now <= state.gaps.size else now < state.gaps.size
-    }
-
+    /** The one of the two that is better. Of two that are as good the later one is taken, as it may lead on. */
     private fun better(before: Standing, book: RuleBook): Standing {
         val now = before.after(book)
-        return if (now.score < before.score + Tuning["even", 1.0]) now else before
+        return if (now.score <= before.score) now else before
     }
 
     /** The places around what is missing or wrong. Those that meet are one where that is not much larger. */
@@ -108,7 +113,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     private fun boxOf(a: Point, b: Point) = Box(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
 
     /** The board of [state] with what was laid at [site] taken up again, and laid anew together with what was missing there. */
-    private fun relaid(state: Standing, site: Site, fineness: Int, attempt: Int, random: Random): RuleBook {
+    private fun relaid(state: Standing, site: Site, attempt: Int, random: Random): Try {
         val nets = HashSet<Int>()
         for (gap in state.gaps) if (boxOf(gap.from.at, gap.to.at) in site.outer) nets += gap.from.node.net
         val bare = state.book.facts.board.edited {
@@ -120,15 +125,20 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
             }
         }
         val area = scope.options.area?.let { site.area.intersection(it) } ?: site.area
-        val task = scope.task(nets.sorted(), area, fineness, care = 2 + attempt).feeding(state.starved)
-        return Pass(state.book.after(bare), task, stop, random).run()
+        val task = scope.task(nets.sorted(), area, FINENESS[attempt % FINENESS.size], care = 2 + attempt).feeding(state.starved)
+        return Try(Pass(state.book.after(bare), task, stop, random).run())
     }
 
-    private companion object {
+    companion object {
+        /** How fine the lattices of successive attempts are. */
+        val FINENESS = listOf(4, 2, 5)
+
+        /** How many places are laid anew at the same time at least, or ways tried for one. */
+        private const val MOST_TRIES = 4
         /** Of joints longer than so many times the reach only the ends are cleared. */
-        const val LONG = 8
+        private const val LONG = 8
 
         /** How many times as large as two sites the one made of them is at most. */
-        const val MOST_WASTE = 1.0
+        private const val MOST_WASTE = 1.0
     }
 }
