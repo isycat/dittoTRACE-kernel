@@ -62,7 +62,7 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
         Task(nets, options, area, mostVias, fineness, care, isHasty = care == 1)
 
     companion object {
-        private const val USUAL_FINENESS = 4
+        private val USUAL_FINENESS = Tuning["fine", 2.0].toInt()
 
         /** What can only be set right by making whole nets longer or shorter. */
         private val LENGTHS = setOf(

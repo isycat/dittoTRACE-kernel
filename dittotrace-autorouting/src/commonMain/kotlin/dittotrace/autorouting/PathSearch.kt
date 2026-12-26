@@ -195,6 +195,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         queue.add(cost + rest(x, y), at, cost)
     }
 
+    /** Whether a way through [at] was gone on from. */
+    private fun isDone(at: Int): Boolean = states[at].let { (it ushr ROUND_SHIFT).toInt() == round && byOf(it) >= DONE }
+
     private fun stateOf(cost: Int, by: Int): Long = (round.toLong() shl ROUND_SHIFT) or (by.toLong() shl BY_SHIFT) or cost.toLong()
 
     private fun byOf(state: Long): Int = (state ushr BY_SHIFT).toInt() and BY_MASK
@@ -225,18 +228,32 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     private fun goAlong(layer: Int, x: Int, y: Int, by: Int, cost: Int) {
         val isUpright = costs.isUpright[layer]
+        val owners = trackMaps[layer]
+        val history = ground.history[layer]
         for (way in 0 until WAYS) {
             val turn = if (by < WAYS) TURN_COSTS[(way - by) and (WAYS - 1)] else 0
             val nextX = x + STEP_X[way]
             val nextY = y + STEP_Y[way]
             if (turn < 0 || nextX < 0 || nextY < 0 || nextX >= columns || nextY >= rows) continue
-            val global = global(nextX, nextY)
             val local = nextY * columns + nextX
-            if (isBlocked(layer, global, local)) continue
+            val at = layer * plane + local
+            // Most places around have been gone on from already.
+            val state = states[at]
+            val isKnown = (state ushr ROUND_SHIFT).toInt() == round
+            if (isKnown && byOf(state) >= DONE) continue
             val isDiagonal = way and 1 == 1
             val isAcross = !isDiagonal && (way and 2 == 0) != isUpright
             val step = (if (isDiagonal) Costs.DIAGONAL else Costs.STEP) + turn + if (isAcross) costs.across else 0
-            offer(layer * plane + local, nextX, nextY, cost + minOf(step + useCost(layer, global, local), Costs.MOST), way)
+            if (isKnown && state.toInt() <= cost + step) continue
+            val global = global(nextX, nextY)
+            val owner = owners[global]
+            if (owner != Ground.FREE && owner != net) continue
+            val isUsed = isUsed(layer, global, local)
+            if (isHard && isUsed) continue
+            val whole = cost + minOf(step + history[global] + if (isUsed) present else 0, Costs.MOST)
+            if (isKnown && state.toInt() <= whole) continue
+            states[at] = stateOf(whole, way)
+            queue.add(whole + rest(nextX, nextY), at, whole)
         }
     }
 
@@ -254,8 +271,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
             price = costs.via + ground.history[layers][global] + if (isUsed) VIA_PRESSURE * present else 0
         }
         for (other in 0 until layers) {
-            if (other == layer || isBlocked(other, global, inPlane)) continue
             val at = other * plane + inPlane
+            if (other == layer || isDone(at) || isBlocked(other, global, inPlane)) continue
             if (!costs.isOpen[other] && goals[at] != round) continue
             offer(at, x, y, cost + minOf(price + useCost(other, global, inPlane), Costs.MOST), VIA + layer)
         }

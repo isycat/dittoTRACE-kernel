@@ -48,7 +48,8 @@ class AutoRouter(
     private fun repaired(first: Standing): Standing {
         var state = first
         for (attempt in 0 until ATTEMPTS) {
-            if (state.score == 0 || stop.isUp()) break
+            val isGoodEnough = attempt >= LEAST_ATTEMPTS && state.gaps.isEmpty() && state.faults.none { it.severity == Severity.ERROR }
+            if (state.score == 0 || isGoodEnough || stop.isUp()) break
             val fineness = FINENESS[attempt % FINENESS.size]
             // What new tracks have cut off from its zone can often be joined again without moving anything.
             state = repairs.added(state, scope.task(fineness = fineness))
@@ -101,11 +102,14 @@ class AutoRouter(
     private companion object {
         const val LEAST_REACH = 1_500_000
         val ATTEMPTS = Tuning["attempts", 6.0].toInt()
+
+        /** After so many attempts mere warnings are let be. */
+        const val LEAST_ATTEMPTS = 2
         const val MOST_DROPS = 4
         const val FULL_CARE = 20
 
         /** How near tracks are that can cut the spokes of a pad, in nanometres. */
         const val NEAR = 500_000
-        val FINENESS = listOf(5, 4, 6)
+        val FINENESS = when (Tuning["seq", 0.0].toInt()) { 0 -> listOf(5, 4, 6); 1 -> listOf(4, 2, 5); else -> listOf(3, 5, 2, 4) }
     }
 }
