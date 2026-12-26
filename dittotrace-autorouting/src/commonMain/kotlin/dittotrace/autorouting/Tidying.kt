@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.board.rules.RuleBook
+import dittotrace.geometry.Box
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.add
 import dittotrace.geometry.simplify
@@ -39,7 +40,8 @@ internal class Tidying(private val book: RuleBook, private val world: World, pri
                 } else {
                     forEachInParallel(batch.size, { desks[next.fetchAndIncrement()] }) { desk, i -> ways[i] = tidied(desk, batch[i], round) }
                 }
-                val news = batch.indices.filter { i -> ways[i].let { it != null && isTaken(lines[batch[i]], it) } }
+                val taken = ArrayList<Box>()
+                val news = batch.indices.filter { i -> ways[i].let { it != null && isTaken(lines[batch[i]], it, taken) } }
                 if (desks.size > 1) forEachInParallel(desks.size) { d -> for (i in news) desks[d].change(batch[i], checkNotNull(ways[i])) }
                 news.map(batch::get)
             }
@@ -86,13 +88,14 @@ internal class Tidying(private val book: RuleBook, private val world: World, pri
         return ends.zipWithNext { a, b -> a..b }
     }
 
-    /** Whether [line] can go this [way] beside those that were changed just before, in which case it does. */
-    private fun isTaken(line: Line, way: Polyline): Boolean {
+    /** Whether [line] can go this [way] beside those that were changed just before in the boxes of [taken], in which case it does. */
+    private fun isTaken(line: Line, way: Polyline, taken: MutableList<Box>): Boolean {
+        val box = way.box.inflated(world.largestClearance + line.width)
         val before = line.path
         world.remove(line)
         line.path = way
-        val isFree = world.firstObstacle(line) == null
-        if (!isFree) line.path = before
+        val isFree = taken.none { it.intersects(box) } || world.firstObstacle(line) == null
+        if (isFree) taken += box else line.path = before
         world.add(line)
         return isFree
     }
@@ -104,7 +107,7 @@ internal class Tidying(private val book: RuleBook, private val world: World, pri
         const val LONGEST = 24
 
         /** How many lines are looked at before what came of them is put in the worlds, whatever the number of threads. */
-        const val BATCH = 32
+        const val BATCH = 128
 
         /** With fewer lines than this more worlds would not pay. */
         const val MANY = 300

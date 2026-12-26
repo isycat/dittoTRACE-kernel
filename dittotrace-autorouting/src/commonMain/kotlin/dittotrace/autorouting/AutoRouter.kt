@@ -31,7 +31,7 @@ class AutoRouter(
         wanted = state.gaps.size
         tell(AutoRouteStatus.Stage.ROUTING, state)
         val paired = if (System.getenv("NP") != null) state.book else Pairs(scope, stop, random).laid(state.book)
-        state = cleaned(state.after(Pass(paired, scope.task(), stop, random).run()))
+        state = state.after(clean(Pass(paired, scope.task(), stop, random).run()))
         tell(AutoRouteStatus.Stage.REPAIRING, state)
         state = repaired(state)
         tell(AutoRouteStatus.Stage.FINISHING, state)
@@ -57,7 +57,7 @@ class AutoRouter(
                 best = state.score
                 lastGain = attempt
             }
-            if (attempt - lastGain > PATIENCE && state.errors == 0) break
+            if (attempt - lastGain > (if (state.gaps.isEmpty() && state.errors == 0) PATIENCE else LONG_PATIENCE)) break
             val isGoodEnough = attempt >= LEAST_ATTEMPTS && state.gaps.isEmpty() && state.errors == 0
             if (state.score == 0 || isGoodEnough || stop.isUp()) break
             // What new tracks have cut off from its zone can often be joined again without moving anything.
@@ -70,15 +70,36 @@ class AutoRouter(
 
     /** [state] without what was laid here and leads nowhere, or not any more. */
     private fun cleaned(state: Standing): Standing {
+        val spared = HashSet<Int>()
+        repeat(MOST_CLEANINGS) {
+            val book = clean(state.book, spared)
+            if (book === state.book) return state
+            val clean = state.after(book)
+            if (clean.score <= state.score) return clean
+            // A short track into a zone can be what a pad needs, though it joins nothing new. Nets with such ones stay as they are.
+            spared += state.lostIn(clean)
+        }
+        return state
+    }
+
+    /** The nets that have more missing or wrong in [other] than in this. */
+    private fun Standing.lostIn(other: Standing): Set<Int> {
+        fun counts(state: Standing): Map<Int, Int> {
+            val nets = state.gaps.map { it.from.node.net } +
+                state.faults.flatMap { fault -> fault.items.mapNotNull { state.book.facts.view[it]?.net }.distinct() }
+            return nets.groupingBy { it }.eachCount()
+        }
+        val before = counts(this)
+        return counts(other).filter { (net, count) -> count > (before[net] ?: 0) }.keys
+    }
+
+    /** [book] without what leads nowhere, but for the nets that are [spared]. */
+    private fun clean(book: RuleBook, spared: Set<Int> = emptySet()): RuleBook {
         val handles = HashSet<Int>()
-        state.book.facts.view.forEach { if (scope.isOurs(it)) handles += it.key.handle }
+        book.facts.view.forEach { if (it.net !in spared && scope.isOurs(it)) handles += it.key.handle }
         val cleaning = TrackCleaning(vias = true, merges = true, tracksInPads = true, only = handles)
-        val joined = state.book.facts.connectivity.value.pruned(handles).cleaned(cleaning).first
-        if (joined.board === state.book.facts.board) return state
-        // A short track into a zone can be what a pad needs, though it joins nothing new.
-        val clean = state.after(state.book.after(joined.board))
-        if (clean.score <= state.score) return clean
-        return repairs.added(clean, scope.task()).takeIf { it.score <= state.score } ?: state
+        val board = book.facts.connectivity.value.pruned(handles).cleaned(cleaning).first.board
+        return if (board === book.facts.board) book else book.after(board)
     }
 
     /** [state] without the routes that break rules still. Their nets are open then, where there is no other way for them. */
@@ -121,10 +142,14 @@ class AutoRouter(
         /** How far around what is wrong things are laid anew: this, twice or four times that. */
         const val LEAST_REACH = 1_500_000
         const val KINDS_OF_REACH = 3
-        const val ATTEMPTS = 10
+        const val ATTEMPTS = 40
 
         /** After so many attempts mere warnings are let be. */
         const val PATIENCE = 4
+
+        /** After so many in vain it gives up. */
+        const val LONG_PATIENCE = 9
+        const val MOST_CLEANINGS = 4
         const val LEAST_ATTEMPTS = 2
         const val MOST_DROPS = 4
         const val FULL_CARE = 20

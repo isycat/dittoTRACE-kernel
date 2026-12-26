@@ -58,6 +58,7 @@ internal class Negotiation(
 
     fun run() {
         var best = Int.MAX_VALUE
+        var work = 0
         var lastGain = 0
         var t0 = kotlin.time.TimeSource.Monotonic.markNow()
         var present = FIRST_PRESSURE
@@ -67,9 +68,13 @@ internal class Negotiation(
             if (round.clashes == 0 && round.open == 0 && number > 0) break
             if (number > 0 && round.clashes < best) {
                 best = round.clashes
+                work = 0
                 lastGain = number
+            } else {
+                // Rounds are quick where little is left to do, so there can be many of them.
+                work += round.clashes + round.open
             }
-            if (number - lastGain > PATIENCE || stop.isUp()) break
+            if (work > PATIENCE + plans.size / 2 || number - lastGain > LONG_PATIENCE || stop.isUp()) break
             present = minOf(present * GROWTH, MOST_PRESSURE)
         }
         round(Pressure(0, isHard = true))
@@ -356,10 +361,13 @@ internal class Negotiation(
     private companion object {
         /** How many nets look for their ways at the same time, whatever the number of threads. */
         const val BATCH = 16
-        const val MOST_ROUNDS = 60
+        const val MOST_ROUNDS = 200
 
-        /** For how many rounds things may get no better. */
-        const val PATIENCE = 6
+        /** How many links are laid anew in vain before it gives up, and half as many as there are nets on top. */
+        const val PATIENCE = 200
+
+        /** For how many rounds things may get no better, however quick they are. */
+        const val LONG_PATIENCE = 40
         const val FIRST_PRESSURE = 6.0
         const val GROWTH = 1.5
         const val MOST_PRESSURE = 600.0
