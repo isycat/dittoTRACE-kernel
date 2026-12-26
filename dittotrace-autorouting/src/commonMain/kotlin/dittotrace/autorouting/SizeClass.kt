@@ -38,14 +38,17 @@ internal class SizeClasses(private val bench: RoutingBench, private val facts: B
     private val rules get() = bench.rules
     private val layerCount = rules.numbers.count
 
-    private data class Key(val netClass: Any, val widths: List<Int>, val via: ViaForm)
+    /** Whether nets with the same clearance keep the same distance from everything, as no rule of the user says otherwise. */
+    private val areAlike = rules.book.userRules.isEmpty()
+
+    private data class Key(val distances: Any, val widths: List<Int>, val via: ViaForm)
 
     init {
         val byKey = HashMap<Key, SizeClass>()
         for (net in nets) {
             val sizes = List(layerCount) { bench.sizes(net, it) }
             val widths = sizes.map { it.trackWidth }
-            val made = byKey.getOrPut(Key(facts.netClass(net), widths, sizes[0].via)) {
+            val made = byKey.getOrPut(Key(if (areAlike) sizes.map { it.clearance } else facts.netClass(net), widths, sizes[0].via)) {
                 add(widths, sizes[0].via, sizes[0].holeToHole).also { wide -> wide.narrow = narrower(wide, net, sizes) }
             }
             made.nets += net
