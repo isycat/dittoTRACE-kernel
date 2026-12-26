@@ -70,6 +70,8 @@ internal class Negotiation(
         var clashes = 0
         var failed = 0
         for (batch in batches(jobs)) {
+            // Where some are on top of each other still, only the first of them gets laid.
+            if (stop.isUp()) break
             // All of them see the maps as they are now, so that it does not matter which one is done first.
             val next = AtomicInt(0)
             val results = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i ->

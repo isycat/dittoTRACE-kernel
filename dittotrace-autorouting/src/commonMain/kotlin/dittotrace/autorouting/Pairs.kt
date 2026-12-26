@@ -11,6 +11,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.distanceTo
 import dittotrace.geometry.rounded
 import dittotrace.geometry.toReal
+import dittotrace.model.Layer
 import dittotrace.routing.RoutingBench
 import dittotrace.routing.World
 import dittotrace.work.StopSign
@@ -34,13 +35,17 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
         val errands = scope.nets.filter { book.facts.isPositive(it) }.flatMap { errandsFor(it, book) }.sortedBy { it.length }
         if (errands.isEmpty()) return book
         val bench = RoutingBench(book)
+        val layers = (0 until bench.rules.numbers.count).filter { isOpen(bench.rules.numbers.layer(it), book) }
         var world = bench.world.branch()
         for (errand in errands) {
             if (stop.isUp()) break
-            world = laid(errand, bench, world) ?: world
+            world = laid(errand, bench, layers, world) ?: world
         }
         return if (world.added.isEmpty()) book else book.after(bench.boardWith(world, random))
     }
+
+    private fun isOpen(layer: Layer, book: RuleBook): Boolean =
+        scope.options.layers?.contains(layer) ?: (book.facts.board.layers.use(layer) != BoardLayers.Use.POWER)
 
     /** What is missing in the net [positive] where the same is missing in its partner. */
     private fun errandsFor(positive: Int, book: RuleBook): List<Errand> {
@@ -62,16 +67,13 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
         return areNear(from.at, to.at) || areNear(to.at, from.at)
     }
 
-    private fun laid(errand: Errand, bench: RoutingBench, world: World): World? {
+    private fun laid(errand: Errand, bench: RoutingBench, layers: List<Int>, world: World): World? {
         val numbers = bench.rules.numbers
-        val layers = (0 until numbers.count).filter { number ->
-            val layer = numbers.layer(number)
-            val use = bench.rules.book.facts.board.layers.use(layer)
-            scope.options.layers?.contains(layer) ?: (use != BoardLayers.Use.POWER)
-        }
+        fun End.isOn(number: Int) = numbers.layer(number) in pad.layers
         val ways = layers.map { Way(listOf(it), emptyList()) } +
             if (scope.options.mostVias == null) waysThrough(errand, layers) else emptyList()
-        return ways.firstNotNullOfOrNull { way ->
+        val possible = ways.filter { errand.from.isOn(it.layers.first()) && errand.to.isOn(it.layers.last()) }.take(MOST_WAYS)
+        return possible.firstNotNullOfOrNull { way ->
             bench.withPair(world, way.layers, way.turns, errand.from.pad to errand.from.at, errand.to.pad to errand.to.at)?.takeIf(::isInside)
         }
     }
@@ -101,6 +103,9 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
     private companion object {
         /** How far apart the two lines of a pair may end, as a share of their length. */
         const val MOST_APART = 0.5
+
+        /** How many ways are tried for each pair. */
+        const val MOST_WAYS = 8
 
         /** How far from the ends vias are tried, in nanometres, and at most as a share of the whole way. */
         val OFFSETS = listOf(1_500_000.0, 3_000_000.0)

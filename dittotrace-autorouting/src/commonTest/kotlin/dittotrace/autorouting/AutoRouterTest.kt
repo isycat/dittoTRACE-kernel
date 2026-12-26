@@ -1,0 +1,216 @@
+package dittotrace.autorouting
+
+import dittotrace.board.Board
+import dittotrace.board.Track
+import dittotrace.board.TrackSegment
+import dittotrace.board.Via
+import dittotrace.board.checks.BoardReport
+import dittotrace.board.checks.Violation
+import dittotrace.board.files.readBoard
+import dittotrace.board.rules.BoardCheck
+import dittotrace.board.rules.BoardFacts
+import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.RuleFile
+import dittotrace.board.rules.RuleSettings
+import dittotrace.board.rules.layers
+import dittotrace.board.view.BoardTexts
+import dittotrace.board.view.BoardView
+import dittotrace.board.zones.ZoneFiller
+import dittotrace.expressions.Surroundings
+import dittotrace.geometry.Box
+import dittotrace.geometry.Direction
+import dittotrace.geometry.distanceTo
+import dittotrace.model.Layer
+import dittotrace.model.LayerSet
+import dittotrace.nets.NetClasses
+import dittotrace.work.StopSign
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+class AutoRouterTest {
+    /** Nets that all have to cross each other on their way from one side to the other. */
+    private val crossing = book((0 until 6).joinToString("") { pad("N$it", 5, 5 + 3 * it) + pad("N$it", 35, 20 - 3 * it) })
+
+    @Test
+    fun allNetsAreRoutedWithoutFaults() {
+        val result = crossing.route()
+        assertEquals(6, result.wanted)
+        assertEquals(emptyList(), result.open)
+        assertEquals(result.board.all<Via>().size, result.vias)
+        crossing.assertSound(result.board, gaps = 0)
+        for (track in result.board.all<TrackSegment>()) assertNotEquals(null, Direction.of(track.end - track.start), "$track")
+    }
+
+    @Test
+    fun onlyChosenNetsAreRouted() {
+        val chosen = setOf(crossing.net("N1"), crossing.net("N4"))
+        val result = crossing.route(AutoRouteOptions(nets = chosen))
+        assertEquals(2, result.wanted)
+        assertEquals(chosen, result.board.all<Track>().mapTo(HashSet()) { it.net })
+        crossing.assertSound(result.board, gaps = 4)
+    }
+
+    @Test
+    fun nothingIsLaidOutOfTheArea() {
+        val area = Box(0, 0, 40 * MM, 7 * MM)
+        val book = book(pad("A", 5, 5) + pad("A", 15, 5) + pad("B", 5, 20) + pad("B", 15, 20))
+        val result = book.route(AutoRouteOptions(area = area))
+        assertTrue(result.board.all<TrackSegment>().isNotEmpty())
+        assertTrue(result.board.all<TrackSegment>().all { it.start in area && it.end in area })
+        assertEquals(listOf(OpenJoint.Reason.OUT_OF_AREA), result.open.map { it.reason })
+    }
+
+    @Test
+    fun tracksKeepToTheLayers() {
+        val result = crossing.route(AutoRouteOptions(layers = LayerSet.of(listOf(Layer.FRONT_COPPER))))
+        assertEquals(setOf(Layer.FRONT_COPPER), result.board.all<Track>().mapTo(HashSet()) { it.layer })
+        assertEquals(0, result.vias)
+        crossing.assertSound(result.board, gaps = result.open.size)
+    }
+
+    @Test
+    fun thereAreNoMoreViasThanAllowed() {
+        val result = crossing.route(AutoRouteOptions(mostVias = 2))
+        assertTrue(result.vias <= 2, "${result.vias} vias")
+        crossing.assertSound(result.board, gaps = result.open.size)
+    }
+
+    @Test
+    fun aNetWithNoWayStaysOpen() {
+        val wall = listOf(15 to 5, 25 to 5, 25 to 15, 15 to 15, 15 to 5).zipWithNext().joinToString("") { (a, b) ->
+            listOf("F.Cu", "B.Cu").joinToString("") { track(a, b, it, "W", " (locked yes)") }
+        }
+        val book = book(wall + pad("A", 20, 10) + pad("A", 35, 10) + pad("B", 5, 20) + pad("B", 35, 20))
+        val result = book.route(AutoRouteOptions(nets = setOf(book.net("A"), book.net("B"))))
+        assertEquals(listOf(book.net("A") to OpenJoint.Reason.NO_WAY), result.open.map { it.net to it.reason })
+        // The two sides of the wall are not joined either.
+        book.assertSound(result.board, gaps = 2)
+    }
+
+    @Test
+    fun theSameSeedGivesTheSameBoard() {
+        val (first, second) = List(2) { crossing.route().board }
+        assertEquals(first.all<TrackSegment>(), second.all<TrackSegment>())
+        assertEquals(first.all<Via>(), second.all<Via>())
+    }
+
+    @Test
+    fun aStoppedRunSaysWhatIsOpen() {
+        val result = crossing.route(stop = StopSign { true })
+        assertEquals(List(6) { OpenJoint.Reason.STOPPED }, result.open.map { it.reason })
+        assertEquals(crossing.facts.board.all<Track>(), result.board.all<Track>())
+    }
+
+    @Test
+    fun oldTracksStayUnlessTheyMayBeMoved() {
+        // It cuts the board in two on both layers.
+        val old = listOf("F.Cu", "B.Cu").joinToString("") { track(20 to 1, 20 to 24, it, "OLD") }
+        val book = book(old + pad("OLD", 20, 1) + pad("OLD", 20, 24) + pad("A", 5, 10) + pad("A", 35, 10))
+        val kept = book.route()
+        assertEquals(1, kept.open.size)
+        assertTrue(kept.board.all<Track>().containsAll(book.facts.board.all<Track>()))
+        val moved = book.route(AutoRouteOptions(movesOld = true))
+        assertEquals(emptyList(), moved.open)
+        book.assertSound(moved.board, gaps = 0)
+    }
+
+    @Test
+    fun aPairIsLaidSideBySide() {
+        val ends = listOf(5, 35).joinToString("") { x -> pad("USB_P", x, 10, size = 0.4) + pad("USB_N", x, 11, size = 0.4) }
+        val book = book(ends)
+        val result = book.route()
+        assertEquals(emptyList(), result.open)
+        book.assertSound(result.board, gaps = 0)
+        val (first, second) = listOf("USB_P", "USB_N").map { name ->
+            result.board.all<TrackSegment>().filter { it.net == book.net(name) }.maxBy { it.start.distanceTo(it.end) }
+        }
+        assertEquals(first.start.y, first.end.y)
+        assertEquals(second.start.y, second.end.y)
+        assertTrue(second.start.y - first.start.y in 1 until MM, "$first $second")
+    }
+
+    @Test
+    fun padsAreJoinedToTheirZone() {
+        val outline = "(polygon (pts (xy 0.5 0.5) (xy 39.5 0.5) (xy 39.5 24.5) (xy 0.5 24.5)))"
+        val zone = "(zone (net \"GND\") (layer \"B.Cu\") (hatch edge 0.5) (connect_pads (clearance 0.2)) (min_thickness 0.25) " +
+            "(fill yes (thermal_gap 0.5) (thermal_bridge_width 0.5)) $outline)"
+        val pads = (0 until 5).joinToString("") { pad("GND", 6 + 7 * it, 6) + pad("S", 6 + 7 * it, 12) }
+        // A zone that no pad is in would not be filled.
+        val hole = "(footprint \"H\" (layer \"F.Cu\") (at 20 20) (pad \"1\" thru_hole circle (at 0 0) (size 2 2) (drill 1) " +
+            "(layers \"*.Cu\" \"*.Mask\") (net \"GND\")))"
+        val book = book(zone + hole + pads).filled()
+        val result = book.route(AutoRouteOptions(aim = AutoRouteOptions.Aim.SHORTER_TRACKS))
+        assertEquals(emptyList(), result.open)
+        assertTrue(result.vias > 0)
+        book.assertSound(result.board, gaps = 0)
+    }
+
+    @Test
+    fun rulesOfTheUserAreKept() {
+        val rule = "(rule wide (condition \"A.NetName == 'N0'\") (constraint clearance (min 1.5mm)) (constraint track_width (min 0.5mm) (opt 0.6mm)))"
+        val book = book((0 until 3).joinToString("") { pad("N$it", 5, 5 + 5 * it) + pad("N$it", 35, 15 - 5 * it) }, rule)
+        val result = book.route()
+        assertEquals(emptyList(), result.open)
+        assertTrue(result.board.all<Track>().filter { it.net == book.net("N0") }.all { it.width == 600_000 })
+        book.assertSound(result.board, gaps = 0)
+    }
+
+    @Test
+    fun theListenerHearsHowFarItIs() {
+        val heard = ArrayList<AutoRouteStatus>()
+        AutoRouter(crossing, random = Random(1), listener = { heard += it }).run()
+        assertEquals(6, heard.first().open)
+        assertEquals(0, heard.last().open)
+        assertEquals(AutoRouteStatus.Stage.entries, heard.map { it.stage }.distinct())
+    }
+
+    private fun RuleBook.route(options: AutoRouteOptions = AutoRouteOptions(), stop: StopSign = StopSign.NEVER): AutoRouteResult =
+        AutoRouter(this, options, stop, Random(1)).run()
+
+    private fun RuleBook.net(name: String): Int = facts.board.nets.find(name)!!
+
+    private fun RuleBook.filled(): RuleBook = after(ZoneFiller(this).fill().board)
+
+    /** Checks the whole [board] anew, with nothing known from the work. */
+    private fun RuleBook.assertSound(board: Board, gaps: Int) {
+        val fresh = RuleBook(facts(board), settings, userRules).filled()
+        val known = faults(this).mapTo(HashSet()) { it.check to it.ids.toSet() }
+        assertEquals(emptyList(), faults(fresh).filter { it.check to it.ids.toSet() !in known }.map { "${it.check} ${it.text} at ${it.at}" })
+        assertEquals(gaps, fresh.facts.connectivity.value.gapCount)
+    }
+
+    private fun faults(book: RuleBook): List<Violation> = BoardReport.of(book).violations.filter { it.check != BoardCheck.UNCONNECTED }
+
+    private fun facts(board: Board) = BoardFacts(BoardView(BoardTexts(board, StillWorld)), NetClasses())
+
+    private fun book(items: String, rules: String = ""): RuleBook {
+        val layers = "(0 \"F.Cu\" signal) (2 \"B.Cu\" signal) (1 \"F.Mask\" user) (3 \"B.Mask\" user) (25 \"Edge.Cuts\" user)"
+        val edge = "(gr_rect (start 0 0) (end 40 25) (stroke (width 0.1) (type solid)) (fill no) (layer \"Edge.Cuts\"))"
+        val text = "(kicad_pcb (version 20261217) (generator \"test\") (layers $layers) $edge $items)"
+        val facts = facts(readBoard(text.encodeToByteArray()).value)
+        val user = if (rules.isEmpty()) emptyList() else RuleFile.read("(version 1) $rules", facts::layers).rules
+        return RuleBook(facts, RuleSettings(), user)
+    }
+
+    private fun pad(net: String, x: Int, y: Int, size: Double = 1.0): String =
+        "(footprint \"P\" (layer \"F.Cu\") (at $x $y) (attr smd) " +
+            "(pad \"1\" smd rect (at 0 0) (size $size $size) (layers \"F.Cu\" \"F.Mask\") (net \"$net\")))"
+
+    private fun track(from: Pair<Int, Int>, to: Pair<Int, Int>, layer: String, net: String, more: String = ""): String =
+        "(segment (start ${from.first} ${from.second}) (end ${to.first} ${to.second}) (width 0.2)$more (layer \"$layer\") (net \"$net\"))"
+
+    private object StillWorld : Surroundings {
+        override fun now(): Long = 0
+
+        override fun clockOffset(time: Long): Int = 0
+
+        override fun random(): Double = 0.5
+    }
+
+    private companion object {
+        const val MM = 1_000_000
+    }
+}

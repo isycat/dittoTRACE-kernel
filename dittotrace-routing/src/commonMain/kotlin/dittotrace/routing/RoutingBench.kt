@@ -31,7 +31,7 @@ class RoutingBench(book: RuleBook) {
         val end = on.itemOn(layers.last(), to.first) ?: return null
         val sizes = sizes(start.net, layers.first())
         if (sizes.pairGap < sizes.leastClearance) return null
-        val placer = PairPlacer(on, RoutingSettings(), sizes)
+        val placer = PairPlacer(on, RoutingSettings(walkaroundSteps = PAIR_STEPS), sizes)
         placer.switchLayer(layers.first())
         if (!placer.start(from.second, start)) return null
         for ((i, turn) in turns.withIndex()) {
@@ -57,4 +57,9 @@ class RoutingBench(book: RuleBook) {
 
     /** The board with what [branch] changed. New items get their ids from [random]. */
     fun boardWith(branch: World, random: Random): Board = RouteCommit(rules.book.facts.board, branch, rules.numbers, random).board()
+
+    private companion object {
+        /** How many things a pair goes around at most. Those that need more hardly ever get there, and take long to find that out. */
+        const val PAIR_STEPS = 14
+    }
 }
