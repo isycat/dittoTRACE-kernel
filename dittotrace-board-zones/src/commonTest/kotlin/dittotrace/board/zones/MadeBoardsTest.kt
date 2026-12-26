@@ -9,14 +9,17 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.collides
 import dittotrace.geometry.crossings
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.intersect
 import dittotrace.geometry.outline
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.nets.NetClass
 import dittotrace.nets.NetClasses
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -175,5 +178,40 @@ class MadeBoardsTest {
         }
         assertTrue(texts.single().isNotEmpty())
         assertTrue(texts.single().also { it.intersect(fill) }.isEmpty())
+    }
+
+    @Test
+    fun theFourSpokesToARoundPadAreAlike() {
+        val filled = Filled(book(via(10.0, 10.0, 2.0, 1.0) + zoneText(square(20), "GND", more = "(connect_pads (clearance 0.5))")))
+        val corners = filled.zones.single().fill().polygons.flatMap { it.outline.points.toList() }
+        for (p in corners) {
+            val turned = Point(20 * MM - p.y, p.x)
+            assertTrue(corners.any { it.distanceTo(turned) <= 2 }, "$p")
+        }
+    }
+
+    @Test
+    fun aClassThatNoNetIsInDoesNotChangeAFill() {
+        val items = zoneText(square(20), "GND") + via(10.0, 10.0, 2.0, 1.0) +
+            "(segment (start 3 3) (end 17 5) (width 0.2) (layer \"F.Cu\") (net \"SIG\") (uuid \"${nextId()}\"))"
+        val (plain, other) = listOf(emptyList(), listOf(NetClass("Wide", clearance = 5 * MM))).map { classes ->
+            val filled = Filled(book(items, CLOSE, NetClasses(NetClass("Default", clearance = MM / 5), classes.associateBy { it.name })))
+            filled.zones.single().fill().polygons.map { it.outline.points.toList() }
+        }
+        assertEquals(plain, other)
+    }
+
+    @Test
+    fun aFillFollowsAnArcWhosePointInBetweenIsNotHalfway() {
+        val radius = 10 * MM * sqrt(2.0)
+        val between = "${10 + radius / MM * cos(PI / 9)} ${10 + radius / MM * sin(PI / 9)}"
+        fun shape(kind: String, places: String) =
+            "($kind $places (stroke (width 0.1) (type solid)) (layer \"Edge.Cuts\") (uuid \"${nextId()}\"))"
+        val edges = shape("gr_line", "(start 20 0) (end 0 0)") + shape("gr_line", "(start 0 0) (end 0 20)") +
+            shape("gr_line", "(start 0 20) (end 20 20)") + shape("gr_arc", "(start 20 0) (mid $between) (end 20 20)")
+        val filled = Filled(book(edges + zoneText("0 0, 30 0, 30 20, 0 20", "GND"), RuleSettings(LeastSizes(edgeClearance = MM / 2))))
+        val far = filled.zones.single().fill().polygons.flatMap { it.outline.points.toList() }.filter { it.x > 21 * MM }
+        assertTrue(far.size > 5)
+        for (p in far) assertEquals(radius - MM / 2, p.distanceTo(Point(10 * MM, 10 * MM)), 6_000.0)
     }
 }

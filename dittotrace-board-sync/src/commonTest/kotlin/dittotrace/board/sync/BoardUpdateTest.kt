@@ -7,6 +7,7 @@ import dittotrace.board.FootprintVariant
 import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.board.Net
+import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.board.editing.variantName
 import dittotrace.expressions.Value
@@ -211,5 +212,30 @@ class BoardUpdateTest {
 
     private companion object {
         const val REGISTER = """(variants (variant (name "Production") (description "Made in numbers")))"""
+    }
+
+    @Test
+    fun aNetThatOnlyTracksAreOnIsKept() {
+        val track = """(segment (start 0 0) (end 5 0) (width 0.2) (layer "F.Cu") (net "SPARE") (uuid "${id(8)}"))"""
+        val now = board(track).updatedBy(divider).board
+        assertEquals("SPARE", now.nets.name(now.all<TrackSegment>().single().net))
+    }
+
+    @Test
+    fun aFieldInCapitalsKeepsItsName() {
+        val fields = """(description "of the symbol") (fields (field (name "DESCRIPTION") "of the user"))"""
+        val part = board("").updatedBy(netlist(component("R1", 1, extra = fields))).board.footprint("R1")
+        assertEquals("of the user", part.fields.single { it.name == "DESCRIPTION" }.value)
+        assertEquals("of the symbol", part.fields.single { it.name == "Description" }.value)
+        assertTrue(part.fields.none { it.name == "DESCRIPTION_1" })
+    }
+
+    @Test
+    fun twoPartsOfOneReferenceBothGetTheirNets() {
+        val twins = netlist(component("R1", 1) + component("R1", 2), net("IN", "R1.1") + net("OUT", "R1.2"))
+        val parts = board("").updatedBy(twins).board.let { now ->
+            now.all<Footprint>().map { it.pads.map { pad -> now.nets.name(pad.net) } }
+        }
+        assertEquals(listOf(listOf("IN", "OUT"), listOf("IN", "OUT")), parts)
     }
 }

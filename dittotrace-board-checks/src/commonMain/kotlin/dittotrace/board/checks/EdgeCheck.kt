@@ -106,7 +106,8 @@ internal object EdgeCheck : WatchfulCheck() {
 
     private class Near(val edge: PlacedItem, val layer: Layer, val distance: Int, val verdict: Verdict, val place: Place) :
         Comparable<Near> {
-        override fun compareTo(other: Near): Int = compareValuesBy(this, other, { it.distance }, { it.edge.key }, { it.layer.id })
+        override fun compareTo(other: Near): Int =
+            compareValuesBy(this, other, { it.distance }, { it.edge.item.id }, { it.edge.key }, { it.layer.id })
 
         fun report(item: PlacedItem, check: BoardCheck, desk: Desk) {
             val detail = if (verdict.floor > 0) verdict.broken("clearance", verdict.floor, distance) else ""

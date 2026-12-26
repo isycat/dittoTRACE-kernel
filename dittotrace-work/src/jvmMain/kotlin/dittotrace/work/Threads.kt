@@ -11,6 +11,12 @@ internal actual fun runOnThreads(count: Int, work: () -> Unit) {
     others.forEach { it.join() }
 }
 
-internal actual fun rest() = LockSupport.parkNanos(REST)
+private val atWork = ThreadLocal.withInitial { false }
 
-private const val REST = 50_000L
+internal actual var isAtWork: Boolean
+    get() = atWork.get()
+    set(value) = atWork.set(value)
+
+internal actual fun rest(microseconds: Long) = LockSupport.parkNanos(microseconds * NANOS)
+
+private const val NANOS = 1000L

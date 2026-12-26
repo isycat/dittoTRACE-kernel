@@ -1,0 +1,480 @@
+# How the kernel's results compare with KiCad's. tools/compare-with-kicad.py writes it and holds new results against it.
+# Design	What	Result
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area +0.016 %
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	findings	2 findings only KiCad's, 0 only the kernel's
+demos/complex_hierarchy/complex_hierarchy.kicad_pcb	saved	1 lines only KiCad's, 1 only the kernel's
+demos/ecc83/ecc83-pp.kicad_pcb	filled	same
+demos/ecc83/ecc83-pp.kicad_pcb	findings	same
+demos/ecc83/ecc83-pp.kicad_pcb	saved	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	filled	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	findings	same
+demos/ecc83/ecc83-pp_v2.kicad_pcb	saved	same
+demos/ecc83/ecc83-pp_v2.kicad_sch	findings	same
+demos/ecc83/ecc83-pp_v2.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/interf_u/interf_u.kicad_pcb	filled	same
+demos/interf_u/interf_u.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+demos/interf_u/interf_u.kicad_pcb	saved	same
+demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_sch	findings	same
+demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_sch	saved	0 lines only KiCad's, 4 only the kernel's
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	filled	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	findings	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb	saved	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_sch	findings	same
+demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/multichannel/multichannel_mixer.kicad_pcb	filled	same
+demos/multichannel/multichannel_mixer.kicad_pcb	findings	same
+demos/multichannel/multichannel_mixer.kicad_pcb	saved	same
+demos/pic_programmer/pic_programmer.kicad_pcb	filled	same
+demos/pic_programmer/pic_programmer.kicad_pcb	findings	same
+demos/pic_programmer/pic_programmer.kicad_pcb	saved	same
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	filled	26 pieces only KiCad's, 26 only the kernel's, area +0.000 %
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	findings	same
+demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb	saved	3333 lines only KiCad's, 2533 only the kernel's
+demos/simulation/analog-multiplier/a-multi.kicad_sch	findings	same
+demos/simulation/analog-multiplier/a-multi.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/gain_control/mult_vca810.kicad_sch	findings	same
+demos/simulation/gain_control/mult_vca810.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/generic_models/generic_opamp_bip.kicad_sch	findings	0 findings only KiCad's, 1 only the kernel's
+demos/simulation/generic_models/generic_opamp_bip.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/ibis/ibis.kicad_sch	findings	same
+demos/simulation/ibis/ibis.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/laser_driver/laser_driver.kicad_sch	findings	same
+demos/simulation/laser_driver/laser_driver.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/sallen_key/sallen_key.kicad_sch	findings	same
+demos/simulation/sallen_key/sallen_key.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/subsheets/mainsheet.kicad_sch	findings	same
+demos/simulation/subsheets/mainsheet.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/up-down-counter/up-down-c.kicad_sch	findings	same
+demos/simulation/up-down-counter/up-down-c.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/simulation/v_i_sources/v_i_sources.kicad_sch	findings	same
+demos/simulation/v_i_sources/v_i_sources.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/tiny_tapeout/tinytapeout-demo.kicad_sch	findings	same
+demos/tiny_tapeout/tinytapeout-demo.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/video/video.kicad_sch	findings	same
+demos/video/video.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+demos/vme-wren/vme-wren.kicad_sch	findings	4 findings only KiCad's, 4 only the kernel's
+demos/vme-wren/vme-wren.kicad_sch	saved	7 lines only KiCad's, 22 only the kernel's
+qa/data/eeschema/ground_pin_test_earth.kicad_sch	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/eeschema/ground_pin_test_earth.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/ground_pin_test_mixed.kicad_sch	findings	same
+qa/data/eeschema/ground_pin_test_mixed.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue13112.kicad_sch	findings	same
+qa/data/eeschema/issue13112.kicad_sch	saved	0 lines only KiCad's, 174 only the kernel's
+qa/data/eeschema/issue13431.kicad_sch	findings	same
+qa/data/eeschema/issue13431.kicad_sch	saved	0 lines only KiCad's, 182 only the kernel's
+qa/data/eeschema/issue16836/issue16836.kicad_sch	findings	same
+qa/data/eeschema/issue16836/issue16836.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue17771/issue1771.kicad_sch	findings	same
+qa/data/eeschema/issue17771/issue1771.kicad_sch	saved	0 lines only KiCad's, 13 only the kernel's
+qa/data/eeschema/issue18119/issue18119.kicad_sch	findings	same
+qa/data/eeschema/issue18119/issue18119.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue18606/issue18606.kicad_sch	findings	same
+qa/data/eeschema/issue18606/issue18606.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue21798/issue21798.kicad_sch	findings	same
+qa/data/eeschema/issue21798/issue21798.kicad_sch	saved	2 lines only KiCad's, 35 only the kernel's
+qa/data/eeschema/issue21821/issue21821.kicad_sch	findings	same
+qa/data/eeschema/issue21821/issue21821.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue21980/issue21980.kicad_sch	findings	same
+qa/data/eeschema/issue21980/issue21980.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue22286/bugtest.kicad_sch	findings	same
+qa/data/eeschema/issue22286/bugtest.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue22371/issue22371.kicad_sch	findings	same
+qa/data/eeschema/issue22371/issue22371.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue22873/issue22873.kicad_sch	findings	same
+qa/data/eeschema/issue22873/issue22873.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue22938/issue22938.kicad_sch	findings	same
+qa/data/eeschema/issue22938/issue22938.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue23058/issue23058.kicad_sch	findings	same
+qa/data/eeschema/issue23058/issue23058.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue23719/issue23719.kicad_sch	findings	same
+qa/data/eeschema/issue23719/issue23719.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue24001/issue24001.kicad_sch	findings	same
+qa/data/eeschema/issue24001/issue24001.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue24044/issue24044.kicad_sch	findings	same
+qa/data/eeschema/issue24044/issue24044.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue24201/issue24201.kicad_sch	findings	same
+qa/data/eeschema/issue24201/issue24201.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue24201_label/issue24201.kicad_sch	findings	same
+qa/data/eeschema/issue24201_label/issue24201.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue24360_project/issue24360_project.kicad_sch	findings	same
+qa/data/eeschema/issue24360_project/issue24360_project.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue25223/proj.kicad_sch	findings	same
+qa/data/eeschema/issue25223/proj.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue25469/issue25469.kicad_sch	findings	same
+qa/data/eeschema/issue25469/issue25469.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/issue9673/issue9673.kicad_sch	findings	same
+qa/data/eeschema/issue9673/issue9673.kicad_sch	saved	0 lines only KiCad's, 66 only the kernel's
+qa/data/eeschema/legacy_hierarchy/legacy_hierarchy.kicad_sch	findings	same
+qa/data/eeschema/legacy_hierarchy/legacy_hierarchy.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/netlists/complex_hierarchy_shared/ampli_ht/ampli_ht.kicad_sch	findings	4 findings only KiCad's, 7 only the kernel's
+qa/data/eeschema/netlists/complex_hierarchy_shared/ampli_ht/ampli_ht.kicad_sch	saved	28 lines only KiCad's, 312 only the kernel's
+qa/data/eeschema/netlists/complex_hierarchy_shared/complex_hierarchy.kicad_sch	findings	40 findings only KiCad's, 29 only the kernel's
+qa/data/eeschema/netlists/complex_hierarchy_shared/complex_hierarchy.kicad_sch	saved	0 lines only KiCad's, 244 only the kernel's
+qa/data/eeschema/spice_netlists/legacy_sallen_key/legacy_sallen_key.kicad_sch	findings	same
+qa/data/eeschema/spice_netlists/legacy_sallen_key/legacy_sallen_key.kicad_sch	saved	36 lines only KiCad's, 186 only the kernel's
+qa/data/eeschema/spice_netlists/legacy_sources/legacy_sources.kicad_sch	findings	same
+qa/data/eeschema/spice_netlists/legacy_sources/legacy_sources.kicad_sch	saved	94 lines only KiCad's, 412 only the kernel's
+qa/data/eeschema/spice_netlists/multiunit_repeat_opamp/multiunit_repeat_opamp.kicad_sch	findings	same
+qa/data/eeschema/spice_netlists/multiunit_repeat_opamp/multiunit_repeat_opamp.kicad_sch	saved	0 lines only KiCad's, 6 only the kernel's
+qa/data/eeschema/spice_netlists/parallel_caps/parallel_caps.kicad_sch	findings	same
+qa/data/eeschema/spice_netlists/parallel_caps/parallel_caps.kicad_sch	saved	0 lines only KiCad's, 18 only the kernel's
+qa/data/eeschema/spice_netlists/potentiometers/potentiometers.kicad_sch	findings	same
+qa/data/eeschema/spice_netlists/potentiometers/potentiometers.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/eeschema/spice_netlists/switches/switches.kicad_sch	findings	same
+qa/data/eeschema/spice_netlists/switches/switches.kicad_sch	saved	0 lines only KiCad's, 6 only the kernel's
+qa/data/eeschema/test1243/test1243.kicad_sch	findings	same
+qa/data/eeschema/test1243/test1243.kicad_sch	saved	0 lines only KiCad's, 1 only the kernel's
+qa/data/pcbnew/api_kitchen_sink.kicad_pcb	filled	same
+qa/data/pcbnew/api_kitchen_sink.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/pcbnew/api_kitchen_sink.kicad_pcb	saved	3 lines only KiCad's, 3 only the kernel's
+qa/data/pcbnew/bad_triangulation_case.kicad_pcb	filled	same
+qa/data/pcbnew/bad_triangulation_case.kicad_pcb	findings	same
+qa/data/pcbnew/bad_triangulation_case.kicad_pcb	saved	same
+qa/data/pcbnew/complex_hierarchy.kicad_pcb	filled	same
+qa/data/pcbnew/complex_hierarchy.kicad_pcb	findings	same
+qa/data/pcbnew/complex_hierarchy.kicad_pcb	saved	same
+qa/data/pcbnew/component_classes.kicad_pcb	filled	same
+qa/data/pcbnew/component_classes.kicad_pcb	findings	same
+qa/data/pcbnew/component_classes.kicad_pcb	saved	same
+qa/data/pcbnew/connect/connect.kicad_pcb	filled	same
+qa/data/pcbnew/connect/connect.kicad_pcb	findings	same
+qa/data/pcbnew/connect/connect.kicad_pcb	saved	1 lines only KiCad's, 1 only the kernel's
+qa/data/pcbnew/drc_courtyard/invalid/single_footprint_no_courtyard.kicad_pcb	filled	same
+qa/data/pcbnew/drc_courtyard/invalid/single_footprint_no_courtyard.kicad_pcb	findings	same
+qa/data/pcbnew/drc_courtyard/invalid/single_footprint_no_courtyard.kicad_pcb	saved	same
+qa/data/pcbnew/drc_courtyard/overlap/two_footprints_overlap.kicad_pcb	filled	same
+qa/data/pcbnew/drc_courtyard/overlap/two_footprints_overlap.kicad_pcb	findings	same
+qa/data/pcbnew/drc_courtyard/overlap/two_footprints_overlap.kicad_pcb	saved	same
+qa/data/pcbnew/drc_via_stack/LooseStackedMicroviasReportDepth.kicad_pcb	filled	same
+qa/data/pcbnew/drc_via_stack/LooseStackedMicroviasReportDepth.kicad_pcb	findings	same
+qa/data/pcbnew/drc_via_stack/LooseStackedMicroviasReportDepth.kicad_pcb	saved	same
+qa/data/pcbnew/fill_bad.kicad_pcb	filled	same
+qa/data/pcbnew/fill_bad.kicad_pcb	findings	same
+qa/data/pcbnew/fill_bad.kicad_pcb	saved	same
+qa/data/pcbnew/graphics_load_save_v20240108.kicad_pcb	filled	same
+qa/data/pcbnew/graphics_load_save_v20240108.kicad_pcb	findings	same
+qa/data/pcbnew/graphics_load_save_v20240108.kicad_pcb	saved	same
+qa/data/pcbnew/intersectingzones.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area +0.000 %
+qa/data/pcbnew/intersectingzones.kicad_pcb	findings	same
+qa/data/pcbnew/intersectingzones.kicad_pcb	saved	same
+qa/data/pcbnew/issue10906.kicad_pcb	filled	same
+qa/data/pcbnew/issue10906.kicad_pcb	findings	same
+qa/data/pcbnew/issue10906.kicad_pcb	saved	same
+qa/data/pcbnew/issue11814.kicad_pcb	filled	7 pieces only KiCad's, 7 only the kernel's, area -0.001 %
+qa/data/pcbnew/issue11814.kicad_pcb	findings	same
+qa/data/pcbnew/issue11814.kicad_pcb	saved	6 lines only KiCad's, 6 only the kernel's
+qa/data/pcbnew/issue12609.kicad_pcb	filled	same
+qa/data/pcbnew/issue12609.kicad_pcb	findings	same
+qa/data/pcbnew/issue12609.kicad_pcb	saved	5 lines only KiCad's, 5 only the kernel's
+qa/data/pcbnew/issue12964/issue12964.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area -0.000 %
+qa/data/pcbnew/issue12964/issue12964.kicad_pcb	findings	same
+qa/data/pcbnew/issue12964/issue12964.kicad_pcb	saved	same
+qa/data/pcbnew/issue14008.kicad_pcb	filled	same
+qa/data/pcbnew/issue14008.kicad_pcb	findings	same
+qa/data/pcbnew/issue14008.kicad_pcb	saved	same
+qa/data/pcbnew/issue14130.kicad_pcb	filled	same
+qa/data/pcbnew/issue14130.kicad_pcb	findings	same
+qa/data/pcbnew/issue14130.kicad_pcb	saved	11 lines only KiCad's, 11 only the kernel's
+qa/data/pcbnew/issue14294.kicad_pcb	filled	same
+qa/data/pcbnew/issue14294.kicad_pcb	findings	same
+qa/data/pcbnew/issue14294.kicad_pcb	saved	same
+qa/data/pcbnew/issue15280.kicad_pcb	filled	same
+qa/data/pcbnew/issue15280.kicad_pcb	findings	same
+qa/data/pcbnew/issue15280.kicad_pcb	saved	25 lines only KiCad's, 25 only the kernel's
+qa/data/pcbnew/issue16182.kicad_pcb	filled	same
+qa/data/pcbnew/issue16182.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/pcbnew/issue16182.kicad_pcb	saved	same
+qa/data/pcbnew/issue16566.kicad_pcb	filled	same
+qa/data/pcbnew/issue16566.kicad_pcb	findings	same
+qa/data/pcbnew/issue16566.kicad_pcb	saved	same
+qa/data/pcbnew/issue17429.kicad_pcb	filled	same
+qa/data/pcbnew/issue17429.kicad_pcb	findings	same
+qa/data/pcbnew/issue17429.kicad_pcb	saved	same
+qa/data/pcbnew/issue17559.kicad_pcb	filled	same
+qa/data/pcbnew/issue17559.kicad_pcb	findings	same
+qa/data/pcbnew/issue17559.kicad_pcb	saved	same
+qa/data/pcbnew/issue18.kicad_pcb	filled	same
+qa/data/pcbnew/issue18.kicad_pcb	findings	same
+qa/data/pcbnew/issue18.kicad_pcb	saved	same
+qa/data/pcbnew/issue18142.kicad_pcb	filled	same
+qa/data/pcbnew/issue18142.kicad_pcb	findings	same
+qa/data/pcbnew/issue18142.kicad_pcb	saved	same
+qa/data/pcbnew/issue19956/issue19956.kicad_pcb	filled	same
+qa/data/pcbnew/issue19956/issue19956.kicad_pcb	findings	same
+qa/data/pcbnew/issue19956/issue19956.kicad_pcb	saved	same
+qa/data/pcbnew/issue20479/WE_IC_LED.kicad_pcb	filled	same
+qa/data/pcbnew/issue20479/WE_IC_LED.kicad_pcb	findings	same
+qa/data/pcbnew/issue20479/WE_IC_LED.kicad_pcb	saved	2 lines only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue21184/issue21184.kicad_pcb	filled	same
+qa/data/pcbnew/issue21184/issue21184.kicad_pcb	findings	same
+qa/data/pcbnew/issue21184/issue21184.kicad_pcb	saved	same
+qa/data/pcbnew/issue21564/issue21564.kicad_pcb	filled	same
+qa/data/pcbnew/issue21564/issue21564.kicad_pcb	findings	same
+qa/data/pcbnew/issue21564/issue21564.kicad_pcb	saved	same
+qa/data/pcbnew/issue21739/topology_mismatch.kicad_pcb	filled	same
+qa/data/pcbnew/issue21739/topology_mismatch.kicad_pcb	findings	same
+qa/data/pcbnew/issue21739/topology_mismatch.kicad_pcb	saved	same
+qa/data/pcbnew/issue21746/issue21746.kicad_pcb	filled	2 pieces only KiCad's, 2 only the kernel's, area +0.000 %
+qa/data/pcbnew/issue21746/issue21746.kicad_pcb	findings	same
+qa/data/pcbnew/issue21746/issue21746.kicad_pcb	saved	11 lines only KiCad's, 11 only the kernel's
+qa/data/pcbnew/issue22102.kicad_pcb	filled	same
+qa/data/pcbnew/issue22102.kicad_pcb	findings	same
+qa/data/pcbnew/issue22102.kicad_pcb	saved	2 lines only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue22316/issue22316.kicad_pcb	filled	same
+qa/data/pcbnew/issue22316/issue22316.kicad_pcb	findings	same
+qa/data/pcbnew/issue22316/issue22316.kicad_pcb	saved	same
+qa/data/pcbnew/issue22536.kicad_pcb	filled	same
+qa/data/pcbnew/issue22536.kicad_pcb	findings	same
+qa/data/pcbnew/issue22536.kicad_pcb	saved	20 lines only KiCad's, 4 only the kernel's
+qa/data/pcbnew/issue22597/issue22597.kicad_pcb	filled	same
+qa/data/pcbnew/issue22597/issue22597.kicad_pcb	findings	same
+qa/data/pcbnew/issue22597/issue22597.kicad_pcb	saved	same
+qa/data/pcbnew/issue22794.kicad_pcb	filled	same
+qa/data/pcbnew/issue22794.kicad_pcb	findings	same
+qa/data/pcbnew/issue22794.kicad_pcb	saved	same
+qa/data/pcbnew/issue22798.kicad_pcb	filled	same
+qa/data/pcbnew/issue22798.kicad_pcb	findings	same
+qa/data/pcbnew/issue22798.kicad_pcb	saved	same
+qa/data/pcbnew/issue22826/issue22826.kicad_pcb	filled	10 pieces only KiCad's, 10 only the kernel's, area -0.000 %
+qa/data/pcbnew/issue22826/issue22826.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/pcbnew/issue22826/issue22826.kicad_pcb	saved	same
+qa/data/pcbnew/issue22983/issue22983.kicad_pcb	filled	same
+qa/data/pcbnew/issue22983/issue22983.kicad_pcb	findings	same
+qa/data/pcbnew/issue22983/issue22983.kicad_pcb	saved	same
+qa/data/pcbnew/issue23123_minimal.kicad_pcb	filled	same
+qa/data/pcbnew/issue23123_minimal.kicad_pcb	findings	same
+qa/data/pcbnew/issue23123_minimal.kicad_pcb	saved	same
+qa/data/pcbnew/issue23339_zone_layer_rules.kicad_pcb	filled	same
+qa/data/pcbnew/issue23339_zone_layer_rules.kicad_pcb	findings	same
+qa/data/pcbnew/issue23339_zone_layer_rules.kicad_pcb	saved	same
+qa/data/pcbnew/issue23469/issue23469.kicad_pcb	filled	same
+qa/data/pcbnew/issue23469/issue23469.kicad_pcb	findings	same
+qa/data/pcbnew/issue23469/issue23469.kicad_pcb	saved	same
+qa/data/pcbnew/issue23515/issue23515.kicad_pcb	filled	same
+qa/data/pcbnew/issue23515/issue23515.kicad_pcb	findings	same
+qa/data/pcbnew/issue23515/issue23515.kicad_pcb	saved	same
+qa/data/pcbnew/issue23535_minimal/issue23535_minimal.kicad_pcb	filled	same
+qa/data/pcbnew/issue23535_minimal/issue23535_minimal.kicad_pcb	findings	same
+qa/data/pcbnew/issue23535_minimal/issue23535_minimal.kicad_pcb	saved	same
+qa/data/pcbnew/issue23658/issue23658.kicad_pcb	filled	same
+qa/data/pcbnew/issue23658/issue23658.kicad_pcb	findings	same
+qa/data/pcbnew/issue23658/issue23658.kicad_pcb	saved	same
+qa/data/pcbnew/issue23790/issue23790.kicad_pcb	filled	same
+qa/data/pcbnew/issue23790/issue23790.kicad_pcb	findings	same
+qa/data/pcbnew/issue23790/issue23790.kicad_pcb	saved	same
+qa/data/pcbnew/issue24089/issue24089.kicad_pcb	filled	3 pieces only KiCad's, 3 only the kernel's, area +0.000 %
+qa/data/pcbnew/issue24089/issue24089.kicad_pcb	findings	same
+qa/data/pcbnew/issue24089/issue24089.kicad_pcb	saved	same
+qa/data/pcbnew/issue24211/issue24211.kicad_pcb	filled	same
+qa/data/pcbnew/issue24211/issue24211.kicad_pcb	findings	same
+qa/data/pcbnew/issue24211/issue24211.kicad_pcb	saved	same
+qa/data/pcbnew/issue24544/issue24544.kicad_pcb	filled	same
+qa/data/pcbnew/issue24544/issue24544.kicad_pcb	findings	same
+qa/data/pcbnew/issue24544/issue24544.kicad_pcb	saved	same
+qa/data/pcbnew/issue24643/issue24643.kicad_pcb	filled	10 pieces only KiCad's, 10 only the kernel's, area +0.000 %
+qa/data/pcbnew/issue24643/issue24643.kicad_pcb	findings	same
+qa/data/pcbnew/issue24643/issue24643.kicad_pcb	saved	same
+qa/data/pcbnew/issue24799/issue24799.kicad_pcb	filled	same
+qa/data/pcbnew/issue24799/issue24799.kicad_pcb	findings	same
+qa/data/pcbnew/issue24799/issue24799.kicad_pcb	saved	same
+qa/data/pcbnew/issue24875/issue24875.kicad_pcb	filled	same
+qa/data/pcbnew/issue24875/issue24875.kicad_pcb	findings	same
+qa/data/pcbnew/issue24875/issue24875.kicad_pcb	saved	same
+qa/data/pcbnew/issue24900/TestProject.kicad_pcb	filled	same
+qa/data/pcbnew/issue24900/TestProject.kicad_pcb	findings	same
+qa/data/pcbnew/issue24900/TestProject.kicad_pcb	saved	same
+qa/data/pcbnew/issue24951/issue24951.kicad_pcb	filled	same
+qa/data/pcbnew/issue24951/issue24951.kicad_pcb	findings	same
+qa/data/pcbnew/issue24951/issue24951.kicad_pcb	saved	same
+qa/data/pcbnew/issue25101.kicad_pcb	filled	same
+qa/data/pcbnew/issue25101.kicad_pcb	findings	same
+qa/data/pcbnew/issue25101.kicad_pcb	saved	same
+qa/data/pcbnew/issue25265.kicad_pcb	filled	same
+qa/data/pcbnew/issue25265.kicad_pcb	findings	same
+qa/data/pcbnew/issue25265.kicad_pcb	saved	0 lines only KiCad's, 14 only the kernel's
+qa/data/pcbnew/issue2528.kicad_pcb	filled	same
+qa/data/pcbnew/issue2528.kicad_pcb	findings	same
+qa/data/pcbnew/issue2528.kicad_pcb	saved	same
+qa/data/pcbnew/issue25458/issue25458.kicad_pcb	filled	same
+qa/data/pcbnew/issue25458/issue25458.kicad_pcb	findings	same
+qa/data/pcbnew/issue25458/issue25458.kicad_pcb	saved	same
+qa/data/pcbnew/issue25580.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area +0.000 %
+qa/data/pcbnew/issue25580.kicad_pcb	findings	same
+qa/data/pcbnew/issue25580.kicad_pcb	saved	3 lines only KiCad's, 3 only the kernel's
+qa/data/pcbnew/issue2568.kicad_pcb	filled	1 pieces only KiCad's, 1 only the kernel's, area -0.000 %
+qa/data/pcbnew/issue2568.kicad_pcb	findings	same
+qa/data/pcbnew/issue2568.kicad_pcb	saved	same
+qa/data/pcbnew/issue25680.kicad_pcb	filled	same
+qa/data/pcbnew/issue25680.kicad_pcb	findings	same
+qa/data/pcbnew/issue25680.kicad_pcb	saved	same
+qa/data/pcbnew/issue26076/issue26076.kicad_pcb	filled	same
+qa/data/pcbnew/issue26076/issue26076.kicad_pcb	findings	same
+qa/data/pcbnew/issue26076/issue26076.kicad_pcb	saved	same
+qa/data/pcbnew/issue2904.kicad_pcb	filled	same
+qa/data/pcbnew/issue2904.kicad_pcb	findings	2 findings only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue2904.kicad_pcb	saved	same
+qa/data/pcbnew/issue3812.kicad_pcb	filled	same
+qa/data/pcbnew/issue3812.kicad_pcb	findings	same
+qa/data/pcbnew/issue3812.kicad_pcb	saved	same
+qa/data/pcbnew/issue4139.kicad_pcb	filled	same
+qa/data/pcbnew/issue4139.kicad_pcb	findings	same
+qa/data/pcbnew/issue4139.kicad_pcb	saved	3 lines only KiCad's, 3 only the kernel's
+qa/data/pcbnew/issue4774.kicad_pcb	filled	same
+qa/data/pcbnew/issue4774.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/pcbnew/issue4774.kicad_pcb	saved	2 lines only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue5313.kicad_pcb	filled	same
+qa/data/pcbnew/issue5313.kicad_pcb	findings	same
+qa/data/pcbnew/issue5313.kicad_pcb	saved	same
+qa/data/pcbnew/issue5320.kicad_pcb	filled	4 pieces only KiCad's, 4 only the kernel's, area +0.000 %
+qa/data/pcbnew/issue5320.kicad_pcb	findings	same
+qa/data/pcbnew/issue5320.kicad_pcb	saved	same
+qa/data/pcbnew/issue5567.kicad_pcb	filled	same
+qa/data/pcbnew/issue5567.kicad_pcb	findings	same
+qa/data/pcbnew/issue5567.kicad_pcb	saved	same
+qa/data/pcbnew/issue5750.kicad_pcb	filled	same
+qa/data/pcbnew/issue5750.kicad_pcb	findings	same
+qa/data/pcbnew/issue5750.kicad_pcb	saved	same
+qa/data/pcbnew/issue5830.kicad_pcb	filled	same
+qa/data/pcbnew/issue5830.kicad_pcb	findings	same
+qa/data/pcbnew/issue5830.kicad_pcb	saved	same
+qa/data/pcbnew/issue5854.kicad_pcb	filled	same
+qa/data/pcbnew/issue5854.kicad_pcb	findings	same
+qa/data/pcbnew/issue5854.kicad_pcb	saved	same
+qa/data/pcbnew/issue5990.kicad_pcb	filled	same
+qa/data/pcbnew/issue5990.kicad_pcb	findings	same
+qa/data/pcbnew/issue5990.kicad_pcb	saved	same
+qa/data/pcbnew/issue6039.kicad_pcb	filled	2 pieces only KiCad's, 2 only the kernel's, area +0.000 %
+qa/data/pcbnew/issue6039.kicad_pcb	findings	same
+qa/data/pcbnew/issue6039.kicad_pcb	saved	36 lines only KiCad's, 36 only the kernel's
+qa/data/pcbnew/issue6260.kicad_pcb	filled	same
+qa/data/pcbnew/issue6260.kicad_pcb	findings	same
+qa/data/pcbnew/issue6260.kicad_pcb	saved	same
+qa/data/pcbnew/issue6443.kicad_pcb	filled	same
+qa/data/pcbnew/issue6443.kicad_pcb	findings	same
+qa/data/pcbnew/issue6443.kicad_pcb	saved	same
+qa/data/pcbnew/issue6945.kicad_pcb	filled	same
+qa/data/pcbnew/issue6945.kicad_pcb	findings	same
+qa/data/pcbnew/issue6945.kicad_pcb	saved	4 lines only KiCad's, 4 only the kernel's
+qa/data/pcbnew/issue7004.kicad_pcb	filled	same
+qa/data/pcbnew/issue7004.kicad_pcb	findings	2 findings only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue7004.kicad_pcb	saved	same
+qa/data/pcbnew/issue7325.kicad_pcb	filled	same
+qa/data/pcbnew/issue7325.kicad_pcb	findings	same
+qa/data/pcbnew/issue7325.kicad_pcb	saved	same
+qa/data/pcbnew/issue7975.kicad_pcb	filled	same
+qa/data/pcbnew/issue7975.kicad_pcb	findings	same
+qa/data/pcbnew/issue7975.kicad_pcb	saved	same
+qa/data/pcbnew/issue832.kicad_pcb	filled	same
+qa/data/pcbnew/issue832.kicad_pcb	findings	2 findings only KiCad's, 2 only the kernel's
+qa/data/pcbnew/issue832.kicad_pcb	saved	same
+qa/data/pcbnew/issue8407.kicad_pcb	filled	same
+qa/data/pcbnew/issue8407.kicad_pcb	findings	same
+qa/data/pcbnew/issue8407.kicad_pcb	saved	41 lines only KiCad's, 41 only the kernel's
+qa/data/pcbnew/length_calculations.kicad_pcb	filled	same
+qa/data/pcbnew/length_calculations.kicad_pcb	findings	same
+qa/data/pcbnew/length_calculations.kicad_pcb	saved	same
+qa/data/pcbnew/line_ending_drc/line_ending_drc_fail.kicad_pcb	filled	same
+qa/data/pcbnew/line_ending_drc/line_ending_drc_fail.kicad_pcb	findings	same
+qa/data/pcbnew/line_ending_drc/line_ending_drc_fail.kicad_pcb	saved	same
+qa/data/pcbnew/multichannel_nested.kicad_pcb	filled	same
+qa/data/pcbnew/multichannel_nested.kicad_pcb	findings	same
+qa/data/pcbnew/multichannel_nested.kicad_pcb	saved	same
+qa/data/pcbnew/net_chains/return_path_unshadowed.kicad_pcb	filled	same
+qa/data/pcbnew/net_chains/return_path_unshadowed.kicad_pcb	findings	same
+qa/data/pcbnew/net_chains/return_path_unshadowed.kicad_pcb	saved	same
+qa/data/pcbnew/net_tie_drc.kicad_pcb	filled	same
+qa/data/pcbnew/net_tie_drc.kicad_pcb	findings	same
+qa/data/pcbnew/net_tie_drc.kicad_pcb	saved	same
+qa/data/pcbnew/npth_mask_bridge_test.kicad_pcb	filled	same
+qa/data/pcbnew/npth_mask_bridge_test.kicad_pcb	findings	same
+qa/data/pcbnew/npth_mask_bridge_test.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/knockout_textbox_unicode.kicad_pcb	filled	same
+qa/data/pcbnew/odbpp/knockout_textbox_unicode.kicad_pcb	findings	same
+qa/data/pcbnew/odbpp/knockout_textbox_unicode.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	filled	same
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/pcbnew/odbpp/pad_backdrill.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	filled	same
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/pcbnew/odbpp/pad_roles.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/reverse_backdrill.kicad_pcb	filled	same
+qa/data/pcbnew/odbpp/reverse_backdrill.kicad_pcb	findings	1 findings only KiCad's, 1 only the kernel's
+qa/data/pcbnew/odbpp/reverse_backdrill.kicad_pcb	saved	same
+qa/data/pcbnew/odbpp/variant_field_textvar.kicad_pcb	filled	same
+qa/data/pcbnew/odbpp/variant_field_textvar.kicad_pcb	findings	same
+qa/data/pcbnew/odbpp/variant_field_textvar.kicad_pcb	saved	same
+qa/data/pcbnew/orientation_drc.kicad_pcb	filled	same
+qa/data/pcbnew/orientation_drc.kicad_pcb	findings	same
+qa/data/pcbnew/orientation_drc.kicad_pcb	saved	same
+qa/data/pcbnew/plugins/kicad_sexpr/Issue19775_ZoneLayers/LayerEnumerate.kicad_pcb	filled	same
+qa/data/pcbnew/plugins/kicad_sexpr/Issue19775_ZoneLayers/LayerEnumerate.kicad_pcb	findings	same
+qa/data/pcbnew/plugins/kicad_sexpr/Issue19775_ZoneLayers/LayerEnumerate.kicad_pcb	saved	same
+qa/data/pcbnew/pns_regressions/boards/backspace1.kicad_pcb	filled	same
+qa/data/pcbnew/pns_regressions/boards/backspace1.kicad_pcb	findings	same
+qa/data/pcbnew/pns_regressions/boards/backspace1.kicad_pcb	saved	same
+qa/data/pcbnew/pns_regressions/boards/shove_same_net_via.kicad_pcb	filled	same
+qa/data/pcbnew/pns_regressions/boards/shove_same_net_via.kicad_pcb	findings	same
+qa/data/pcbnew/pns_regressions/boards/shove_same_net_via.kicad_pcb	saved	same
+qa/data/pcbnew/pns_regressions/boards/stickhub-extra-via.kicad_pcb	filled	same
+qa/data/pcbnew/pns_regressions/boards/stickhub-extra-via.kicad_pcb	findings	4 findings only KiCad's, 4 only the kernel's
+qa/data/pcbnew/pns_regressions/boards/stickhub-extra-via.kicad_pcb	saved	112 lines only KiCad's, 112 only the kernel's
+qa/data/pcbnew/severities.kicad_pcb	filled	same
+qa/data/pcbnew/severities.kicad_pcb	findings	same
+qa/data/pcbnew/severities.kicad_pcb	saved	2 lines only KiCad's, 2 only the kernel's
+qa/data/pcbnew/skew_within_diff_pairs_drc.kicad_pcb	filled	same
+qa/data/pcbnew/skew_within_diff_pairs_drc.kicad_pcb	findings	same
+qa/data/pcbnew/skew_within_diff_pairs_drc.kicad_pcb	saved	same
+qa/data/pcbnew/sliver.kicad_pcb	filled	same
+qa/data/pcbnew/sliver.kicad_pcb	findings	same
+qa/data/pcbnew/sliver.kicad_pcb	saved	same
+qa/data/pcbnew/solder_mask_bridge_test.kicad_pcb	filled	same
+qa/data/pcbnew/solder_mask_bridge_test.kicad_pcb	findings	same
+qa/data/pcbnew/solder_mask_bridge_test.kicad_pcb	saved	same
+qa/data/pcbnew/soldermask_bridge_all_tracks.kicad_pcb	filled	same
+qa/data/pcbnew/soldermask_bridge_all_tracks.kicad_pcb	findings	25 findings only KiCad's, 25 only the kernel's
+qa/data/pcbnew/soldermask_bridge_all_tracks.kicad_pcb	saved	same
+qa/data/pcbnew/stitch_fp_rulearea.kicad_pcb	filled	same
+qa/data/pcbnew/stitch_fp_rulearea.kicad_pcb	findings	same
+qa/data/pcbnew/stitch_fp_rulearea.kicad_pcb	saved	same
+qa/data/pcbnew/stonehenge.kicad_pcb	filled	same
+qa/data/pcbnew/stonehenge.kicad_pcb	findings	same
+qa/data/pcbnew/stonehenge.kicad_pcb	saved	56 lines only KiCad's, 56 only the kernel's
+qa/data/pcbnew/teardrop_arc_anchor.kicad_pcb	filled	same
+qa/data/pcbnew/teardrop_arc_anchor.kicad_pcb	findings	same
+qa/data/pcbnew/teardrop_arc_anchor.kicad_pcb	saved	same
+qa/data/pcbnew/teardrop_close_via.kicad_pcb	filled	same
+qa/data/pcbnew/teardrop_close_via.kicad_pcb	findings	same
+qa/data/pcbnew/teardrop_close_via.kicad_pcb	saved	same
+qa/data/pcbnew/teardrop_issue_JPC2.kicad_pcb	filled	same
+qa/data/pcbnew/teardrop_issue_JPC2.kicad_pcb	findings	same
+qa/data/pcbnew/teardrop_issue_JPC2.kicad_pcb	saved	same
+qa/data/pcbnew/teardrop_offcenter_two_segment.kicad_pcb	filled	same
+qa/data/pcbnew/teardrop_offcenter_two_segment.kicad_pcb	findings	same
+qa/data/pcbnew/teardrop_offcenter_two_segment.kicad_pcb	saved	same
+qa/data/pcbnew/teardrop_spike.kicad_pcb	filled	same
+qa/data/pcbnew/teardrop_spike.kicad_pcb	findings	same
+qa/data/pcbnew/teardrop_spike.kicad_pcb	saved	1 lines only KiCad's, 1 only the kernel's
+qa/data/pcbnew/tuning_path_through_pad.kicad_pcb	filled	same
+qa/data/pcbnew/tuning_path_through_pad.kicad_pcb	findings	same
+qa/data/pcbnew/tuning_path_through_pad.kicad_pcb	saved	same
+qa/data/pcbnew/two_segment_teardrop.kicad_pcb	filled	same
+qa/data/pcbnew/two_segment_teardrop.kicad_pcb	findings	2 findings only KiCad's, 0 only the kernel's
+qa/data/pcbnew/two_segment_teardrop.kicad_pcb	saved	same
+qa/data/pcbnew/via_dangling.kicad_pcb	filled	same
+qa/data/pcbnew/via_dangling.kicad_pcb	findings	same
+qa/data/pcbnew/via_dangling.kicad_pcb	saved	same
+qa/data/pcbnew/via_stack_uvia_rule.kicad_pcb	filled	same
+qa/data/pcbnew/via_stack_uvia_rule.kicad_pcb	findings	same
+qa/data/pcbnew/via_stack_uvia_rule.kicad_pcb	saved	same
+qa/data/pcbnew/zone_refill_cascading_islands.kicad_pcb	filled	same
+qa/data/pcbnew/zone_refill_cascading_islands.kicad_pcb	findings	same
+qa/data/pcbnew/zone_refill_cascading_islands.kicad_pcb	saved	same
+qa/data/pcbnew/zone_refill_convergence_limit.kicad_pcb	filled	same
+qa/data/pcbnew/zone_refill_convergence_limit.kicad_pcb	findings	same
+qa/data/pcbnew/zone_refill_convergence_limit.kicad_pcb	saved	same
+qa/data/pcbnew/zone_refill_equal_priority.kicad_pcb	filled	same
+qa/data/pcbnew/zone_refill_equal_priority.kicad_pcb	findings	same
+qa/data/pcbnew/zone_refill_equal_priority.kicad_pcb	saved	same
+qa/data/pcbnew/zone_thieving_track_bisection.kicad_pcb	filled	same
+qa/data/pcbnew/zone_thieving_track_bisection.kicad_pcb	findings	same
+qa/data/pcbnew/zone_thieving_track_bisection.kicad_pcb	saved	same

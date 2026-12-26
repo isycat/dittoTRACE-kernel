@@ -30,10 +30,14 @@ import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
 import dittotrace.geometry.simplify
 import dittotrace.model.Layer
+import dittotrace.work.mapInParallel
 import kotlin.math.max
 
 /** This with everything that is less than [amount] away. */
 internal fun PolygonSet.grown(amount: Int, error: Int): PolygonSet = copy().also { it.inflate(amount, CornerStyle.ROUNDED, error) }
+
+/** Shapes that are still to be added to a set, in their order. */
+private typealias Shapes = MutableList<(PolygonSet) -> Unit>
 
 /** Cuts what the copper of zones keeps off. It asks a [judge] of its own, so each thread needs its own. */
 internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
@@ -114,21 +118,24 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
 
     /** Everything but zones that [zone] has to keep off on [layer], with the space about it. Teardrops are as [filled]. */
     fun clearances(zone: ZoneItem, layer: Layer, loosePads: List<PadItem>, filled: Fills): PolygonSet {
-        val holes = PolygonSet()
+        val shapes = ArrayList<(PolygonSet) -> Unit>()
         val box = zone.box.inflated(frame.widest + MARGIN)
-        for (pad in loosePads) addPad(zone, pad, layer, holes)
-        addItems(zone, layer, box, holes)
+        for (pad in loosePads) addPad(zone, pad, layer, shapes)
+        addItems(zone, layer, box, shapes)
         if (frame.isUserRuled(ConstraintKind.PHYSICAL_CLEARANCE)) {
-            frame.footprints.filter { it.box.intersects(box) }.forEach { addCourtyard(zone, it, layer, holes) }
+            frame.footprints.filter { it.box.intersects(box) }.forEach { addCourtyard(zone, it, layer, shapes) }
         }
-        frame.zonesOn(layer).filter { it.isTeardrop && frame.hasToAvoid(zone, it) }.forEach { addTeardrop(zone, it, layer, filled, holes) }
+        frame.zonesOn(layer).filter { it.isTeardrop && frame.hasToAvoid(zone, it) }.forEach { addTeardrop(zone, it, layer, filled, shapes) }
+        val holes = PolygonSet()
+        val parts = shapes.chunked(SHAPES_AT_ONCE)
+        for (part in mapInParallel(parts.size) { i -> PolygonSet().also { for (add in parts[i]) add(it) } }) holes.add(part)
         if (!zone.isTeardrop) addKeepouts(zone, layer, holes)
         holes.simplify()
         return holes
     }
 
     /** Adds the tracks, vias and drawings in [box]. */
-    private fun addItems(zone: ZoneItem, layer: Layer, box: Box, holes: PolygonSet) {
+    private fun addItems(zone: ZoneItem, layer: Layer, box: Box, shapes: Shapes) {
         val drawn = LinkedHashSet<DrawnItem>()
         val tracks = ArrayList<PlacedItem>()
         frame.facts.view.forEach(layer, box) { item ->
@@ -139,51 +146,54 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
             }
         }
         // Where shapes nearly touch, their union depends on the order in the last few nanometres.
-        for (item in tracks.sortedBy { it.key }) addTrack(zone, item, layer, holes)
+        for (item in tracks.sortedBy { it.key }) addTrack(zone, item, layer, shapes)
         for (edge in EDGES) frame.facts.view.forEach(edge, box) { if (it is DrawnItem) drawn += it }
-        addDrawings(zone, drawn, layer, holes)
+        addDrawings(zone, drawn, layer, shapes)
     }
 
-    private fun addDrawings(zone: ZoneItem, drawn: Set<DrawnItem>, layer: Layer, holes: PolygonSet) {
+    private fun addDrawings(zone: ZoneItem, drawn: Set<DrawnItem>, layer: Layer, shapes: Shapes) {
         val ties = HashMap<ItemKey, List<PadItem>>()
         for (item in drawn.sortedBy { it.key }) {
             val footprint = item.parent
             val mayTie = footprint != null && footprint.item.isNetTie && item.key.part == ItemKey.Part.DRAWING && layer in item.layers
             val isTied = mayTie && ties.getOrPut(footprint.key) { tiedPads(zone, footprint, layer) }.any { it.touches(item, layer) }
-            if (!isTied) addDrawing(zone, item, layer, holes)
+            if (!isTied) addDrawing(zone, item, layer, shapes)
         }
     }
 
-    private fun addPad(zone: ZoneItem, pad: PadItem, layer: Layer, holes: PolygonSet) {
+    private fun addPad(zone: ZoneItem, pad: PadItem, layer: Layer, shapes: Shapes) {
         val physical = physicalGap(zone, pad, layer)
         val hasRing = rings.hasRing(pad, layer)
         val isPlatedHole = pad.hole != null && pad.item.kind == Pad.Kind.PLATED_HOLE
-        var gap = physical
-        if (hasRing || isPlatedHole) gap = max(gap, gap(ConstraintKind.CLEARANCE, zone, pad, layer))
-        if (hasRing && gap >= 0) addCopper(pad, layer, gap + MARGIN, holes)
+        val gap = if (hasRing || isPlatedHole) max(physical, gap(ConstraintKind.CLEARANCE, zone, pad, layer)) else physical
+        if (hasRing && gap >= 0) shapes += { addCopper(pad, layer, gap + MARGIN, it) }
+        var widest = gap
         if (pad.hole != null) {
             val ofHole = max(physicalHoleGap(zone, pad, layer), gap(ConstraintKind.HOLE_CLEARANCE, zone, pad, layer))
-            gap = max(if (pad.item.kind == Pad.Kind.HOLE) physical else gap, ofHole)
-            if (gap >= 0) addHole(pad, gap + MARGIN, holes)
+            val holeGap = max(if (pad.item.kind == Pad.Kind.HOLE) physical else gap, ofHole)
+            if (holeGap >= 0) shapes += { addHole(pad, holeGap + MARGIN, it) }
+            widest = holeGap
         }
-        if (rings.isCleared(pad, layer)) addWidestHole(pad, max(gap, 0) + MARGIN, holes)
+        if (rings.isCleared(pad, layer)) shapes.addWidestHole(pad, widest)
     }
 
-    private fun addTrack(zone: ZoneItem, item: PlacedItem, layer: Layer, holes: PolygonSet) {
+    private fun Shapes.addWidestHole(item: PlacedItem, gap: Int) {
+        add { addWidestHole(item, max(gap, 0) + MARGIN, it) }
+    }
+
+    private fun addTrack(zone: ZoneItem, item: PlacedItem, layer: Layer, shapes: Shapes) {
         val isVia = item is ViaItem
         val isJoined = isJoined(zone, item) && !(isVia && rings.isPassed(item, layer))
-        var gap = physicalGap(zone, item, layer)
-        if (!isJoined) gap = max(gap, gap(ConstraintKind.CLEARANCE, zone, item, layer))
-        if (!isVia) {
-            if (gap >= 0) item.addTo(holes, layer, gap + MARGIN, error, ErrorSide.OUTSIDE)
-            return
-        }
-        if (gap > 0 && rings.hasRing(item, layer)) item.addTo(holes, layer, gap + MARGIN, error, ErrorSide.OUTSIDE)
+        val physical = physicalGap(zone, item, layer)
+        val gap = if (isJoined) physical else max(physical, gap(ConstraintKind.CLEARANCE, zone, item, layer))
+        val hasShape = if (isVia) gap > 0 && rings.hasRing(item, layer) else gap >= 0
+        if (hasShape) shapes += { item.addTo(it, layer, gap + MARGIN, error, ErrorSide.OUTSIDE) }
+        if (!isVia) return
         var ofHole = physicalHoleGap(zone, item, layer)
         if (!isJoined) ofHole = max(ofHole, gap(ConstraintKind.HOLE_CLEARANCE, zone, item, layer))
-        gap = max(gap, ofHole)
-        if (gap >= 0) addHole(item, gap + MARGIN, holes)
-        if (rings.isCleared(item, layer)) addWidestHole(item, max(gap, 0) + MARGIN, holes)
+        val holeGap = max(gap, ofHole)
+        if (holeGap >= 0) shapes += { addHole(item, holeGap + MARGIN, it) }
+        if (rings.isCleared(item, layer)) shapes.addWidestHole(item, holeGap)
     }
 
     /** The pads of a net tie that its shapes may join to [zone]: those on its net and those tied to them. */
@@ -197,7 +207,7 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
 
     private fun PadItem.touches(item: DrawnItem, layer: Layer) = box.intersects(item.box) && shape(layer).collides(item.form.shape, 0)
 
-    private fun addDrawing(zone: ZoneItem, item: DrawnItem, layer: Layer, holes: PolygonSet) {
+    private fun addDrawing(zone: ZoneItem, item: DrawnItem, layer: Layer, shapes: Shapes) {
         val isEdge = Layer.EDGE_CUTS in item.layers
         val isJoined = item.canBeJoined && isJoined(zone, item)
         val asked = when {
@@ -206,7 +216,7 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
             else -> NONE
         }
         val gap = max(physicalGap(zone, item, layer), asked)
-        if (gap >= 0) addDrawing(item, layer, gap + MARGIN, isEdge && (layer !in item.layers || isJoined), holes)
+        if (gap >= 0) shapes += { addDrawing(item, layer, gap + MARGIN, isEdge && (layer !in item.layers || isJoined), it) }
     }
 
     private val DrawnItem.canBeJoined: Boolean get() = form is GraphicForm
@@ -225,17 +235,17 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
         }
     }
 
-    private fun addCourtyard(zone: ZoneItem, footprint: FootprintItem, layer: Layer, holes: PolygonSet) {
+    private fun addCourtyard(zone: ZoneItem, footprint: FootprintItem, layer: Layer, shapes: Shapes) {
         val gap = physicalGap(zone, footprint, layer)
         if (gap < 0) return
         val side = if (layer.isOuterCopper) layer else footprint.item.layer
         val courtyard = (if (side.isBack) footprint.form.backCourtyard else footprint.form.frontCourtyard).area
-        holes.add(if (gap == 0) courtyard else courtyard.grown(gap, error))
+        shapes += { it.add(if (gap == 0) courtyard else courtyard.grown(gap, error)) }
     }
 
-    private fun addTeardrop(zone: ZoneItem, other: ZoneItem, layer: Layer, filled: Fills, holes: PolygonSet) {
+    private fun addTeardrop(zone: ZoneItem, other: ZoneItem, layer: Layer, filled: Fills, shapes: Shapes) {
         val gap = zoneGap(zone, other, layer)
-        if (gap >= 0) filled(other to layer)?.let { holes.add(it.grown(gap + MARGIN + error, error)) }
+        if (gap >= 0) filled(other to layer)?.let { fill -> shapes += { it.add(fill.grown(gap + MARGIN + error, error)) } }
     }
 
     /** How far the fill of [zone] stays from that of [other]. */
@@ -252,6 +262,9 @@ internal class Knockouts(private val frame: ZoneFrame, val judge: Judge) {
 
     private companion object {
         const val NONE = -1
+
+        /** How many shapes a thread makes before it looks for more work. */
+        const val SHAPES_AT_ONCE = 64
         val EDGES = listOf(Layer.EDGE_CUTS, Layer.MARGIN)
     }
 }

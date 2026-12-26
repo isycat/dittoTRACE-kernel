@@ -37,6 +37,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-zones` | The copper of zones: fills with thermal spokes, hatches and thieving patterns, priorities by what zones are for, and teardrops |
 | `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias and pads, with the delay of each part |
 | `dittotrace-routing` | The router: single tracks and pairs that go around or shove what is in the way, dragging, length tuning and spreading |
+| `dittotrace-autorouting` | Routes a whole board, chosen nets or an area by itself: all nets at once, on all layers, with vias and pairs. It breaks no rule to finish a net, and says why a net stays open |
 | `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
 | `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, variants, corners and areas of shapes, mirror images, properties copied from item to item, loose shapes joined, arrays, tracks, shapes and pads cleaned up, items aligned, spread and swapped, nets of pads and gates swapped, corners of tracks rounded, footprints renumbered, lines made into polygons, zones and tracks and back, and pieces that are copied or pasted; commands for these and for adding, changing, deleting, moving, turning and flipping, which can be undone |
@@ -47,10 +48,12 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-handles` | The corners, sides and other handles that shapes are changed by |
 | `dittotrace-board-handles` | Changes items of a board by their corners, sides and other handles, with what constraints tie to them, and drags whole blocks with the lines that join them and their tracks |
 | `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks |
+| `dittotrace-board-placement` | Finds places on a board for footprints that have none yet, close to what they connect to |
 | `dittotrace-board-constraints` | Geometric constraints between the shapes of a board: met again after each change and drag, and checked for contradictions |
 | `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, a sign to stop it, and word of how far it is |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
+| `dittotrace-gerber` | Gerber files, object by object: apertures, regions and what each object is |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
@@ -66,15 +69,19 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | Lint | `./gradlew lint` |
 | All of it, before a push | `tools/check.sh` |
 | Times on the JVM, of all or of what is named | `./gradlew :dittotrace-bench:jvmBench "-Pbench=video,zone fill"` |
+| Boards routed again from nothing, and what a check finds then | `./gradlew :dittotrace-bench:jvmBench "-Pbench=auto,video"` |
 | The same on Linux native | `./gradlew :dittotrace-bench:linkReleaseExecutableLinuxX64`, then run the program it makes |
-| The same of KiCad | `tools/kicad-timings.patch` on KiCad, then `KT_TIMES=video kicad-cli pcb upgrade --force` or `sch upgrade` |
+| A `kicad-cli` to compare with, once | `tools/build-kicad.sh <folder>` |
+| Results held against KiCad's | `tools/compare-with-kicad.py results <kicad-cli> <checkout>` |
+| Times next to KiCad's | `tools/compare-with-kicad.py times <kicad-cli> <checkout> video "zone fill"` |
 
 - `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file
-  came from.
+  came from. `tools/upstream-changes.py <checkout>` lists which of those files KiCad has changed since.
 - `tools/records.py` writes the licence record and `parity/tests.tsv`, which has a row for each of KiCad's tests and says
   whether it is ported.
 - Results equal KiCad's wherever KiCad's are the same on every run. An intended difference is listed in
-  `parity/differences.tsv` with its test.
+  `parity/differences.tsv` with its test. `parity/compared.tsv` has what `tools/compare-with-kicad.py` found on 176 of
+  KiCad's designs.
 
 A native program that opens large designs should raise `GC.minHeapBytes` and turn `GC.pauseOnTargetHeapOverflow` off, as
 `dittotrace-bench` does: Kotlin/Native's own choice is so small that it collects garbage all the time and stops all threads for it.

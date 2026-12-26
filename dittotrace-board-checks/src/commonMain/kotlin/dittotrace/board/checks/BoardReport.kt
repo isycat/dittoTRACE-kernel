@@ -22,7 +22,13 @@ import dittotrace.work.mapInParallel
  * All faults of a board under the rules of a book. After an edit, [after] makes the report of the new state from this one, with
  * work for what the edit touches. It says the same as a report from scratch.
  */
-class BoardReport private constructor(private val scope: CheckScope, private val found: List<Found>) {
+class BoardReport private constructor(private val scope: CheckScope, private val found: List<Found>, val work: Work) {
+    /**
+     * How much was looked at for a report, to see that an edit costs no more than it has to: how often a check looked at an item,
+     * the nets, the pieces of copper, and the checks of the board as a whole.
+     */
+    data class Work(val items: Int, val nets: Int, val pieces: Int, val wholeBoards: Int)
+
     val book: RuleBook get() = scope.book
 
     /** The faults, in an order that depends on nothing but the board. Those that the project accepts are marked. */
@@ -35,13 +41,16 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         val run = Run(later, stop, stages)
         val all = if (later.hasSameRules(scope)) run.changed(scope, found) else run.all()
         later.settle()
-        return BoardReport(later, all).also { stages.end() }
+        return BoardReport(later, all, run.work).also { stages.end() }
     }
 
     private class Run(private val scope: CheckScope, private val stop: StopSign, private val stages: Stages) {
         private val needed = ALL.indices.filter { i ->
             ALL[i].finds.any { scope.settings.severity(it) != Severity.IGNORED } && ALL[i].isNeeded(scope)
         }
+
+        var work = Work(0, 0, 0, 0)
+            private set
 
         fun all(): List<Found> {
             val items = ArrayList<PlacedItem>().also { list -> scope.view.forEach { list += it } }
@@ -64,6 +73,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         private fun ofItems(work: List<Pair<PlacedItem, IntArray>>, redone: Map<Int, Set<Int>>?): List<Found> {
             // Neighbours in the list often take alike time, so they go to a thread together.
             val chunks = work.chunked(CHUNK)
+            this.work = this.work.copy(items = work.sumOf { it.second.size })
             stages.begin(ITEMS, chunks.size)
             return mapInParallel(chunks.size, { DeskSet(scope, redone) }) { desks, i ->
                 stop.check()
@@ -74,6 +84,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         private fun ofNets(nets: List<Int>): List<Found> {
             val checks = needed.filter { ALL[it] is NetCheck }
             if (checks.isEmpty()) return emptyList()
+            work = work.copy(nets = nets.size)
             stages.begin(NETS, nets.size)
             return mapInParallel(nets.size, { Desk(scope, null) }) { desk, i ->
                 stop.check()
@@ -108,6 +119,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             stages.begin(LOOKING_FOR_COPPER)
             // The largest go first, so that no thread is left with one at the end.
             val sorted = pieces().sortedByDescending { (_, piece) -> piece.items.size }
+            work = work.copy(pieces = sorted.size)
             stages.begin(COPPER, sorted.size)
             return mapInParallel(sorted.size, { Desk(scope, null) }) { desk, i ->
                 stop.check()
@@ -138,6 +150,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
 
         private fun ofBoard(wanted: List<Int>): List<Found> {
             val checks = wanted.filter { ALL[it] is BoardWideCheck }
+            work = work.copy(wholeBoards = checks.size)
             stages.begin(BOARD, checks.size)
             return mapInParallel(checks.size, { Desk(scope, null) }) { desk, i ->
                 stop.check()
@@ -363,7 +376,8 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         ): BoardReport {
             val scope = CheckScope(book, surroundings)
             val stages = Stages(progress, WEIGHTS)
-            return BoardReport(scope, Run(scope, stop, stages).all()).also { stages.end() }
+            val run = Run(scope, stop, stages)
+            return BoardReport(scope, run.all(), run.work).also { stages.end() }
         }
     }
 }

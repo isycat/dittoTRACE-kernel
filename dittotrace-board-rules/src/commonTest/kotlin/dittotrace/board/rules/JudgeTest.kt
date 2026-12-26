@@ -158,4 +158,52 @@ class JudgeTest {
         val book = RuleBook(asked.asked.facts, userRules = asked.file.rules)
         assertEquals(4 * MM, book.strictest(ConstraintKind.PHYSICAL_HOLE_CLEARANCE)?.second?.limits?.least)
     }
+
+    @Test
+    fun anAreaForInkCountsOnOtherLayersOnlyForInk() {
+        val items = """
+            (segment (start 0 0) (end 5 0) (width 0.2) (layer "F.Cu") (net "A"))
+            (segment (start 0 1) (end 5 1) (width 0.2) (layer "F.Cu") (net "B"))
+            (zone (layer "F.SilkS") (name "ink") (uuid "00000000-0000-4000-8000-00000000000a") (keepout (tracks allowed) (vias allowed)
+              (pads allowed) (copperpour allowed) (footprints allowed)) (polygon (pts (xy -5 -5) (xy 9 -5) (xy 9 9) (xy -5 9))))"""
+        val limits = "(constraint silk_clearance (min 1mm)) (constraint clearance (min 1mm))"
+        val rules = "(version 1) (rule near $limits (condition \"A.insideArea('ink')\"))"
+        val asked = Asked(facts(board(items)))
+        val (a, b) = asked.items.filterIsInstance<TrackItem>()
+        val expected = mapOf(ConstraintKind.SILK_CLEARANCE to "near", ConstraintKind.CLEARANCE to null)
+        for (order in listOf(expected.keys.toList(), expected.keys.reversed())) {
+            val judge = Judge(RuleBook(asked.facts, userRules = RuleFile.read(rules, asked.facts::layers).rules))
+            for (kind in order) {
+                assertEquals(expected[kind] != null, judge.verdict(kind, a, b, Layer.FRONT_COPPER).rule?.name == "near", "$kind of $order")
+            }
+        }
+    }
+
+    @Test
+    fun ofClassesThatAskForTheSameOneIsNamedWhateverTheirOrder() {
+        val classes = listOf("One", "Two").map { NetClass(it, clearance = 400_000) }
+        val patterns = listOf(NetPattern("A", "One"), NetPattern("B", "Two"))
+        val titles = listOf(classes, classes.reversed()).flatMap { order ->
+            val asked =
+                Asked(
+                    facts(
+                        board(ITEMS.replace("%PAD", "")),
+                        NetClasses(
+                            NetClass("Default"),
+                            order.associateBy {
+                                it.name
+                            },
+                            patterns = patterns,
+                        ),
+                    ),
+                )
+            val judge = Judge(RuleBook(asked.facts))
+            val (a, b) = asked.items.filterIsInstance<TrackItem>()
+            listOf(
+                judge.verdict(ConstraintKind.CLEARANCE, a, b, Layer.FRONT_COPPER),
+                judge.verdict(ConstraintKind.CLEARANCE, b, a, Layer.FRONT_COPPER),
+            )
+        }.map { it.title }
+        assertEquals(1, titles.distinct().size, "$titles")
+    }
 }

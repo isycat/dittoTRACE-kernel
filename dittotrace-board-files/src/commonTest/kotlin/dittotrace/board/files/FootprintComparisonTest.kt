@@ -176,4 +176,14 @@ class FootprintComparisonTest {
         assertEquals(listOf(1, 1), listOf(footprint.arcs(), turned.arcs()))
         assertEquals(1, turned.flipped(Point.ZERO, TurnOver(Flip.LEFT_RIGHT, 2)).arcs())
     }
+
+    @Test
+    fun aRoundPadIsTheSameHoweverItIsTurned() {
+        fun of(kind: PadShape.Kind, angle: Double): Footprint {
+            val stack = PadStack(mapOf(Layer.FRONT_COPPER to PadShape(kind, Point(MM, MM))))
+            return footprint(pads = listOf(Pad(Uuid.random(), "1", Pad.Kind.SURFACE, Point.ZERO, stack, LayerSet.copper(2), Angle(angle))))
+        }
+        assertEquals(emptyList(), of(PadShape.Kind.CIRCLE, 30.0).differsIn(of(PadShape.Kind.CIRCLE, 0.0)))
+        assertTrue(of(PadShape.Kind.RECTANGLE, 30.0).differsIn(of(PadShape.Kind.RECTANGLE, 0.0)).isNotEmpty())
+    }
 }

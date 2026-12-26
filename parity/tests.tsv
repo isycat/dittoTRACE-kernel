@@ -3118,16 +3118,16 @@ qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3CanReadSchematicFil
 qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3GuessPluginType	not ported	Importing other programs' files is a later plan
 qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3CanReadSymbolLibrary	not ported	Importing other programs' files is a later plan
 qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3EnumeratesAndLoadsSymbolLibrary	not ported	Importing other programs' files is a later plan
-qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/ItemGridClassification	not ported	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutBoundsIgnoreFields	not ported	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutPinsReportEveryPin	not ported	Snapping the pointer is up to the program around the kernel
+qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/ItemGridClassification	ported	SheetSnappingTest.eachKindOfItemHasItsGrid
+qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutBoundsIgnoreFields	ported	SheetSnappingTest.fieldsOfASymbolDoNotCountWhereItLinesUp
+qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutPinsReportEveryPin	ported	SheetSnappingTest.symbolsLineUpByEachPin
 qa/tests/eeschema/test_ee_item.cpp	EeItem/Move	ported	TurningTest.moveThereAndBack
 qa/tests/eeschema/test_ee_item.cpp	EeItem/Rotate	ported	TurningTest.rotate
 qa/tests/eeschema/test_ee_item.cpp	EeItem/RotateTextRoundTrip	ported	TurningTest.rotate
 qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorHorizontally	ported	TurningTest.mirrorHorizontally
 qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorVertically	ported	TurningTest.mirrorVertically
-qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/ConstructionSnapKeepsTargetOfReplacedWire	not ported	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/RetainedSnapKeepsTargetOfReplacedWire	not ported	Snapping the pointer is up to the program around the kernel
+qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/ConstructionSnapKeepsTargetOfReplacedWire	not ported	KiCad keeps pointers to wires that may be gone; here a sheet does not change and what was snapped to is known by its id
+qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/RetainedSnapKeepsTargetOfReplacedWire	not ported	KiCad keeps pointers to wires that may be gone; here a sheet does not change and what was snapped to is known by its id
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/EmptyListYieldsNoConflicts	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/SingleSymbolWithoutUserFieldsYieldsNoConflicts	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/DifferentSymbolsWithCaseVariantsYieldNoConflicts	not ported	KiCad's fields table keeps edits aside; here each edit is a command
@@ -3194,7 +3194,7 @@ qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173PruningAfterPast
 qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173ClearAnnotationFieldCorruption	ported	KicadNumberingTest.issue20173ClearAnnotationFieldCorruption
 qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173FieldTextCorruption	ported	PastingTest.pastedItemsAreNewAndBelongToTheirSheetAlone
 qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173SharedScreenInstances	ported	PastingTest.pastedSheetShowsTheSameFileWithOtherNumbers
-qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_WrongLibSymbolRevertsPinNumbers	ported	PastingTest.copiedLibrarySymbolStaysAsItWas
+qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_WrongLibSymbolRevertsPinNumbers	ported	PastingTest.pastedSymbolsKeepTheNumbersOfTheirPins
 qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_PastePrefersClipboardLibSymbol	ported	PastingTest.copiedLibrarySymbolStaysAsItWas
 qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue22162_PastePrefersClipboardPowerType	ported	PastingTest.copiedLibrarySymbolStaysAsItWas
 qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_FallsBackToDestinationWhenClipboardEmpty	ported	PastingTest.copiedLibrarySymbolStaysAsItWas

@@ -124,9 +124,7 @@ internal class Surveyor(
         fun add(shape: Shape?, reach: Double) {
             if (shape != null && reach >= 0) target += Barrier(shape, reach, owner, extra)
         }
-        if (item.layers.overlaps(seen) && !rules.isInNetTie(item, owner)) {
-            add(item.shape(if (isVia) item.layers.start else kind), reachOfCopper(item, probe, seen))
-        }
+        if (item.layers.overlaps(seen)) add(item.shape(maxOf(item.layers.start, seen.start)), reachOfCopper(item, probe, seen))
         item.hole?.let { if (it.layers.overlaps(seen)) add(it.shape(0), reachOf(bench, probe, it)) }
     }
 
@@ -137,12 +135,11 @@ internal class Surveyor(
     private fun reachOfCopper(item: RoutedItem, probe: Probe, seen: LayerRange): Double = when (rules.keepout(item, probe.copper)) {
         Keepout.FORBIDS -> probe.radius
         Keepout.ALLOWS -> -1.0
-        Keepout.NONE -> if (rules.hasCopper(item, seen)) reachOf(bench, probe, item) else -1.0
+        Keepout.NONE -> if (rules.hasCopper(item, seen) && !isInNetTie(item)) reachOf(bench, probe, item) else -1.0
     }
 
     /** The drawings of a net tie join its nets, so they are in nobody's way here. What is laid is checked again anyway. */
-    private fun BoardRoutingRules.isInNetTie(item: RoutedItem, owner: Short): Boolean =
-        owner == Ground.BLOCKED && isInNetTie(item) && item.net <= 0
+    private fun isInNetTie(item: RoutedItem): Boolean = item.net <= 0 && rules.isInNetTie(item)
 
     /** Keeps vias out of small pads of their own net, where they would take the solder, and off its holes. */
     private fun keepOwnVias(item: RoutedItem, sizes: SizeClass, target: MutableList<Barrier>) {

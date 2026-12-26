@@ -358,8 +358,7 @@ qa/tests/eeschema/test_symbol_library_adapter.cpp	Libraries come from the progra
 qa/tests/eeschema/test_symbol_import_manager.cpp	Libraries come from the program around the kernel
 qa/tests/eeschema/test_symbol_import_reconciler.cpp	Libraries come from the program around the kernel
 qa/tests/eeschema/test_sch_footprint_field_reconciler.cpp	Libraries come from the program around the kernel
-qa/tests/eeschema/test_ee_grid_helper.cpp	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_snap_pipeline.cpp	Snapping the pointer is up to the program around the kernel
+qa/tests/eeschema/test_ee_snap_pipeline.cpp	KiCad keeps pointers to wires that may be gone; here a sheet does not change and what was snapped to is known by its id
 qa/tests/eeschema/test_issue24072_symbol_arc_edit_mode.cpp	A setting of KiCad's editor
 qa/tests/eeschema/test_issue25112_shared_sheet_field_scope.cpp	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	KiCad's fields table keeps edits aside; here each edit is a command

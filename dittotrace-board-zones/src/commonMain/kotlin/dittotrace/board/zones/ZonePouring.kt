@@ -32,6 +32,8 @@ import dittotrace.geometry.unite
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.work.StopSign
+import dittotrace.work.forEachInParallel
+import dittotrace.work.mapInParallel
 import kotlin.math.max
 
 /** The fill of a zone on a layer, null where it has none. */
@@ -89,7 +91,11 @@ private class Others(val gaps: List<Pair<PolygonSet, Int>>) {
 
     fun space(error: Int): PolygonSet {
         val space = PolygonSet()
-        for ((fill, gap) in gaps) space.add(fill.grown(gap + MARGIN + error, error))
+        for (part in mapInParallel(gaps.size) { i ->
+            gaps[i].let { (fill, gap) -> fill.grown(gap + MARGIN + error, error) }
+        }) {
+            space.add(part)
+        }
         return space
     }
 }
@@ -150,8 +156,8 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         }
         val cut = step.fill.copy()
         if (others.isNotEmpty()) {
-            cut.subtract(others)
-            prune(zone, cut, apron.copy().also { it.subtract(others) })
+            val rest = cutBoth(cut, apron, others)
+            prune(zone, cut, rest)
         }
         val own = ownBefore(zone, step.layer)
         val fill = cut.copy()
@@ -333,8 +339,8 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         } else {
             fill = pour.whole.copy()
             if (landed.isNotEmpty()) fill.unite(landed)
-            fill.cutOut(others)
-            if (landed.isNotEmpty() || others.isNotEmpty()) prune(zone, fill, pour.apron.copy().also { it.subtract(others) })
+            val rest = cutBoth(fill, pour.apron, others)
+            if (landed.isNotEmpty() || others.isNotEmpty()) prune(zone, fill, rest)
         }
         fill.cutOut(before.own)
         if (isHatched) {
@@ -359,6 +365,13 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         border.subtract(others)
         border.intersect(pour.solid)
         fill.unite(border)
+    }
+
+    /** Cuts [others] out of [fill] and gives what they leave of [apron]. */
+    private fun cutBoth(fill: PolygonSet, apron: PolygonSet, others: PolygonSet): PolygonSet {
+        val rest = apron.copy()
+        forEachInParallel(2) { (if (it == 0) fill else rest).cutOut(others) }
+        return rest
     }
 
     private fun PolygonSet.cutOut(other: PolygonSet) {

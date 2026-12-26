@@ -93,7 +93,7 @@ class KnownItemsTest {
         for (flip in Flip.entries) {
             val turn = TurnOver(flip, board.layers.copperCount)
             val turned = picture.flipped(picture.at, turn) as BoardPicture
-            assertEquals(turn.of(picture.layer) to picture.at, turned.layer to turned.at)
+            assertEquals(picture.copy(layer = turn.of(picture.layer)), turned)
             assertEquals(picture, turned.flipped(picture.at, turn))
         }
     }

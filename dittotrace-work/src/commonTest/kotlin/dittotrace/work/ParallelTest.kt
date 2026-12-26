@@ -28,6 +28,18 @@ class ParallelTest {
     }
 
     @Test
+    fun helpsWithTheWorkOfOthers() {
+        // The second number waits for the first, whose work the other threads can take a part of.
+        repeat(50) {
+            val sums = mapInParallel<Unit, Int>(2, listOf(intArrayOf(), intArrayOf(0)), {}) { _, i, done ->
+                mapInParallel(100) { it }.sum() + if (i == 0) 0 else done(0)
+            }
+            assertEquals(listOf(4950, 9900), sums)
+        }
+        assertFailsWith<IllegalStateException> { mapInParallel(3) { i -> mapInParallel(100) { check(i != 1 || it != 37) } } }
+    }
+
+    @Test
     fun waitsForWhatWorkNeeds() {
         val count = 300
         val needs = List(count) { i -> listOf(i * 2 + 1, i * 2 + 2).filter { it < count }.toIntArray() }
