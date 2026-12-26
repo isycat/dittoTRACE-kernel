@@ -59,7 +59,7 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
 
     /** What it takes to route [nets] in [area], or all over where that is empty. */
     fun task(nets: Collection<Int> = this.nets, area: Box = options.area ?: Box.EMPTY, fineness: Int = USUAL_FINENESS, care: Int = 1): Task =
-        Task(nets, options, area, mostVias, fineness, care)
+        Task(nets, options, area, mostVias, fineness, care, isHasty = care == 1)
 
     companion object {
         private const val USUAL_FINENESS = 4

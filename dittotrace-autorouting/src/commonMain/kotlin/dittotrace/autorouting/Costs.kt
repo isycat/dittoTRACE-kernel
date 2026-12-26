@@ -10,10 +10,13 @@ internal class Costs(
     val isUpright: BooleanArray,
     /** For each layer whether tracks can go along it. On others they can only end, at planes. */
     val isOpen: BooleanArray,
+    /** What a search takes each step to cost that is still ahead: with more than [STEP] it is faster, but misses some short ways. */
+    val stepAhead: Int,
 ) {
     companion object {
         const val STEP = 10
         const val DIAGONAL = 14
+        const val HASTY_STEP = 13
         const val EIGHTH_TURN = 4
         const val QUARTER_TURN = 14
 

@@ -39,6 +39,18 @@ fun routeAgain(names: List<String>) {
         println("   by hand: ${sum(board)}, gaps ${opened.facts.connectivity.value.gapCount}; now: ${sum(result.board)}")
         result.open.forEach { println("     open ${board.nets.name(it.net)} ${it.from} ${it.to} ${it.reason}") }
         println("   new faults: " + (after.keys).filter { (after[it] ?: 0) > (before[it] ?: 0) }.associateWith { after.getValue(it) - (before[it] ?: 0) })
+        if (dittotrace.autorouting.Tuning["dump", 0.0] > 0) refilled.facts.view.forEach { i ->
+            val name = if (i.net > 0) refilled.facts.netName(i.net) else "-"
+            for (l in i.layers.toList().filter { it.isCopper && it in refilled.facts.board.layers.enabled }) {
+                val s = i.shape(l)
+                when (i) {
+                    is dittotrace.board.view.TrackItem -> (i.item as? dittotrace.board.TrackSegment)?.let { println("DUMP T ${l} $name ${it.start.x} ${it.start.y} ${it.end.x} ${it.end.y} ${it.width}") }
+                    is dittotrace.board.view.ViaItem -> println("DUMP V ${l} $name ${i.box.left} ${i.box.top} ${i.box.right} ${i.box.bottom} 0")
+                    is dittotrace.board.view.PadItem -> println("DUMP P ${l} $name ${s!!.box.left} ${s.box.top} ${s.box.right} ${s.box.bottom} 0")
+                    else -> Unit
+                }
+            }
+        }
         val old = listed[0].map { listOf(it.check, it.ids.toSet()) }.toSet()
         for ((check, all) in listed[1].filter { listOf(it.check, it.ids.toSet()) !in old }.groupBy { it.check }) {
             if (check.name.startsWith("UNCONN") || check.name.startsWith("SILK")) continue

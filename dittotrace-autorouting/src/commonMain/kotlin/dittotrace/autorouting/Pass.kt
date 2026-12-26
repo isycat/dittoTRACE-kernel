@@ -28,10 +28,12 @@ internal class Task(
     val fineness: Int,
     /** How much is put up with to keep off the spokes that join pads to zones. */
     val care: Int,
+    /** Whether it matters more to be done soon than to find the shortest ways. */
+    val isHasty: Boolean,
     /** Pads that too few spokes join to a zone, with the layer: they get a track into it. */
     val starved: Map<ItemKey, Layer> = emptyMap(),
 ) {
-    fun feeding(starved: Map<ItemKey, Layer>): Task = Task(nets, options, area, mostVias, fineness, care, starved)
+    fun feeding(starved: Map<ItemKey, Layer>): Task = Task(nets, options, area, mostVias, fineness, care, isHasty, starved)
 }
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
@@ -123,6 +125,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
             isOpen = BooleanArray(layers.size) {
                 task.options.layers?.contains(layers[it]) ?: (board.layers.use(layers[it]) != BoardLayers.Use.POWER)
             },
+            stepAhead = if (task.isHasty) Costs.HASTY_STEP else Costs.STEP,
         )
     }
 
@@ -134,11 +137,11 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         const val SMALL_PAD = 6
 
         /** How much longer a track may be to save a via, in nanometres. */
-        const val USUAL_VIA = 2_000_000
+        val USUAL_VIA = Tuning["via", 2_000_000.0].toInt()
         const val SPARED_VIA = 8_000_000
         const val CHEAP_VIA = 700_000
 
         /** What a step costs on top that goes across the direction of most tracks on its layer. */
-        const val ACROSS = 3
+        val ACROSS = Tuning["across", 3.0].toInt()
     }
 }

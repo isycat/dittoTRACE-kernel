@@ -147,15 +147,15 @@ internal class Negotiation(
         .map { link.places[it] % ground.lattice.size }
 
     private companion object {
-        const val MOST_ROUNDS = 60
+        val MOST_ROUNDS = Tuning["rounds", 60.0].toInt()
 
         /** For how many rounds things may get no better. */
-        const val PATIENCE = 12
+        val PATIENCE = Tuning["pat", 12.0].toInt()
         const val FIRST_PRESSURE = 6.0
-        const val GROWTH = 1.5
-        const val MOST_PRESSURE = 4000.0
-        const val HISTORY_STEP = 15
-        const val MOST_HISTORY = 4000
+        val GROWTH = Tuning["growth", 1.5]
+        val MOST_PRESSURE = Tuning["most", 4000.0]
+        val HISTORY_STEP = Tuning["hist", 50.0].toInt()
+        val MOST_HISTORY = Tuning["mosth", 4000.0].toInt()
 
         /** After so many clashes a net makes do with narrow tracks. */
         const val WIDE_TRIES = 4

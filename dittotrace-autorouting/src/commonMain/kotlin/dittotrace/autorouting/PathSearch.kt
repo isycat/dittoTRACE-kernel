@@ -150,13 +150,13 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     }
 
     /**
-     * What is still to be paid from here, more or less: somewhat more than the least it can be. The way found may then not be the very
+     * What is still to be paid from here, more or less. Where that is more than the least it can be, the way found may not be the very
      * cheapest, but far fewer places are looked at.
      */
     private fun rest(x: Int, y: Int): Int {
         val dx = if (x < goalLeft) goalLeft - x else if (x > goalRight) x - goalRight else 0
         val dy = if (y < goalTop) goalTop - y else if (y > goalBottom) y - goalBottom else 0
-        return EAGER_STEP * maxOf(dx, dy) + EAGER_TURN * minOf(dx, dy)
+        return costs.stepAhead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
     }
 
     private fun useCost(layer: Int, global: Int): Int = ground.history[layer][global] + if (trackUse[layer][global] > 0) present else 0
@@ -253,8 +253,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     companion object {
         private const val WAYS = 8
-        private const val EAGER_STEP = 13
-        private const val EAGER_TURN = 5
+        private const val DIAGONAL_AHEAD = 4
         private const val VIA = 8
 
         /** The most layers there can be, after [VIA]. */

@@ -100,7 +100,7 @@ class AutoRouter(
 
     private companion object {
         const val LEAST_REACH = 1_500_000
-        const val ATTEMPTS = 6
+        val ATTEMPTS = Tuning["attempts", 6.0].toInt()
         const val MOST_DROPS = 4
         const val FULL_CARE = 20
 
