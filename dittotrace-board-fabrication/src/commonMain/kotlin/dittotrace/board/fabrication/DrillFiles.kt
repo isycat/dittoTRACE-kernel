@@ -8,8 +8,7 @@ import dittotrace.model.Layer
 data class DrillOptions(
     /** Null for drill files in the Gerber format. */
     val excellon: ExcellonFormat? = ExcellonFormat(),
-    /** Whether places count from the origin that the board sets for its files, and not from that of the sheet. */
-    val isFromOrigin: Boolean = false,
+    val start: StartPoint = StartPoint.SHEET,
     /** Digits after the point in Gerber drill files, 5 or 6. */
     val gerberDecimals: Int = 6,
     /** Whether Gerber drill files say which vias the solder mask covers, which can be many. */
@@ -34,7 +33,7 @@ internal class DrillDesk(val facts: BoardFacts, val options: DrillOptions, val s
     val name: String = facts.view.texts.project.name
     val copperLayers: Int = facts.board.layers.copperCount
     val holes: Holes = Holes(facts)
-    val origin: Point = if (options.isFromOrigin) facts.board.setup.origin else Point.ZERO
+    val origin: Point = options.start.on(facts.board)
     val isMerged: Boolean = options.excellon?.isMerged == true
 
     /** The holes of a file, or none where the file is not needed. */

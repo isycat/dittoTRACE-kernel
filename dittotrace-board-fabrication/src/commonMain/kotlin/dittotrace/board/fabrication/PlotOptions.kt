@@ -7,8 +7,7 @@ import dittotrace.gerber.GerberFormat
 /** What is drawn on the layers of a board, and how. */
 data class PlotOptions(
     val format: GerberFormat = GerberFormat(),
-    /** Whether places are counted from the point the board sets for its drill and placement files, and not from that of its sheet. */
-    val isFromOrigin: Boolean = false,
+    val start: StartPoint = StartPoint.SHEET,
     val showsReferences: Boolean = true,
     val showsValues: Boolean = true,
     /** Whether the texts of footprints are drawn, references and values among them. */
@@ -37,7 +36,7 @@ data class PlotOptions(
                     hasNets = isNotOff("usegerberadvancedattributes"),
                     hasMacros = !flag("disableapertmacros"),
                 ),
-                isFromOrigin = flag("useauxorigin"),
+                start = if (flag("useauxorigin")) StartPoint.BOARD_ORIGIN else StartPoint.SHEET,
                 keepsSilkOffOpenings = flag("subtractmaskfromsilk"),
                 unfitted = Unfitted(flag("hidednponfab"), isNotOff("sketchdnponfab"), isNotOff("crossoutdnponfab")),
                 dashes = DashLengths(ratio("dashed_line_dash_ratio", usual.dash), ratio("dashed_line_gap_ratio", usual.gap)),

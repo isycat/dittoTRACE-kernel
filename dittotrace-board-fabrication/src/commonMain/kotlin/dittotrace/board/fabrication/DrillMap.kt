@@ -27,7 +27,7 @@ import dittotrace.syntax.formatPlaces
 
 /** Drawings of the holes in each drill file over the outline of the board, with a sign for each tool and a list of them. */
 internal fun drillMaps(desk: DrillDesk): List<ExportedFile> {
-    val header = headerAttributes(desk.facts, desk.stamp) + listOf("TF.FileFunction,Drillmap", "TF.FilePolarity,Positive")
+    val header = headerAttributes(desk.facts, desk.stamp, desk.origin) + listOf("TF.FileFunction,Drillmap", "TF.FilePolarity,Positive")
     val outline = desk.outline()
     return desk.wanted.map { set ->
         val writer = GerberWriter(GerberFormat(decimals = 5, hasNets = false), desk.origin)

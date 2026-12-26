@@ -23,7 +23,7 @@ internal val HoleKind.function: ApertureFunction get() = when (this) {
 
 /** Drill files in the Gerber format, and those that say how vias are filled and closed. */
 internal class GerberDrills(private val desk: DrillDesk) {
-    private val header = headerAttributes(desk.facts, desk.stamp)
+    private val header = headerAttributes(desk.facts, desk.stamp, desk.origin)
     private val usual = desk.facts.board.setup.vias
 
     fun files(): List<ExportedFile> = buildList {

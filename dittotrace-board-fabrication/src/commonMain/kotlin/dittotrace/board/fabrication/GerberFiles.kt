@@ -1,7 +1,6 @@
 package dittotrace.board.fabrication
 
 import dittotrace.board.rules.RuleBook
-import dittotrace.geometry.Point
 import dittotrace.gerber.GerberWriter
 import dittotrace.gerber.ItemAttributes
 import dittotrace.model.Layer
@@ -23,29 +22,41 @@ data class GerberOptions(
 
 /** The Gerber file of each layer of the board of [book], and the job file that says what they are. */
 fun gerberFiles(book: RuleBook, options: GerberOptions, stamp: ExportStamp): List<ExportedFile> {
-    val board = book.facts.board
-    val name = book.facts.view.texts.project.name
-    val layers = ((options.layers ?: board.layers.enabled) and board.layers.enabled).displayOrder()
-    val names = layers.map { fileName(name, board.layers.name(it), if (options.hasOldExtensions) oldExtension(it) else "gbr") }
-    val header = headerAttributes(book.facts, stamp)
-    val files = mapInParallel(layers.size) { i ->
-        val content = gerberFile(book, listOf(layers[i]) + (options.onAllLayers - layers[i]), options.plot, header, stamp.remark())
-        ExportedFile(names[i], content)
-    }
-    if (!options.hasJobFile) return files
-    return files + ExportedFile(fileName(name, "job", "gbrjob"), JobFile(book, stamp).text(layers.zip(names)))
+    val set = GerberSet(book, options, stamp)
+    return mapInParallel(set.layers.size, set::file) + listOfNotNull(set.jobFile())
 }
 
-/** One file with all of [layers], which is that of the first. */
-private fun gerberFile(book: RuleBook, layers: List<Layer>, options: PlotOptions, header: List<String>, remark: String): ByteArray {
-    val board = book.facts.board
-    val writer = GerberWriter(options.format, if (options.isFromOrigin) board.setup.origin else Point.ZERO)
-    for (layer in layers) drawLayer(LayerDesk(book, layer, options, writer))
-    val attributes = listOfNotNull(
-        "TF.FileFunction," + fileFunction(layers.first(), board.layers.copperCount),
-        polarity(layers.first())?.let { "TF.FilePolarity,$it" },
-    )
-    return writer.file(header + attributes, remark)
+/** The Gerber files that [options] ask for, to be made one by one. Several threads can do so at once. */
+class GerberSet(private val book: RuleBook, private val options: GerberOptions, private val stamp: ExportStamp) {
+    private val board = book.facts.board
+    private val project = book.facts.view.texts.project.name
+    private val origin = options.plot.start.on(board)
+    private val header = headerAttributes(book.facts, stamp, origin)
+
+    /** The layers with a file each, in the order of the files. */
+    val layers: List<Layer> = ((options.layers ?: board.layers.enabled) and board.layers.enabled).displayOrder()
+
+    /** The names of the files of [layers]. */
+    val names: List<String> =
+        layers.map { fileName(project, board.layers.name(it), if (options.hasOldExtensions) oldExtension(it) else "gbr") }
+
+    /** The name of the job file, or null where none is wanted. */
+    val jobName: String? = if (options.hasJobFile) fileName(project, "job", "gbrjob") else null
+
+    /** The file of the layer with this [index]. */
+    fun file(index: Int): ExportedFile {
+        val layer = layers[index]
+        val writer = GerberWriter(options.plot.format, origin)
+        for (drawn in listOf(layer) + (options.onAllLayers - layer)) drawLayer(LayerDesk(book, drawn, options.plot, writer))
+        val attributes = listOfNotNull(
+            "TF.FileFunction," + fileFunction(layer, board.layers.copperCount),
+            polarity(layer)?.let { "TF.FilePolarity,$it" },
+        )
+        return ExportedFile(names[index], writer.file(header + attributes, stamp.remark()))
+    }
+
+    /** The file that says what the others are, or null where it is not wanted. */
+    fun jobFile(): ExportedFile? = jobName?.let { ExportedFile(it, JobFile(book, stamp).text(layers.zip(names))) }
 }
 
 /** Draws all that is on the layer of [desk]. */

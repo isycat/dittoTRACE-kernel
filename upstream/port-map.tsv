@@ -2315,3 +2315,7 @@ dittotrace-pdf/src/commonTest/kotlin/dittotrace/pdf/PdfFileTest.kt	qa/tests/comm
 dittotrace-pdf/src/jvmTest/kotlin/dittotrace/pdf/PictureTest.kt	-
 dittotrace-schematic-pdf/src/jvmTest/kotlin/dittotrace/schematic/pdf/SchematicPdfTest.kt	qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp
 dittotrace-board-fabrication/src/jvmTest/kotlin/dittotrace/board/fabrication/pdf/BoardPdfTest.kt	-
+dittotrace-export/src/commonMain/kotlin/dittotrace/export/ExportChoice.kt	-
+dittotrace-export/src/commonMain/kotlin/dittotrace/export/ExportSet.kt	-
+dittotrace-export/src/commonTest/kotlin/dittotrace/export/ExportSetTest.kt	-
+dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/StartPoint.kt	-

@@ -1,7 +1,7 @@
 package dittotrace.board.fabrication
 
-import dittotrace.board.Board
 import dittotrace.board.rules.BoardFacts
+import dittotrace.geometry.Point
 import dittotrace.gerber.gerberField
 import dittotrace.model.Layer
 
@@ -40,22 +40,21 @@ internal class ProjectId(facts: BoardFacts) {
     }
 }
 
-/** The attributes at the head of all Gerber files of a board. */
-internal fun headerAttributes(facts: BoardFacts, stamp: ExportStamp): List<String> {
+/** The attributes at the head of all Gerber files of a board that count places from [origin]. */
+internal fun headerAttributes(facts: BoardFacts, stamp: ExportStamp, origin: Point): List<String> {
     val project = ProjectId(facts)
     fun field(text: String) = text.replace(",", "_").replace("*", "\\u002A").replace("%", "\\u0025")
     return listOf(
         "TF.GenerationSoftware,${gerberField(stamp.vendor)},${gerberField(stamp.application)},${stamp.version}",
         "TF.CreationDate,${stamp.time}",
         "TF.ProjectId,${field(project.name)},${project.guid},${field(project.revision).ifEmpty { "rev?" }}",
-        "TF.SameCoordinates,${sameCoordinates(facts.board)}",
+        "TF.SameCoordinates,${sameCoordinates(origin)}",
     )
 }
 
-/** Files with the same text here fit over each other. */
-private fun sameCoordinates(board: Board): String {
-    val origin = board.setup.origin
-    if (board.setup.plotting["useauxorigin"] != "yes" || origin.x == 0 || origin.y == 0) return "Original"
+/** Files with the same text here count places from the same [origin], so they fit over each other. */
+private fun sameCoordinates(origin: Point): String {
+    if (origin == Point.ZERO) return "Original"
     fun hex(value: Int) = value.toUInt().toString(radix = 16)
     return "PX${hex(origin.x)}PY${hex(origin.y)}"
 }

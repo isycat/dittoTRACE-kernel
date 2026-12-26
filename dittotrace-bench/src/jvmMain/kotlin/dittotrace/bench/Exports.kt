@@ -8,6 +8,7 @@ import dittotrace.board.fabrication.GerberOptions
 import dittotrace.board.fabrication.PlacementChoice
 import dittotrace.board.fabrication.PlacementOptions
 import dittotrace.board.fabrication.PlotOptions
+import dittotrace.board.fabrication.StartPoint
 import dittotrace.board.fabrication.drillFiles
 import dittotrace.board.fabrication.gerberFiles
 import dittotrace.board.fabrication.gerberPlacementFiles
@@ -54,7 +55,7 @@ object Exports {
         }
         val old = PlotOptions(
             GerberFormat(decimals = 5, isExtended = false, hasNets = false, hasMacros = false),
-            isFromOrigin = true,
+            start = StartPoint.BOARD_ORIGIN,
             showsValues = false,
             keepsSilkOffOpenings = true,
         )
@@ -63,7 +64,7 @@ object Exports {
         save("drills", drillFiles(facts, DrillOptions(hasMap = true, hasReport = true), stamp))
         val inches =
             ExcellonFormat(isMetric = false, ExcellonFormat.Zeros.NO_TRAILING, isMirrored = true, isMerged = true, millsSlots = false)
-        save("inches", drillFiles(facts, DrillOptions(inches, isFromOrigin = true), stamp))
+        save("inches", drillFiles(facts, DrillOptions(inches, start = StartPoint.BOARD_ORIGIN), stamp))
         save("drawn", drillFiles(facts, DrillOptions(excellon = null, listsMaskedVias = true), stamp))
         val all = PlacementChoice(withoutUnfitted = false)
         save(

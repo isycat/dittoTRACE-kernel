@@ -29,8 +29,7 @@ data class PlacementOptions(
     /** Whether the file is a table with commas, and not a text in columns. */
     val isTable: Boolean = true,
     val isMetric: Boolean = true,
-    /** Whether places count from the origin that the board sets for its files. */
-    val isFromOrigin: Boolean = false,
+    val start: StartPoint = StartPoint.SHEET,
     /** Whether places on the back are as seen from there. */
     val isBackSeenFromBehind: Boolean = false,
 )
@@ -68,7 +67,8 @@ fun placementFile(facts: BoardFacts, options: PlacementOptions, stamp: ExportSta
     } else {
         FRONT
     }
-    val parts = placedParts(facts, choice).map { PlacementLine(it, facts, options) }
+    val origin = options.start.on(facts.board)
+    val parts = placedParts(facts, choice).map { PlacementLine(it, origin, options) }
         .sortedWith(compareBy<PlacementLine> { it.side }.thenComparator { a, b -> compareNatural(a.reference, b.reference) })
     val name = facts.view.texts.project.name + "-" + side
     if (options.isTable) return ExportedFile("$name-pos.csv", table(parts))
@@ -79,7 +79,7 @@ private const val FRONT = "top"
 private const val BACK = "bottom"
 
 /** What a placement file says of one part. */
-private class PlacementLine(part: PlacedPart, facts: BoardFacts, options: PlacementOptions) {
+private class PlacementLine(part: PlacedPart, origin: Point, options: PlacementOptions) {
     val reference = part.reference.inOneLine()
     val value = part.value.inOneLine()
     val source = part.footprint.source.name
@@ -90,7 +90,7 @@ private class PlacementLine(part: PlacedPart, facts: BoardFacts, options: Placem
 
     init {
         val unit = if (options.isMetric) MILLIMETRE else INCH
-        val at = part.footprint.at - if (options.isFromOrigin) facts.board.setup.origin else Point.ZERO
+        val at = part.footprint.at - origin
         val isMirrored = part.footprint.isOnBack && options.isBackSeenFromBehind
         val turn = part.footprint.transform.rotation
         x = (if (isMirrored) -at.x else at.x) * unit

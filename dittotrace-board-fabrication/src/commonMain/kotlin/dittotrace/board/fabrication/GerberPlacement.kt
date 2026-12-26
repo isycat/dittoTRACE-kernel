@@ -26,14 +26,15 @@ import dittotrace.syntax.formatSixDigits
 fun gerberPlacementFiles(book: RuleBook, options: PlacementOptions, hasOutline: Boolean, stamp: ExportStamp): List<ExportedFile> {
     val parts = placedParts(book.facts, options.choice)
     val sides = listOf(Layer.FRONT_COPPER to options.choice.hasFront, Layer.BACK_COPPER to options.choice.hasBack)
+    val origin = options.start.on(book.facts.board)
     return sides.filter { it.second }.map { (side, _) ->
-        val desk = PlacementDesk(book, side, if (options.isFromOrigin) book.facts.board.setup.origin else Point.ZERO)
+        val desk = PlacementDesk(book, side, origin)
         desk.draw(parts.filter { it.footprint.layer == side }, hasOutline)
         ExportedFile(book.facts.view.texts.project.name + "-pnp_" + (if (desk.isBack) "bottom" else "top") + ".gbr", desk.file(stamp))
     }
 }
 
-private class PlacementDesk(private val book: RuleBook, private val side: Layer, origin: Point) {
+private class PlacementDesk(private val book: RuleBook, private val side: Layer, private val origin: Point) {
     val isBack: Boolean = side == Layer.BACK_COPPER
     private val writer = GerberWriter(origin = origin)
 
@@ -44,7 +45,7 @@ private class PlacementDesk(private val book: RuleBook, private val side: Layer,
 
     fun file(stamp: ExportStamp): ByteArray {
         val name = if (isBack) "L${book.facts.board.layers.copperCount},Bot" else "L1,Top"
-        val header = headerAttributes(book.facts, stamp) + listOf("TF.FileFunction,Component,$name", "TF.FilePolarity,Positive")
+        val header = headerAttributes(book.facts, stamp, origin) + listOf("TF.FileFunction,Component,$name", "TF.FilePolarity,Positive")
         return writer.file(header, stamp.remark())
     }
 

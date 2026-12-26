@@ -224,6 +224,6 @@ class DrillFilesTest {
     @Test
     fun placesCountFromTheOriginOfTheBoard() {
         val book = book(via(12, 8), setup = "(aux_axis_origin 10 10)")
-        assertContains(files(book, DrillOptions(isFromOrigin = true)).named("test-PTH.drl").text, "X2.0Y2.0\n")
+        assertContains(files(book, DrillOptions(start = StartPoint.BOARD_ORIGIN)).named("test-PTH.drl").text, "X2.0Y2.0\n")
     }
 }
