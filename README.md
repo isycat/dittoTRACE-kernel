@@ -16,6 +16,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-strokefont` | The outlines of KiCad's stroke font, one glyph for each character |
 | `dittotrace-outlinefont` | Text drawn with TrueType and OpenType fonts that the program hands over as files: their outlines, and the rules for ligatures, kerning, accents and joined scripts |
 | `dittotrace-drawing` | Text and shapes as they are drawn: fonts, markup, line breaks, line endings, hatching, hit tests |
+| `dittotrace-drawing-files` | Drawings of others as shapes: DXF and SVG as outlines or filled, and pictures traced into filled shapes |
 | `dittotrace-expressions` | The `${variables}` and `@{expressions}` in texts |
 | `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
 | `dittotrace-schematic-connectivity` | The nets and buses of a schematic, kept up to date through edits, and which nets an edit would join |
