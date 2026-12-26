@@ -10,10 +10,8 @@ import dittotrace.geometry.last
 import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.reversed
 import dittotrace.geometry.simplify
-import dittotrace.routing.Effort
 import dittotrace.routing.LayerRange
 import dittotrace.routing.Line
-import dittotrace.routing.Optimizer
 import dittotrace.routing.RoutedArc
 import dittotrace.routing.RoutedItem
 import dittotrace.routing.RoutedSegment
@@ -36,6 +34,7 @@ internal class Weaver(
     /** What is laid. */
     val branch: World = bench.world.branch()
     private val lines = ArrayList<Line>()
+    private val vias = ArrayList<RoutedVia>()
 
     fun lay(plan: NetPlan) {
         val junctions = plan.links.flatMapTo(HashSet()) { listOf(it.places.first(), it.places.last()) }
@@ -46,6 +45,7 @@ internal class Weaver(
             if (news.size > viasLeft || !hasRoom(tracks + news)) continue
             viasLeft -= news.size
             news.forEach(branch::add)
+            this.vias += news
             for (track in tracks) {
                 branch.add(track)
                 lines += track
@@ -114,17 +114,5 @@ internal class Weaver(
     }
 
     /** Makes all tracks shorter and simpler where there is room for that. */
-    fun tidy() {
-        repeat(TIDY_ROUNDS) {
-            for (line in lines) {
-                branch.remove(line)
-                Optimizer(branch, Effort.MERGE_SEGMENTS or Effort.MERGE_OBTUSE or Effort.SMART_PADS).optimize(line)
-                branch.add(line)
-            }
-        }
-    }
-
-    private companion object {
-        const val TIDY_ROUNDS = 2
-    }
+    fun tidy() = Tidying(bench.rules.book, branch, lines, vias).run()
 }

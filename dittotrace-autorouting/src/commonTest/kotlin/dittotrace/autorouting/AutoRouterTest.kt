@@ -15,6 +15,7 @@ import dittotrace.board.rules.RuleSettings
 import dittotrace.board.rules.layers
 import dittotrace.board.view.BoardTexts
 import dittotrace.board.view.BoardView
+import dittotrace.board.view.PadItem
 import dittotrace.board.zones.ZoneFiller
 import dittotrace.expressions.Surroundings
 import dittotrace.geometry.Box
@@ -85,9 +86,41 @@ class AutoRouterTest {
         }
         val book = book(wall + pad("A", 20, 10) + pad("A", 35, 10) + pad("B", 5, 20) + pad("B", 35, 20))
         val result = book.route(AutoRouteOptions(nets = setOf(book.net("A"), book.net("B"))))
-        assertEquals(listOf(book.net("A") to OpenJoint.Reason.NO_WAY), result.open.map { it.net to it.reason })
+        assertEquals(listOf(book.net("A") to OpenJoint.Reason.IMPOSSIBLE), result.open.map { it.net to it.reason })
+        assertTrue(!result.isComplete && result.isKnownImpossible)
+        val ends = result.open.single().let { listOf(it.from, it.to) }.map { book.facts.view[it.item] }
+        assertTrue(ends.all { it is PadItem && it.net == book.net("A") }, "$ends")
         // The two sides of the wall are not joined either.
         book.assertSound(result.board, gaps = 2)
+    }
+
+    @Test
+    fun whatOnlyFindsNoWayIsNotCalledImpossible() {
+        val result = crossing.route(AutoRouteOptions(layers = LayerSet.of(listOf(Layer.FRONT_COPPER))))
+        assertTrue(!result.isComplete && !result.isKnownImpossible)
+        assertTrue(result.open.none { it.reason == OpenJoint.Reason.IMPOSSIBLE })
+        assertTrue(crossing.route().isComplete)
+    }
+
+    @Test
+    fun rulesOfAnAreaHoldThere() {
+        // The gap in the wall is too narrow for the usual clearance of 0.2 mm on both sides of a track.
+        val wall = listOf("F.Cu", "B.Cu").joinToString("") { layer ->
+            listOf("1" to "11.65", "12.35" to "24").joinToString("") { (from, to) ->
+                "(segment (start 20 $from) (end 20 $to) (width 0.2) (locked yes) (layer \"$layer\") (net \"W\"))"
+            }
+        }
+        val kept = "(keepout (tracks allowed) (vias allowed) (pads allowed) (copperpour allowed) (footprints allowed))"
+        val area = "(zone (net 0) (net_name \"\") (layers \"F.Cu\" \"B.Cu\") (name \"tight\") (hatch edge 0.5) $kept " +
+            "(polygon (pts (xy 17 9) (xy 23 9) (xy 23 15) (xy 17 15))))"
+        val items = wall + area + pad("A", 5, 10) + pad("A", 35, 10)
+        val rule = "(rule near (condition \"A.intersectsArea('tight')\") (constraint clearance (min 0.1mm)))"
+        val strict = book(items)
+        val lenient = book(items, rule)
+        assertEquals(1, strict.route(AutoRouteOptions(nets = setOf(strict.net("A")))).open.size)
+        val result = lenient.route(AutoRouteOptions(nets = setOf(lenient.net("A"))))
+        assertEquals(emptyList(), result.open)
+        lenient.assertSound(result.board, gaps = 2)
     }
 
     @Test

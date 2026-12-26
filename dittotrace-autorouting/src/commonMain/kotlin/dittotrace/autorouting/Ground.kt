@@ -64,9 +64,11 @@ internal class Surveyor(
     fun survey() {
         val usual = probes(null)
         val locals = if (ground.local == null) null else probes(local)
+        val farthest = bench.world.largestClearance + ground.classes.maxOf { maxOf(it.widest, it.via.diameters.first()) } + SPARE
         for (item in bench.world.all) {
-            if (item.isVirtual) continue
-            val isNear = locals != null && ground.local?.isIn(ground.lattice.window(boxOf(item).inflated(FARTHEST))) == true
+            val box = boxOf(item)?.inflated(farthest)
+            if (item.isVirtual || box?.intersects(ground.lattice.box) == false) continue
+            val isNear = locals != null && (box == null || ground.local?.isIn(ground.lattice.window(box)) == true)
             val where = if (isNear) Barrier.Where.ELSEWHERE else Barrier.Where.EVERYWHERE
             for (sizes in ground.classes) {
                 for (kind in 0..layers) {
@@ -133,7 +135,8 @@ internal class Surveyor(
         List(layers + 1) { kind -> sizes.nets.take(2).map { Probe(sizes, it, kind.takeIf { it < layers }, local) } }
     }
 
-    private fun boxOf(item: RoutedItem): Box = item.shape(item.layers.start)?.box ?: Box.EMPTY
+    private fun boxOf(item: RoutedItem): Box? =
+        listOfNotNull(item.shape(item.layers.start), item.hole?.shape(0)).map { it.box }.reduceOrNull(Box::merged)
 
     private fun look(item: RoutedItem, sizes: SizeClass, kind: Int, probes: List<Probe>, where: Barrier.Where) {
         val isVia = kind == layers
@@ -179,8 +182,8 @@ internal class Surveyor(
         /** How many vias wide a pad is that can have vias in it. */
         const val LARGE_PAD = 2.5
 
-        /** Nothing farther than this from an area matters there. */
-        const val FARTHEST = 3_000_000
+        /** How much more than the largest clearance things may have to be apart, for the solder mask. */
+        const val SPARE = 1_000_000
         const val PAD_TO_VIA = 50_000
         const val SPOKE_COST = 30
         const val MOST_EXTRA = 4000
