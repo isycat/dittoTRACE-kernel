@@ -56,6 +56,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-gerber` | Gerber files, object by object: apertures, regions and what each object is |
 | `dittotrace-board-fabrication` | The files a board is made from: Gerber files of its layers with their job file, drill files with maps and reports, and placement files |
 | `dittotrace-parts-list` | The parts of a design as a list to buy and fit them by, as text and as a workbook |
+| `dittotrace-library-search` | One search over the symbols, footprints and finished blocks of all libraries, best finds first, and the footprints that suit a symbol |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |

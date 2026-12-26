@@ -1294,6 +1294,7 @@ dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/MachinedHo
 dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/NetTieTest.kt	qa/tests/pcbnew/test_footprint_net_tie.cpp
 dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/ExclusionsTest.kt	qa/tests/pcbnew/drc/test_drc_unconnected_items_exclusion_loss.cpp
 dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/ExclusionsTest.kt	qa/tests/pcbnew/drc/test_drc_unconnected_save.cpp
+dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/BoardScope.kt	-
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/BoardUpdate.kt	pcbnew/netlist_reader/board_netlist_updater.cpp
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/BoardUpdate.kt	pcbnew/netlist_reader/board_netlist_updater.h
 dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/BoardUpdater.kt	pcbnew/netlist_reader/board_netlist_updater.cpp
@@ -2223,3 +2224,10 @@ dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/PartsList.kt	common
 dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/PartsWorkbook.kt	-
 dittotrace-parts-list/src/commonTest/kotlin/dittotrace/parts/PartsListTest.kt	qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp
 dittotrace-bench/src/jvmMain/kotlin/dittotrace/bench/Exports.kt	-
+dittotrace-library-search/src/commonMain/kotlin/dittotrace/library/search/LibraryEntry.kt	-
+dittotrace-library-search/src/commonMain/kotlin/dittotrace/library/search/LibraryIndex.kt	-
+dittotrace-project/src/commonMain/kotlin/dittotrace/project/Project.kt	-
+dittotrace-project/src/commonMain/kotlin/dittotrace/project/ProjectBoards.kt	-
+dittotrace-project/src/commonMain/kotlin/dittotrace/project/ProjectDirectory.kt	-
+dittotrace-project/src/commonMain/kotlin/dittotrace/project/ProjectHead.kt	-
+dittotrace-project/src/commonMain/kotlin/dittotrace/project/SharedSettings.kt	-
