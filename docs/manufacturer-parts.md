@@ -31,12 +31,29 @@ The kernel does not go online and keeps no keys. The host asks the supplier and 
 | Giving a part to symbols | `EditSymbols(spots, part.fieldsFor(house))`, which can be undone |
 | Checking a design before it is ordered | `DesignParts`: no number, not found, too few in stock, another case or value, what it all costs, and `othersFor` for parts to use instead |
 | What keeps a house from fitting the parts | `ExportSource.assemblyProblems(house)` |
-| All files for an order | `ExportChoice.forAssembly(board, house, corrections)` |
+| All files for an order | `ExportChoice.forAssembly(board, house, corrections)`, which goes by the preset for the house |
+| Export settings under a name | `ExportPreset.SHIPPED` and `ExportPresets`, see below |
 
 The numbers are in the fields `LCSC` and `MPN`. Other names that libraries give them are read as well.
 
 `PartCatalogue` holds all of its parts in memory. It is for the answers to a search and for lists of some ten thousand parts, not for the
 millions that LCSC has.
+
+## Export presets
+
+`ExportSettings` has all that can be set for an export and is the same for every board. `ExportPresets` holds those of a person beside the
+shipped ones for dittoTRACE, JLCPCB and PCBWay; the host keeps its text. What the two makers ask for, looked up on 28 December 2026:
+
+| | JLCPCB | PCBWay |
+| --- | --- | --- |
+| Source | "How to Generate Gerber and Drill Files From KiCad 9", November 2026 | The pictures in the help pages for KiCad 8 (June 2024) and 9 (September 2025), and its plug-in for KiCad |
+| File endings | Protel | `.gbr` in both pages and the plug-in. Only a page of 2021 asks for Protel |
+| X2 commands | On | Off in both pages; an older page says that files with them are not accepted. The attributes are then comments, which any reader passes over |
+| Drill files | Excellon, mm, with a decimal point | The same. The plug-in alone writes inches |
+| Start point | The corner of the sheet | The drill and place origin for Gerber and placement files. The pages leave drill files at the corner, which would not fit the rest, and the plug-in does not |
+| Plated and bare holes | Two files | Two in the page for KiCad 8 and the plug-in, one in the page for KiCad 9. Here two |
+| Slots | Drilled (`G85`) | Milled |
+| Print over mask openings | Not said | Cut off in the page for KiCad 8 and the plug-in |
 
 ## How parts are turned
 

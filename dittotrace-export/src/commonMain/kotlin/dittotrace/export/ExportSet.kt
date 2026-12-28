@@ -8,6 +8,7 @@ import dittotrace.board.fabrication.drillFiles
 import dittotrace.board.fabrication.gerberPlacementFiles
 import dittotrace.board.fabrication.ipc.IpcOptions
 import dittotrace.board.fabrication.ipc.ipc2581File
+import dittotrace.board.fabrication.pdf.BoardPdfOptions
 import dittotrace.board.fabrication.pdf.boardPdf
 import dittotrace.board.fabrication.placementFile
 import dittotrace.board.fabrication.step.ModelSource
@@ -155,11 +156,13 @@ class ExportSet(private val source: ExportSource, private val choice: ExportChoi
                 checkNotNull(schematicPdf(checkNotNull(sheets), options, program, stamp.time)) { "No sheet of the schematic is wanted" }
             }
         }
-        choice.boardDrawing?.takeIf { it.pages.isNotEmpty() || it.hasDrillMaps || it.hasStack }?.let { options ->
-            plan("$name-board.pdf", ExportPurpose.DRAWING) {
-                checkNotNull(boardPdf(book, options, stamp, book.facts.view.texts.fonts)).content
-            }
-        }
+        choice.boardDrawing?.let { addDrawing("$name-board.pdf", it) }
+        choice.layersDrawing?.let { addDrawing("$name-layers.pdf", it) }
+    }
+
+    private fun MutableList<PlannedFile>.addDrawing(name: String, options: BoardPdfOptions) {
+        if (options.pages.isEmpty() && !options.hasDrillMaps && !options.hasStack) return
+        plan(name, ExportPurpose.DRAWING) { checkNotNull(boardPdf(book, options, stamp, book.facts.view.texts.fonts)).content }
     }
 }
 

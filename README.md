@@ -65,7 +65,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-parts-list` | The parts of a design as a list to buy and fit them by, as text and as a workbook, and in the form that assembly houses ask for |
 | `dittotrace-parts-catalogue` | Parts that a supplier sells, with stock and prices: searched, matched with the symbols and footprints of libraries, and held against the parts of a design before it is ordered. See [docs/manufacturer-parts.md](docs/manufacturer-parts.md) |
 | `dittotrace-step` | STEP files as they are written: solids with exact faces, parts taken from other STEP files as they are, their colours, and assemblies of both |
-| `dittotrace-export` | All files that a design is made from as one set, planned first and then made with word of each file, and packed into one ZIP file |
+| `dittotrace-export` | All files that a design is made from as one set, planned first and then made with word of each file, and packed into one ZIP file. Presets keep all settings of an export, for a maker or of one's own |
 | `dittotrace-library-search` | One search over the symbols, footprints and finished blocks of all libraries, best finds first, and the footprints that suit a symbol |
 | `dittotrace-footprints` | Making footprints from the dimensions in a datasheet as IPC-7351 asks for, with outlines, names and usual parts to start from; changing rows of pads, numbers and outlines as a whole |
 | `dittotrace-footprint-checks` | Checking a footprint on its own, before it is on a board, against the rules of a board and the pins of its symbol, with fixes for what is found |

@@ -57,6 +57,8 @@ data class ExportChoice(
     val placement: PlacementOptions? = null,
     val placementDrawing: PlacementDrawing? = null,
     val boardDrawing: BoardPdfOptions? = null,
+    /** A PDF file of layers of the board, beside the drawing that it is made by. */
+    val layersDrawing: BoardPdfOptions? = null,
     val schematicDrawing: SchematicPdfOptions? = null,
     val model: StepOptions? = null,
     /** Whether the files for each purpose are in a folder of their own. */
@@ -80,19 +82,14 @@ data class ExportChoice(
             ExportChoice(GerberOptions(LayerKind.layers(board, kinds)), DrillOptions(), testNetlist = TestNetlistOptions(StartPoint.SHEET))
 
         /** All that is needed to make [board] and to fit its parts. */
-        fun wholeSet(board: Board): ExportChoice = forBoardHouse(board).copy(
-            parts = PartsTable(),
-            placement = PlacementOptions(),
-            boardDrawing = drawingForMaking(),
-            hasFolders = true,
-        )
+        fun wholeSet(board: Board): ExportChoice = ExportPreset.DITTOTRACE.settings.choice(board)
 
         /**
-         * What [house] needs to make [board] and to fit its parts: the files of a bare board, and its parts list and placement file as it
-         * reads them. How a house sees that parts lie in their tapes is not known here, so [corrections] have to come from elsewhere.
+         * What [house] needs to make [board] and to fit its parts, as the preset for it has it. How a house sees that parts lie in their
+         * tapes is not known here, so [corrections] have to come from elsewhere.
          */
         fun forAssembly(board: Board, house: AssemblyHouse, corrections: List<PlacementCorrection> = emptyList()): ExportChoice =
-            forBoardHouse(board).copy(parts = PartsTable(house.parts), placement = house.placement(corrections), hasFolders = true)
+            ExportPreset.of(house).settings.choice(board, corrections = corrections)
 
         /** A drawing of the outline of a board with what is noted beside it, its holes, and what it is made of. */
         fun drawingForMaking(): BoardPdfOptions {
