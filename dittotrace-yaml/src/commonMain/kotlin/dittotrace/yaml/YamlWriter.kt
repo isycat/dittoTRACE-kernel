@@ -30,11 +30,6 @@ class YamlWriter(private val places: Int) {
         value(value)
     }
 
-    fun flag(key: String, value: Boolean) {
-        startEntry(key)
-        sink.ascii(if (value) " true\n" else " false\n")
-    }
-
     /** The words of the line that [write] writes, where it writes any. */
     fun line(key: String, write: LineWriter.() -> Unit) {
         val before = sink.size
@@ -48,7 +43,12 @@ class YamlWriter(private val places: Int) {
     fun texts(key: String, values: Collection<String>, isKeptEmpty: Boolean = false) {
         if (values.isEmpty() && !isKeptEmpty) return
         startEntry(key)
-        sink.ascii(" [")
+        sink.byte(' '.code)
+        flow(values)
+    }
+
+    private fun flow(values: Collection<String>) {
+        sink.byte('['.code)
         var isFirst = true
         for (value in values) {
             if (!isFirst) sink.ascii(", ")
@@ -57,6 +57,9 @@ class YamlWriter(private val places: Int) {
         }
         sink.ascii("]\n")
     }
+
+    /** An item that is a list of texts on one line. */
+    fun textsItem(values: Collection<String>) = lead { flow(values) }
 
     /** What [write] writes, below [key]: entries or items. */
     fun section(key: String, write: YamlWriter.() -> Unit) {
@@ -141,3 +144,5 @@ class YamlWriter(private val places: Int) {
         const val FLOW_MARKS = ",[]{}"
     }
 }
+
+fun YamlWriter.flag(key: String, value: Boolean) = line(key) { word(if (value) "true" else "false") }

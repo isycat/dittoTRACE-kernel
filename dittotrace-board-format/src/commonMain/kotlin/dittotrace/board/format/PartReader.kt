@@ -12,6 +12,11 @@ import dittotrace.board.SchematicOrigin
 import dittotrace.board.TurnOver
 import dittotrace.board.renewed
 import dittotrace.board.withOwnItemsFlipped
+import dittotrace.drawing.format.NOTES
+import dittotrace.drawing.format.lined
+import dittotrace.drawing.format.notes
+import dittotrace.drawing.format.only
+import dittotrace.drawing.format.values
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Transform
@@ -184,7 +189,7 @@ internal class PartReader(
                 line.finish()
             }
             val id = look[PartTextForm.id] ?: usualId
-            return FootprintField(name, look.partText(id, value, face, link, notes), PartTextForm.isHidden !in look)
+            return FootprintField(name, look.text(PartTextForm, id, TextContent(value, face, link), notes), PartTextForm.isHidden !in look)
         }
 
         private fun List<dittotrace.board.BoardDrawing>.connected(): List<dittotrace.board.BoardDrawing> {

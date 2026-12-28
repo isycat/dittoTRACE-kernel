@@ -7,6 +7,9 @@ import dittotrace.board.Track
 import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.Via
+import dittotrace.drawing.format.NOTES
+import dittotrace.drawing.format.lined
+import dittotrace.drawing.format.notes
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
@@ -38,6 +41,13 @@ internal class ConductorReader(private val nets: Nets.Editor, private val ids: G
             netId = IdMixer(IdMixer.Kind.TRACK).add(name).id().low
             items.items(::readItem)
         }
+    }
+
+    /** Reads a via on the net called [netName] that is the pattern for others. */
+    fun readTemplate(node: YamlNode, netName: String): Via {
+        net = if (netName.isEmpty()) Nets.NONE else nets.named(netName)
+        readItem(node)
+        return vias.singleOrNull() ?: node.fail("There should be a via here")
     }
 
     private fun readItem(node: YamlNode) {
@@ -128,7 +138,7 @@ internal class ConductorReader(private val nets: Nets.Editor, private val ids: G
         var mode = PadStack.Mode.PER_LAYER
         val sizes = LinkedHashMap<Layer, Int>()
         node.entries { key, entry ->
-            val size = entry.line(PLACES).length()
+            val size = entry.line().length()
             if (key == INNER_LAYERS) mode = PadStack.Mode.FRONT_INNER_BACK
             val layer = if (key == INNER_LAYERS) PadStack.INNER else LayerWords.find(key)?.takeIf { it.isCopper } ?: entry.unknown(key)
             sizes[layer] = size

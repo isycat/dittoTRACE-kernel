@@ -28,19 +28,22 @@ class LineSlot<T : Any> internal constructor(
 open class LineForm(val start: String = "", val isRun: Boolean = false) {
     internal val firstSlots = ArrayList<LineSlot<*>>()
     internal val otherSlots = ArrayList<LineSlot<*>>()
+    internal val lastSlots = ArrayList<LineSlot<*>>()
     private val byWord = HashMap<String, LineSlot<*>>()
 
-    internal val slotCount: Int get() = firstSlots.size + otherSlots.size
+    internal val slotCount: Int get() = firstSlots.size + otherSlots.size + lastSlots.size
 
     /** Something that every such line says, right after its start. */
-    fun <T : Any> first(name: String, kind: ValueKind<T>): LineSlot<T> {
-        check(otherSlots.isEmpty()) { "$name has to come before all words" }
-        return LineSlot(name, kind, slotCount).also { firstSlots += it }
-    }
+    fun <T : Any> first(name: String, kind: ValueKind<T>): LineSlot<T> = LineSlot(name, kind, slotCount).also { firstSlots += it }
 
     /** A word that the line can have, with what stands after it. */
-    fun <T : Any> word(word: String, kind: ValueKind<T>): LineSlot<T> = LineSlot(word, kind, slotCount).also {
-        otherSlots += it
+    fun <T : Any> word(word: String, kind: ValueKind<T>): LineSlot<T> = added(otherSlots, word, kind)
+
+    /** A word that is written after all others, whenever those were listed. */
+    fun <T : Any> lastWord(word: String, kind: ValueKind<T>): LineSlot<T> = added(lastSlots, word, kind)
+
+    private fun <T : Any> added(slots: MutableList<LineSlot<*>>, word: String, kind: ValueKind<T>) = LineSlot(word, kind, slotCount).also {
+        slots += it
         check(byWord.put(word, it) == null) { "$word is there twice" }
     }
 
@@ -53,7 +56,7 @@ open class LineForm(val start: String = "", val isRun: Boolean = false) {
     val usage: String get() = buildList {
         if (start.isNotEmpty()) add(start)
         firstSlots.mapTo(this) { it.word }
-        otherSlots.mapTo(this) { "[${it.word} ${it.kind.label}".trimEnd() + "]" }
+        (otherSlots + lastSlots).mapTo(this) { "[${it.word} ${it.kind.label}".trimEnd() + "]" }
         if (isRun) add("x,y [~]x,y …")
     }.joinToString(" ")
 }

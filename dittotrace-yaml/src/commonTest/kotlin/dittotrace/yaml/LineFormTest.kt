@@ -30,7 +30,7 @@ private object Path : LineForm(isRun = true) {
     val isLocked = word("locked")
 }
 
-private fun reader(line: String) = YamlNode.of(line.encodeToByteArray()).line(PLACES)
+private fun reader(line: String) = YamlNode.of(line.encodeToByteArray(), PLACES).line()
 
 class LineFormTest {
     @Test

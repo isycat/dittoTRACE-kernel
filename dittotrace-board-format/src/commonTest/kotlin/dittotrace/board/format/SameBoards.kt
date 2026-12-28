@@ -1,35 +1,45 @@
 package dittotrace.board.format
 
 import dittotrace.board.Board
-import dittotrace.board.BoardLayers
-import dittotrace.board.Conductor
+import dittotrace.board.BoardText
+import dittotrace.board.Dimension
 import dittotrace.board.Footprint
-import dittotrace.board.Net
 import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
-import dittotrace.board.Zone
 import dittotrace.board.files.readBoard
 import dittotrace.board.files.writeBoard
+import dittotrace.drawing.format.FileShelf
+import dittotrace.files.embeddedFile
+import dittotrace.files.unpacked
+import dittotrace.model.Bytes
+import dittotrace.model.EmbeddedFiles
 import dittotrace.testkit.kicadFile
+import dittotrace.yaml.cleaned
 
 internal fun kicadBoard(path: String): Board = readBoard(kicadFile("$path.kicad_pcb")).value
 
-/** This board with only what its file can hold so far. */
-internal fun Board.held(): Board = Board(
-    items.edited {
+/** This board as its file gives it back: tracks start at their lower ends, and embedded files are packed as this kernel packs them. */
+internal fun Board.held(): Board = copy(
+    items = items.edited {
         items.forEach { handle, item ->
             when (item) {
                 is TrackSegment -> if (item.end < item.start) set(handle, item.copy(start = item.end, end = item.start))
                 is TrackArc -> if (item.end < item.start) set(handle, item.copy(start = item.end, end = item.start))
-                is Conductor, is Zone, is Footprint -> {}
-                else -> remove(handle)
+                is Footprint -> set(handle, item.copy(embedded = item.embedded.packedAgain()))
+                is Dimension -> set(handle, item.copy(text = item.text.withCleanAngle()))
+                else -> {}
             }
         }
     },
-    nets.edited { nets.table.handles.forEach { set(it, Net(nets.name(it))) } },
-    BoardLayers(enabled = layers.enabled),
-    hasOldTeardrops = hasOldTeardrops,
+    embedded = embedded.packedAgain(),
 )
+
+/** Angles are kept to a billionth of a degree. */
+private fun BoardText.withCleanAngle(): BoardText =
+    copy(content = content.copy(format = content.format.copy(angle = content.format.angle.cleaned())))
+
+private fun EmbeddedFiles.packedAgain(): EmbeddedFiles =
+    copy(files = files.mapValues { (name, file) -> file.unpacked()?.let { embeddedFile(name, it, file.kind) } ?: file })
 
 /** What KiCad's files say of the board but for ids, item by item, in an order that no id has a part in. */
 private fun Board.said(): List<String> {
@@ -74,7 +84,15 @@ internal fun differences(first: Board, second: Board): List<String> {
 
 /** The board as it is after it was saved and opened. */
 internal fun saved(board: Board): OpenedFile {
-    val shelf = FootprintShelf().updated(mapOf("main" to board))
-    val files = writeBoardFiles(board, "main", shelf)
-    return readBoardFiles(files.board, "main", FootprintShelf.of(shelf.toByteArrays()), files.copper)
+    val shelves = BoardShelves().updated(mapOf("main" to board))
+    val files = writeBoardFiles(board, "main", shelves)
+    return readBoardFiles(files.board, "main", shelves.readAgain(), files.copper)
 }
+
+/** All files of the shelves. */
+internal fun BoardShelves.toByteArrays(): Map<String, ByteArray> =
+    footprints.toByteArrays() + files.toByteArrays().mapKeys { "files/${it.key}" }
+
+/** The shelves as a program has them that reads their files. */
+internal fun BoardShelves.readAgain(): BoardShelves =
+    BoardShelves(FootprintShelf.of(footprints.toByteArrays()), FileShelf(files.toByteArrays().mapValues { Bytes(it.value) }))

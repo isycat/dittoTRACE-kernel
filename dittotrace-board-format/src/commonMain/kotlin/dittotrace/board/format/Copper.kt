@@ -1,5 +1,6 @@
 package dittotrace.board.format
 
+import dittotrace.board.BoardDrawing
 import dittotrace.board.DrawnText
 import dittotrace.board.Footprint
 import dittotrace.board.Pad
@@ -21,7 +22,7 @@ import dittotrace.model.Uuid
 import dittotrace.packing.murmurHash128
 
 /** The items of a board that copper is worked out for, in the order of its file. */
-internal class CopperItems(val parts: List<Footprint>, val vias: List<Via>, val areas: List<Zone>)
+internal class CopperItems(val parts: List<Footprint>, val vias: List<Via>, val areas: List<Zone>, val drawings: List<BoardDrawing>)
 
 /**
  * What is worked out from a board and takes long to work out again: the fills of its areas, the rings that they need, and the areas of
@@ -39,6 +40,7 @@ internal class CopperWriter(private val copperLayers: Int) {
         for (area in items.areas) fills(area)
         for (via in items.vias) rings(via.zoneLayers)
         for (part in items.parts) part(part)
+        drawnTexts { change -> items.drawings.forEach { it.withDrawnTexts(change) } }
         return packer.toByteArray()
     }
 
@@ -57,17 +59,15 @@ internal class CopperWriter(private val copperLayers: Int) {
         }
         var hasDrawnTexts = false
         part.withDrawnTexts { text -> text.also { if (it != null) hasDrawnTexts = true } }
-        if (hasDrawnTexts) {
-            drawnTexts(part.copy(drawings = FileOrder.drawings.indices(seen.drawings).map { part.drawings[it] }))
-        } else {
-            packer.number(0)
-        }
+        if (!hasDrawnTexts) return packer.number(0)
+        val inOrder = part.copy(drawings = FileOrder.drawings.indices(seen.drawings).map { part.drawings[it] })
+        drawnTexts { inOrder.withDrawnTexts(it) }
     }
 
-    /** The number of texts that outlines are kept of, and those with their places among all texts of the part. */
-    private fun drawnTexts(part: Footprint) {
+    /** The number of texts that outlines are kept of, and those with their places among all texts that [visit] goes through. */
+    private fun drawnTexts(visit: ((DrawnText?) -> DrawnText?) -> Unit) {
         val drawn = ArrayList<DrawnText?>()
-        part.withDrawnTexts { text -> text.also { drawn += it } }
+        visit { text -> text.also { drawn += it } }
         packer.number(drawn.count { it != null })
         drawn.forEachIndexed { i, text ->
             if (text == null) return@forEachIndexed
@@ -142,14 +142,18 @@ internal class CopperReader(bytes: ByteArray) {
         val teardrops = readAreas(numbers.bytes()).map(::filled)
         val areas = items.areas.map(::filled)
         val vias = items.vias.map { via -> rings()?.let { via.copy(zoneLayers = it) } ?: via }
-        return CopperItems(items.parts.map(::part), vias, areas) to teardrops
+        val parts = items.parts.map(::part)
+        val nextText = drawnTexts()
+        val drawings = if (nextText == null) items.drawings else items.drawings.map { it.withDrawnTexts(nextText) }
+        return CopperItems(parts, vias, areas, drawings) to teardrops
     }
 
-    private fun part(part: Footprint): Footprint = withDrawnTexts(withCopper(part))
+    private fun part(part: Footprint): Footprint = withCopper(part).let { filled -> drawnTexts()?.let(filled::withDrawnTexts) ?: filled }
 
-    private fun withDrawnTexts(part: Footprint): Footprint {
+    /** Reads outlines of texts. What this gives says those of one text after the other; null where there are none. */
+    private fun drawnTexts(): ((DrawnText?) -> DrawnText?)? {
         val count = numbers.count()
-        if (count == 0) return part
+        if (count == 0) return null
         val drawn = HashMap<Int, DrawnText>()
         repeat(count) {
             val i = numbers.int()
@@ -158,7 +162,7 @@ internal class CopperReader(bytes: ByteArray) {
             drawn[i] = DrawnText(text, angle, List(numbers.count()) { line() })
         }
         var at = 0
-        return part.withDrawnTexts { drawn[at++] }
+        return { drawn[at++] }
     }
 
     private fun withCopper(part: Footprint): Footprint {

@@ -11,6 +11,7 @@ import dittotrace.board.ReferencePoint
 import dittotrace.board.Zone
 import dittotrace.board.files.writeFootprint
 import dittotrace.board.renewed
+import dittotrace.drawing.format.FileShelf
 import dittotrace.model.Layer
 import dittotrace.model.LibraryId
 import dittotrace.model.Uuid
@@ -52,6 +53,12 @@ internal class FileOrder<T : BoardItem>(private val order: Comparator<in T>, pri
             FileOrder(ItemOrder.points(last = UNDECIDED)) { writeFootprint(EMPTY.copy(points = listOf(it.copy(id = Uuid.NIL)))) }
         val zones: FileOrder<Zone> =
             FileOrder(ItemOrder.zones(NO_NETS, UNDECIDED)) { writeFootprint(EMPTY.copy(zones = listOf(it.contents().copy(id = Uuid.NIL)))) }
+
+        /** The order of what is drawn on a [board], whose pictures are on the shelf [files]. */
+        fun drawings(board: Board, files: FileShelf): FileOrder<BoardDrawing> = FileOrder(ItemOrder.drawings(UNDECIDED)) { item ->
+            val writer = DrawingWriter(board, emptySet(), files)
+            YamlWriter(PLACES).also { with(writer) { it.drawing(item) } }.toByteArray()
+        }
 
         /** The order of the areas of a [board]. */
         fun areas(board: Board): FileOrder<Zone> = FileOrder(ItemOrder.zones(board.nets, UNDECIDED)) { area ->

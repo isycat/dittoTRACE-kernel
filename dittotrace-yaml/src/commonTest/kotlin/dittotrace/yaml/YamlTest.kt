@@ -14,7 +14,7 @@ private const val PLACES = 6
 
 private fun written(write: YamlWriter.() -> Unit) = YamlWriter(PLACES).apply(write).toByteArray().decodeToString()
 
-private fun node(text: String) = YamlNode.of(text.encodeToByteArray())
+private fun node(text: String) = YamlNode.of(text.encodeToByteArray(), PLACES)
 
 /** What a file says, as lists, maps and texts. */
 private fun tree(node: YamlNode): Any = when {
@@ -104,6 +104,12 @@ class YamlTest {
     }
 
     @Test
+    fun rowsOfTextEndWhereTheNextKeyOfAnItemStarts() {
+        val file = "items:\n  - text: |-\n      a\n\n      b: c\n    at: x\n  - |-\n    d\n    e\n  - f\n"
+        assertEquals(mapOf("items" to listOf(mapOf("text" to "a\n\nb: c", "at" to "x"), "d\ne", "f")), tree(file))
+    }
+
+    @Test
     fun keysCanRepeatWhereThatIsAllowed() {
         val seen = ArrayList<String>()
         node("a: 1\nb: 2\na: 3\n").entries(mayRepeat = true) { key, node -> seen += key + node.text() }
@@ -123,7 +129,7 @@ class YamlTest {
             section("keys") { for (text in texts) text(text, "x") }
         }
         val seen = HashMap<String, YamlNode>()
-        YamlNode.of(file.encodeToByteArray()).entries { key, node -> seen[key] = node }
+        YamlNode.of(file.encodeToByteArray(), PLACES).entries { key, node -> seen[key] = node }
         for ((i, text) in texts.withIndex()) assertEquals(text, seen.getValue("k$i").text())
         assertEquals(texts, seen.getValue("items").texts())
         assertEquals(texts, seen.getValue("row").texts())
@@ -138,7 +144,7 @@ class YamlTest {
         var at = 0
         node(file).entries { _, node ->
             node.items {
-                val line = it.line(PLACES)
+                val line = it.line()
                 val point = points[at++]
                 assertTrue(line.isAtNumber)
                 assertEquals(point, line.point())
@@ -188,7 +194,7 @@ class YamlTest {
         assertEquals(
             "'c' is not understood here at line 1",
             assertFailsWith<YamlError> {
-                node("1 c").line(PLACES).run {
+                node("1 c").line().run {
                     length()
                     finish()
                 }

@@ -3,36 +3,48 @@ package dittotrace.bench
 import dittotrace.board.Board
 import dittotrace.board.files.readBoard
 import dittotrace.board.files.writeBoard
+import dittotrace.board.format.BoardShelves
 import dittotrace.board.format.FootprintShelf
 import dittotrace.board.format.OpenedFile
 import dittotrace.board.format.readBoardFiles
 import dittotrace.board.format.writeBoardFiles
+import dittotrace.drawing.format.FileShelf
+import dittotrace.model.Bytes
 import dittotrace.packing.Zip
 import dittotrace.packing.ZipEntry
 
 /** A board as the files of dittoTRACE's own format. */
-private class OwnFiles(val board: Board, val shelf: FootprintShelf) {
-    val files = writeBoardFiles(board, NAME, shelf)
-    val footprints = shelf.toByteArrays()
+private class OwnFiles(val board: Board, val shelves: BoardShelves) {
+    val files = writeBoardFiles(board, NAME, shelves)
+    private val footprints = shelves.footprints.toByteArrays()
+    private val others = shelves.files.toByteArrays()
 
-    fun open(copper: ByteArray? = files.copper) = readBoardFiles(files.board, NAME, FootprintShelf.of(footprints), copper)
+    fun open(copper: ByteArray? = files.copper) = readBoardFiles(files.board, NAME, shelvesOf(footprints, others), copper)
 
     /** All of these in one file. */
-    fun packed(): ByteArray =
-        Zip.write(listOf(ZipEntry(NAME, files.board), ZipEntry(COPPER, files.copper)) + footprints.map { ZipEntry(it.key, it.value) })
+    fun packed(): ByteArray = Zip.write(
+        listOf(ZipEntry(NAME, files.board), ZipEntry(COPPER, files.copper)) + footprints.map { ZipEntry(it.key, it.value) } +
+            others.map { ZipEntry(FILES + it.key, it.value) },
+    )
 
     companion object {
         const val NAME = "main"
         private const val COPPER = "copper"
+        private const val FILES = "files/"
+
+        private fun shelvesOf(footprints: Map<String, ByteArray>, others: Map<String, ByteArray>) =
+            BoardShelves(FootprintShelf.of(footprints), FileShelf(others.mapValues { Bytes(it.value) }))
 
         fun open(packed: ByteArray): OpenedFile {
             val files = Zip.read(packed).associateTo(HashMap()) { it.name to it.bytes }
             val board = checkNotNull(files.remove(NAME))
             val copper = files.remove(COPPER)
-            return readBoardFiles(board, NAME, FootprintShelf.of(files), copper)
+            val (others, footprints) = files.entries.partition { it.key.startsWith(FILES) }
+            val shelves = shelvesOf(footprints.associate { it.toPair() }, others.associate { it.key.removePrefix(FILES) to it.value })
+            return readBoardFiles(board, NAME, shelves, copper)
         }
 
-        fun of(board: Board) = OwnFiles(board, FootprintShelf().updated(mapOf(NAME to board)))
+        fun of(board: Board) = OwnFiles(board, BoardShelves().updated(mapOf(NAME to board)))
     }
 }
 
@@ -63,7 +75,7 @@ internal fun ownFormatCases(design: Design): List<Case> {
         },
         Case("own board save to one file") {
             val opened = OwnFiles.of(board).open();
-            { OwnFiles(opened.board, opened.shelf.updated(mapOf(OwnFiles.NAME to opened.board))).packed() }
+            { OwnFiles(opened.board, opened.shelves.updated(mapOf(OwnFiles.NAME to opened.board))).packed() }
         },
         Case("own board open") {
             val files = OwnFiles.of(board);
@@ -76,7 +88,7 @@ internal fun ownFormatCases(design: Design): List<Case> {
         Case("own board first save") { { OwnFiles.of(board) } },
         Case("own board save") {
             val opened = OwnFiles.of(board).open();
-            { OwnFiles(opened.board, opened.shelf.updated(mapOf(OwnFiles.NAME to opened.board))) }
+            { OwnFiles(opened.board, opened.shelves.updated(mapOf(OwnFiles.NAME to opened.board))) }
         },
     )
 }

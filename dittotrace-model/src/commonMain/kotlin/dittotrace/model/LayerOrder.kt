@@ -36,6 +36,12 @@ fun LayerSet.topToBottom(selected: Layer = Layer.UNDEFINED): List<Layer> {
     return if (selected in order) listOf(selected) + (order - selected) else order
 }
 
+/** The layers a board is made of from the front to the back, then all others. */
+fun LayerSet.stackOrder(): List<Layer> {
+    val order = inOrder(FRONT_ORDER) + copperStack() + inOrder(BACK_ORDER) + inOrder(TOP_ORDER) + userDefined()
+    return if (order.size == size) order else order + (this - LayerSet.of(order))
+}
+
 /** The layers in the order they are plotted, one over the last. */
 fun LayerSet.plotOrder(): List<Layer> =
     inOrder(PLOT_BACK_ORDER) + (copperStack() - Layer.BACK_COPPER).reversed() + inOrder(PLOT_FRONT_ORDER) +

@@ -2,9 +2,9 @@ package dittotrace.yaml
 
 /**
  * The lines of a file that hold something: where the first and just past the last mark of each is, and how far it is indented. Blank
- * lines, comments and the rows of texts of several lines are not among them.
+ * lines, comments and the rows of texts of several lines are not among them. Lengths in the file have [places] places after the point.
  */
-internal class YamlLines(val bytes: ByteArray) {
+internal class YamlLines(val bytes: ByteArray, val places: Int) {
     private var numbers = IntArray(FIRST_ROOM)
     private var starts = IntArray(FIRST_ROOM)
     private var ends = IntArray(FIRST_ROOM)
@@ -65,7 +65,8 @@ internal class YamlLines(val bytes: ByteArray) {
         ends[count] = end
         indents[count] = start - from
         count++
-        return if (hasBlock(start, end)) blockEnd(next, start - from) else next
+        val block = blockIn(start, end)
+        return if (block < 0) next else blockEnd(next, block - from)
     }
 
     private fun checkLine(start: Int, end: Int, from: Int, number: Int) {
@@ -83,19 +84,24 @@ internal class YamlLines(val bytes: ByteArray) {
         indents = indents.copyOf(size)
     }
 
-    /** Whether the line ends in the mark that rows of text follow. */
-    private fun hasBlock(start: Int, end: Int): Boolean {
+    /** Where the key or the dash is whose text follows in rows below the line; -1 where the line does not end in the mark for that. */
+    private fun blockIn(start: Int, end: Int): Int {
         val last = bytes[end - 1].toInt()
         val mark = when (last) {
             BAR -> end - 1
             PLUS, MINUS -> end - 2
-            else -> return false
+            else -> return -1
         }
-        if (mark < start || bytes[mark].toInt() != BAR) return false
+        if (mark < start || bytes[mark].toInt() != BAR) return -1
         var at = start
-        while (isDash(at, end)) at = skipSpaces(at + 1, end)
+        var dash = start
+        while (isDash(at, end)) {
+            dash = at
+            at = skipSpaces(at + 1, end)
+        }
         val key = keyEnd(at, end)
-        return (if (key < 0) at else skipSpaces(key + 1, end)) == mark
+        val text = if (key < 0) at else skipSpaces(key + 1, end)
+        return if (text != mark) -1 else if (key < 0) dash else at
     }
 
     private fun blockEnd(from: Int, indent: Int): Int {

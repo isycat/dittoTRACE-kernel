@@ -198,14 +198,6 @@ private fun KicadReader.passOver() {
     skip()
 }
 
-private fun kindOf(layer: Layer): StackLayer.Kind? = when (layer) {
-    Layer.FRONT_SILK, Layer.BACK_SILK -> StackLayer.Kind.SILKSCREEN
-    Layer.FRONT_MASK, Layer.BACK_MASK -> StackLayer.Kind.SOLDER_MASK
-    Layer.FRONT_PASTE, Layer.BACK_PASTE -> StackLayer.Kind.SOLDER_PASTE
-    Layer.UNDEFINED -> StackLayer.Kind.DIELECTRIC
-    else -> if (layer.isCopper) StackLayer.Kind.COPPER else null
-}
-
 private const val MOST_STACK_LAYERS = 128
 
 private fun KicadReader.stackup(): Stackup {
@@ -217,7 +209,7 @@ private fun KicadReader.stackup(): Stackup {
         when (it) {
             Word.LAYER -> {
                 val layer = Layer.ofFileName(text())
-                val kind = kindOf(layer) ?: fail("this layer is not made of anything")
+                val kind = StackLayer.kindOf(layer) ?: fail("this layer is not made of anything")
                 if (kind == StackLayer.Kind.DIELECTRIC) dielectrics++
                 val read = stackLayer(StackLayer(kind, "", emptyList(), layer, maxOf(1, dielectrics)))
                 // Once files could be written with the whole stack twice.

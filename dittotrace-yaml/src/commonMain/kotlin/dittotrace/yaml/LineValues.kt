@@ -11,6 +11,9 @@ class LineValues(private val form: LineForm) {
 
     val isEmpty: Boolean get() = said.all { it == null }
 
+    /** All that is said now, to be compared or kept while this goes on to another line. */
+    fun said(): List<Any?> = said.toList()
+
     /** Whether [other], which is of the same form, says just the same. */
     fun saysSameAs(other: LineValues): Boolean = said.contentEquals(other.said)
 
@@ -39,10 +42,15 @@ class LineValues(private val form: LineForm) {
     internal fun write(line: LineWriter) {
         if (form.start.isNotEmpty()) line.word(form.start)
         for (slot in form.firstSlots) slot.write(line, checkNotNull(said[slot.index]) { "a line without its ${slot.word}" })
-        for (slot in form.otherSlots) {
+        line.words(form.otherSlots)
+        line.words(form.lastSlots)
+    }
+
+    private fun LineWriter.words(slots: List<LineSlot<*>>) {
+        for (slot in slots) {
             val value = said[slot.index] ?: continue
-            line.word(slot.word)
-            slot.write(line, value)
+            word(slot.word)
+            slot.write(this, value)
         }
     }
 

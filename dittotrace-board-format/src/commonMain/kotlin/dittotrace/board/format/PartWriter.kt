@@ -7,6 +7,8 @@ import dittotrace.board.FootprintVariant
 import dittotrace.board.Nets
 import dittotrace.board.Pad
 import dittotrace.board.SchematicOrigin
+import dittotrace.drawing.format.LINE
+import dittotrace.drawing.format.notes
 import dittotrace.geometry.Transform
 import dittotrace.model.NATURAL_ORDER
 import dittotrace.model.Uuid
@@ -14,6 +16,7 @@ import dittotrace.model.UuidPath
 import dittotrace.yaml.LineValues
 import dittotrace.yaml.YamlWriter
 import dittotrace.yaml.cleaned
+import dittotrace.yaml.flag
 import dittotrace.yaml.write
 
 /** The type that a pin with a net has where the file does not say it. */
@@ -108,8 +111,10 @@ internal class PartWriter(
     /** Writes where the text of [field] stands, unless that is as [usual]. */
     private fun YamlWriter.text(field: FootprintField, usual: FootprintField) {
         val text = field.text
-        look.set(text, field.isVisible, text.id.takeIf { it in named })
-        usualLook.set(usual.text, usual.isVisible, null)
+        look.set(PartTextForm, text, text.id.takeIf { it in named })
+        look.say(PartTextForm.isHidden, !field.isVisible)
+        usualLook.set(PartTextForm, usual.text, null)
+        usualLook.say(PartTextForm.isHidden, !usual.isVisible)
         val face = text.content.format.face
         val hasMore = face != null || text.content.link.isNotEmpty() || text.properties.isNotEmpty()
         val isPlain = text.content.link.isEmpty() && text.properties.isEmpty() && face == usual.text.content.format.face

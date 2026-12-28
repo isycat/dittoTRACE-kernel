@@ -3,6 +3,12 @@ package dittotrace.board.format
 import dittotrace.board.Nets
 import dittotrace.board.RuleArea
 import dittotrace.board.Zone
+import dittotrace.drawing.format.NOTES
+import dittotrace.drawing.format.holes
+import dittotrace.drawing.format.notes
+import dittotrace.drawing.format.only
+import dittotrace.drawing.format.outline
+import dittotrace.drawing.format.values
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.Polyline
@@ -134,12 +140,6 @@ private fun YamlNode.keptOut(rule: RuleArea): RuleArea {
         }
     }
     return kept
-}
-
-/** The one thing that [read] reads from the line of this node. */
-internal inline fun <T> YamlNode.only(read: LineReader.() -> T): T {
-    val line = line(PLACES)
-    return line.read().also { line.finish() }
 }
 
 internal fun YamlNode.layers(): LayerSet =

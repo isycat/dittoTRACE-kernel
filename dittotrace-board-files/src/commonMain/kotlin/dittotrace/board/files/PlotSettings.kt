@@ -17,7 +17,7 @@ import dittotrace.syntax.list
 /**
  * What boards say about how they are plotted, in the order of their files, with what holds where they say nothing.
  */
-internal val PLOT_DEFAULTS: Map<String, String> = linkedMapOf(
+val PLOT_DEFAULTS: Map<String, String> = linkedMapOf(
     "layerselection" to "0x00000000_00000000_55555555_5755f5ff",
     "plot_on_all_layers_selection" to "0x00000000_00000000_00000000_00000000",
     "disableapertmacros" to "no",

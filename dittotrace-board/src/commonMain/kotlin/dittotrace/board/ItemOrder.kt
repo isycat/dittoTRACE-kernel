@@ -110,7 +110,9 @@ object ItemOrder {
     private fun layerOf(item: BoardDrawing): Layer = if (item is LayerItem) item.layer else Layer.UNDEFINED
 
     /** What is drawn on a board. */
-    val drawings: Comparator<BoardDrawing> = compareBy(::kindOf).thenBy(::layerOf).then { a, b ->
+    val drawings: Comparator<BoardDrawing> = drawings(byId)
+
+    fun drawings(last: Comparator<in BoardDrawing>): Comparator<BoardDrawing> = compareBy(::kindOf).thenBy(::layerOf).then { a, b ->
         when (a) {
             is BoardShape -> boardShapes.compare(a, b as BoardShape)
             is BoardText -> boardTexts.compare(a, b as BoardText)
@@ -120,7 +122,7 @@ object ItemOrder {
             is Barcode -> barcodes.compare(a, b as Barcode)
             else -> 0
         }
-    }.thenBy { it.id }
+    }.then(last)
 
     /** What is drawn on a footprint that is turned by [rotation]. */
     fun footprintDrawings(rotation: Angle = Angle.ZERO, last: Comparator<in BoardDrawing> = byId): Comparator<BoardDrawing> {

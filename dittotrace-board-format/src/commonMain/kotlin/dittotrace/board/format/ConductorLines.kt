@@ -7,6 +7,8 @@ import dittotrace.board.PadStack
 import dittotrace.board.SideFinish
 import dittotrace.board.UnusedRings
 import dittotrace.board.Via
+import dittotrace.drawing.format.Words
+import dittotrace.drawing.format.YES_NO
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.model.Uuid

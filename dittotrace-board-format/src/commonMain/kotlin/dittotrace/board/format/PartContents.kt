@@ -4,11 +4,16 @@ import dittotrace.board.AlignmentTarget
 import dittotrace.board.Barcode
 import dittotrace.board.BoardDrawing
 import dittotrace.board.BoardItem
+import dittotrace.board.BoardPicture
 import dittotrace.board.BoardShape
+import dittotrace.board.BoardTable
 import dittotrace.board.BoardText
 import dittotrace.board.BoardTextBox
+import dittotrace.board.Dimension
 import dittotrace.board.Footprint
 import dittotrace.board.FootprintOverrides
+import dittotrace.board.GeneratedTable
+import dittotrace.board.LocalGrid
 import dittotrace.board.NetItem
 import dittotrace.board.Nets
 import dittotrace.board.Pad
@@ -16,9 +21,11 @@ import dittotrace.board.ReferencePoint
 import dittotrace.board.SchematicOrigin
 import dittotrace.board.TurnOver
 import dittotrace.board.Zone
+import dittotrace.board.origin
 import dittotrace.board.renewed
 import dittotrace.board.withOwnItemsFlipped
 import dittotrace.geometry.Flip
+import dittotrace.geometry.Point
 import dittotrace.geometry.Transform
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
@@ -118,14 +125,19 @@ private fun Footprint.contentIds(): Map<Uuid, Uuid> {
 }
 
 /** The id of an item of a footprint by what it is. That of a pad is the same wherever the pad is, as it goes by its number. */
-private fun BoardItem.contentId(): Uuid {
+internal fun BoardItem.contentId(kind: IdMixer.Kind = IdMixer.Kind.PART_ITEM): Uuid {
     if (this is Pad) return IdMixer(IdMixer.Kind.PAD).add(number).id()
-    val mixer = IdMixer(IdMixer.Kind.PART_ITEM)
+    val mixer = IdMixer(kind)
     for (layer in layers) mixer.add(layer.id)
     when (this) {
         is BoardShape -> mixer.add(figure)
         is BoardText -> mixer.add(at).add(content.text)
         is BoardTextBox -> mixer.add(outline).add(content.text)
+        is BoardPicture -> mixer.add(at).add(PICTURE)
+        is Dimension -> mixer.add(start).add(end)
+        is BoardTable -> mixer.add(body.origin ?: Point.ZERO).add(TABLE)
+        is GeneratedTable -> mixer.add(body.origin ?: Point.ZERO).add(TABLE)
+        is LocalGrid -> mixer.add(at).add(GRID)
         is Barcode -> mixer.add(at).add(text)
         is AlignmentTarget -> mixer.add(at)
         is ReferencePoint -> mixer.add(at)
@@ -134,6 +146,10 @@ private fun BoardItem.contentId(): Uuid {
     }
     return mixer.id()
 }
+
+private const val PICTURE = "picture"
+private const val TABLE = "table"
+private const val GRID = "grid"
 
 /** The shapes of copper of this part, seen from the front, and then its areas, in the order of its file. */
 internal fun Footprint.otherCopper(): List<NetItem> {

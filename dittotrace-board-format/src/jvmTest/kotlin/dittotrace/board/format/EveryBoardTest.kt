@@ -27,7 +27,7 @@ class EveryBoardTest {
     fun nothingIsLostOnAnyOfKicadsBoards() {
         val wrong = boards().filter { it.substringAfterLast('/') !in WRITTEN_ANOTHER_WAY }.map { name ->
             val board = readable(name) ?: return@map null
-            val found = differences(board, saved(board).board)
+            val found = runCatching { differences(board, saved(board).board) }.getOrElse { return@map "$name: $it" }
             if (found.isEmpty()) null else "$name: ${found.size}\n" + rows(found).take(SHOWN).joinToString("\n")
         }.toList().filterNotNull()
         assertEquals("", wrong.sorted().joinToString("\n\n"))
@@ -37,11 +37,13 @@ class EveryBoardTest {
     fun savingAgainChangesNoByte() {
         val wrong = boards().map { name ->
             val board = readable(name) ?: return@map null
-            val shelf = FootprintShelf().updated(mapOf("main" to board))
-            val files = writeBoardFiles(board, "main", shelf)
-            val before = shelf.toByteArrays() + ("board" to files.board) + ("copper" to files.copper)
-            val opened = readBoardFiles(files.board, "main", FootprintShelf.of(shelf.toByteArrays()), files.copper)
-            val again = opened.shelf.updated(mapOf("main" to opened.board))
+            val shelves = BoardShelves().updated(mapOf("main" to board))
+            val files = writeBoardFiles(board, "main", shelves)
+            val before = shelves.toByteArrays() + ("board" to files.board) + ("copper" to files.copper)
+            val opened = runCatching {
+                readBoardFiles(files.board, "main", shelves.readAgain(), files.copper)
+            }.getOrElse { return@map "$name: $it" }
+            val again = opened.shelves.updated(mapOf("main" to opened.board))
             val second = writeBoardFiles(opened.board, "main", again)
             val after = again.toByteArrays() + ("board" to second.board) + ("copper" to second.copper)
             val changed = (before.keys + after.keys).filterNot { before[it].contentEquals(after[it]) }

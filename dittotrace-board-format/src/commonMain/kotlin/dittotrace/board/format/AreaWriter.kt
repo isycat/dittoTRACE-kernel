@@ -4,11 +4,16 @@ import dittotrace.board.Board
 import dittotrace.board.Nets
 import dittotrace.board.RuleArea
 import dittotrace.board.Zone
+import dittotrace.drawing.format.notes
+import dittotrace.drawing.format.outlines
+import dittotrace.drawing.format.written
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.model.stackOrder
 import dittotrace.yaml.LayerWords
 import dittotrace.yaml.LineValues
 import dittotrace.yaml.YamlWriter
+import dittotrace.yaml.flag
 import dittotrace.yaml.write
 
 internal const val AREA = "area"
@@ -54,10 +59,6 @@ internal class AreaWriter(private val board: Board, private val named: Set<Uuid>
         notes(area.properties)
     }
 
-    private fun YamlWriter.written(key: String, values: LineValues) {
-        if (!values.isEmpty) line(key) { write(values) }
-    }
-
     private fun YamlWriter.rule(rule: RuleArea) {
         texts("keeps out", KEPT_OUT.filter { it.second(rule) }.map { it.first })
         if (rule.placesFootprints) flag("places parts", true)
@@ -85,4 +86,4 @@ internal fun Zone.isMade(board: Board): Boolean = teardrop != null && !board.has
 
 internal fun LayerSet.ifNone(other: LayerSet): LayerSet = if (isEmpty()) other else this
 
-internal fun wordsOf(layers: LayerSet): List<String> = layers.sorted().map(LayerWords::of)
+internal fun wordsOf(layers: LayerSet): List<String> = layers.stackOrder().map(LayerWords::of)

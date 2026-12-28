@@ -10,7 +10,7 @@ import dittotrace.model.Uuid
  * hold the ids that nothing names. How it does so can never change, as files may name what it gave.
  */
 internal class IdMixer(kind: Kind) {
-    enum class Kind { TRACK, VIA, AREA, PART, PAD, PART_ITEM }
+    enum class Kind { TRACK, VIA, AREA, PART, PAD, PART_ITEM, DRAWING, GROUP, GENERATED, CONSTRAINT }
 
     private var first = FIRST_START + kind.ordinal
     private var second = SECOND_START

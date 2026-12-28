@@ -149,16 +149,16 @@ class YamlNode internal constructor(
         }
     }
 
-    /** The words of the line, of which lengths have [places] places after the point. */
-    fun line(places: Int): LineReader {
+    /** The words of the line. */
+    fun line(): LineReader {
         if (isEmpty) fail("Something is missing here")
         checkOneLine()
         if (isQuote(start)) {
             val text = text().encodeToByteArray()
-            return LineReader(YamlLines(text), text, 0, text.size, places, lines.number(line))
+            return LineReader(YamlLines(text, lines.places), text, 0, text.size, lines.places, lines.number(line))
         }
         checkPlain()
-        return LineReader(lines, bytes, start, lines.plainEnd(start, end), places, lines.number(line))
+        return LineReader(lines, bytes, start, lines.plainEnd(start, end), lines.places, lines.number(line))
     }
 
     /** Stops where this is the value of a [key] that is not known. */
@@ -186,7 +186,7 @@ class YamlNode internal constructor(
             } else {
                 while (at < end && bytes[at].toInt().toChar() !in "],") at++
             }
-            items += YamlNode(YamlLines(bytes.copyOfRange(from, at)), 0, 0, 0, 1)
+            items += YamlNode(YamlLines(bytes.copyOfRange(from, at), lines.places), 0, 0, 0, 1)
             at = lines.skipSpaces(at, end)
             if (at < end && bytes[at].toInt() == ','.code) at = lines.skipSpaces(at + 1, end)
         }
@@ -198,9 +198,9 @@ class YamlNode internal constructor(
         /** Starts of what YAML has beyond what is read here: anchors, tags, folded texts, entries between braces and more. */
         private const val REFUSED = "&*!>%@`{},]"
 
-        /** The whole of a file. */
-        fun of(file: ByteArray): YamlNode {
-            val lines = YamlLines(file)
+        /** The whole of a file whose lengths have [places] places after the point. */
+        fun of(file: ByteArray, places: Int): YamlNode {
+            val lines = YamlLines(file, places)
             val isEmpty = lines.count == 0
             return YamlNode(lines, 0, if (isEmpty) 0 else lines.start(0), if (isEmpty) 0 else lines.indent(0), lines.count)
         }

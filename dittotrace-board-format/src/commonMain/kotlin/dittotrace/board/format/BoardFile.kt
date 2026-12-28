@@ -2,14 +2,14 @@ package dittotrace.board.format
 
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
-import dittotrace.board.BoardLayers
+import dittotrace.board.BoardPicture
 import dittotrace.board.Conductor
 import dittotrace.board.Footprint
 import dittotrace.board.Nets
 import dittotrace.board.Via
 import dittotrace.board.Zone
-import dittotrace.model.LayerSet
-import dittotrace.model.Table
+import dittotrace.drawing.format.FileShelf
+import dittotrace.model.EmbeddedFile
 import dittotrace.model.Uuid
 import dittotrace.yaml.YamlNode
 import dittotrace.yaml.YamlWriter
@@ -17,91 +17,124 @@ import dittotrace.yaml.YamlWriter
 /** The files of one board. The [copper] can be worked out from the rest, and is only kept to save the time. */
 class BoardFiles(val board: ByteArray, val copper: ByteArray)
 
-/** Writes a board, whose footprints have to be on the [shelf] under the [name] of the board. */
-fun writeBoardFiles(board: Board, name: String, shelf: FootprintShelf): BoardFiles {
+/** The files that all boards of a project have in common: those of its [footprints], and the [files] that boards and sheets name. */
+class BoardShelves(val footprints: FootprintShelf = FootprintShelf(), val files: FileShelf = FileShelf()) {
+    /** The shelves with all that the [boards] need. */
+    fun updated(boards: Map<String, Board>): BoardShelves {
+        val pictures = boards.values.flatMap { board -> board.all<BoardPicture>().map { it.image } }
+        val embedded = boards.values.flatMap { HeadWriter.ownFiles(it).files.values }
+        return BoardShelves(footprints.updated(boards), files.with(pictures, embedded))
+    }
+}
+
+/** Writes a board, for which the [shelves] were updated with it under this [name]. The items with the ids [named] keep them. */
+fun writeBoardFiles(board: Board, name: String, shelves: BoardShelves, named: Set<Uuid> = emptySet()): BoardFiles {
+    val shelf = shelves.footprints
     val writer = YamlWriter(PLACES)
-    val named = emptySet<Uuid>()
     writer.text("format", "dittotrace")
     writer.line("version") { whole(1) }
     writer.text("kind", "board")
-    writer.texts("layers", wordsOf(board.layers.enabled))
-    if (board.hasOldTeardrops) writer.flag("old teardrops", true)
-    val parts = PartWriter(board, shelf, name, named).also { it.write(writer) }
-    val conductors = ConductorWriter(board, named).also { it.write(writer) }
-    val areas = AreaWriter(board, named).also { it.write(writer) }
+    val names = ItemNames(board, shelf, name, named)
+    HeadWriter(board, shelves.files).write(writer)
+    val parts = PartWriter(board, shelf, name, names.named).also { it.write(writer) }
+    val conductors = ConductorWriter(board, names.named).also { it.write(writer) }
+    val areas = AreaWriter(board, names.named).also { it.write(writer) }
+    val drawings = DrawingWriter(board, names.named, shelves.files).also { it.write(writer) }
+    GroupWriter(board, names).write(writer)
     val bytes = writer.toByteArray()
     val teardrops = FileOrder.areas(board).sorted(board.all<Zone>().filter { it.isMade(board) })
-    val teardropWriter = YamlWriter(PLACES).also { AreaWriter(board, named, teardrops).write(it) }
-    val items = CopperItems(parts.parts, conductors.vias, areas.areas)
+    val teardropWriter = YamlWriter(PLACES).also { AreaWriter(board, names.named, teardrops).write(it) }
+    val items = CopperItems(parts.parts, conductors.vias, areas.areas, drawings.drawings)
     val used = parts.parts.mapTo(HashSet()) { shelf.nameOf(name, it) }
     val copper = CopperWriter(board.layers.copperCount).write(shelf.sumOf(bytes, used), items, teardropWriter.toByteArray(), teardrops)
     return BoardFiles(bytes, copper)
 }
 
-/** A board that was read, and the shelf that knows its parts. */
-class OpenedFile(val board: Board, val shelf: FootprintShelf, val hasCopper: Boolean, val warnings: List<String>)
+/** A board that was read, and the shelves that know what is on it. */
+class OpenedFile(val board: Board, val shelves: BoardShelves, val hasCopper: Boolean, val warnings: List<String>)
 
-/** Reads the board called [name], whose footprints are on the [shelf]. Its [copper] is left out where it is not of these files. */
-fun readBoardFiles(bytes: ByteArray, name: String, shelf: FootprintShelf, copper: ByteArray? = null): OpenedFile {
+/** Reads the board called [name], whose footprints and files are on the [shelves]. Its [copper] is left out where it is not of these files. */
+fun readBoardFiles(bytes: ByteArray, name: String, shelves: BoardShelves, copper: ByteArray? = null): OpenedFile {
     lateinit var file: BoardFile
     val nets = Nets().edited {
-        file = BoardFile(this, shelf)
-        file.read(YamlNode.of(bytes))
+        file = BoardFile(this, shelves)
+        file.read(YamlNode.of(bytes, PLACES))
         val used = file.parts.mapTo(HashSet()) { it.second }
-        file.readCopper(copper) { shelf.sumOf(bytes, used) }
+        file.readCopper(copper) { shelves.footprints.sumOf(bytes, used) }
+        file.readGroups()
     }
     return file.opened(nets, name)
 }
 
-private class BoardFile(private val nets: Nets.Editor, private val shelf: FootprintShelf) {
+private class BoardFile(private val nets: Nets.Editor, private val shelves: BoardShelves) {
     private val ids = GivenIds()
-    private var layers = LayerSet.NONE
-    private var hasOldTeardrops = false
+    private val head = HeadReader(shelves.files)
     private val conductors = ArrayList<Conductor>()
     private val conductorReader = ConductorReader(nets, ids) { conductors += it }
-    private val partReader by lazy { PartReader(nets, ids, shelf, layers.copper.size) }
+    private val partReader by lazy { PartReader(nets, ids, shelves.footprints, head.layers.copperCount) }
+    private val drawingReader = DrawingReader(nets, ids, shelves.files)
     private var areas = emptyList<Zone>()
     private var teardrops = emptyList<Zone>()
     private var filled: CopperItems? = null
+    private val aboutOthers = LinkedHashMap<String, YamlNode>()
+    private val groups = ArrayList<BoardItem>()
     val parts: List<Pair<Footprint, String>> get() = partReader.parts
 
     fun read(node: YamlNode) = node.entries { key, entry ->
         when (key) {
-            "format", "version", "kind" -> entry.text()
-            "layers" -> layers = entry.layers()
-            "old teardrops" -> hasOldTeardrops = entry.flag()
             "sheets" -> partReader.readSheets(entry)
             "parts" -> partReader.read(entry)
             "tracks" -> conductorReader.read(entry)
             "areas" -> areas = AreaReader(nets, ids).read(entry)
-            else -> entry.unknown(key)
+            "drawings" -> drawingReader.read(entry)
+            "grids" -> drawingReader.readGrids(entry)
+            "groups", "generated", "constraints", "chains" -> aboutOthers[key] = entry
+            else -> if (!head.read(key, entry)) entry.unknown(key)
         }
     }
+
+    private fun unfilled() = CopperItems(parts.map { it.first }, conductorReader.vias, areas, drawingReader.drawings)
 
     fun readCopper(bytes: ByteArray?, sum: () -> Uuid) {
         val reader = CopperReader(bytes ?: return)
         if (!reader.isFor(sum())) return
-        val items = CopperItems(parts.map { it.first }, conductorReader.vias, areas)
-        val (all, made) = reader.read(items) { text ->
+        val (all, made) = reader.read(unfilled()) { text ->
             var areas = emptyList<Zone>()
-            YamlNode.of(text).entries { _, node -> areas = AreaReader(nets, ids).read(node) }
+            YamlNode.of(text, PLACES).entries { _, node -> areas = AreaReader(nets, ids).read(node) }
             areas
         }
         filled = all
         teardrops = made
     }
 
+    /** Reads what names other items, which are all there by now. */
+    fun readGroups() {
+        val reader = GroupReader(nets, ids, NamedItems(parts.map { it.first }))
+        for ((key, entry) in aboutOthers) {
+            when (key) {
+                "groups" -> groups += reader.groups(entry)
+                "generated" -> groups += reader.generated(entry)
+                "constraints" -> groups += reader.constraints(entry)
+                else -> reader.chains(entry)
+            }
+        }
+    }
+
     fun opened(nets: Nets, name: String): OpenedFile {
-        val all = filled ?: CopperItems(parts.map { it.first }, conductorReader.vias, areas)
-        val items = Table<BoardItem>().edit()
-        for (part in all.parts) items.add(part)
-        var via = 0
-        for (item in conductors) items.add(if (item is Via) all.vias[via++] else item)
-        for (area in all.areas + teardrops) items.add(area)
+        val all = filled ?: unfilled()
+        val embedded = HashMap<String, EmbeddedFile>()
+        for (part in all.parts) embedded += part.embedded.files
+        val plain = head.board()
+        val board = plain.copy(nets = nets, embedded = plain.embedded.copy(files = embedded + plain.embedded.files)).edited {
+            for (part in all.parts) add(part)
+            var via = 0
+            for (item in conductors) add(if (item is Via) all.vias[via++] else item)
+            for (item in all.areas + teardrops + all.drawings + drawingReader.points + groups) add(item)
+        }
         val named = all.parts.mapIndexed { i, part -> part to parts[i].second }
         return OpenedFile(
-            Board(items.table(), nets, BoardLayers(enabled = layers), hasOldTeardrops = hasOldTeardrops),
-            shelf.withParts(name, named, layers.copper.size),
+            board,
+            BoardShelves(shelves.footprints.withParts(name, named, head.layers.copperCount), shelves.files),
             filled != null,
             conductorReader.repeated.map { "The tracks of the net $it were in two places, and are together now" },
         )

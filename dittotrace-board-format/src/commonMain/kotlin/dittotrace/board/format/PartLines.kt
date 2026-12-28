@@ -7,6 +7,8 @@ import dittotrace.board.FootprintOverrides
 import dittotrace.board.ZoneJoin
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
+import dittotrace.drawing.format.Words
+import dittotrace.drawing.format.values
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.normalized

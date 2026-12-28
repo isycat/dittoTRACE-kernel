@@ -5,11 +5,15 @@ import dittotrace.board.Conductor
 import dittotrace.board.PadStack
 import dittotrace.board.Track
 import dittotrace.board.Via
+import dittotrace.drawing.format.LINE
+import dittotrace.drawing.format.lineItem
+import dittotrace.drawing.format.notes
 import dittotrace.model.Layer
 import dittotrace.model.NATURAL_ORDER
 import dittotrace.model.Uuid
 import dittotrace.yaml.LayerWords
 import dittotrace.yaml.LineValues
+import dittotrace.yaml.LineWriter
 import dittotrace.yaml.YamlWriter
 import dittotrace.yaml.write
 
@@ -60,11 +64,7 @@ internal class ConductorWriter(private val board: Board, private val named: Set<
         for (item in all.filterIsInstance<Via>().sortedWith(BY_HOLE)) {
             vias += item
             via.set(item, item.id.takeIf { it in named })
-            val hasSizes = item.stack.mode != PadStack.Mode.SAME
-            lineItem(hasSizes || item.properties.isNotEmpty(), { write(via) }) {
-                if (hasSizes) sizes(item.stack)
-                notes(item.properties)
-            }
+            lineItem(item.hasMore, { write(via) }) { more(item) }
         }
     }
 
@@ -77,21 +77,41 @@ internal class ConductorWriter(private val board: Board, private val named: Set<
         track.say(TrackForm.isLocked, look.isLocked)
     }
 
-    private fun YamlWriter.sizes(stack: PadStack) = section(SIZES) {
-        for (layer in stack.shapes.keys.sorted()) {
-            if (layer == Layer.FRONT_COPPER) continue
-            val isInner = stack.mode == PadStack.Mode.FRONT_INNER_BACK && layer == PadStack.INNER
-            line(if (isInner) INNER_LAYERS else LayerWords.of(layer)) { length(stack.shapes.getValue(layer).size.x) }
-        }
-    }
-
     private companion object {
         val BY_PLACE = compareBy<Track> { minOf(it.start, it.end) }.thenBy { maxOf(it.start, it.end) }.thenBy { it.id }
         val BY_HOLE = compareBy<Via>({ it.at }, { it.first }, { it.last }, { it.stack.main.size.x }, { it.drill }, { it.id })
     }
 }
 
-private fun dittotrace.yaml.LineWriter.run(run: TrackRun) {
+/** Whether not all of the via fits in one line. */
+private val Via.hasMore: Boolean get() = stack.mode != PadStack.Mode.SAME || properties.isNotEmpty()
+
+private fun YamlWriter.more(via: Via) {
+    val stack = via.stack
+    if (stack.mode != PadStack.Mode.SAME) {
+        section(SIZES) {
+            for (layer in stack.shapes.keys.sorted()) {
+                if (layer == Layer.FRONT_COPPER) continue
+                val isInner = stack.mode == PadStack.Mode.FRONT_INNER_BACK && layer == PadStack.INNER
+                line(if (isInner) INNER_LAYERS else LayerWords.of(layer)) { length(stack.shapes.getValue(layer).size.x) }
+            }
+        }
+    }
+    notes(via.properties)
+}
+
+/** Writes a [via] that is not on a board but the pattern for others, without its net. */
+internal fun YamlWriter.via(key: String, via: Via) {
+    val values = LineValues(ViaForm)
+    values.set(via, null)
+    if (!via.hasMore) return line(key) { write(values) }
+    section(key) {
+        line(LINE) { write(values) }
+        more(via)
+    }
+}
+
+private fun LineWriter.run(run: TrackRun) {
     for (i in run.points.indices) {
         point(run.points[i])
         run.mids[i]?.let { point(it, "~") }
