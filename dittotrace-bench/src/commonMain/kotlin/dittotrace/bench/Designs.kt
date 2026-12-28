@@ -7,6 +7,9 @@ import dittotrace.board.checks.BoardSurroundings
 import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.files.readBoard
 import dittotrace.board.files.writeBoard
+import dittotrace.board.format.FootprintShelf
+import dittotrace.board.format.readBoardFiles
+import dittotrace.board.format.writeBoardFiles
 import dittotrace.board.moved
 import dittotrace.board.project.OpenedBoard
 import dittotrace.board.project.openBoard
@@ -54,7 +57,7 @@ internal val BOARDS = listOf(
 )
 
 internal val OPERATIONS = setOf(
-    "board open", "board save", "board nets", "board nets after edit", "zone fill", "board check", "board check after edit",
+    "board open", "board save", "own board open", "own board open without copper", "own board first save", "own board save", "board nets", "board nets after edit", "zone fill", "board check", "board check after edit",
     "schematic open", "schematic save", "schematic nets", "schematic nets after edit", "schematic check", "schematic check after edit",
     "netlist",
 )
@@ -69,6 +72,24 @@ internal object StillWorld : Surroundings {
 
 private val STEP = Point(100_000, 0)
 
+/** A board as the files of dittoTRACE's own format. */
+private class OwnFiles(val board: Board, val shelf: FootprintShelf) {
+    val files = writeBoardFiles(board, NAME, shelf)
+    val footprints = shelf.toByteArrays()
+
+    init {
+        println("own files: board ${files.board.size}, copper ${files.copper.size}, ${footprints.size} footprints ${footprints.values.sumOf { it.size }}")
+    }
+
+    fun open(copper: ByteArray? = files.copper) = readBoardFiles(files.board, NAME, FootprintShelf.of(footprints), copper)
+
+    companion object {
+        const val NAME = "main"
+
+        fun of(board: Board) = OwnFiles(board, FootprintShelf().updated(mapOf(NAME to board)))
+    }
+}
+
 internal fun boardCases(design: Design): List<Case> {
     val board by lazy { design.board() }
     val surroundings = BoardSurroundings(usualDrawingSheet())
@@ -79,6 +100,19 @@ internal fun boardCases(design: Design): List<Case> {
     return listOf(
         Case("board open") { { design.board() } },
         Case("board save") { { writeBoard(board) } },
+        Case("own board open") {
+            val files = OwnFiles.of(board);
+            { files.open().also { check(it.hasCopper) } }
+        },
+        Case("own board open without copper") {
+            val files = OwnFiles.of(board);
+            { files.open(null) }
+        },
+        Case("own board first save") { { OwnFiles.of(board) } },
+        Case("own board save") {
+            val opened = OwnFiles.of(board).open();
+            { opened.shelf.updated(mapOf(OwnFiles.NAME to opened.board)).also { it.toByteArrays() }.let { writeBoardFiles(opened.board, OwnFiles.NAME, it) } }
+        },
         Case("board nets") { { Connectivity.of(board).also { it.gapCount } } },
         Case("board nets after edit") {
             val before = Connectivity.of(board).also { it.gapCount }

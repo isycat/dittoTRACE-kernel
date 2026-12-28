@@ -1,5 +1,6 @@
 package dittotrace.board
 
+import dittotrace.drawing.Figure
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Angle
@@ -88,7 +89,7 @@ internal fun PadShape.mirrored(flip: Flip): PadShape = copy(
     offset = offset.mirrored(Point.ZERO, flip),
     delta = delta.mirrored(Point.ZERO, flip),
     chamfered = chamfered.mapTo(HashSet()) { it.mirrored(flip) },
-    primitives = primitives.map { it.copy(figure = it.figure.mirrored(Point.ZERO, flip)) },
+    primitives = primitives.map { it.copy(figure = it.figure.mirrored(Point.ZERO, flip).upright()) },
 )
 
 private fun PadShape.Corner.mirrored(flip: Flip): PadShape.Corner = when (this) {
@@ -128,7 +129,8 @@ fun Footprint.flipped(center: Point, turn: TurnOver): Footprint {
     return own.copy(transform = transform.copy(offset = at.mirrored(center, turn.flip), rotation = rotation.normalized()))
 }
 
-private fun Footprint.withOwnItemsFlipped(turn: TurnOver): Footprint {
+/** This footprint on the other side of a board, in the frame it is in: what a footprint on the back is as seen from the front. */
+fun Footprint.withOwnItemsFlipped(turn: TurnOver): Footprint {
     val own = turn.inPlace
     return copy(
         layer = own.of(layer),
@@ -150,10 +152,20 @@ fun BoardText.flipped(center: Point, turn: TurnOver): BoardText =
 
 fun BoardTextBox.flipped(center: Point, turn: TurnOver): BoardTextBox = copy(
     content = content.flipped(layer, turn),
-    outline = outline.mirrored(center, turn.flip),
+    outline = outline.mirrored(center, turn.flip).upright(),
     layer = turn.of(layer),
     drawn = null,
 )
+
+/** The box of a text and the rectangles in pads begin at their lower corner, as files have it. */
+private fun Figure.upright(): Figure = if (this is Figure.Rectangle) {
+    copy(
+        start = Point(minOf(start.x, end.x), minOf(start.y, end.y)),
+        end = Point(maxOf(start.x, end.x), maxOf(start.y, end.y)),
+    )
+} else {
+    this
+}
 
 internal fun TableBody.flipped(center: Point, turn: TurnOver): TableBody {
     val columns = columnWidths.size

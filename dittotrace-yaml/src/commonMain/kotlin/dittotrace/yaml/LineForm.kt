@@ -33,19 +33,19 @@ open class LineForm(val start: String = "", val isRun: Boolean = false) {
     internal val slotCount: Int get() = firstSlots.size + otherSlots.size
 
     /** Something that every such line says, right after its start. */
-    protected fun <T : Any> first(name: String, kind: ValueKind<T>): LineSlot<T> {
+    fun <T : Any> first(name: String, kind: ValueKind<T>): LineSlot<T> {
         check(otherSlots.isEmpty()) { "$name has to come before all words" }
         return LineSlot(name, kind, slotCount).also { firstSlots += it }
     }
 
     /** A word that the line can have, with what stands after it. */
-    protected fun <T : Any> word(word: String, kind: ValueKind<T>): LineSlot<T> = LineSlot(word, kind, slotCount).also {
+    fun <T : Any> word(word: String, kind: ValueKind<T>): LineSlot<T> = LineSlot(word, kind, slotCount).also {
         otherSlots += it
         check(byWord.put(word, it) == null) { "$word is there twice" }
     }
 
     /** A word with nothing after it. */
-    protected fun word(word: String): LineSlot<Unit> = word(word, ValueKind.NONE)
+    fun word(word: String): LineSlot<Unit> = word(word, ValueKind.NONE)
 
     internal fun find(word: String): LineSlot<*>? = byWord[word]
 

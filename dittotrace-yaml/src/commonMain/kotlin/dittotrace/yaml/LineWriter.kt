@@ -4,6 +4,7 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.model.Uuid
 import dittotrace.syntax.ByteSink
+import kotlin.math.roundToLong
 import dittotrace.syntax.exact
 import dittotrace.syntax.fixed
 
@@ -49,7 +50,8 @@ class LineWriter internal constructor(private val sink: ByteSink, private val pl
         return this
     }
 
-    fun angle(value: Angle): LineWriter = number(if (value.isZero) 0.0 else value.degrees)
+    /** Appends [value] in degrees, without what sums of angles leave in the last digits. */
+    fun angle(value: Angle): LineWriter = number(value.cleaned().degrees)
 
     fun id(id: Uuid): LineWriter = word(id.toString())
 
@@ -63,3 +65,8 @@ class LineWriter internal constructor(private val sink: ByteSink, private val pl
         return this
     }
 }
+
+/** This angle to a thousand-millionth of a degree. */
+fun Angle.cleaned(): Angle = Angle((degrees * ANGLE_PARTS).roundToLong() / ANGLE_PARTS)
+
+private const val ANGLE_PARTS = 1e9

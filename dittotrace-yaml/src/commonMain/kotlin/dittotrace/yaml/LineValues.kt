@@ -9,6 +9,11 @@ class LineValues(private val form: LineForm) {
         return this
     }
 
+    val isEmpty: Boolean get() = said.all { it == null }
+
+    /** Whether [other], which is of the same form, says just the same. */
+    fun saysSameAs(other: LineValues): Boolean = said.contentEquals(other.said)
+
     /** What the line says for [slot]; null where it does not say it. */
     operator fun <T : Any> get(slot: LineSlot<T>): T? {
         @Suppress("UNCHECKED_CAST") // Only a value of its kind can be set for a slot.

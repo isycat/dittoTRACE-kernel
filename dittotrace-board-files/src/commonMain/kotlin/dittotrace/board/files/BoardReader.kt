@@ -56,8 +56,8 @@ fun readBoard(bytes: ByteArray): ReadResult<Board> {
     return ReadResult(content.board(nets), reader.warnings)
 }
 
-/** Reads a `.kicad_mod` file. */
-fun readFootprint(bytes: ByteArray): ReadResult<Footprint> {
+/** Reads a `.kicad_mod` file. What such a file says of the library it is in only counts where it [keepsLibrary]. */
+fun readFootprint(bytes: ByteArray, keepsLibrary: Boolean = false): ReadResult<Footprint> {
     val reader = KicadReader(bytes, PLACES, LONGEST)
     val frame = ReadFrame(null)
     val comments = firstComments(bytes)
@@ -73,7 +73,8 @@ fun readFootprint(bytes: ByteArray): ReadResult<Footprint> {
     }
     if (first != Word.FOOTPRINT && first != Word.MODULE) reader.unexpected()
     val footprint = reader.footprint(frame, comments)
-    return ReadResult(footprint.copy(source = footprint.source.copy(library = ""), isLocked = false), reader.warnings)
+    val source = if (keepsLibrary) footprint.source else footprint.source.copy(library = "")
+    return ReadResult(footprint.copy(source = source, isLocked = false), reader.warnings)
 }
 
 /** The lines before the first bracket that are only for people. */

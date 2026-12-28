@@ -71,10 +71,7 @@ class YamlNode internal constructor(
     fun <T> list(read: (YamlNode) -> T): List<T> = ArrayList<T>().also { all -> items { all += read(it) } }
 
     fun <T> map(read: (YamlNode) -> T): Map<String, T> = LinkedHashMap<String, T>().also { all ->
-        entries { key, node ->
-            all[key] =
-                read(node)
-        }
+        entries { key, node -> all[key] = read(node) }
     }
 
     /** The first line after that at [at] that is no part of what is there, in a list or entries indented by [column]. */
@@ -204,19 +201,8 @@ class YamlNode internal constructor(
         /** The whole of a file. */
         fun of(file: ByteArray): YamlNode {
             val lines = YamlLines(file)
-            return YamlNode(
-                lines,
-                0,
-                if (lines.count ==
-                    0
-                ) {
-                    0
-                } else {
-                    lines.start(0)
-                },
-                if (lines.count == 0) 0 else lines.indent(0),
-                lines.count,
-            )
+            val isEmpty = lines.count == 0
+            return YamlNode(lines, 0, if (isEmpty) 0 else lines.start(0), if (isEmpty) 0 else lines.indent(0), lines.count)
         }
     }
 }

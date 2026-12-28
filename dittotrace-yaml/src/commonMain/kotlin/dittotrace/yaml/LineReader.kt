@@ -50,14 +50,15 @@ class LineReader internal constructor(
         return lines.words[at, past].also { moveTo(past) }
     }
 
-    /** Goes past the next word if it is [word], and says whether it is. */
-    fun skip(word: String): Boolean {
-        if (at + word.length > end || !word.indices.all { bytes[at + it].toInt() == word[it].code }) return false
+    /** Whether the next word is [word]. */
+    fun startsWith(word: String): Boolean {
         val past = at + word.length
-        if (past < end && bytes[past].toInt() != YamlLines.SPACE) return false
-        moveTo(past)
-        return true
+        if (past > end || !word.indices.all { bytes[at + it].toInt() == word[it].code }) return false
+        return past == end || bytes[past].toInt() == YamlLines.SPACE
     }
+
+    /** Goes past the next word if it is [word], and says whether it is. */
+    fun skip(word: String): Boolean = startsWith(word).also { if (it) moveTo(at + word.length) }
 
     /** Goes past [mark] if the next word starts with it, and says whether it does. */
     fun skipMark(mark: Char): Boolean = (!isAtEnd && bytes[at].toInt() == mark.code).also { if (it) at++ }

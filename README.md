@@ -68,6 +68,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-library-search` | One search over the symbols, footprints and finished blocks of all libraries, best finds first, and the footprints that suit a symbol |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
+| `dittotrace-board-format` | Boards in dittoTRACE's own format, read and written, with the footprint files and the filled copper beside them |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
 | `dittotrace-bench` | Times what users wait for, on five of KiCad's designs from small to very large |
 
