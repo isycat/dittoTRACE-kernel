@@ -33,20 +33,15 @@ class LineReader internal constructor(
             ((c == '-' || c == '.') && at + 1 < end && bytes[at + 1].toInt().toChar().let { it in '0'..'9' || it == '.' })
     }
 
-    private fun wordEnd(): Int {
-        if (isAtEnd) fail("The line ends too early")
-        var past = at
-        while (past < end && bytes[past].toInt() != YamlLines.SPACE) past++
-        return past
-    }
-
     private fun moveTo(past: Int) {
         if (past < end && bytes[past].toInt() != YamlLines.SPACE) fail("A word goes on where it should end")
         at = lines.skipSpaces(past, end)
     }
 
     fun word(): String {
-        val past = wordEnd()
+        if (isAtEnd) fail("The line ends too early")
+        var past = at
+        while (past < end && bytes[past].toInt() != YamlLines.SPACE) past++
         return lines.words[at, past].also { moveTo(past) }
     }
 
@@ -84,8 +79,6 @@ class LineReader internal constructor(
         return (bytes.decodeToString(at, past).toLongOrNull() ?: fail("There should be a whole number")).also { moveTo(past) }
     }
 
-    fun angle(): Angle = Angle(number())
-
     fun point(): Point {
         val comma = scan(at)
         val x = scanner.toUnits(places, Int.MAX_VALUE)
@@ -99,6 +92,8 @@ class LineReader internal constructor(
         if (!isAtEnd) fail("'${word()}' is not understood here")
     }
 }
+
+fun LineReader.angle(): Angle = Angle(number())
 
 fun LineReader.id(): Uuid {
     val text = word()

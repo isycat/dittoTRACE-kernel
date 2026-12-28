@@ -116,7 +116,7 @@ internal class PartReader(
                 "sheet" -> sheetName = entry.text()
                 "sheet file" -> sheetFile = entry.text()
                 "suits" -> origin = origin.copy(filters = entry.text())
-                "units" -> origin = origin.copy(units = entry.list(::unit))
+                "units" -> origin = origin.copy(units = entry.map { it.texts() }.map { (name, pins) -> PartUnit(name, pins) })
                 "footprint" -> name = entry.text()
                 "at" -> readPlace(entry)
                 else -> return false
@@ -162,7 +162,7 @@ internal class PartReader(
                 val value = if (name == FootprintField.REFERENCE) reference else values[name].orEmpty()
                 val id = IdMixer(IdMixer.Kind.PART_ITEM).add(own).add(name).id()
                 moved[name]?.let { return@map field(name, id, value, it) }
-                val usual = file.fields[name] ?: unsaidField(name, id)
+                val usual = file.usualField(name, levelAngle(transform.rotation, isOnBack))
                 val text = usual.text
                 usual.copy(text = text.copy(id = id, content = text.content.copy(text = value)))
             }
@@ -196,18 +196,6 @@ internal class PartReader(
             val shapes = drawings.count { it is BoardShape && it.layer.isCopper }
             return zones.mapIndexed { i, zone -> zone.copy(net = copper.getOrElse(shapes + i) { Nets.NONE }) }
         }
-    }
-
-    private fun unit(node: YamlNode): PartUnit {
-        var unit = PartUnit("", emptyList())
-        node.entries { key, entry ->
-            unit = when (key) {
-                "unit" -> unit.copy(name = entry.text())
-                "pins" -> unit.copy(pins = entry.texts())
-                else -> entry.unknown(key)
-            }
-        }
-        return unit
     }
 
     private fun variant(node: YamlNode): FootprintVariant {

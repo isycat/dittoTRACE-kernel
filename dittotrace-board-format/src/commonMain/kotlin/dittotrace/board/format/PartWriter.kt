@@ -71,7 +71,8 @@ internal class PartWriter(
                 if (field.name != FootprintField.REFERENCE && !isUsual) text(field.name, field.value)
             }
         }
-        section("texts") { for (field in seen.fields) text(field, file) }
+        val level = levelAngle(part.transform.rotation, part.isOnBack)
+        section("texts") { for (field in seen.fields) text(field, file.usualField(field.name, level)) }
         section("variants") { for (key in part.variants.keys.sorted()) section(key) { variant(part.variants.getValue(key)) } }
         pads(seen, file)
         copper(seen)
@@ -87,11 +88,8 @@ internal class PartWriter(
         if (origin.sheetName != sheet?.sheetName.orEmpty()) text("sheet", origin.sheetName)
         if (origin.sheetFile != sheet?.sheetFile.orEmpty()) text("sheet file", origin.sheetFile)
         if (origin.filters.isNotEmpty()) text("suits", origin.filters)
-        list("units", origin.units) { unit ->
-            item {
-                text("unit", unit.name)
-                texts("pins", unit.pins)
-            }
+        section("units") {
+            for ((name, units) in origin.units.groupBy { it.name }) texts(name, units.flatMap { it.pins }, isKeptEmpty = true)
         }
     }
 
@@ -107,9 +105,8 @@ internal class PartWriter(
         return place
     }
 
-    /** Writes where the text of [field] stands, unless that is where the [file] has it. */
-    private fun YamlWriter.text(field: FootprintField, file: FootprintFile) {
-        val usual = file.fields[field.name] ?: unsaidField(field.name, Uuid.NIL)
+    /** Writes where the text of [field] stands, unless that is as [usual]. */
+    private fun YamlWriter.text(field: FootprintField, usual: FootprintField) {
         val text = field.text
         look.set(text, field.isVisible, text.id.takeIf { it in named })
         usualLook.set(usual.text, usual.isVisible, null)
@@ -138,7 +135,7 @@ internal class PartWriter(
     private fun YamlWriter.pads(part: Footprint, file: FootprintFile) = section("pads") {
         val byNumber = part.pads.groupBy { it.number }
         for (number in file.padsByNumber.keys) {
-            val pads = byNumber[number].orEmpty().sortedWith(FileOrder.pads)
+            val pads = FileOrder.pads.sorted(byNumber[number].orEmpty())
             val first = pads.firstOrNull() ?: continue
             when {
                 pads.any { !it.hasSamePin(first) } -> section(number) { for (pad in pads) item { pin(pad, isWhole = true) } }
@@ -166,7 +163,8 @@ internal class PartWriter(
         if (nets.any { it != Nets.NONE }) texts("copper", nets.map(board.nets::name))
     }
 
-    private companion object {
+    companion object {
+        /** The order of the parts of a board. */
         val ORDER = compareBy<Footprint, String>(NATURAL_ORDER) { it.reference }.thenBy { it.origin.path }.thenBy { it.at }.thenBy { it.id }
     }
 }

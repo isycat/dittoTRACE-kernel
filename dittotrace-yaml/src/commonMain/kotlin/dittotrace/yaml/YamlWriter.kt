@@ -45,8 +45,8 @@ class YamlWriter(private val places: Int) {
     }
 
     /** A list of texts on one line, where there are any. */
-    fun texts(key: String, values: Collection<String>) {
-        if (values.isEmpty()) return
+    fun texts(key: String, values: Collection<String>, isKeptEmpty: Boolean = false) {
+        if (values.isEmpty() && !isKeptEmpty) return
         startEntry(key)
         sink.ascii(" [")
         var isFirst = true

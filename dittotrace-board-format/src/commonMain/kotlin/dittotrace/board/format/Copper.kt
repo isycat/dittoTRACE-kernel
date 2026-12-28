@@ -45,17 +45,23 @@ internal class CopperWriter(private val copperLayers: Int) {
     private fun part(part: Footprint) {
         val seen = part.fromFront(copperLayers)
         // What is on the back has the order that it has from the front.
-        val areas = part.zones.indices.sortedWith(compareBy(FileOrder.zones) { seen.zones[it] })
-        for (i in areas) fills(part.zones[i])
-        val pads = part.pads.indices.sortedWith(compareBy(FileOrder.pads) { seen.pads[it] }).map { part.pads[it] }
-        packer.number(pads.count { it.zoneLayers != null })
-        pads.forEachIndexed { i, pad ->
-            if (pad.zoneLayers == null) return@forEachIndexed
-            packer.number(i)
-            rings(pad.zoneLayers)
+        for (i in FileOrder.zones.indices(seen.zones)) fills(part.zones[i])
+        val padCount = part.pads.count { it.zoneLayers != null }
+        packer.number(padCount)
+        if (padCount > 0) {
+            FileOrder.pads.indices(seen.pads).map { part.pads[it] }.forEachIndexed { i, pad ->
+                if (pad.zoneLayers == null) return@forEachIndexed
+                packer.number(i)
+                rings(pad.zoneLayers)
+            }
         }
-        val drawings = part.drawings.indices.sortedWith(compareBy(FileOrder.drawings) { seen.drawings[it] }).map { part.drawings[it] }
-        drawnTexts(part.copy(drawings = drawings))
+        var hasDrawnTexts = false
+        part.withDrawnTexts { text -> text.also { if (it != null) hasDrawnTexts = true } }
+        if (hasDrawnTexts) {
+            drawnTexts(part.copy(drawings = FileOrder.drawings.indices(seen.drawings).map { part.drawings[it] }))
+        } else {
+            packer.number(0)
+        }
     }
 
     /** The number of texts that outlines are kept of, and those with their places among all texts of the part. */

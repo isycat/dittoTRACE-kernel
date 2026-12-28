@@ -7,10 +7,13 @@ import dittotrace.board.FootprintOverrides
 import dittotrace.board.ZoneJoin
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
+import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import dittotrace.yaml.ValueKind
+import dittotrace.yaml.cleaned
 
 /** `10,20 turned 90 back`: where a part is. */
 internal object PlaceForm : Words() {
@@ -57,5 +60,16 @@ internal fun unsaidField(name: String, id: Uuid): FootprintField = FootprintFiel
     BoardText(id, StyledText("", UNSAID_FORMAT), Point.ZERO, Layer.FRONT_FABRICATION),
     isVisible = false,
 )
+
+/** The angle of a text that is level on the board, for a part turned by [rotation], as seen from its front. */
+internal fun levelAngle(rotation: Angle, isOnBack: Boolean): Angle = (if (isOnBack) rotation + Angle.HALF else -rotation).normalized()
+
+/** This field turned from [before] to [after] where nobody sees or has moved it and it is kept upright: such texts are level on the board. */
+internal fun FootprintField.levelled(before: Angle, after: Angle): FootprintField {
+    val format = text.content.format
+    val isSettled = isVisible || !format.isKeptUpright || text.at != Point.ZERO ||
+        (format.angle - before).normalized().cleaned() != Angle.ZERO
+    return if (isSettled) this else copy(text = text.copy(content = text.content.copy(format = format.copy(angle = after))))
+}
 
 private val UNSAID_FORMAT = TextFormat(Point(1_270_000, 1_270_000), thickness = 150_000, isKeptUpright = true)

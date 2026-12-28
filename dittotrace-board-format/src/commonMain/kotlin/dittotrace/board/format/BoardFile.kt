@@ -30,7 +30,7 @@ fun writeBoardFiles(board: Board, name: String, shelf: FootprintShelf): BoardFil
     val conductors = ConductorWriter(board, named).also { it.write(writer) }
     val areas = AreaWriter(board, named).also { it.write(writer) }
     val bytes = writer.toByteArray()
-    val teardrops = board.all<Zone>().filter { it.isMade(board) }.sortedWith(FileOrder.areas(board))
+    val teardrops = FileOrder.areas(board).sorted(board.all<Zone>().filter { it.isMade(board) })
     val teardropWriter = YamlWriter(PLACES).also { AreaWriter(board, named, teardrops).write(it) }
     val items = CopperItems(parts.parts, conductors.vias, areas.areas)
     val used = parts.parts.mapTo(HashSet()) { shelf.nameOf(name, it) }
@@ -48,7 +48,7 @@ fun readBoardFiles(bytes: ByteArray, name: String, shelf: FootprintShelf, copper
         file = BoardFile(this, shelf)
         file.read(YamlNode.of(bytes))
         val used = file.parts.mapTo(HashSet()) { it.second }
-        file.readCopper(copper) { shelf.sumOf(bytes, used, asRead = true) }
+        file.readCopper(copper) { shelf.sumOf(bytes, used) }
     }
     return file.opened(nets, name)
 }

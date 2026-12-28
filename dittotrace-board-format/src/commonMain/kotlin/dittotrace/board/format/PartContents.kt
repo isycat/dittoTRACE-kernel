@@ -8,7 +8,6 @@ import dittotrace.board.BoardShape
 import dittotrace.board.BoardText
 import dittotrace.board.BoardTextBox
 import dittotrace.board.Footprint
-import dittotrace.board.FootprintField
 import dittotrace.board.FootprintOverrides
 import dittotrace.board.NetItem
 import dittotrace.board.Nets
@@ -47,10 +46,10 @@ internal fun Footprint.contents(): Footprint {
         id = Uuid.NIL,
         transform = Transform(),
         fields = emptyList(),
-        pads = pads.map { it.contents() }.sortedWith(FileOrder.pads),
-        drawings = drawings.map { it.contents() }.sortedWith(FileOrder.drawings),
-        points = points.sortedWith(FileOrder.points),
-        zones = zones.map { it.contents() }.sortedWith(FileOrder.zones),
+        pads = FileOrder.pads.sorted(pads.map { it.contents() }),
+        drawings = FileOrder.drawings.sorted(drawings.map { it.contents() }),
+        points = FileOrder.points.sorted(points),
+        zones = FileOrder.zones.sorted(zones.map { it.contents() }),
         origin = SchematicOrigin(),
         componentClasses = emptyList(),
         overrides = FootprintOverrides(),
@@ -136,12 +135,9 @@ private fun BoardItem.contentId(): Uuid {
     return mixer.id()
 }
 
-/** The texts that a footprint file has beside what [contents] gives: where the reference and the value of a part usually stand. */
-internal val USUAL_FIELDS = listOf(FootprintField.REFERENCE, FootprintField.VALUE)
-
 /** The shapes of copper of this part, seen from the front, and then its areas, in the order of its file. */
 internal fun Footprint.otherCopper(): List<NetItem> {
     val shapes = drawings.filter { it is BoardShape && it.layer.isCopper }
     if (shapes.isEmpty() && zones.isEmpty()) return emptyList()
-    return shapes.sortedWith(FileOrder.drawings).filterIsInstance<BoardShape>() + zones.sortedWith(FileOrder.zones)
+    return FileOrder.drawings.sorted(shapes).filterIsInstance<BoardShape>() + FileOrder.zones.sorted(zones)
 }

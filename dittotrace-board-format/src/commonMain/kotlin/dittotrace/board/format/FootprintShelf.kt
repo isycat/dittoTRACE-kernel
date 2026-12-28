@@ -7,12 +7,22 @@ import dittotrace.board.FootprintField
 import dittotrace.board.files.readFootprint
 import dittotrace.board.files.writeFootprint
 import dittotrace.drawing.StyledText
-import dittotrace.model.NATURAL_ORDER
+import dittotrace.geometry.Angle
 import dittotrace.model.Uuid
 import dittotrace.packing.murmurHash
 
-/** One footprint file of a project: what its parts have in common, and where their references and values usually stand. */
-internal class FootprintFile(private val plain: Footprint, val fields: Map<String, FootprintField>, private val read: ByteArray? = null) {
+/** One footprint file of a project: what its parts have in common, and where their fields usually stand. */
+internal class FootprintFile(private val plain: Footprint, first: List<FootprintField>, private val read: ByteArray? = null) {
+    /** How many parts have each field as it is there. */
+    private val votes = LinkedHashMap<String, LinkedHashMap<FootprintField, Int>>().also { all ->
+        for (field in first) all[field.name] = linkedMapOf(field to 1)
+    }
+
+    /** The fields as most parts had them when the file was made. */
+    private val fields: Map<String, FootprintField> by lazy {
+        votes.mapValues { (_, count) -> count.entries.maxBy { it.value }.key }
+    }
+
     /** The footprint with an id for all that is in it, from which those of each part are made. */
     val contents: Footprint = plain.withContentIds()
 
@@ -21,38 +31,55 @@ internal class FootprintFile(private val plain: Footprint, val fields: Map<Strin
         .mapValues { it.value.toIntArray() }
 
     /** What is the same for two files that only differ in where the reference and the value stand. */
-    val sameness: String by lazy { writeFootprint(plain).decodeToString() }
+    val sameness by lazy { writeFootprint(plain) }
 
-    private val bytes by lazy { writeFootprint(plain.copy(fields = fields.values.toList())) }
+    private val bytes by lazy { read ?: writeFootprint(plain.copy(fields = fields.values.toList())) }
 
+    /** What two files that are the same agree in, and few others do. */
+    val features: List<Any> =
+        with(plain) { listOf(source, layer, pads.size, drawings.size, zones.size, models.size, pads.sumOf { it.at.packed }) }
+
+    fun isSame(other: FootprintFile): Boolean = this === other || (features == other.features && sameness.contentEquals(other.sameness))
+
+    /** The file as it is written. One that was read stays as it was, whichever program wrote it, until something in it changes. */
     fun toByteArray(): ByteArray = bytes
-
-    /** The bytes that this was read from, which are other ones where another program wrote them. */
-    fun asRead(): ByteArray = read ?: bytes
 
     /** This file where it takes the place of [other], whose usual places for texts stay. */
     fun after(other: FootprintFile?): FootprintFile = when {
         other == null -> this
-        other.sameness == sameness -> other
-        else -> FootprintFile(plain, other.fields)
+        other.isSame(this) -> other
+        else -> FootprintFile(plain, other.fields.values.toList())
+    }
+
+    /** The field called [name] of a part for which [level] is the angle of texts that are level, as it is where the part says nothing. */
+    fun usualField(name: String, level: Angle): FootprintField = (fields[name] ?: unsaidField(name, Uuid.NIL)).levelled(Angle.ZERO, level)
+
+    /** Counts the fields of the part that [other] was made for. This has to be before anything is written. */
+    fun count(other: FootprintFile) {
+        for ((name, found) in other.votes) {
+            val count = votes.getOrPut(name) { LinkedHashMap() }
+            for (field in found.keys) count[field] = (count[field] ?: 0) + 1
+        }
     }
 
     companion object {
-        /** The file that [part], seen from the front, would have. */
-        fun of(part: Footprint, contents: Footprint, read: ByteArray? = null): FootprintFile {
-            val fields = USUAL_FIELDS.mapNotNull { name -> part.field(name)?.let { name to it.usual(contents) } }
-            return FootprintFile(contents, fields.toMap(), read)
-        }
+        /** The file that [part], seen from the front, would have, where [level] is the angle of texts that are level. */
+        fun of(part: Footprint, contents: Footprint, level: Angle = Angle.ZERO, read: ByteArray? = null): FootprintFile =
+            FootprintFile(contents, part.fields.map { it.levelled(level, Angle.ZERO).usual(contents) }, read)
 
         private fun FootprintField.usual(contents: Footprint): FootprintField {
-            val text = if (name == FootprintField.REFERENCE) "REF**" else contents.source.name
+            val text = when (name) {
+                FootprintField.REFERENCE -> "REF**"
+                FootprintField.VALUE -> contents.source.name
+                else -> ""
+            }
             val own = this.text
             return copy(text = BoardText(Uuid.NIL, StyledText(text, own.content.format), own.at, own.layer, own.isKnockout))
         }
 
         fun read(bytes: ByteArray): FootprintFile {
             val footprint = readFootprint(bytes, keepsLibrary = true).value
-            return of(footprint, footprint.contents(), bytes)
+            return of(footprint, footprint.contents(), read = bytes)
         }
     }
 }
@@ -84,9 +111,9 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
     /** The name of the file that [part] is of, which has to be on a [board] that [updated] was given. */
     internal fun nameOf(board: String, part: Footprint): String = known.getValue(PartKey(board, part.id)).of(part).name
 
-    /** The sum of the file of a [board] and the footprint files [used] by it, as they will be written or as they were read. */
-    internal fun sumOf(board: ByteArray, used: Set<String>, asRead: Boolean = false): Uuid =
-        sumOf(listOf(board) + used.sorted().map { files.getValue(it) }.map { if (asRead) it.asRead() else it.toByteArray() })
+    /** The sum of the file of a [board] and the footprint files [used] by it. */
+    internal fun sumOf(board: ByteArray, used: Set<String>): Uuid =
+        sumOf(listOf(board) + used.sorted().map { files.getValue(it).toByteArray() })
 
     /** The names of all files, with what is in them. */
     fun toByteArrays(): Map<String, ByteArray> = files.keys.sorted().associateWith { files.getValue(it).toByteArray() }
@@ -105,16 +132,25 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
 
     private inner class Update(private val boards: Map<String, Board>) {
         private val byContents = HashMap<Footprint, FootprintFile>()
-        private val bySameness = HashMap<String, FootprintFile>()
+        private val byFeatures = HashMap<List<Any>, MutableList<FootprintFile>>()
+
+        /** The first file that is the same as this. */
+        private fun FootprintFile.first(): FootprintFile {
+            val alike = byFeatures.getOrPut(features) { ArrayList() }
+            return alike.find(::isSame) ?: also(alike::add)
+        }
+
+        /** The files that have a name. */
+        private val names = HashMap<FootprintFile, String>()
 
         fun shelf(): FootprintShelf {
-            val names = HashMap<FootprintFile, String>()
             for (name in files.keys.sorted()) {
                 val file = files.getValue(name)
-                names.getOrPut(bySameness.getOrPut(file.sameness) { file }) { name }
+                names.getOrPut(file.first()) { name }
             }
-            val parts = boards.flatMap { (name, board) -> board.all<Footprint>().map { wanted(name, it, board.layers.copperCount) } }
-                .sortedWith(compareBy(NATURAL_ORDER) { it.part.reference })
+            val parts = boards.entries.sortedBy { it.key }.flatMap { (name, board) ->
+                board.all<Footprint>().sortedWith(PartWriter.ORDER).map { wanted(name, it, board.layers.copperCount) }
+            }
             val used = parts.mapNotNullTo(HashSet()) { names[it.file] }
             for (part in parts) {
                 if (part.file in names) continue
@@ -133,18 +169,26 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
             val key = PartKey(board, part.id)
             val before = known[key]?.of(part)
             val old = before?.takeIf { it.isSame(part, copperLayers) }?.let { files[it.name] }
-            val file = if (old != null) bySameness.getValue(old.sameness) else fileOf(part.fromFront(copperLayers))
+            val file = if (old !=
+                null
+            ) {
+                old.first()
+            } else {
+                fileOf(part.fromFront(copperLayers), levelAngle(part.transform.rotation, part.isOnBack))
+            }
             return Wanted(key, part, copperLayers, before?.name, file)
         }
 
-        private fun fileOf(part: Footprint): FootprintFile = part.contents().let { contents ->
-            byContents.getOrPut(contents) { FootprintFile.of(part, contents).let { file -> bySameness.getOrPut(file.sameness) { file } } }
+        private fun fileOf(part: Footprint, level: Angle): FootprintFile = part.contents().let { contents ->
+            FootprintFile.of(part, contents, level).let { file ->
+                byContents.getOrPut(contents) { file.first() }.also { if (it !== file && it !in names) it.count(file) }
+            }
         }
 
         /** A name with as much of the sum of what is in the [file] as no other name has. */
         private fun freeName(file: FootprintFile, used: Set<String>): String {
             val name = slugOf(file.contents.source.name).take(LONGEST_NAME).trimEnd('-').ifEmpty { "part" }
-            val sum = murmurHash(file.sameness.encodeToByteArray(), 0).lowercase()
+            val sum = murmurHash(file.sameness, 0).lowercase()
             return (SHORTEST_SUM..sum.length).map { "${name}_${sum.take(it)}" }.first { it !in used && it !in files }
         }
     }

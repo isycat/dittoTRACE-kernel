@@ -78,7 +78,7 @@ private val SOURCES = mapOf(
 )
 
 /** The areas that people made, in the order of the file. */
-private fun Board.ownAreas(): List<Zone> = all<Zone>().filterNot { it.isMade(this) }.sortedWith(FileOrder.areas(this))
+private fun Board.ownAreas(): List<Zone> = FileOrder.areas(this).sorted(all<Zone>().filterNot { it.isMade(this) })
 
 /** Whether the area follows from the rest of the board, as the teardrops of pads that ask for them do. */
 internal fun Zone.isMade(board: Board): Boolean = teardrop != null && !board.hasOldTeardrops

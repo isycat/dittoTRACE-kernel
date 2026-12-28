@@ -156,7 +156,12 @@ sealed interface Figure {
         is Segment -> Segment(start.mirrored(center, flip), end.mirrored(center, flip))
         is Rectangle -> copy(start = start.mirrored(center, flip), end = end.mirrored(center, flip))
         is Circle -> Circle(this.center.mirrored(center, flip), edge.mirrored(center, flip))
-        is Arc -> Arc(end.mirrored(center, flip), mid.mirrored(center, flip), start.mirrored(center, flip), this.center.mirrored(center, flip))
+        is Arc -> Arc(
+            end.mirrored(center, flip),
+            mid.mirrored(center, flip),
+            start.mirrored(center, flip),
+            this.center.mirrored(center, flip),
+        )
         is Bezier -> Bezier(
             start.mirrored(center, flip),
             startControl.mirrored(center, flip),

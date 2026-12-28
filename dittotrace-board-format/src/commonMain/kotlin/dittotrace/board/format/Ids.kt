@@ -33,13 +33,13 @@ internal class IdMixer(kind: Kind) {
 
     /** Adds what [figure] is given by. */
     fun add(figure: Figure): IdMixer = when (figure) {
-        is Figure.Segment -> add(1).add(figure.start).add(figure.end)
-        is Figure.Rectangle -> add(2).add(figure.start).add(figure.end).add(figure.cornerRadius)
-        is Figure.Arc -> add(3).add(figure.start).add(figure.mid).add(figure.end)
-        is Figure.Circle -> add(4).add(figure.center).add(figure.edge)
-        is Figure.Polygon -> add(5).add(figure.line)
-        is Figure.Bezier -> add(6).add(figure.start).add(figure.startControl).add(figure.endControl).add(figure.end)
-        is Figure.Ellipse -> add(7).add(figure.center).add(figure.majorRadius).add(figure.minorRadius)
+        is Figure.Segment -> add(SEGMENT).add(figure.start).add(figure.end)
+        is Figure.Rectangle -> add(RECTANGLE).add(figure.start).add(figure.end).add(figure.cornerRadius)
+        is Figure.Arc -> add(ARC).add(figure.start).add(figure.mid).add(figure.end)
+        is Figure.Circle -> add(CIRCLE).add(figure.center).add(figure.edge)
+        is Figure.Polygon -> add(POLYGON).add(figure.line)
+        is Figure.Bezier -> add(BEZIER).add(figure.start).add(figure.startControl).add(figure.endControl).add(figure.end)
+        is Figure.Ellipse -> add(ELLIPSE).add(figure.center).add(figure.majorRadius).add(figure.minorRadius)
     }
 
     /** The id, marked as one that a program worked out in its own way. */
@@ -56,6 +56,13 @@ internal class IdMixer(kind: Kind) {
     }
 
     private companion object {
+        const val SEGMENT = 1
+        const val RECTANGLE = 2
+        const val ARC = 3
+        const val CIRCLE = 4
+        const val POLYGON = 5
+        const val BEZIER = 6
+        const val ELLIPSE = 7
         const val FIRST_START = 0x1CE5_7ACEL
         const val SECOND_START = 0x0DD5_7ACEL
         const val SPREAD = -0x61c8864680b583ebL

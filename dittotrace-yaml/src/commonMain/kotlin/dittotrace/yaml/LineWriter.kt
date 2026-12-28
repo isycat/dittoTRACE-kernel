@@ -4,9 +4,9 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.model.Uuid
 import dittotrace.syntax.ByteSink
-import kotlin.math.roundToLong
 import dittotrace.syntax.exact
 import dittotrace.syntax.fixed
+import kotlin.math.roundToLong
 
 /**
  * Writes one line of words with a space between them. Lengths have [places] places after the point. Text that can be anything never

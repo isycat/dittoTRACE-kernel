@@ -16,6 +16,7 @@ kotlin {
         implementation(project(":dittotrace-board-project"))
         implementation(project(":dittotrace-board-zones"))
         implementation(project(":dittotrace-netlist-files"))
+        implementation(project(":dittotrace-packing"))
         implementation(project(":dittotrace-parts-list"))
         implementation(project(":dittotrace-schematic-checks"))
         implementation(project(":dittotrace-schematic-files"))
