@@ -33,7 +33,8 @@ asks LCSC and EasyEDA. What it gets becomes what the kernel knows: parts, symbol
 | Checking a design before it is ordered | `DesignParts`: no number, not found, too few in stock, another case or value, what it all costs, and `othersFor` for parts to use instead |
 | What keeps a house from fitting the parts | `ExportSource.assemblyProblems(house)` |
 | All files for an order | `ExportChoice.forAssembly(board, house, corrections)`, which goes by the preset for the house |
-| Export settings under a name | `ExportPreset.SHIPPED` and `ExportPresets`, see below |
+| Export settings under a name | `ExportPresets`, see below |
+| Stacks of layers under a name | `StackPresets` and `ChangeStack` in `dittotrace-board-editing`, see below |
 
 The numbers are in the fields `LCSC` and `MPN`. Other names that libraries give them are read as well.
 
@@ -42,8 +43,8 @@ millions that LCSC has.
 
 ## Export presets
 
-`ExportSettings` has all that can be set for an export and is the same for every board. `ExportPresets` holds those of a person beside the
-shipped ones for dittoTRACE, JLCPCB and PCBWay; the host keeps its text. The one for JLCPCB is called "LCSC parts", as JLCPCB's terms keep its name
+`ExportSettings` has all that can be set for an export and is the same for every board. `ExportPresets` ships those for dittoTRACE, JLCPCB and
+PCBWay and reads a person's own, whose text the host keeps. The one for JLCPCB is called "LCSC parts", as JLCPCB's terms keep its name
 out of programs. What the two makers ask for, looked up on 28 December 2026:
 
 | | JLCPCB | PCBWay |
@@ -52,7 +53,7 @@ out of programs. What the two makers ask for, looked up on 28 December 2026:
 | File endings | Protel | `.gbr` in both pages and the plug-in. Only a page of 2021 asks for Protel |
 | X2 commands | On | Off in both pages; an older page says that files with them are not accepted. The attributes are then comments, which any reader passes over |
 | Drill files | Excellon, mm, with a decimal point | The same. The plug-in alone writes inches |
-| Start point | The corner of the sheet | The drill and place origin for Gerber and placement files. The pages leave drill files at the corner, which would not fit the rest, and the plug-in does not |
+| Start point | The corner of the sheet | The page for KiCad 8 has the corner of the sheet for all files. The page for KiCad 9 has the drill and place origin for Gerber and placement files and leaves drill files at the corner, which do not fit together. The plug-in has the origin for all, and so has the preset |
 | Plated and bare holes | Two files | Two in the page for KiCad 8 and the plug-in, one in the page for KiCad 9. Here two |
 | Slots | Drilled (`G85`) | Milled |
 | Print over mask openings | Not said | Cut off in the page for KiCad 8 and the plug-in |

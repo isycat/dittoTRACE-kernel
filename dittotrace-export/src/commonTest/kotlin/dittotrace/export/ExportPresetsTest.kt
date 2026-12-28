@@ -11,6 +11,8 @@ import dittotrace.board.files.readBoard
 import dittotrace.board.project.openBoard
 import dittotrace.expressions.Surroundings
 import dittotrace.files.Json
+import dittotrace.files.Preset
+import dittotrace.files.Presets
 import dittotrace.testkit.kicadFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,13 +39,13 @@ class ExportPresetsTest {
         return set.make().files.associate { it.name to it.content.decodeToString() }
     }
 
-    private val inches = ExportPreset.JLCPCB.settings.run {
+    private val inches = ExportPresets.JLCPCB.settings.run {
         copy(drills = drills.copy(excellon = checkNotNull(drills.excellon).copy(isMetric = false)))
     }
 
     @Test
     fun theFilesForJlcpcbAreAsItsGuideHasThem() {
-        val files = files(ExportPreset.JLCPCB.settings)
+        val files = files(ExportPresets.JLCPCB.settings)
         assertTrue(listOf("gtl", "gbl", "gts", "gto", "gm1").all { end -> files.keys.any { it.endsWith(".$end") } }, files.keys.toString())
         assertTrue(files.entries.single { it.key.endsWith(".gtl") }.value.contains("\n%TF.FileFunction,"))
         val drills = files.filterKeys { it.endsWith(".drl") }
@@ -53,7 +55,7 @@ class ExportPresetsTest {
 
     @Test
     fun theFilesForPcbwayAreAsItsPagesShowThem() {
-        val files = files(ExportPreset.PCBWAY.settings)
+        val files = files(ExportPresets.PCBWAY.settings)
         val copper = files.entries.single { "TF.FileFunction,Copper,L1,Top" in it.value && it.key.endsWith(".gbr") }.value
         assertTrue("%TF" !in copper && "%TO" !in copper && "G04 #@! TF.FileFunction," in copper)
         assertTrue(files.filterKeys { it.endsWith(".drl") }.values.all { "\nMETRIC\n" in it })
@@ -69,7 +71,7 @@ class ExportPresetsTest {
 
     @Test
     fun onlyWhatIsAskedForIsMade() {
-        val settings = ExportPreset.DITTOTRACE.settings.copy(start = StartPoint.BOTTOM_LEFT, hasFolders = false)
+        val settings = ExportPresets.DITTOTRACE.settings.copy(start = StartPoint.BOTTOM_LEFT, hasFolders = false)
         val corrections = listOf(PlacementCorrection("SO", 90.0))
         val choice = settings.choice(board, setOf(ExportKind.PLACEMENT, ExportKind.LAYERS_PDF), corrections)
         assertEquals(ExportChoice(placement = choice.placement, layersDrawing = choice.layersDrawing), choice)
@@ -80,7 +82,7 @@ class ExportPresetsTest {
 
     @Test
     fun changedSettingsAreToldFromThoseOfThePreset() {
-        val preset = ExportPreset.JLCPCB.settings
+        val preset = ExportPresets.JLCPCB.settings
         assertFalse(preset.copy().isChangedFrom(preset))
         assertTrue(inches.isChangedFrom(preset))
         assertTrue(preset.copy(drills = DrillOptions(excellon = null)).isChangedFrom(preset))
@@ -99,9 +101,9 @@ class ExportPresetsTest {
 
     @Test
     fun shippedPresetsStayAsTheyAre() {
-        val presets = ExportPresets()
+        val presets = ExportPresets.none()
         assertEquals(listOf("dittoTRACE", "LCSC parts", "PCBWay"), presets.all.map { it.name })
-        assertTrue(presets.all.all { it.isShipped })
+        assertTrue(presets.all.all { presets.isShipped(it.name) })
         assertFailsWith<IllegalArgumentException> { presets.without("LCSC parts") }
         assertFailsWith<IllegalArgumentException> { presets.withRenamed("LCSC parts", "Mine") }
         assertFailsWith<IllegalArgumentException> { presets.withChanged("LCSC parts", inches) }
@@ -110,22 +112,22 @@ class ExportPresetsTest {
 
     @Test
     fun aCopyCanBeChangedRenamedAndRemoved() {
-        val name = ExportPresets().nameForCopy("LCSC parts")
+        val name = ExportPresets.none().nameForCopy("LCSC parts")
         assertEquals("LCSC parts 2", name)
-        val presets = ExportPresets().withNew(name, inches)
+        val presets = ExportPresets.none().withNew(name, inches)
         assertEquals("LCSC parts 3", presets.nameForCopy(name))
-        assertFalse(presets.own.single().isShipped)
-        assertEquals(ExportPresets.NameProblem.TAKEN, presets.nameProblem("lcsc parts 2"))
+        assertFalse(presets.isShipped(name))
+        assertEquals(Presets.NameProblem.TAKEN, presets.nameProblem("lcsc parts 2"))
         assertNull(presets.nameProblem("lcsc parts 2", current = name))
-        assertEquals(ExportPresets.NameProblem.EMPTY, presets.nameProblem(" "))
+        assertEquals(Presets.NameProblem.EMPTY, presets.nameProblem(" "))
         val renamed = presets.withRenamed(name, " In inches ").withChanged("In inches", ExportSettings())
-        assertEquals(listOf(ExportPreset("In inches", ExportSettings())), renamed.own)
+        assertEquals(listOf(Preset("In inches", ExportSettings())), renamed.own)
         assertEquals(emptyList(), renamed.without("In inches").own)
     }
 
     @Test
     fun presetsAreReadAsTheyWereWritten() {
-        val presets = ExportPreset.SHIPPED.fold(ExportPresets().withNew("In inches", inches)) { all, preset ->
+        val presets = ExportPresets.shipped.fold(ExportPresets.none().withNew("In inches", inches)) { all, preset ->
             all.withNew(all.nameForCopy(preset.name), preset.settings)
         }.withNew("Gerber drills", ExportSettings(drills = DrillOptions(excellon = null)))
         val text = presets.write()
@@ -176,7 +178,7 @@ class ExportPresetsTest {
             assertEquals(listOf("Newer"), read.unreadable, settings)
             // A name that is shipped by now makes way.
             assertEquals(listOf("pcbway 2"), read.own.map { it.name })
-            assertEquals(ExportPresets.NameProblem.TAKEN, read.nameProblem("newer"))
+            assertEquals(Presets.NameProblem.TAKEN, read.nameProblem("newer"))
             assertEquals(read.unreadable, ExportPresets.read(read.write())?.unreadable)
             assertEquals(emptyList(), read.without("Newer").unreadable)
         }

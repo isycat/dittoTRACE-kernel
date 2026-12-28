@@ -82,14 +82,14 @@ data class ExportChoice(
             ExportChoice(GerberOptions(LayerKind.layers(board, kinds)), DrillOptions(), testNetlist = TestNetlistOptions(StartPoint.SHEET))
 
         /** All that is needed to make [board] and to fit its parts. */
-        fun wholeSet(board: Board): ExportChoice = ExportPreset.DITTOTRACE.settings.choice(board)
+        fun wholeSet(board: Board): ExportChoice = ExportPresets.DITTOTRACE.settings.choice(board)
 
         /**
          * What [house] needs to make [board] and to fit its parts, as the preset for it has it. How a house sees that parts lie in their
          * tapes is not known here, so [corrections] have to come from elsewhere.
          */
         fun forAssembly(board: Board, house: AssemblyHouse, corrections: List<PlacementCorrection> = emptyList()): ExportChoice =
-            ExportPreset.of(house).settings.choice(board, corrections = corrections)
+            ExportPresets.of(house).settings.choice(board, corrections = corrections)
 
         /** A drawing of the outline of a board with what is noted beside it, its holes, and what it is made of. */
         fun drawingForMaking(): BoardPdfOptions {
