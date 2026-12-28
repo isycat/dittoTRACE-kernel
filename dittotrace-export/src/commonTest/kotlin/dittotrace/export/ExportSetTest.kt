@@ -8,8 +8,10 @@ import dittotrace.board.fabrication.step.StepOptions
 import dittotrace.board.fabrication.step.StepProblem
 import dittotrace.board.project.openBoard
 import dittotrace.expressions.Surroundings
+import dittotrace.files.SeparatedText
 import dittotrace.model.Layer
 import dittotrace.packing.Zip
+import dittotrace.parts.AssemblyHouse
 import dittotrace.parts.PartsSource
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.SchematicTexts
@@ -123,5 +125,24 @@ class ExportSetTest {
     fun theZipFileIsNamedAfterTheBoardAndItsRevision() {
         val revision = board.titleBlock.revision
         assertEquals("pic_programmer" + (if (revision.isEmpty()) "" else " rev $revision") + ".zip", archiveName(source))
+    }
+
+    @Test
+    fun anAssemblyHouseGetsListsThatFitTogether() {
+        for (house in AssemblyHouse.ALL) {
+            val files = ExportSet(source, ExportChoice.forAssembly(board, house), stamp).make().files.associate {
+                it.name to
+                    it.content.decodeToString()
+            }
+            val list = SeparatedText(files.getValue("assembly/pic_programmer-parts.csv"))
+            val places = SeparatedText(files.getValue("assembly/pic_programmer-all-pos.csv"))
+            val listed = list.rows.flatMap { it["Designator"].split(',') }
+            val placed = places.rows.map { it["Designator"] }
+            val problems = source.assemblyProblems(house).associate { it.kind to it.references }
+            assertEquals((listed - placed.toSet()).toSet(), problems[AssemblyProblem.Kind.NOT_PLACED].orEmpty().toSet())
+            assertEquals((placed - listed.toSet()).toSet(), problems[AssemblyProblem.Kind.NOT_LISTED].orEmpty().toSet())
+            // No part of this design names a number to order it by.
+            assertEquals(listed.toSet() intersect placed.toSet(), problems.getValue(AssemblyProblem.Kind.NO_NUMBER).toSet())
+        }
     }
 }
