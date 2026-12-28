@@ -61,6 +61,8 @@ data class ExportChoice(
     val model: StepOptions? = null,
     /** Whether the files for each purpose are in a folder of their own. */
     val hasFolders: Boolean = false,
+    /** Whether a board may be made with other fonts than its texts ask for, where these are not here. */
+    val takesOtherFonts: Boolean = false,
 ) {
     /** This with all places counted from [start]. */
     fun startingAt(start: StartPoint): ExportChoice = copy(

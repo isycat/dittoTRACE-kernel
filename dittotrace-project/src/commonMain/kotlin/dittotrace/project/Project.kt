@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.format.OpenedFile
 import dittotrace.board.project.OpenedBoard
 import dittotrace.board.project.openBoard
+import dittotrace.drawing.FontSource
 import dittotrace.expressions.Surroundings
 import dittotrace.files.LibraryTable
 import dittotrace.packing.PackingError
@@ -71,10 +72,19 @@ class Project internal constructor(val head: ProjectHead, val files: Map<String,
      */
     fun hasCopper(board: ProjectBoard): Boolean = opened(board).hasCopper
 
-    /** Opens a board under its own rules, as what [variant] of the design it is laid out for or else is to be shown. */
-    fun openBoard(board: ProjectBoard, world: Surroundings, variant: String = board.scope.variant): OpenedBoard {
+    /**
+     * Opens a board under its own rules, as what [variant] of the design it is laid out for or else is to be shown. Fonts that the board
+     * does not carry with it come from [fonts].
+     */
+    fun openBoard(
+        board: ProjectBoard,
+        world: Surroundings,
+        variant: String = board.scope.variant,
+        fonts: FontSource = FontSource.NONE,
+    ): OpenedBoard {
         val contents = opened(board).contents
-        return openBoard(contents.board, "${nameOf(board.file)}.kicad_pcb", boardSettings(board), contents.settings.rules, world, variant)
+        val file = "${nameOf(board.file)}.kicad_pcb"
+        return openBoard(contents.board, file, boardSettings(board), contents.settings.rules, world, variant, fonts)
     }
 
     companion object {

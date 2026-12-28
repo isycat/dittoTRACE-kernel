@@ -3,6 +3,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":dittotrace-drawing"))
+            api(project(":dittotrace-model"))
+            implementation(project(":dittotrace-files"))
             implementation(project(":dittotrace-geometry"))
         }
         commonTest.dependencies {

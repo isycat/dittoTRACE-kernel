@@ -6,9 +6,13 @@ import dittotrace.board.fabrication.StartPoint
 import dittotrace.board.fabrication.ipc.IpcOptions
 import dittotrace.board.fabrication.step.StepOptions
 import dittotrace.board.fabrication.step.StepProblem
+import dittotrace.board.files.readBoard
 import dittotrace.board.project.openBoard
 import dittotrace.expressions.Surroundings
+import dittotrace.files.Json
 import dittotrace.files.SeparatedText
+import dittotrace.files.embeddedFile
+import dittotrace.files.with
 import dittotrace.model.Layer
 import dittotrace.packing.Zip
 import dittotrace.parts.AssemblyHouse
@@ -28,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ExportSetTest {
@@ -47,7 +52,7 @@ class ExportSetTest {
         val path = "demos/pic_programmer/pic_programmer"
         val schematic = checkNotNull(loadSchematicProject("$path.kicad_sch", ::read)).schematic
         ExportSource(
-            checkNotNull(openBoard("$path.kicad_pcb", StillWorld, "", ::read)).rules,
+            checkNotNull(openBoard("$path.kicad_pcb", StillWorld, read = ::read)).rules,
             PartsSource(SchematicTexts(PlacedSymbols(schematic, ""), StillWorld)),
             SchematicSource(schematic, StillWorld),
         )
@@ -144,5 +149,27 @@ class ExportSetTest {
             // No part of this design names a number to order it by.
             assertEquals(listed.toSet() intersect placed.toSet(), problems.getValue(AssemblyProblem.Kind.NO_NUMBER).toSet())
         }
+    }
+
+    @Test
+    fun aBoardIsNotMadeInAnotherFontUnlessThatIsWanted() {
+        val font = embeddedFile("noto.ttf", kicadFile("qa/resources/fonts/NotoSans-Regular.ttf"))
+        fun set(text: String, face: String, layer: String, takesOtherFonts: Boolean = false): ExportSet {
+            val file = """(kicad_pcb (version 20241229) (generator "t") (layers (0 "F.Cu" signal) (2 "B.Cu" signal) (5 "F.SilkS" user) (35 "F.Fab" user))
+                (gr_text "$text" (at 100 100) (layer "$layer") (uuid "00000000-0000-4000-8000-000000000001")
+                  (effects (font (face "$face") (size 2 2)))))"""
+            val board = readBoard(file.encodeToByteArray()).value.let { it.copy(embedded = it.embedded.with(font)) }
+            val opened = openBoard(board, "a.kicad_pcb", Json.Object(emptyMap()), null, StillWorld)
+            val choice = ExportChoice.forBoardHouse(board).copy(takesOtherFonts = takesOtherFonts)
+            return ExportSet(ExportSource(opened.rules), choice, stamp)
+        }
+        fun ExportSet.print() = make().files.single { "F_Silk" in it.name }.content
+
+        assertEquals(setOf("Lost Sans"), assertFailsWith<FontsMissing> { set("Ab", "Lost Sans", "F.SilkS").make() }.fonts)
+        val replaced = set("Ab", "Lost Sans", "F.SilkS", takesOtherFonts = true).print()
+        assertFalse(replaced.contentEquals(set("Ab", "Noto Sans", "F.SilkS").print()))
+        // Nobody would see these on the board.
+        assertEquals(emptySet(), set("", "Lost Sans", "F.SilkS").missingFonts)
+        assertEquals(emptySet(), set("Ab", "Lost Sans", "F.Fab").missingFonts)
     }
 }

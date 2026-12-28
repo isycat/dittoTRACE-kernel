@@ -32,6 +32,9 @@ interface Form {
 
     val shape: Shape
 
+    /** The fonts that texts in this ask for and that are not here, so that they look otherwise than they should. */
+    val missingFonts: Set<String> get() = emptySet()
+
     /** Adds what is covered to [target], grown by [clearance] and off by [error] at most on the side [side]. */
     fun addTo(target: PolygonSet, clearance: Int, error: Int, side: ErrorSide)
 }
@@ -48,6 +51,12 @@ class TextForm(
     private val outlines: List<Polyline>? = drawn?.takeIf {
         !format.hasStrokeFace && it.text == text && it.angle.normalized() == format.angle.normalized()
     }?.polygons
+
+    override val missingFonts: Set<String> get() {
+        val face = format.face ?: return emptySet()
+        val isThere = outlines != null || format.hasStrokeFace || text.isBlank() || fonts.find(face, format.isBold, format.isItalic) != null
+        return if (isThere) emptySet() else setOf(face)
+    }
 
     /** The strokes and outlines of the glyphs. */
     val glyphs: CompoundShape by lazy(LazyThreadSafetyMode.PUBLICATION) {

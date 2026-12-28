@@ -4,6 +4,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":dittotrace-schematic"))
             implementation(project(":dittotrace-files"))
+            implementation(project(":dittotrace-outlinefont"))
             implementation(project(":dittotrace-pdf"))
             implementation(project(":dittotrace-schematic-view"))
         }
