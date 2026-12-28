@@ -3,12 +3,14 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":dittotrace-board"))
+            api(project(":dittotrace-board-rules"))
             api(project(":dittotrace-drawing-format"))
+            api(project(":dittotrace-settings-format"))
             implementation(project(":dittotrace-board-files"))
             implementation(project(":dittotrace-packing"))
         }
         commonTest.dependencies {
-            implementation(project(":dittotrace-files"))
+            implementation(project(":dittotrace-board-project"))
             implementation(project(":dittotrace-testkit"))
         }
     }

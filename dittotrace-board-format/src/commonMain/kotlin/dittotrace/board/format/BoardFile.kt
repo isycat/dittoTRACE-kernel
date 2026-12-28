@@ -8,9 +8,13 @@ import dittotrace.board.Footprint
 import dittotrace.board.Nets
 import dittotrace.board.Via
 import dittotrace.board.Zone
+import dittotrace.board.rules.Exclusion
 import dittotrace.drawing.format.FileShelf
+import dittotrace.files.Json
 import dittotrace.model.EmbeddedFile
 import dittotrace.model.Uuid
+import dittotrace.settings.format.BoardSettings
+import dittotrace.settings.format.frozenSettings
 import dittotrace.yaml.YamlNode
 import dittotrace.yaml.YamlWriter
 
@@ -27,20 +31,33 @@ class BoardShelves(val footprints: FootprintShelf = FootprintShelf(), val files:
     }
 }
 
+/** All that the file of a board says: the [board] itself, what is set for it, and which of its faults are [accepted]. */
+class BoardContents(
+    val board: Board,
+    val settings: BoardSettings = BoardSettings(),
+    val accepted: List<Exclusion> = emptyList(),
+    /** What a locked board has kept of the settings that boards share; null for one that is not locked. */
+    val frozen: Json.Object? = null,
+)
+
 /** Writes a board, for which the [shelves] were updated with it under this [name]. The items with the ids [named] keep them. */
-fun writeBoardFiles(board: Board, name: String, shelves: BoardShelves, named: Set<Uuid> = emptySet()): BoardFiles {
+fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves, named: Set<Uuid> = emptySet()): BoardFiles {
+    val board = contents.board
     val shelf = shelves.footprints
     val writer = YamlWriter(PLACES)
     writer.text("format", "dittotrace")
     writer.line("version") { whole(1) }
     writer.text("kind", "board")
-    val names = ItemNames(board, shelf, name, named)
+    val names = ItemNames(board, shelf, name, named + contents.accepted.flatMap { it.items })
     HeadWriter(board, shelves.files).write(writer)
+    SETTINGS.write(writer, contents.settings)
+    contents.frozen?.let { writer.frozenSettings(FROZEN, it) }
     val parts = PartWriter(board, shelf, name, names.named).also { it.write(writer) }
     val conductors = ConductorWriter(board, names.named).also { it.write(writer) }
     val areas = AreaWriter(board, names.named).also { it.write(writer) }
     val drawings = DrawingWriter(board, names.named, shelves.files).also { it.write(writer) }
     GroupWriter(board, names).write(writer)
+    writer.accepted(contents.accepted, board, names)
     val bytes = writer.toByteArray()
     val teardrops = FileOrder.areas(board).sorted(board.all<Zone>().filter { it.isMade(board) })
     val teardropWriter = YamlWriter(PLACES).also { AreaWriter(board, names.named, teardrops).write(it) }
@@ -51,7 +68,9 @@ fun writeBoardFiles(board: Board, name: String, shelves: BoardShelves, named: Se
 }
 
 /** A board that was read, and the shelves that know what is on it. */
-class OpenedFile(val board: Board, val shelves: BoardShelves, val hasCopper: Boolean, val warnings: List<String>)
+class OpenedFile(val contents: BoardContents, val shelves: BoardShelves, val hasCopper: Boolean, val warnings: List<String>) {
+    val board: Board get() = contents.board
+}
 
 /** Reads the board called [name], whose footprints and files are on the [shelves]. Its [copper] is left out where it is not of these files. */
 fun readBoardFiles(bytes: ByteArray, name: String, shelves: BoardShelves, copper: ByteArray? = null): OpenedFile {
@@ -66,9 +85,14 @@ fun readBoardFiles(bytes: ByteArray, name: String, shelves: BoardShelves, copper
     return file.opened(nets, name)
 }
 
+private const val FROZEN = "frozen"
+
 private class BoardFile(private val nets: Nets.Editor, private val shelves: BoardShelves) {
     private val ids = GivenIds()
     private val head = HeadReader(shelves.files)
+    private val settings = SETTINGS.reader()
+    private var frozen: Json.Object? = null
+    private var accepted = emptyList<Exclusion>()
     private val conductors = ArrayList<Conductor>()
     private val conductorReader = ConductorReader(nets, ids) { conductors += it }
     private val partReader by lazy { PartReader(nets, ids, shelves.footprints, head.layers.copperCount) }
@@ -88,8 +112,9 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
             "areas" -> areas = AreaReader(nets, ids).read(entry)
             "drawings" -> drawingReader.read(entry)
             "grids" -> drawingReader.readGrids(entry)
-            "groups", "generated", "constraints", "chains" -> aboutOthers[key] = entry
-            else -> if (!head.read(key, entry)) entry.unknown(key)
+            "groups", "generated", "constraints", "chains", ACCEPTED -> aboutOthers[key] = entry
+            FROZEN -> frozen = entry.frozenSettings()
+            else -> if (!head.read(key, entry) && !settings.read(key, entry)) entry.unknown(key)
         }
     }
 
@@ -109,12 +134,14 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
 
     /** Reads what names other items, which are all there by now. */
     fun readGroups() {
-        val reader = GroupReader(nets, ids, NamedItems(parts.map { it.first }))
+        val items = NamedItems(parts.map { it.first })
+        val reader = GroupReader(nets, ids, items)
         for ((key, entry) in aboutOthers) {
             when (key) {
                 "groups" -> groups += reader.groups(entry)
                 "generated" -> groups += reader.generated(entry)
                 "constraints" -> groups += reader.constraints(entry)
+                ACCEPTED -> accepted = entry.accepted(items)
                 else -> reader.chains(entry)
             }
         }
@@ -133,7 +160,7 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
         }
         val named = all.parts.mapIndexed { i, part -> part to parts[i].second }
         return OpenedFile(
-            board,
+            BoardContents(board, settings.settings(), accepted, frozen),
             BoardShelves(shelves.footprints.withParts(name, named, head.layers.copperCount), shelves.files),
             filled != null,
             conductorReader.repeated.map { "The tracks of the net $it were in two places, and are together now" },

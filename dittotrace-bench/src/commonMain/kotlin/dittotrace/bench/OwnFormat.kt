@@ -3,6 +3,7 @@ package dittotrace.bench
 import dittotrace.board.Board
 import dittotrace.board.files.readBoard
 import dittotrace.board.files.writeBoard
+import dittotrace.board.format.BoardContents
 import dittotrace.board.format.BoardShelves
 import dittotrace.board.format.FootprintShelf
 import dittotrace.board.format.OpenedFile
@@ -15,7 +16,7 @@ import dittotrace.packing.ZipEntry
 
 /** A board as the files of dittoTRACE's own format. */
 private class OwnFiles(val board: Board, val shelves: BoardShelves) {
-    val files = writeBoardFiles(board, NAME, shelves)
+    val files = writeBoardFiles(BoardContents(board), NAME, shelves)
     private val footprints = shelves.footprints.toByteArrays()
     private val others = shelves.files.toByteArrays()
 

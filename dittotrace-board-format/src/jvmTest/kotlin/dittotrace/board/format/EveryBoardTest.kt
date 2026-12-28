@@ -1,10 +1,20 @@
 package dittotrace.board.format
 
 import dittotrace.board.Board
+import dittotrace.board.Footprint
+import dittotrace.board.project.ruleSettings
+import dittotrace.board.project.withExclusions
+import dittotrace.board.rules.Exclusion
+import dittotrace.files.Json
+import dittotrace.settings.format.BoardSettings
+import dittotrace.settings.format.ownOfBoard
+import dittotrace.settings.format.sharedByBoards
+import dittotrace.settings.format.toFreeze
 import java.io.File
 import java.util.stream.Stream
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class EveryBoardTest {
     private fun boards(): Stream<String> {
@@ -36,20 +46,59 @@ class EveryBoardTest {
     @Test
     fun savingAgainChangesNoByte() {
         val wrong = boards().map { name ->
-            val board = readable(name) ?: return@map null
-            val shelves = BoardShelves().updated(mapOf("main" to board))
-            val files = writeBoardFiles(board, "main", shelves)
+            val contents = contents(name) ?: return@map null
+            val shelves = BoardShelves().updated(mapOf("main" to contents.board))
+            val files = writeBoardFiles(contents, "main", shelves)
             val before = shelves.toByteArrays() + ("board" to files.board) + ("copper" to files.copper)
             val opened = runCatching {
                 readBoardFiles(files.board, "main", shelves.readAgain(), files.copper)
             }.getOrElse { return@map "$name: $it" }
             val again = opened.shelves.updated(mapOf("main" to opened.board))
-            val second = writeBoardFiles(opened.board, "main", again)
+            val second = writeBoardFiles(opened.contents, "main", again)
             val after = again.toByteArrays() + ("board" to second.board) + ("copper" to second.copper)
             val changed = (before.keys + after.keys).filterNot { before[it].contentEquals(after[it]) }
             if (changed.isEmpty()) null else "$name: $changed\n" + firstChange(before[changed[0]], after[changed[0]])
         }.toList().filterNotNull()
         assertEquals("", wrong.sorted().joinToString("\n\n"))
+    }
+
+    @Test
+    fun acceptedFaultsStayOnTheirItems() {
+        val with = boards().map { it to contents(it) }.filter { it.second?.accepted.orEmpty().isNotEmpty() }.toList()
+        assertTrue(with.size > 2)
+        for ((name, contents) in with) {
+            val before = checkNotNull(contents)
+            val after = saved(before).contents
+            assertEquals(
+                before.accepted.map {
+                    fault(it, before.board)
+                }.toSet(),
+                after.accepted.map { fault(it, after.board) }.toSet(),
+                name,
+            )
+        }
+    }
+
+    /** What a fault says, with what its items are in place of their ids. */
+    private fun fault(fault: Exclusion, board: Board): List<Any?> = listOf(fault.check, fault.at, fault.layer, fault.comment) +
+        fault.items.map { id ->
+            val item = board.handles[id]?.let { board.items[it] }
+                ?: board.all<Footprint>().firstNotNullOfOrNull { part -> part.items.find { it.id == id } }
+            item?.let { it::class.simpleName + " on " + it.layers }
+        }
+
+    /** The board called [name] with what its project and its rule file say; null where [readable] gives none. */
+    private fun contents(name: String): BoardContents? {
+        val board = readable(name) ?: return null
+        fun file(extension: String) = File("../build/kicad/$name.$extension").takeIf { it.exists() }?.readText()
+        val project = file("kicad_pro")?.let { runCatching { Json.parse(it) }.getOrNull() } as? Json.Object ?: return BoardContents(board)
+        val accepted = ruleSettings(project).exclusions
+        return BoardContents(
+            board,
+            BoardSettings(project.withExclusions(emptyList()).ownOfBoard(), file("kicad_dru")),
+            accepted,
+            project.sharedByBoards().toFreeze(),
+        )
     }
 
     /** The board called [name], or null where even KiCad's format does not allow it. */

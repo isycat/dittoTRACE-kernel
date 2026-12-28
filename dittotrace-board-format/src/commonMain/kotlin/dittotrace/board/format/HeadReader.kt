@@ -139,7 +139,7 @@ internal class HeadReader(private val files: FileShelf) {
             "grid origin" -> setup.copy(gridOrigin = entry.only { point() })
             HATCH_STARTS -> setup.copy(hatchOffsets = entry.byLayer { it.only<Point> { point() } })
             "drill marks" -> setup.copy(drillSymbols = drillMarks(entry))
-            "kicad settings" -> setup.copy(plotting = entry.map { it.text() })
+            "kicad plotting" -> setup.copy(plotting = entry.map { it.text() })
             else -> return false
         }
         return true

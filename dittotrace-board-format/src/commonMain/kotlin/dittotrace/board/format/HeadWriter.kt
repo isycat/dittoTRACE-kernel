@@ -103,7 +103,7 @@ internal class HeadWriter(private val board: Board, private val files: FileShelf
             for (layer in setup.hatchOffsets.keys.sorted()) line(LayerWords.of(layer)) { point(setup.hatchOffsets.getValue(layer)) }
         }
         drillMarks(setup.drillSymbols)
-        section("kicad settings") {
+        section("kicad plotting") {
             for (key in setup.plotting.keys.sorted()) setup.plotting.getValue(key).let { if (it != PLOT_DEFAULTS[key]) text(key, it) }
         }
     }

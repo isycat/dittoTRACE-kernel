@@ -83,9 +83,11 @@ internal fun differences(first: Board, second: Board): List<String> {
 }
 
 /** The board as it is after it was saved and opened. */
-internal fun saved(board: Board): OpenedFile {
-    val shelves = BoardShelves().updated(mapOf("main" to board))
-    val files = writeBoardFiles(board, "main", shelves)
+internal fun saved(board: Board): OpenedFile = saved(BoardContents(board))
+
+internal fun saved(contents: BoardContents): OpenedFile {
+    val shelves = BoardShelves().updated(mapOf("main" to contents.board))
+    val files = writeBoardFiles(contents, "main", shelves)
     return readBoardFiles(files.board, "main", shelves.readAgain(), files.copper)
 }
 
