@@ -58,7 +58,7 @@ class StackPresetsTest {
         assertEquals(
             listOf(
                 "dittoTRACE, 2 layers, 1.6 mm" to 1_580_000,
-                "dittoTRACE, 4 layers, 1.6 mm" to 1_540_000,
+                "dittoTRACE, 4 layers, 1.6 mm" to 1_580_000,
                 "LCSC, 4 layers, 1.6 mm" to 1_606_200,
                 "LCSC, 6 layers, 1.6 mm" to 1_574_400,
                 "PCBWay, 4 layers, 1.6 mm" to 1_561_000,

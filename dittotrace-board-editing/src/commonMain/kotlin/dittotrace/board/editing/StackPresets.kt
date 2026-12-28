@@ -19,7 +19,7 @@ object StackPresets : PresetKind<StackSettings>() {
 
     override val shipped: List<Preset<StackSettings>> = listOf(
         preset("dittoTRACE", COPPER, listOf(core(1_490_000))),
-        preset("dittoTRACE", COPPER, mirrored(prepreg(110_000), core(1_160_000))),
+        preset("dittoTRACE", COPPER, mirrored(prepreg(110_000), core(1_200_000))),
         preset(JLCPCB, 15_200, mirrored(prepreg(210_400, "7628", 4.4), core(1_065_000, 4.6))),
         preset(JLCPCB, 15_200, mirrored(prepreg(210_400, "7628", 4.4), core(400_000, 4.6), prepreg(202_800, "7628", 4.4))),
         preset("PCBWay", COPPER, mirrored(prepreg(185_500, "7628", 4.74), core(1_030_000, 4.6))),
