@@ -23,6 +23,9 @@ class ByteSink(capacity: Int = FIRST_ROOM) {
         for (c in text) byte(c.code)
     }
 
+    /** Takes away all bytes from [start] on, and gives them. */
+    fun cut(start: Int): ByteArray = bytes.copyOfRange(start, size).also { size = start }
+
     private fun grow(by: Int) {
         bytes = bytes.copyOf(maxOf(bytes.size * 2, size + by))
     }
@@ -38,7 +41,7 @@ internal inline fun written(write: ByteSink.() -> Unit): String = ByteSink(NUMBE
 /** [value] with six significant digits, as C writes a number with `%g`. */
 fun formatSixDigits(value: Double): String = written { significant(value, SIX_DIGITS) }
 
-private const val NUMBER_ROOM = 32
+internal const val NUMBER_ROOM = 32
 
 /** [value] / 10^[places] as KiCad's files hold a length: every digit it has and no zeros at its end. */
 fun formatUnits(value: Int, places: Int): String = written { fixed(value.toLong(), places) }

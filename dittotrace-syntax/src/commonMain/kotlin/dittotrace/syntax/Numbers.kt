@@ -7,9 +7,9 @@ import kotlin.math.abs
  * The number at the front of [bytes] between [start] and [end], and the place it ends. It is exact while its digits fit
  * a [Long], which is how nearly every number of a design file is.
  */
-internal class NumberScanner {
+class NumberScanner {
     /** Just past the number; [start][scan] itself where there is none. */
-    var end = 0
+    var end: Int = 0
         private set
     private var bytes = ByteArray(0)
     private var start = 0
@@ -18,6 +18,7 @@ internal class NumberScanner {
     private var exponent = 0
     private var negative = false
 
+    /** Reads the number that starts at [start], if there is one before [limit], and says whether there is. */
     fun scan(bytes: ByteArray, start: Int, limit: Int): Boolean {
         this.bytes = bytes
         this.start = start
@@ -128,7 +129,7 @@ fun parseDouble(text: String): Double? {
 }
 
 /** Appends [value] / 10^[places] with no zeros at its end. */
-internal fun ByteSink.fixed(value: Long, places: Int) {
+fun ByteSink.fixed(value: Long, places: Int) {
     if (value < 0) byte(MINUS)
     var size = abs(value)
     var left = places
@@ -145,7 +146,7 @@ internal fun ByteSink.fixed(value: Long, places: Int) {
 }
 
 /** Appends [value], which is not negative. */
-internal fun ByteSink.whole(value: Long) {
+fun ByteSink.whole(value: Long) {
     if (value >= TEN) whole(value / TEN)
     byte(ZERO + (value % TEN).toInt())
 }
@@ -176,6 +177,27 @@ internal fun ByteSink.places(value: Double, places: Int) {
     val decimal = Decimal().apply { set(abs(value)) }
     plain(decimal, decimal.roundToPlaces(places))
 }
+
+/** Appends [value], which is finite, with the fewest digits that read back to the same value, and never with an exponent. */
+fun ByteSink.exact(value: Double) {
+    require(value.isFinite()) { "$value can not be written" }
+    if (value < 0 || 1 / value < 0) byte(MINUS)
+    val size = abs(value)
+    if (size == 0.0) return byte(ZERO)
+    if (size < EXACT_WHOLE && size == size.toLong().toDouble()) return whole(size.toLong())
+    // Any number of so many digits comes back from a double, so where one with fewer is enough, this gives it.
+    for (digits in SURE_DIGITS..MOST_DIGITS) {
+        val decimal = Decimal().apply { set(size) }
+        val power = decimal.roundToSignificant(digits)
+        val text = ByteSink(NUMBER_ROOM).apply { plain(decimal, power) }.toByteArray()
+        val same = NumberScanner().run { scan(text, 0, text.size) && toDouble() == size }
+        if (same || digits == MOST_DIGITS) return bytes(text)
+    }
+}
+
+private const val EXACT_WHOLE = 1e15
+private const val SURE_DIGITS = 15
+private const val MOST_DIGITS = 17
 
 private fun ByteSink.specialValue(value: Double): Boolean {
     when {
