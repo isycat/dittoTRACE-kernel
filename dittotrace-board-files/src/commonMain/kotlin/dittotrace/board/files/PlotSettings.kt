@@ -17,7 +17,7 @@ import dittotrace.syntax.list
 /**
  * What boards say about how they are plotted, in the order of their files, with what holds where they say nothing.
  */
-internal val PLOT_DEFAULTS: Map<String, String> = linkedMapOf(
+val PLOT_DEFAULTS: Map<String, String> = linkedMapOf(
     "layerselection" to "0x00000000_00000000_55555555_5755f5ff",
     "plot_on_all_layers_selection" to "0x00000000_00000000_00000000_00000000",
     "disableapertmacros" to "no",
@@ -74,8 +74,12 @@ private val LIMITS = mapOf(
     "scaleselection" to 0..4,
 )
 
-internal fun SyntaxWriter.plotting(settings: Map<String, String>) = list("pcbplotparams") {
+/** What KiCad 11 was the first to say. */
+private val NEW = setOf("pngdpi", "pngantialias")
+
+internal fun SyntaxWriter.plotting(settings: Map<String, String>, frame: WriteFrame) = list("pcbplotparams") {
     for ((name, usual) in PLOT_DEFAULTS) {
+        if (frame.isOlder && name in NEW) continue
         val value = settings[name] ?: usual
         if (name == GERBER_PRECISION && value == usual) continue
         list(name) { if (name == DIRECTORY) string(value) else word(value) }

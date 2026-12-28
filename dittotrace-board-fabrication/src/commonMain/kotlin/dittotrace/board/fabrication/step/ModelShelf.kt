@@ -2,6 +2,7 @@ package dittotrace.board.fabrication.step
 
 import dittotrace.board.FileModel
 import dittotrace.board.Footprint
+import dittotrace.board.Vector
 import dittotrace.files.unpacked
 import dittotrace.model.EmbeddedFiles
 import dittotrace.packing.Gzip
@@ -10,6 +11,7 @@ import dittotrace.packing.Zip
 import dittotrace.step.StepAssembly
 import dittotrace.step.StepError
 import dittotrace.step.StepFile
+import kotlin.math.abs
 
 /** The models that parts of [assembly] are shown by. Each is read once for each size it is wanted in. */
 internal class ModelShelf(private val assembly: StepAssembly, private val board: EmbeddedFiles, private val source: ModelSource) {
@@ -25,20 +27,20 @@ internal class ModelShelf(private val assembly: StepAssembly, private val board:
     private val found = HashMap<Key, Found>()
 
     fun find(model: FileModel, footprint: Footprint): Found {
-        val scale = model.place.scale
-        if (scale.x != scale.y || scale.x != scale.z || scale.x <= 0) return Found(null, StepProblem.Kind.MODEL_STRETCHED)
+        // The size of a drawn model says nothing of that of the solid one beside it.
+        val scale = if (isDrawn(model.path)) Vector(1.0, 1.0, 1.0) else model.place.scale
+        if (!scale.isEven()) return Found(null, StepProblem.Kind.MODEL_STRETCHED)
         val own = footprint.embedded.takeIf { isEmbedded(model.path) && it.files.isNotEmpty() }
         return found.getOrPut(Key(own, model.path, scale.x)) { load(model.path, own, scale.x) }
     }
 
     private fun load(path: String, own: EmbeddedFiles?, scale: Double): Found {
         val name = path.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
-        val isDrawn = path.substringAfterLast('.').lowercase() in DRAWN
+        val isDrawn = isDrawn(path)
         val file = read(path, own)
         val part = if (isDrawn) {
-            // The size of a drawn model says nothing of that of the solid one beside it.
             val base = path.substringBeforeLast('.')
-            SOLID.firstNotNullOfOrNull { ending -> read("$base.$ending", own)?.let { part(name, it, scale = 1.0) } }
+            SOLID.firstNotNullOfOrNull { ending -> read("$base.$ending", own)?.let { part(name, it, scale) } }
         } else {
             file?.let { part(name, it, scale) }
         }
@@ -50,6 +52,11 @@ internal class ModelShelf(private val assembly: StepAssembly, private val board:
         }
         return Found(part, problem)
     }
+
+    private fun isDrawn(path: String) = path.substringAfterLast('.').lowercase() in DRAWN
+
+    /** Whether all axes are scaled alike, but for how the numbers were rounded in the file. */
+    private fun Vector.isEven() = x > 0 && abs(y - x) <= x * ROUNDING && abs(z - x) <= x * ROUNDING
 
     private fun isEmbedded(path: String) = path.startsWith(EMBEDDED)
 
@@ -74,6 +81,7 @@ internal class ModelShelf(private val assembly: StepAssembly, private val board:
 
     private companion object {
         const val EMBEDDED = "kicad-embed://"
+        const val ROUNDING = 1e-4
 
         /** The formats that have no solid bodies. */
         val DRAWN = setOf("wrl", "wrz")

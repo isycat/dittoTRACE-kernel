@@ -3,6 +3,7 @@ package dittotrace.export
 import dittotrace.board.Board
 import dittotrace.board.fabrication.DrillOptions
 import dittotrace.board.fabrication.GerberOptions
+import dittotrace.board.fabrication.PlacementCorrection
 import dittotrace.board.fabrication.PlacementOptions
 import dittotrace.board.fabrication.StartPoint
 import dittotrace.board.fabrication.TestNetlistOptions
@@ -12,6 +13,7 @@ import dittotrace.board.fabrication.pdf.BoardPdfOptions
 import dittotrace.board.fabrication.step.StepOptions
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.parts.AssemblyHouse
 import dittotrace.parts.PartsListOptions
 import dittotrace.parts.PartsTextFormat
 import dittotrace.schematic.pdf.SchematicPdfOptions
@@ -59,6 +61,8 @@ data class ExportChoice(
     val model: StepOptions? = null,
     /** Whether the files for each purpose are in a folder of their own. */
     val hasFolders: Boolean = false,
+    /** Whether a board may be made with other fonts than its texts ask for, where these are not here. */
+    val takesOtherFonts: Boolean = false,
 ) {
     /** This with all places counted from [start]. */
     fun startingAt(start: StartPoint): ExportChoice = copy(
@@ -82,6 +86,13 @@ data class ExportChoice(
             boardDrawing = drawingForMaking(),
             hasFolders = true,
         )
+
+        /**
+         * What [house] needs to make [board] and to fit its parts: the files of a bare board, and its parts list and placement file as it
+         * reads them. How a house sees that parts lie in their tapes is not known here, so [corrections] have to come from elsewhere.
+         */
+        fun forAssembly(board: Board, house: AssemblyHouse, corrections: List<PlacementCorrection> = emptyList()): ExportChoice =
+            forBoardHouse(board).copy(parts = PartsTable(house.parts), placement = house.placement(corrections), hasFolders = true)
 
         /** A drawing of the outline of a board with what is noted beside it, its holes, and what it is made of. */
         fun drawingForMaking(): BoardPdfOptions {

@@ -163,3 +163,25 @@ How often a drill chart counts holes of pads that are widened from one side	KiCa
 How Gerber files say that they fit over each other	KiCad names the origin of the board where its plots use it, also for files that do not. The kernel names the point that each file counts from	ExportSetTest
 How a pad is turned in files for the electrical test	KiCad cuts the angle to whole degrees. The kernel rounds it	TestNetlistTest
 Letters that files for the electrical test do not know	KiCad writes a question mark in the names of nets only. The kernel does so in the names of parts and pins as well	TestNetlistTest
+Pins in Gerber placement files whose part has a star in its name	KiCad escapes the star twice, so that readers show the codes. The kernel escapes it once	-
+Letters outside ASCII in the attributes of Gerber placement files	KiCad writes them as they are, the kernel as the codes that the format has for them	-
+Parts without pads in Gerber placement files	KiCad may draw a box at the edge of the plane around the pads that are not there. The kernel draws none	PlacementFileTest
+Where texts and curves are in files for manufacture	The kernel draws them where they are on the board. KiCad's plots work out lines of texts, turned texts and curves again and round them otherwise, a few nanometres away	-
+How a drill chart writes that a tool has holes and slots	KiCad counts the holes also where there are none. The kernel counts what there is	-
+Packages in IPC-2581 files that differ in the numbers of their pads alone	KiCad takes them for the same, so that parts have pins that their package lacks. The kernel writes both	-
+Holes in IPC-2581 files of vias without rings	KiCad leaves out the hole where the unused rings of a via are removed. The kernel writes it	-
+Holes that are widened from one side and then filled or capped	The kernel does not read these two settings of a back drill from the board file	-
+The cross over parts that are not fitted	It is always 0.1 mm wide. KiCad takes the width from the settings of its program	-
+Which columns of a parts list say that a part is left out of the board	In the kernel they follow the variant, as the parts do	-
+The order of parts in a parts list that sort alike	KiCad leaves it to chance, the kernel goes by the reference	-
+Letters in PDF files that are drawn as lines	KiCad embeds a font made of the lines. The kernel draws the lines and puts the words under them unseen, so that they can be searched and copied	-
+What lies over what on PDF pages of a board	The kernel paints layer by layer and all holes last. KiCad paints by kind of item	-
+Menus with the properties of parts in PDF files	The kernel does not write them. They need scripts, which many readers do not run	-
+Copper in STEP files of boards	The kernel makes a body for each area of a layer, KiCad for each net. Barrels stand in the hole of their ring and do not overlap it	-
+Zones of footprints in STEP files	KiCad leaves them out. The kernel writes them	-
+Where Gerber placement files count from	KiCad always counts from the origin of the board. The kernel counts from the point that is asked for, so that the files of a set fit over each other	-
+Dimensions of footprints in Gerber files	KiCad draws their text twice	-
+Texts in fonts that the machine lacks	KiCad draws them in another font. The kernel draws the outlines that the board file keeps	-
+Arcs in the outlines of zones in footprints	KiCad turns them into short lines when it opens the footprint. The kernel keeps them	FootprintFormatTest
+Places of 3D models in KiCad 5 files, which are in inches	KiCad multiplies them by a number that is off in the eighth digit. The kernel's are exact	-
+Footprints with pads beside the part, for KiCad 9 and 10	KiCad 11 refuses to write them. The kernel writes them with plain pads and tells what is lost	FootprintFormatTest

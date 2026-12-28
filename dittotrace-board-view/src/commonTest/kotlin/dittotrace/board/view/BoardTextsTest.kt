@@ -3,8 +3,12 @@ package dittotrace.board.view
 import dittotrace.board.BoardText
 import dittotrace.board.Footprint
 import dittotrace.board.ItemKey
+import dittotrace.drawing.FontSource
+import dittotrace.drawing.HorizontalAlign
+import dittotrace.drawing.TextFormat
 import dittotrace.drawing.TitleBlock
 import dittotrace.geometry.Box
+import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,4 +129,13 @@ class BoardTextsTest {
 
     private fun barcode(text: String) =
         "(barcode (at 9 9) (layer \"F.SilkS\") (size 5 5) (text \"$text\") (text_height 1.5) (type qr) (ecc_level M))"
+
+    @Test
+    fun aPenThinnerThanAskedForBeginsElsewhere() {
+        val asked = TextFormat(size = Point(1_000_000, 1_000_000), thickness = 600_000, horizontal = HorizontalAlign.LEFT)
+        fun start(thickness: Int) =
+            TextForm("I", Point.ZERO, asked.copy(thickness = thickness), FontSource.NONE).penLines().minOf { minOf(it.a.x, it.b.x) }
+        assertEquals(start(asked.penWidth()), start(asked.thickness))
+        assertTrue(asked.penWidth() < asked.thickness)
+    }
 }

@@ -12,6 +12,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-maths` | Rounding, 128-bit integers, and the trigonometry KiCad rounds, with the same bits on every target |
 | `dittotrace-geometry` | Points to polygon sets: shapes, collisions, clipping, offsets, triangles, hulls and box indexes |
 | `dittotrace-syntax` | The bracketed syntax of KiCad's files: bytes to tokens and back, and exact numbers |
+| `dittotrace-yaml` | The YAML that dittoTRACE's own files are written in, and the lines of words and numbers in it |
 | `dittotrace-model` | What boards and schematics share: tables of items, snapshots, undo, ids, layers, names and values |
 | `dittotrace-strokefont` | The outlines of KiCad's stroke font, one glyph for each character |
 | `dittotrace-outlinefont` | Text drawn with TrueType and OpenType fonts that the program hands over as files: their outlines, and the rules for ligatures, kerning, accents and joined scripts |
@@ -54,19 +55,27 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-placement` | Finds places on a board for footprints that have none yet, close to what they connect to |
 | `dittotrace-board-constraints` | Geometric constraints between the shapes of a board: met again after each change and drag, and checked for contradictions |
 | `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board; also for boards that have only a part of the design or are laid out for one variant, and with each change to be chosen by itself |
-| `dittotrace-project` | A whole project: one schematic with any number of boards, saved as a directory or as one file. See [docs/project-files.md](docs/project-files.md) |
+| `dittotrace-project` | A whole project: one schematic with any number of boards, saved as a directory or as one file. See [docs/file-format.md](docs/file-format.md) |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, a sign to stop it, and word of how far it is |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |
 | `dittotrace-gerber` | Gerber files, object by object: apertures, regions and what each object is |
 | `dittotrace-board-fabrication` | The files a board is made from: Gerber files of its layers with their job file, drill files with maps and reports, placement files, IPC-2581 files with the whole board, IPC-D-356 files with the nets for the electrical test, PDF files of layers, holes and what the board is made of, and STEP files of the board with its parts |
 | `dittotrace-pdf` | PDF files as they are written: lines, areas, pictures, texts that can be searched, links and bookmarks |
 | `dittotrace-schematic-pdf` | A schematic as a PDF file, to read, to send and to print |
-| `dittotrace-parts-list` | The parts of a design as a list to buy and fit them by, as text and as a workbook |
+| `dittotrace-parts-list` | The parts of a design as a list to buy and fit them by, as text and as a workbook, and in the form that assembly houses ask for |
+| `dittotrace-parts-catalogue` | Parts that a supplier sells, with stock and prices: searched, matched with the symbols and footprints of libraries, and held against the parts of a design before it is ordered. See [docs/manufacturer-parts.md](docs/manufacturer-parts.md) |
 | `dittotrace-step` | STEP files as they are written: solids with exact faces, parts taken from other STEP files as they are, their colours, and assemblies of both |
 | `dittotrace-export` | All files that a design is made from as one set, planned first and then made with word of each file, and packed into one ZIP file |
 | `dittotrace-library-search` | One search over the symbols, footprints and finished blocks of all libraries, best finds first, and the footprints that suit a symbol |
+| `dittotrace-footprints` | Making footprints from the dimensions in a datasheet as IPC-7351 asks for, with outlines, names and usual parts to start from; changing rows of pads, numbers and outlines as a whole |
+| `dittotrace-footprint-checks` | Checking a footprint on its own, before it is on a board, against the rules of a board and the pins of its symbol, with fixes for what is found |
+| `dittotrace-footprint-libraries` | Folders of footprints as KiCad keeps them: opening, adding, renaming, changing many at once, and saving only the files that changed |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
+| `dittotrace-drawing-format` | How drawings, texts, colours, paper sizes and carried files are written in dittoTRACE's own format, for boards and sheets |
+| `dittotrace-settings-format` | What projects and boards are set to, in dittoTRACE's own format: net classes, sizes, checks, rules and the rest that KiCad keeps in its project and rule files |
+| `dittotrace-schematic-format` | Schematics in dittoTRACE's own format: the files of their sheets, and the symbol files that these name |
+| `dittotrace-board-format` | Boards in dittoTRACE's own format, read and written, with the footprint files and the filled copper beside them |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
 | `dittotrace-bench` | Times what users wait for, on five of KiCad's designs from small to very large |
 
@@ -84,6 +93,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | The same on Linux native | `./gradlew :dittotrace-bench:linkReleaseExecutableLinuxX64`, then run the program it makes |
 | A `kicad-cli` to compare with, once | `tools/build-kicad.sh <folder>` |
 | Results held against KiCad's | `tools/compare-with-kicad.py results <kicad-cli> <checkout>` |
+| Files for making boards held against KiCad's | `tools/compare-with-kicad.py exports <kicad-cli> <checkout>` |
 | Times next to KiCad's | `tools/compare-with-kicad.py times <kicad-cli> <checkout> video "zone fill"` |
 
 - `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file

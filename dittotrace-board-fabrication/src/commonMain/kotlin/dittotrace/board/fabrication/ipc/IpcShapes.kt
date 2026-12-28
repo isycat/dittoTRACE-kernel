@@ -14,7 +14,6 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
-import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.Transform
 import dittotrace.geometry.fracture
 import dittotrace.geometry.simplify
@@ -156,7 +155,7 @@ internal class IpcShapes(private val desk: IpcDesk) {
         val parts = if (outlines != null) {
             outlines.flatMap { glyph -> glyph.copy().also { it.fracture() }.polygons.mapNotNull { outline(PolygonSet(it.outline)) } }
         } else {
-            joined(text.glyphs.parts.map { (it as ThickSegment).segment }).map { stroke(it, line(text.format.penWidth())) }
+            joined(text.penLines()).map { stroke(it, line(text.format.penWidth())) }
         }
         return together(parts)
     }

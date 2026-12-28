@@ -5,6 +5,7 @@ build/
 .idea/
 *.iml
 local.properties
+__pycache__/
 
 # JVM crash and profiler output.
 hs_err_pid*.log

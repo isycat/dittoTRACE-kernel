@@ -149,4 +149,45 @@ class PartsListTest {
         assertContains(sheet, Regex("<c r=\"E2\"><v>\\d+</v></c>"))
         assertFalse(Regex("&(?!amp;|lt;|gt;)").containsMatchIn(sheet))
     }
+
+    @Test
+    fun aColumnTakesTheFirstFieldThatHasAText() {
+        fun footprints(column: PartsColumn) =
+            PartsList(source(variants), PartsListOptions(listOf(column), isGrouped = false)).rows().flatten().sorted()
+        val named = footprints(PartsColumn("Footprint"))
+        assertTrue(named.any { ':' in it })
+        assertEquals(named, footprints(PartsColumn("No such field", otherNames = listOf("Nor this", "Footprint", "Value"))))
+        assertEquals(named.map { it.substringAfter(':') }.sorted(), footprints(PartsColumn("Footprint", isWithoutLibrary = true)))
+    }
+
+    @Test
+    fun oneColumnCanTellAloneWhatIsTheSame() {
+        val columns = listOf(PartsColumn(PartsColumn.REFERENCE), PartsColumn("Value", isGrouping = true), PartsColumn("Footprint"))
+        fun lines(telling: String?) = PartsList(source(variants), PartsListOptions(columns, tellingColumn = telling)).lines
+        val byFootprint = lines("Footprint")
+        val named = byFootprint.map { it.text("Footprint") }.filter { it.isNotEmpty() }
+        assertEquals(named.distinct(), named)
+        assertTrue(byFootprint.any { ',' in it.text("Value") })
+        assertEquals(lines(null).map { it.references }, lines("No such field").map { it.references })
+    }
+
+    @Test
+    fun longLinesAreSplit() {
+        val whole = PartsList(source(variants), PartsListOptions.USUAL)
+        val split = PartsList(source(variants), PartsListOptions.USUAL.copy(mostOnLine = 2))
+        assertTrue(whole.lines.any { it.quantity > 2 } && split.lines.all { it.quantity <= 2 })
+        assertEquals(whole.lines.flatMap { it.references }.sorted(), split.lines.flatMap { it.references }.sorted())
+    }
+
+    @Test
+    fun housesGetTheirOwnColumns() {
+        val source = source(variants)
+        fun titles(house: AssemblyHouse) = PartsList(source, house.parts).titles
+        assertEquals(listOf("Comment", "Designator", "Footprint", "JLCPCB Part #", "Quantity"), titles(AssemblyHouse.JLCPCB))
+        assertEquals(
+            listOf("Line#", "Designator", "Quantity", "Manufacturer", "MPN", "Value", "Description", "Package"),
+            titles(AssemblyHouse.PCBWAY),
+        )
+        for (house in AssemblyHouse.ALL) assertTrue(house.parts.columns.any { it.name == house.numberField }, house.name)
+    }
 }

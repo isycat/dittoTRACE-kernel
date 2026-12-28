@@ -9,6 +9,7 @@ kotlin {
             implementation(project(":dittotrace-packing"))
         }
         commonTest.dependencies {
+            implementation(project(":dittotrace-board-files"))
             implementation(project(":dittotrace-board-project"))
             implementation(project(":dittotrace-schematic-files"))
         }

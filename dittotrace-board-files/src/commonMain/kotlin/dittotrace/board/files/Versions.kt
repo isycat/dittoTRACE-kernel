@@ -1,11 +1,17 @@
 package dittotrace.board.files
 
+import dittotrace.files.KicadFormat
+
 /** The versions of KiCad's board and footprint files at which their meaning changed. */
 internal object Versions {
     const val WRITTEN = 20261217
-    const val GENERATOR = "11.0"
 
-    /** The version of a file that does not say its own. */
+    /** Those of the last change to footprints in each version, so that the first releases of KiCad 11 open its files as well. */
+    const val FOOTPRINT_9 = 20241229
+    const val FOOTPRINT_10 = 20260206
+    const val FOOTPRINT_11 = 20261031
+
+    /** The version of a board that does not say its own. A footprint that does not is older than all of them. */
     const val UNSAID = 20201115
 
     /** From here on layers can have a name for the user beside their own. */
@@ -44,6 +50,20 @@ internal object Versions {
     const val OWN_FRAMES = 20260616
     const val PICTURE_DENSITY = 20260623
     const val BOLD_AS_SAID = 20260826
+}
+
+/** The version that boards for this KiCad say they are. */
+internal val KicadFormat.boards: Int get() = when (this) {
+    KicadFormat.KICAD_9 -> error("Boards are not written for KiCad 9")
+    KicadFormat.KICAD_10 -> Versions.FOOTPRINT_10
+    KicadFormat.KICAD_11 -> Versions.WRITTEN
+}
+
+/** The version that footprints for this KiCad say they are. */
+internal val KicadFormat.footprints: Int get() = when (this) {
+    KicadFormat.KICAD_9 -> Versions.FOOTPRINT_9
+    KicadFormat.KICAD_10 -> Versions.FOOTPRINT_10
+    KicadFormat.KICAD_11 -> Versions.FOOTPRINT_11
 }
 
 /** How many decimal places of a millimetre a length on a board has. */

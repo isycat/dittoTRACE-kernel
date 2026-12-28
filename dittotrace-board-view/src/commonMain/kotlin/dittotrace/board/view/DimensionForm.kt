@@ -63,6 +63,8 @@ class DimensionForm(val source: Dimension, private val unit: Dimension.Unit, pri
 
     val text: TextForm = draw()
 
+    override val missingFonts: Set<String> get() = text.missingFonts
+
     /** The straight lines of the dimension, with its arrows. */
     val segments: List<Segment> get() = lines
 

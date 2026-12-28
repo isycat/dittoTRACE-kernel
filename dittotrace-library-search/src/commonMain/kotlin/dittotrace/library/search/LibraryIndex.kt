@@ -12,7 +12,7 @@ data class LibraryFind(val entry: LibraryEntry, val score: Int)
  * the keywords, the description or the fields of what is found, in any order. A word with `*` or `?` is a pattern for the name,
  * `pins:8` asks for a number of pins, and `lib:Device` for a library.
  */
-class LibraryIndex(entries: List<LibraryEntry>) {
+class LibraryIndex(val entries: List<LibraryEntry>) {
     /** An entry with its texts as they are compared. */
     private class Card(val entry: LibraryEntry) {
         val name = entry.id.name.lowercase()

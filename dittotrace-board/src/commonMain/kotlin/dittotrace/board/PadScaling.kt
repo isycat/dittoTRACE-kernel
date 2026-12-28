@@ -37,3 +37,17 @@ internal fun PadStack.scaled(transform: Transform, angle: Angle): PadStack {
         back = back.scaled(),
     )
 }
+
+/** This footprint with what its scale does to it done to all that is in it, so that it is as large without one. */
+fun Footprint.withScaleApplied(): Footprint {
+    if (transform.hasUnitScale) return this
+    val scale = Transform(scaleX = transform.scaleX, scaleY = transform.scaleY)
+    return copy(
+        transform = transform.copy(scaleX = 1.0, scaleY = 1.0),
+        fields = fields.map { it.copy(text = it.text.placed(scale)) },
+        pads = pads.map { it.copy(at = scale.apply(it.at), stack = it.stack.scaled(scale, it.angle)) },
+        drawings = drawings.map { it.placed(scale) },
+        points = points.map { it.placed(scale) },
+        zones = zones.map { it.placed(scale) },
+    )
+}

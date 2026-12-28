@@ -10,7 +10,9 @@ import dittotrace.board.Group
 import dittotrace.board.ItemOrder
 import dittotrace.board.ModelPlace
 import dittotrace.board.Vector
+import dittotrace.board.placed
 import dittotrace.drawing.Color
+import dittotrace.files.KicadFormat
 import dittotrace.files.embeddedFiles
 import dittotrace.files.flag
 import dittotrace.files.id
@@ -36,12 +38,13 @@ internal val ATTRIBUTES = mapOf(
 /** Writes [footprint] as one of the board of [frame], or as one in a file of its own where that has none. */
 internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = list("footprint") {
     string(footprint.source.toString())
+    versionOfFootprint(frame)
     lockedFlag(footprint)
     if (footprint.isPlaced) flag("placed", true)
     layer(footprint.layer)
     if (frame.board != null) {
         id(footprint.id)
-        transform(footprint.transform)
+        if (frame.isOlder) place(footprint.transform) else transform(footprint.transform)
     }
     if (footprint.description.isNotEmpty()) text("descr", footprint.description)
     if (footprint.keywords.isNotEmpty()) text("tags", footprint.keywords)
@@ -59,7 +62,7 @@ internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = l
     origin(footprint)
     overrides(footprint)
     attributes(footprint)
-    padRules(footprint)
+    padRules(footprint, frame)
     children(footprint, frame)
     for (name in footprint.variants.keys.sorted()) variant(footprint, name, footprint.variants.getValue(name))
     flag("embedded_fonts", footprint.embedded.hasFonts)
@@ -68,12 +71,13 @@ internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = l
     properties(footprint.properties)
 }
 
-private fun SyntaxWriter.padRules(footprint: Footprint) {
+private fun SyntaxWriter.padRules(footprint: Footprint, frame: WriteFrame) {
     footprint.stackup?.let { layers -> list("stackup") { for (layer in layers) layer(layer) } }
     if (footprint.privateLayers.isNotEmpty()) {
         list("private_layers") { for (layer in footprint.privateLayers) string(layer.fileName) }
     }
     if (footprint.isNetTie) list("net_tie_pad_groups") { footprint.netTies.forEach { string(it) } }
+    if (frame.format < KicadFormat.KICAD_10) return
     flag("duplicate_pad_numbers_are_jumpers", footprint.sameNumbersAreJoined)
     if (footprint.jumpers.isNotEmpty()) {
         list("jumper_pad_groups") { for (group in footprint.jumpers) list("") { group.sorted().forEach { string(it) } } }
@@ -111,6 +115,11 @@ private fun SyntaxWriter.overrides(footprint: Footprint) {
     overrides.zoneJoin?.let { zoneJoin(it) }
 }
 
+private fun SyntaxWriter.place(transform: Transform) = list("at") {
+    point(transform.offset)
+    if (!transform.rotation.isZero) tenDigits(transform.rotation.degrees)
+}
+
 private fun SyntaxWriter.transform(transform: Transform) = list("transform") {
     place("translate", transform.offset)
     angle("rotate", transform.rotation)
@@ -136,9 +145,9 @@ private fun SyntaxWriter.children(footprint: Footprint, frame: WriteFrame) {
     val nets = frame.board?.nets ?: dittotrace.board.Nets()
     val transform = footprint.transform
     for (item in footprint.drawings.sortedWith(ItemOrder.footprintDrawings(transform.rotation))) drawing(item, frame)
-    for (point in footprint.points.sortedWith(ItemOrder.points(transform))) referencePoint(point)
+    for (point in footprint.points.sortedWith(ItemOrder.points(transform))) referencePoint(frame.places?.let(point::placed) ?: point)
     for (pad in footprint.pads.sortedWith(ItemOrder.pads)) pad(pad, frame)
-    for (zone in footprint.zones.sortedWith(ItemOrder.zones(nets))) zone(zone, frame)
+    for (zone in footprint.zones.sortedWith(ItemOrder.zones(nets))) zone(frame.places?.let(zone::placed) ?: zone, frame)
     val items = if (footprint.groups.isEmpty()) emptyMap() else footprint.items.associateBy { it.id }
     for (group in footprint.groups.sortedWith(ItemOrder.byMemberLayers(items::get))) group(group)
     for (constraint in footprint.constraints.sortedWith(ItemOrder.byLayers)) constraint(constraint)

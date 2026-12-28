@@ -3,6 +3,7 @@ package dittotrace.schematic.files
 import dittotrace.drawing.Color
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
+import dittotrace.files.KicadFormat
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.anyText
@@ -222,14 +223,19 @@ private class SchematicFileReader(private val reader: KicadReader) {
     }
 }
 
-/** Writes a `.kicad_sch` file. Only the first sheet at the top has the embedded files. */
-fun writeSchematicFile(file: SchematicFile, hasEmbeddedFiles: Boolean = file.page != null): ByteArray {
+/** Writes a `.kicad_sch` file, for an older KiCad without what that does not know. Only the first sheet at the top has the embedded files. */
+fun writeSchematicFile(
+    file: SchematicFile,
+    hasEmbeddedFiles: Boolean = file.page != null,
+    format: KicadFormat = KicadFormat.KICAD_11,
+): ByteArray = write(file.limitedTo(format).file, hasEmbeddedFiles, format)
+
+/** Writes a [file] that has nothing the [format] does not know. */
+internal fun write(file: SchematicFile, hasEmbeddedFiles: Boolean, format: KicadFormat): ByteArray {
     val sheet = file.sheet
     val writer = SyntaxWriter()
     writer.list("kicad_sch") {
-        list("version") { int(Versions.WRITTEN) }
-        list("generator") { string("eeschema") }
-        list("generator_version") { string(Versions.GENERATOR) }
+        version("eeschema", format.schematics, format)
         id(sheet.id)
         paper(sheet.paper)
         titleBlock(sheet.titleBlock)
@@ -258,6 +264,12 @@ fun writeSchematicFile(file: SchematicFile, hasEmbeddedFiles: Boolean = file.pag
         }
     }
     return writer.finish()
+}
+
+internal fun SyntaxWriter.version(generator: String, version: Int, format: KicadFormat) {
+    list("version") { int(version) }
+    list("generator") { string(generator) }
+    list("generator_version") { string(format.generator) }
 }
 
 private fun SyntaxWriter.netChain(chain: NetChain) {

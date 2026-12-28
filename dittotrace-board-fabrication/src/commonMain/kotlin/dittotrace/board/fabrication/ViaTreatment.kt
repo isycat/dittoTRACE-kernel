@@ -25,8 +25,9 @@ internal fun Via.isPlugged(side: Layer, usual: ViaFinish): Boolean = if (side ==
 }
 
 /** Whether the via ends on [side], one of the outer layers, and the solder mask goes over it there. */
-internal fun Via.isMasked(side: Layer, usual: ViaFinish): Boolean = if (side == Layer.FRONT_COPPER) {
-    first == side && stack.front.hasMask ?: usual.hasFrontMask
-} else {
-    last == side && stack.back.hasMask ?: usual.hasBackMask
-}
+internal fun Via.isMasked(side: Layer, usual: ViaFinish): Boolean =
+    (if (side == Layer.FRONT_COPPER) first else last) == side && isClosed(side, usual)
+
+/** Whether the solder mask is closed over the via on [side], also where the via does not come up to it. */
+internal fun Via.isClosed(side: Layer, usual: ViaFinish): Boolean =
+    if (side == Layer.FRONT_COPPER) stack.front.hasMask ?: usual.hasFrontMask else stack.back.hasMask ?: usual.hasBackMask

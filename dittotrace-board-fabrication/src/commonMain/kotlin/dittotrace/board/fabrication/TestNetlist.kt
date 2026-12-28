@@ -111,8 +111,8 @@ private class TestPoints(private val facts: BoardFacts, private val options: Tes
             TestAccess(
                 side = side(LayerSet.of(ends)) ?: 0,
                 place = from(via.at),
-                isFrontCovered = via.isMasked(Layer.FRONT_COPPER, usual),
-                isBackCovered = via.isMasked(Layer.BACK_COPPER, usual),
+                isFrontCovered = via.isClosed(Layer.FRONT_COPPER, usual),
+                isBackCovered = via.isClosed(Layer.BACK_COPPER, usual),
             ),
             size = Point(seen.minOf(via::width), 0),
             drill = facts.drill(item),

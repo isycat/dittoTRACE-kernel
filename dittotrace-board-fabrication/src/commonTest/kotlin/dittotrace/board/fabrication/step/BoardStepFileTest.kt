@@ -102,6 +102,11 @@ class BoardStepFileTest {
         assertEquals(listOf(StepProblem.Kind.MODEL_NOT_SOLID), kinds(FileModel("a.wrl"), "a.wrl" to drawn))
         val stretched = ModelPlace(scale = Vector(1.0, 2.0, 1.0))
         assertEquals(listOf(StepProblem.Kind.MODEL_STRETCHED), kinds(FileModel("a.step", stretched), "a.step" to packed))
+        val rounded = ModelPlace(scale = Vector(0.393701, 0.3937, 0.393701))
+        assertEquals(emptyList(), kinds(FileModel("a.step", rounded), "a.step" to packed))
+        // Only the solid model beside a drawn one is shown, in its own size.
+        assertEquals(emptyList(), kinds(FileModel("a.wrl", stretched), "a.step" to packed))
+        assertEquals(listOf(StepProblem.Kind.MODEL_NOT_SOLID), kinds(FileModel("a.wrl", stretched), "a.wrl" to drawn))
         assertEquals(emptyList(), kinds(FileModel("a.step", isShown = false)))
         val problem = problems(FileModel("a.step")).single()
         assertEquals("a.step", problem.path)

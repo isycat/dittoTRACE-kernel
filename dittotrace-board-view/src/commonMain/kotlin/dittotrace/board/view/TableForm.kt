@@ -24,6 +24,8 @@ class TableForm(val body: TableBody, val cells: List<TextBoxForm>) : Form {
     override val box: Box = cells.fold(Box.EMPTY) { box, cell -> box.merged(cell.box) }
         .inflated(if (body.hasBorder) maxOf(0, body.border.width) / 2 else 0)
 
+    override val missingFonts: Set<String> get() = cells.flatMapTo(HashSet()) { it.missingFonts }
+
     override val shape: Shape by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val area = SimplePolygon(Polyline(outerCorners(), closed = true))
         CompoundShape(listOf(area) + lines.map { ThickSegment(it.segment, maxOf(0, it.stroke.width)) })

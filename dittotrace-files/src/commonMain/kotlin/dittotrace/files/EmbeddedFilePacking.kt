@@ -13,7 +13,7 @@ import dittotrace.packing.sha256
 fun embeddedChecksum(content: ByteArray): String = murmurHash(content, SEED)
 
 /** Packs the [content] of a file called [name] to be embedded. */
-fun embeddedFile(name: String, content: ByteArray, kind: EmbeddedFile.Kind = kindOf(name)): EmbeddedFile =
+fun embeddedFile(name: String, content: ByteArray, kind: EmbeddedFile.Kind = embeddedKind(name)): EmbeddedFile =
     EmbeddedFile(name, kind, Bytes(Zstd.pack(content)), embeddedChecksum(content))
 
 /** The content of the file, or null where it is damaged or not what its checksum says. */
@@ -38,7 +38,8 @@ fun EmbeddedFiles.with(file: EmbeddedFile): EmbeddedFiles {
     return if (isKnown) this else copy(files = files + (file.name to file))
 }
 
-private fun kindOf(name: String): EmbeddedFile.Kind = when (name.substringAfterLast('.', "").lowercase()) {
+/** What kind of file one called [name] is taken for. */
+fun embeddedKind(name: String): EmbeddedFile.Kind = when (name.substringAfterLast('.', "").lowercase()) {
     "stp", "stpz", "step", "wrl", "wrz" -> EmbeddedFile.Kind.MODEL
     "woff", "woff2", "ttf", "otf" -> EmbeddedFile.Kind.FONT
     "pdf" -> EmbeddedFile.Kind.DATASHEET

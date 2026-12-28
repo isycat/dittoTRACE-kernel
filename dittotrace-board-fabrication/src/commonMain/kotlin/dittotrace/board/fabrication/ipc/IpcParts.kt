@@ -1,6 +1,7 @@
 package dittotrace.board.fabrication.ipc
 
 import dittotrace.board.BoardDrawing
+import dittotrace.board.BoardShape
 import dittotrace.board.BoardText
 import dittotrace.board.BoardTextBox
 import dittotrace.board.Footprint
@@ -13,6 +14,7 @@ import dittotrace.board.renewed
 import dittotrace.board.view.FootprintForm
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
+import dittotrace.drawing.Figure
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Flip
@@ -61,19 +63,25 @@ internal class IpcPackages(private val desk: IpcDesk, private val shapes: IpcSha
 
     /** What footprints that count as the same have in common. */
     private fun key(footprint: Footprint): Any {
-        val drawings = footprint.drawings.map { it.renewed { Uuid.NIL }.withoutTraces() }
+        val drawings = footprint.drawings.map { it.renewed { Uuid.NIL }.simplified() }
         val pads = footprint.pads.map {
-            it.copy(id = Uuid.NIL, net = 0, pinName = "", pinType = "", properties = emptyMap(), isLocked = false)
+            // Turning over a pad that is not turned makes an angle of -0, which is not equal to 0.
+            val angle = if (it.angle.isZero) Angle.ZERO else it.angle.normalized()
+            val shape = it.copy(id = Uuid.NIL, angle = angle, isLocked = false, zoneLayers = null)
+            shape.copy(net = 0, pinName = "", pinType = "", properties = emptyMap())
         }
         return drawings.groupingBy { it }.eachCount() to pads
     }
 
-    /** The drawing without what was worked out of it before. */
-    private fun BoardDrawing.withoutTraces() = when (this) {
-        is BoardText -> copy(drawn = null)
+    /** The drawing without what makes no other package: from which end a line is drawn, and how a text is turned to be read. */
+    private fun BoardDrawing.simplified() = when (this) {
+        is BoardText -> copy(drawn = null, content = content.copy(format = content.format.copy(angle = Angle.ZERO)))
+        is BoardShape -> copy(graphic = graphic.copy(figure = graphic.figure.fromFirst()))
         is BoardTextBox -> copy(drawn = null)
         else -> this
     }
+
+    private fun Figure.fromFirst() = if (this is Figure.Segment && end < start) Figure.Segment(end, start) else this
 
     private fun describe(part: FootprintItem, name: String): IpcNode {
         val footprint = part.item

@@ -28,7 +28,7 @@ fun checkSettings(file: Json.Object): CheckSettings {
 }
 
 private const val UNITS_PER_MIL = 254
-private const val NANOMETRES_PER_UNIT = 100
+internal const val NANOMETRES_PER_UNIT = 100
 
 private val RULE_SEVERITIES = mapOf(0.0 to Severity.IGNORED, 1.0 to Severity.WARNING, 2.0 to Severity.ERROR, 3.0 to Severity.ERROR)
 
@@ -123,7 +123,7 @@ private const val SHORT = 5
 private const val LONG = 8
 
 /** What exclusions call the checks. */
-private val NAMES: Map<String?, Check> = mapOf(
+internal val NAMES: Map<String?, Check> = mapOf(
     "DUPLICATE_SHEET_NAME" to Check.DUPLICATE_SHEET_NAME,
     "ENDPOINT_OFF_GRID" to Check.OFF_GRID,
     "PIN_NOT_CONNECTED" to Check.PIN_NOT_CONNECTED,

@@ -252,7 +252,7 @@ internal fun KicadReader.picture(frame: ReadFrame): BoardPicture {
             else -> if (!head.read(it)) unexpected()
         }
     }
-    if (version < Versions.PICTURE_DENSITY) scale *= PictureDensity.of(image).run { perInch.toDouble() / perInchOfWholePixels }
+    if (version < Versions.PICTURE_DENSITY) scale *= PictureDensity.of(image).factor
     return BoardPicture(
         head.id,
         frame.toFrame(at),

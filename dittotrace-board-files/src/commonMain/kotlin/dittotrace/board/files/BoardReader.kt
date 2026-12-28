@@ -14,6 +14,7 @@ import dittotrace.board.Zone
 import dittotrace.board.fittedTo
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
+import dittotrace.files.KicadFormat
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.anyId
@@ -34,7 +35,9 @@ import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Layer
 import dittotrace.model.Table
 import dittotrace.model.Uuid
+import dittotrace.syntax.SyntaxError
 import dittotrace.syntax.int
+import kotlin.random.Random
 
 /** What was read from a file, and what of the file could not be. */
 class ReadResult<T>(val value: T, val warnings: List<String>)
@@ -56,9 +59,12 @@ fun readBoard(bytes: ByteArray): ReadResult<Board> {
     return ReadResult(content.board(nets), reader.warnings)
 }
 
-/** Reads a `.kicad_mod` file. */
-fun readFootprint(bytes: ByteArray): ReadResult<Footprint> {
-    val reader = KicadReader(bytes, PLACES, LONGEST)
+/**
+ * Reads a `.kicad_mod` file. Parts that have no id in it get the same ones each time. What such a file says of the library it is in
+ * only counts where it [keepsLibrary].
+ */
+fun readFootprint(bytes: ByteArray, keepsLibrary: Boolean = false): ReadResult<Footprint> {
+    val reader = KicadReader(bytes, PLACES, LONGEST, Random(bytes.contentHashCode()))
     val frame = ReadFrame(null)
     val comments = firstComments(bytes)
     var first = reader.open()
@@ -68,12 +74,23 @@ fun readFootprint(bytes: ByteArray): ReadResult<Footprint> {
             if (first == Word.VERSION) reader.takeVersion() else reader.skip()
             first = reader.open()
         }
-    } else {
-        reader.version = Versions.UNSAID
     }
     if (first != Word.FOOTPRINT && first != Word.MODULE) reader.unexpected()
     val footprint = reader.footprint(frame, comments)
-    return ReadResult(footprint.copy(source = footprint.source.copy(library = ""), isLocked = false), reader.warnings)
+    val source = if (keepsLibrary) footprint.source else footprint.source.copy(library = "")
+    return ReadResult(footprint.copy(source = source, isLocked = false), reader.warnings)
+}
+
+/** The oldest version of KiCad that opens the footprint [file]. Nothing but its first words are read. */
+fun footprintFormat(file: ByteArray): KicadFormat {
+    val reader = KicadReader(file, PLACES, LONGEST)
+    val version = try {
+        if (reader.open() != Word.KICAD_FOOTPRINT_LIB) reader.anyText()
+        if (reader.open() == Word.VERSION) reader.int() else 0
+    } catch (_: SyntaxError) {
+        0
+    }
+    return KicadFormat.entries.find { version <= it.footprints } ?: KicadFormat.entries.last()
 }
 
 /** The lines before the first bracket that are only for people. */

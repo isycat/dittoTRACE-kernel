@@ -2,11 +2,17 @@
 """Holds the kernel against KiCad itself, on KiCad's own designs.
 
     tools/compare-with-kicad.py results <kicad-cli> <KiCad checkout at upstream/PIN> [--record] [--show] [part of a path ...]
+    tools/compare-with-kicad.py exports <kicad-cli> <KiCad checkout at upstream/PIN> [--record] [--show] [part of a path ...]
     tools/compare-with-kicad.py times <kicad-cli> <KiCad checkout> [operation or design ...] [--rounds=3]
 
 `results` compares saved files, findings of the rule checks and zone fills on the designs of parity/compared.tsv, and says which
 rows of it are no longer true. It fails where there are any, unless --record writes them down instead. --show also lists each
 finding and each line that only one of the two has. What they differ in on purpose is in parity/differences.tsv.
+
+`exports` does the same for the files that boards are made from: Gerber, drill, placement, IPC-2581 and IPC-D-356 files. It compares
+what they say, and not in which order they do so or what they call their apertures.
+
+Both take the designs that parity/compared.tsv has rows about, and with --record also others that are named by their whole path.
 
 `times` runs dittotrace-bench on Linux native and KiCad in turns and prints the kernel's time as a share of KiCad's. It needs the
 program that `gradlew :dittotrace-bench:linkReleaseExecutableLinuxX64` makes.
@@ -15,6 +21,7 @@ program that `gradlew :dittotrace-bench:linkReleaseExecutableLinuxX64` makes.
 """
 import collections
 import concurrent.futures
+import contextlib
 import json
 import os
 import pathlib
@@ -24,6 +31,8 @@ import statistics
 import subprocess
 import sys
 import tempfile
+
+import kicad_exports
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RECORD = ROOT / "parity/compared.tsv"
@@ -52,7 +61,7 @@ def environment(cli, folder):
     return result
 
 
-def ask_kicad(cli, variables, design, target):
+def ask_kicad(design, target, cli, variables):
     """Leaves in the folder [target] what KiCad makes of [design], which it may write over."""
     kind = "pcb" if design.suffix == ".kicad_pcb" else "sch"
     original = design.read_bytes()
@@ -169,29 +178,54 @@ def recorded():
 
 def show(path, ours, theirs, what):
     for who, found in (("KiCad", theirs - ours), ("kernel", ours - theirs)):
-        for row, count in sorted(found.items()):
+        for row, count in sorted(found.items(), key=str):
             print(path, f"{what} only {who}", count, *([row] if isinstance(row, str) else row), sep="\t")
 
 
-def results(cli, checkout, wanted, options):
-    before = recorded()
-    paths = [path for path in dict.fromkeys(path for path, _ in before) if not wanted or any(part in path for part in wanted)]
+@contextlib.contextmanager
+def made(task, cli, checkout, paths, kinds=()):
+    """Copies the designs, lets the kernel do [task] with them, and gives the copies, its results, a folder for KiCad's, and a pool.
+
+    With [kinds], the task makes only those files."""
     with tempfile.TemporaryDirectory(prefix="compare-") as name:
         folder = pathlib.Path(name)
         for part in ("demos", "qa/data"):
             shutil.copytree(checkout / part, folder / "designs" / part, symlinks=True)
         (folder / "list").write_text("\n".join(paths))
-        ours, theirs = folder / "ours", folder / "theirs"
-        arguments = [f"-Presults={ours},{folder / 'list'}", f"-Pkicad.checkout={checkout}"]
-        task = [ROOT / "gradlew", "-q", ":dittotrace-bench:jvmResults", *arguments]
-        subprocess.run(task, cwd=ROOT, check=True)
-        theirs.mkdir()
-        variables = environment(cli, folder)
+        arguments = ["-Presults=" + ",".join((str(folder / "ours"), str(folder / "list"), *kinds)), f"-Pkicad.checkout={checkout}"]
+        subprocess.run([ROOT / "gradlew", "-q", f":dittotrace-bench:{task}", *arguments], cwd=ROOT, check=True)
+        (folder / "theirs").mkdir()
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-            jobs = [pool.submit(ask_kicad, cli, variables, folder / "designs" / path, theirs / str(i)) for i, path in enumerate(paths)]
-            for job in jobs:
-                job.result()
-        after = dict(before)
+            yield folder / "designs", folder / "ours", folder / "theirs", lambda *job: pool.submit(*job, cli, environment(cli, folder))
+
+
+def report(paths, before, after, options):
+    """Says or writes down what of [after] is not as [before] has it."""
+    changed = [key for key in after if after[key] != before.get(key)]
+    for key in changed:
+        print(*key, f"was: {before.get(key)}", f"is: {after[key]}", sep="\t")
+    of_wanted = [result for (path, _), result in after.items() if path in paths]
+    print(f"{len(paths)} designs, {len(of_wanted)} comparisons, {of_wanted.count('same')} the same as KiCad's, {len(changed)} changed")
+    if "--record" in options:
+        head = [line for line in RECORD.read_text().splitlines() if line.startswith("#")]
+        rows = sorted((recorded() | after).items())
+        RECORD.write_text("\n".join(head + ["\t".join((*key, result)) for key, result in rows if key[1]]) + "\n")
+    return 1 if changed and "--record" not in options else 0
+
+
+def rows_of(kinds, checkout, wanted):
+    """The recorded rows of some [kinds] about the designs that are [wanted], and those designs with new ones named in full."""
+    before = {key: result for key, result in recorded().items() if key[1] in kinds}
+    paths = [path for path in dict.fromkeys(path for path, _ in before) if not wanted or any(part in path for part in wanted)]
+    return paths + [path for path in wanted if path not in paths and (checkout / path).is_file()], before
+
+
+def results(cli, checkout, wanted, options):
+    paths, before = rows_of(("saved", "findings", "filled"), checkout, wanted)
+    after = dict(before)
+    with made("jvmResults", cli, checkout, paths) as (designs, ours, theirs, start):
+        for job in [start(ask_kicad, designs / path, theirs / str(i)) for i, path in enumerate(paths)]:
+            job.result()
         for i, path in enumerate(paths):
             original = (checkout / path).read_text(errors="replace")
             for kind, result in compared(ours / str(i), theirs / str(i), path, original).items():
@@ -200,15 +234,25 @@ def results(cli, checkout, wanted, options):
                 show(path, saved(ours / str(i), original), saved(theirs / str(i), original), "line")
             if "--show" in options and (theirs / str(i) / "findings").exists():
                 show(path, *both_findings(ours / str(i), theirs / str(i), original), "finding")
-    changed = [key for key in after if after[key] != before.get(key)]
-    for key in changed:
-        print(*key, f"was: {before.get(key)}", f"is: {after[key]}", sep="\t")
-    of_wanted = [result for (path, _), result in after.items() if path in paths]
-    print(f"{len(paths)} designs, {len(of_wanted)} comparisons, {of_wanted.count('same')} the same as KiCad's, {len(changed)} changed")
-    if "--record" in options:
-        head = [line for line in RECORD.read_text().splitlines() if line.startswith("#")]
-        RECORD.write_text("\n".join(head + ["\t".join((*key, result)) for key, result in sorted(after.items()) if key[1]]) + "\n")
-    return 1 if changed and "--record" not in options else 0
+    return report(paths, before, after, options)
+
+
+def exports(cli, checkout, wanted, options):
+    kinds = {kind: f"export {kind}" for kind in kicad_exports.KINDS}
+    paths, before = rows_of(kinds.values(), checkout, wanted)
+    after = dict(before)
+    with made("jvmExports", cli, checkout, paths, kinds) as (designs, ours, theirs, start):
+        asked = [(i, path, kind) for i, path in enumerate(paths) for kind in kinds if kicad_exports.is_made(designs / path, kind)]
+        for job in [start(kicad_exports.ask, designs / path, theirs / str(i) / kind, kind) for i, path, kind in asked]:
+            job.result()
+        folders = [(ours / str(i), theirs / str(i), kind) for i, _, kind in asked]
+        with concurrent.futures.ProcessPoolExecutor(os.cpu_count()) as pool:
+            for (_, path, kind), result in zip(asked, pool.map(kicad_exports.result, *zip(*folders))):
+                after[path, kinds[kind]] = result
+        for i, path, kind in asked if "--show" in options else []:
+            for name, own, other in kicad_exports.differences(ours / str(i) / kind, theirs / str(i) / kind):
+                show(path, own, other, f"{kinds[kind]}\t{name}")
+    return report(paths, before, after, options)
 
 
 def times(cli, checkout, wanted, rounds):
@@ -250,11 +294,11 @@ def times(cli, checkout, wanted, rounds):
 def main():
     options = [word for word in sys.argv[1:] if word.startswith("--")]
     words = [word for word in sys.argv[1:] if not word.startswith("--")]
-    if len(words) < 3 or words[0] not in ("results", "times"):
+    if len(words) < 3 or words[0] not in ("results", "exports", "times"):
         sys.exit(__doc__)
     cli, checkout = (pathlib.Path(word).resolve() for word in words[1:3])
-    if words[0] == "results":
-        sys.exit(results(cli, checkout, words[3:], options))
+    if words[0] in ("results", "exports"):
+        sys.exit((results if words[0] == "results" else exports)(cli, checkout, words[3:], options))
     times(cli, checkout, words[3:], next((int(word.split("=")[1]) for word in options if word.startswith("--rounds=")), 3))
 
 

@@ -13,8 +13,13 @@ import dittotrace.model.Uuid
 import dittotrace.model.compareNatural
 import dittotrace.model.copperStack
 
-/** The order in which files hold items, which follows what the items are and not when they were made. */
+/**
+ * The order in which files hold items, which follows what the items are and not when they were made. Where that is not enough, their ids
+ * decide, or whatever is given as `last`.
+ */
 object ItemOrder {
+    private val byId = compareBy<BoardItem> { it.id }
+
     private val layerSets = Comparator<LayerSet> { a, b ->
         val first = a.iterator()
         val second = b.iterator()
@@ -60,8 +65,8 @@ object ItemOrder {
         .thenBy { it.id }
 
     /** Points where they are on the board, for those of the footprint that [transform] puts there. */
-    fun points(transform: Transform = Transform()): Comparator<ReferencePoint> =
-        compareBy<ReferencePoint> { it.layer }.thenBy { transform.apply(it.at) }.thenBy { it.size }.thenBy { it.id }
+    fun points(transform: Transform = Transform(), last: Comparator<in ReferencePoint> = byId): Comparator<ReferencePoint> =
+        compareBy<ReferencePoint> { it.layer }.thenBy { transform.apply(it.at) }.thenBy { it.size }.then(last)
 
     private fun kindOf(item: BoardDrawing): DrawingKind = when (item) {
         is BoardShape -> DrawingKind.SHAPE
@@ -105,7 +110,9 @@ object ItemOrder {
     private fun layerOf(item: BoardDrawing): Layer = if (item is LayerItem) item.layer else Layer.UNDEFINED
 
     /** What is drawn on a board. */
-    val drawings: Comparator<BoardDrawing> = compareBy(::kindOf).thenBy(::layerOf).then { a, b ->
+    val drawings: Comparator<BoardDrawing> = drawings(byId)
+
+    fun drawings(last: Comparator<in BoardDrawing>): Comparator<BoardDrawing> = compareBy(::kindOf).thenBy(::layerOf).then { a, b ->
         when (a) {
             is BoardShape -> boardShapes.compare(a, b as BoardShape)
             is BoardText -> boardTexts.compare(a, b as BoardText)
@@ -115,10 +122,10 @@ object ItemOrder {
             is Barcode -> barcodes.compare(a, b as Barcode)
             else -> 0
         }
-    }.thenBy { it.id }
+    }.then(last)
 
     /** What is drawn on a footprint that is turned by [rotation]. */
-    fun footprintDrawings(rotation: Angle = Angle.ZERO): Comparator<BoardDrawing> {
+    fun footprintDrawings(rotation: Angle = Angle.ZERO, last: Comparator<in BoardDrawing> = byId): Comparator<BoardDrawing> {
         val texts = footprintTexts(rotation)
         return compareBy(::kindOf).thenBy(::layerOf).then { a, b ->
             when (a) {
@@ -126,7 +133,7 @@ object ItemOrder {
                 is BoardText -> texts.compare(a, b as BoardText)
                 else -> 0
             }
-        }.thenBy { it.id }
+        }.then(last)
     }
 
     private fun shapeKind(figure: Figure): FigureKind = when (figure) {
@@ -256,13 +263,15 @@ object ItemOrder {
         } ?: 0
     }
 
-    val pads: Comparator<Pad> = compareBy<Pad, String>(natural) { it.number }
+    val pads: Comparator<Pad> = pads(byId)
+
+    fun pads(last: Comparator<in Pad>): Comparator<Pad> = compareBy<Pad, String>(natural) { it.number }
         .thenBy { it.at }
         .then(padShapes)
         .thenBy(layerSets) { it.layers }
-        .thenBy { it.id }
+        .then(last)
 
-    fun zones(nets: Nets): Comparator<Zone> = compareBy<Zone, LayerSet>(layerSets) { it.layers }
+    fun zones(nets: Nets, last: Comparator<in Zone> = byId): Comparator<Zone> = compareBy<Zone, LayerSet>(layerSets) { it.layers }
         .thenBy { it.teardrop }
         .thenBy { it.priority }
         .thenBy { nets.name(it.net) }
@@ -276,7 +285,7 @@ object ItemOrder {
         .thenBy { it.style.edge }
         .thenBy { it.style.hatch.gap }
         .then { a, b -> outlines(a, b) }
-        .thenBy { it.id }
+        .then(last)
 
     private val rules = compareBy<RuleArea> { it.placesFootprints }.then { a, b ->
         if (a.placesFootprints) {

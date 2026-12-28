@@ -6,10 +6,16 @@ import dittotrace.board.fabrication.StartPoint
 import dittotrace.board.fabrication.ipc.IpcOptions
 import dittotrace.board.fabrication.step.StepOptions
 import dittotrace.board.fabrication.step.StepProblem
+import dittotrace.board.files.readBoard
 import dittotrace.board.project.openBoard
 import dittotrace.expressions.Surroundings
+import dittotrace.files.Json
+import dittotrace.files.SeparatedText
+import dittotrace.files.embeddedFile
+import dittotrace.files.with
 import dittotrace.model.Layer
 import dittotrace.packing.Zip
+import dittotrace.parts.AssemblyHouse
 import dittotrace.parts.PartsSource
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.SchematicTexts
@@ -26,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ExportSetTest {
@@ -45,7 +52,7 @@ class ExportSetTest {
         val path = "demos/pic_programmer/pic_programmer"
         val schematic = checkNotNull(loadSchematicProject("$path.kicad_sch", ::read)).schematic
         ExportSource(
-            checkNotNull(openBoard("$path.kicad_pcb", StillWorld, "", ::read)).rules,
+            checkNotNull(openBoard("$path.kicad_pcb", StillWorld, read = ::read)).rules,
             PartsSource(SchematicTexts(PlacedSymbols(schematic, ""), StillWorld)),
             SchematicSource(schematic, StillWorld),
         )
@@ -123,5 +130,46 @@ class ExportSetTest {
     fun theZipFileIsNamedAfterTheBoardAndItsRevision() {
         val revision = board.titleBlock.revision
         assertEquals("pic_programmer" + (if (revision.isEmpty()) "" else " rev $revision") + ".zip", archiveName(source))
+    }
+
+    @Test
+    fun anAssemblyHouseGetsListsThatFitTogether() {
+        for (house in AssemblyHouse.ALL) {
+            val files = ExportSet(source, ExportChoice.forAssembly(board, house), stamp).make().files.associate {
+                it.name to
+                    it.content.decodeToString()
+            }
+            val list = SeparatedText(files.getValue("assembly/pic_programmer-parts.csv"))
+            val places = SeparatedText(files.getValue("assembly/pic_programmer-all-pos.csv"))
+            val listed = list.rows.flatMap { it["Designator"].split(',') }
+            val placed = places.rows.map { it["Designator"] }
+            val problems = source.assemblyProblems(house).associate { it.kind to it.references }
+            assertEquals((listed - placed.toSet()).toSet(), problems[AssemblyProblem.Kind.NOT_PLACED].orEmpty().toSet())
+            assertEquals((placed - listed.toSet()).toSet(), problems[AssemblyProblem.Kind.NOT_LISTED].orEmpty().toSet())
+            // No part of this design names a number to order it by.
+            assertEquals(listed.toSet() intersect placed.toSet(), problems.getValue(AssemblyProblem.Kind.NO_NUMBER).toSet())
+        }
+    }
+
+    @Test
+    fun aBoardIsNotMadeInAnotherFontUnlessThatIsWanted() {
+        val font = embeddedFile("noto.ttf", kicadFile("qa/resources/fonts/NotoSans-Regular.ttf"))
+        fun set(text: String, face: String, layer: String, takesOtherFonts: Boolean = false): ExportSet {
+            val file = """(kicad_pcb (version 20241229) (generator "t") (layers (0 "F.Cu" signal) (2 "B.Cu" signal) (5 "F.SilkS" user) (35 "F.Fab" user))
+                (gr_text "$text" (at 100 100) (layer "$layer") (uuid "00000000-0000-4000-8000-000000000001")
+                  (effects (font (face "$face") (size 2 2)))))"""
+            val board = readBoard(file.encodeToByteArray()).value.let { it.copy(embedded = it.embedded.with(font)) }
+            val opened = openBoard(board, "a.kicad_pcb", Json.Object(emptyMap()), null, StillWorld)
+            val choice = ExportChoice.forBoardHouse(board).copy(takesOtherFonts = takesOtherFonts)
+            return ExportSet(ExportSource(opened.rules), choice, stamp)
+        }
+        fun ExportSet.print() = make().files.single { "F_Silk" in it.name }.content
+
+        assertEquals(setOf("Lost Sans"), assertFailsWith<FontsMissing> { set("Ab", "Lost Sans", "F.SilkS").make() }.fonts)
+        val replaced = set("Ab", "Lost Sans", "F.SilkS", takesOtherFonts = true).print()
+        assertFalse(replaced.contentEquals(set("Ab", "Noto Sans", "F.SilkS").print()))
+        // Nobody would see these on the board.
+        assertEquals(emptySet(), set("", "Lost Sans", "F.SilkS").missingFonts)
+        assertEquals(emptySet(), set("Ab", "Lost Sans", "F.Fab").missingFonts)
     }
 }

@@ -7,6 +7,7 @@ kotlin {
             implementation(project(":dittotrace-board-files"))
             implementation(project(":dittotrace-expressions"))
             implementation(project(":dittotrace-maths"))
+            implementation(project(":dittotrace-outlinefont"))
         }
         commonTest.dependencies {
             implementation(project(":dittotrace-board-files"))

@@ -4,6 +4,7 @@ import re
 
 COMMAND = re.compile(r"%([^%]*)%|([^*%]*)\*")
 WORD = re.compile(r"([XYIJDG])([+-]?\d+)")
+ESCAPED = re.compile(r"\\u([0-9A-Fa-f]{4})")
 APERTURE = re.compile(r"ADD(\d+)([^,]*),?(.*)", re.S)
 
 
@@ -38,6 +39,7 @@ class Reader:
             self.polarity = part[2:]
         elif kind in ("TA", "TO"):
             name, _, value = part[2:].partition(",")
+            value = ESCAPED.sub(lambda code: chr(int(code[1], 16)), value)
             (self.of_apertures if kind == "TA" else self.attributes)[name] = value
         elif kind == "TD":
             for held in (self.of_apertures, self.attributes):

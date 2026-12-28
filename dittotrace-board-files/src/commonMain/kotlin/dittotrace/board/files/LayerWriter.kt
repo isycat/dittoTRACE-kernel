@@ -19,7 +19,8 @@ internal fun SyntaxWriter.layers(layers: LayerSet, frame: WriteFrame, isNamed: B
             string("*.Cu")
             left -= LayerSet.ALL_COPPER
         } else if (layers and frame.copper == LayerSet.OUTER_COPPER) {
-            string("*.Cu")
+            // KiCad reads this, but writes the name of all layers here itself.
+            string("F&B.Cu")
             left -= LayerSet.OUTER_COPPER
         }
         for ((name, pair) in PAIRS) {

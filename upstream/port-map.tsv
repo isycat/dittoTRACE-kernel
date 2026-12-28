@@ -2348,3 +2348,17 @@ dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/
 dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/step/BoardStepFileTest.kt	qa/tests/pcbnew/test_step_export_embedded_alternates.cpp
 dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/TestNetlist.kt	pcbnew/exporters/export_d356.cpp
 dittotrace-board-fabrication/src/commonTest/kotlin/dittotrace/board/fabrication/TestNetlistTest.kt	qa/tests/pcbnew/test_d356_export.cpp
+dittotrace-board-fabrication/src/commonMain/kotlin/dittotrace/board/fabrication/PlacementLayout.kt	-
+dittotrace-export/src/commonMain/kotlin/dittotrace/export/Assembly.kt	-
+dittotrace-files/src/commonMain/kotlin/dittotrace/files/SeparatedText.kt	-
+dittotrace-files/src/commonTest/kotlin/dittotrace/files/SeparatedTextTest.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/CataloguePart.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/CatalogueTable.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/DesignParts.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartCase.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartCatalogue.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartDrawings.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartWord.kt	-
+dittotrace-parts-catalogue/src/commonTest/kotlin/dittotrace/parts/catalogue/DesignPartsTest.kt	-
+dittotrace-parts-catalogue/src/commonTest/kotlin/dittotrace/parts/catalogue/PartCatalogueTest.kt	-
+dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/AssemblyHouse.kt	-

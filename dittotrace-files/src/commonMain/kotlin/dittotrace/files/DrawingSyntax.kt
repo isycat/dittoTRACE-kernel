@@ -68,7 +68,9 @@ fun SyntaxWriter.flag(name: String, value: Boolean): Unit = list(name) { flag(va
 
 fun SyntaxWriter.text(name: String, value: String): Unit = list(name) { string(value) }
 
-fun SyntaxWriter.id(id: Uuid): Unit = text("uuid", id.toString())
+fun SyntaxWriter.id(id: Uuid) {
+    if (id != Uuid.NIL) text("uuid", id.toString())
+}
 
 /** Reads one of the notes users have made on an item into [properties]. */
 fun KicadReader.property(properties: MutableMap<String, String>) {

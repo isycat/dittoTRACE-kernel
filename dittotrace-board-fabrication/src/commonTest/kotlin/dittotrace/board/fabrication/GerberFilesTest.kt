@@ -45,6 +45,8 @@ class GerberFilesTest {
         val job = Json.parse(files.last().text) as Json.Object
         val listed = (job["FilesAttributes"] as Json.Array).items.map { ((it as Json.Object)["Path"] as Json.Text).value }
         assertEquals(files.dropLast(1).map { it.name }, listed)
+        val copper = (job["MaterialStackup"] as Json.Array).items.map { it as Json.Object }.filter { it["Type"] == Json.Text("Copper") }
+        assertEquals(listOf(4, 4), listOf(copper.size, copper.count { it["Thickness"] != null }))
         val old = gerberFiles(book, options.copy(hasOldExtensions = true, hasJobFile = false), STAMP)
         assertEquals(listOf("test-F_Cu.gtl", "test-In1_Cu.g1", "test-F_Mask.gts", "test-Edge_Cuts.gm1"), old.map { it.name })
     }

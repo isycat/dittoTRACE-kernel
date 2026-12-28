@@ -182,6 +182,14 @@ class DrillFilesTest {
     }
 
     @Test
+    fun onlyHolesThroughTheBoardAreOfBothKinds() {
+        val blind = "(via blind (at 2 0) (size 0.6) (drill 0.3) (layers \"F.Cu\" \"In1.Cu\"))"
+        val merged = files(book(via() + blind, copper = 4), DrillOptions(ExcellonFormat(isMerged = true)))
+        assertContains(merged.named("test.drl").text, "TF.FileFunction,MixedPlating,1,4\n")
+        assertContains(merged.named("test-front-in1.drl").text, "TF.FileFunction,Plated,1,2,Blind\n")
+    }
+
+    @Test
     fun layersInFileNamesGoFromTheTop() {
         val buried = "(via buried (at 0 0) (size 0.6) (drill 0.3) (layers \"B.Cu\" \"In2.Cu\"))"
         assertContains(names(book(buried, copper = 4)), "test-in2-back.drl")

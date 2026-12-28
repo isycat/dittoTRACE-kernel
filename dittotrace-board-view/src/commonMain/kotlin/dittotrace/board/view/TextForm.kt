@@ -14,8 +14,10 @@ import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.Segment
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
+import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.inflate
 import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
@@ -29,6 +31,9 @@ interface Form {
     val box: Box
 
     val shape: Shape
+
+    /** The fonts that texts in this ask for and that are not here, so that they look otherwise than they should. */
+    val missingFonts: Set<String> get() = emptySet()
 
     /** Adds what is covered to [target], grown by [clearance] and off by [error] at most on the side [side]. */
     fun addTo(target: PolygonSet, clearance: Int, error: Int, side: ErrorSide)
@@ -47,9 +52,22 @@ class TextForm(
         !format.hasStrokeFace && it.text == text && it.angle.normalized() == format.angle.normalized()
     }?.polygons
 
+    override val missingFonts: Set<String> get() {
+        val face = format.face ?: return emptySet()
+        val isThere = outlines != null || format.hasStrokeFace || text.isBlank() || fonts.find(face, format.isBold, format.isItalic) != null
+        return if (isThere) emptySet() else setOf(face)
+    }
+
     /** The strokes and outlines of the glyphs. */
     val glyphs: CompoundShape by lazy(LazyThreadSafetyMode.PUBLICATION) {
         outlines?.let { CompoundShape(it.map(::SimplePolygon)) } ?: textShape(text, at, format, fonts)
+    }
+
+    /** The lines that a pen draws the text with. A pen that is not as wide as the text asks for also begins elsewhere. */
+    fun penLines(): List<Segment> {
+        val pen = format.penWidth()
+        val drawn = if (pen == format.thickness) glyphs else textShape(text, at, format.copy(thickness = pen, isBold = false), fonts)
+        return drawn.parts.map { (it as ThickSegment).segment }
     }
 
     /** The outlines of each glyph, or null where the text is drawn with a pen. */
