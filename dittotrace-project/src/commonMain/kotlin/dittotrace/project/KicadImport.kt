@@ -153,7 +153,8 @@ private class KicadImport(private val from: KicadFiles) {
                 }
             }
             for (project in projects.sorted()) {
-                notCarried += NotCarried(path, "The sheet is also in the project $project, and what its parts are called there stays behind")
+                notCarried +=
+                    NotCarried(path, "The sheet is also in the project $project, and what its parts are called there stays behind")
             }
         }
     }

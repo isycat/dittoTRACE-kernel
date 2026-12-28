@@ -13,7 +13,13 @@ import dittotrace.yaml.id
 internal const val ACCEPTED = "accepted"
 
 /** What a fault is called, which two checks share where they differ only in how bad the fault is. */
-private val Check.word: String get() = if (Check.entries.last { it.key == key } == this) key.replace('_', ' ') else name.lowercase().replace('_', ' ')
+private val Check.word: String get() = if (Check.entries.last { it.key == key } ==
+    this
+) {
+    key.replace('_', ' ')
+} else {
+    name.lowercase().replace('_', ' ')
+}
 private val CHECKS = Check.entries.associateBy { it.word }
 
 /** Writes the faults of the schematic that are [accepted]. */
@@ -35,7 +41,9 @@ internal fun YamlWriter.accepted(accepted: List<Exclusion>) {
 
 /** Reads a path of ids, as `/19f4cebc-…/77d2…`. */
 internal fun YamlNode.idPath(): UuidPath = UuidPath(
-    text().split('/').filter { it.isNotEmpty() }.map { Uuid.parse(it) ?: fail("'$it' is no id") }.ifEmpty { fail("There should be a path of ids") },
+    text().split('/').filter {
+        it.isNotEmpty()
+    }.map { Uuid.parse(it) ?: fail("'$it' is no id") }.ifEmpty { fail("There should be a path of ids") },
 )
 
 internal fun YamlNode.accepted(): List<Exclusion> = list { node ->

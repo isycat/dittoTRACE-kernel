@@ -28,7 +28,7 @@ import dittotrace.yaml.YamlWriter
 internal inline fun <T> inFile(path: String, read: () -> T): T = try {
     read()
 } catch (error: YamlError) {
-    throw ProjectError("$path, line ${error.line}: ${error.reason}", error)
+    throw ProjectError("${error.file ?: path}, line ${error.line}: ${error.reason}", error)
 }
 
 private inline fun <T> partFiles(folder: String, ending: String, read: () -> T): T = try {
@@ -67,8 +67,16 @@ internal class ReadFiles(
     val schematic: Lazy<OpenedSheets?>,
     val savedPinIds: Map<Uuid, Uuid> = emptyMap(),
 ) {
-    fun with(shelves: BoardShelves, written: Map<String, OpenedFile>) =
-        ReadFiles(known(shelves.files), known(shelves.footprints), symbols, boards + written.mapValues { known(it.value) }, schematic, savedPinIds)
+    fun with(shelves: BoardShelves, written: Map<String, OpenedFile>) = ReadFiles(
+        known(shelves.files),
+        known(shelves.footprints),
+        symbols,
+        boards + written.mapValues {
+            known(it.value)
+        },
+        schematic,
+        savedPinIds,
+    )
 
     fun with(opened: OpenedSheets, savedPinIds: Map<Uuid, Uuid>) =
         ReadFiles(known(opened.shelves.files), footprints, known(opened.shelves.symbols), boards, known(opened), savedPinIds)
@@ -143,7 +151,8 @@ private fun readSchematic(
     val tops = head.sheets.mapNotNull { sheet ->
         (sheet.id ?: ids[sheet.file])?.let { TopSheet(it, sheet.file, sheet.name, sheet.page) }
     }
-    val opened = readSheetFiles(sheets, tops, settings, SheetShelves(symbols.value, shelf.value))
+    val shelves = SheetShelves(symbols.value, shelf.value)
+    val opened = inFile(SCHEMATIC) { readSheetFiles(sheets, tops, settings, shelves) }
     val whole = opened.schematic.withEmbedded(head.embedded).withNetChains(head.netChains)
     return OpenedSheets(whole.rememberingReferences(), opened.shelves)
 }

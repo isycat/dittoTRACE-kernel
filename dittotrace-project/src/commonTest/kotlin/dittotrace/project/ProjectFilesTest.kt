@@ -1,0 +1,237 @@
+package dittotrace.project
+
+import dittotrace.board.sync.BoardScope
+import dittotrace.model.UuidPath
+import dittotrace.packing.Zip
+import dittotrace.packing.ZipEntry
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ProjectFilesTest {
+    private val full = directory(
+        "amp.kicad_pro" to SETTINGS.replace("\"schematic\": {", "\"schematic\": {\"page_layout_descr_file\": \"frames/a4.kicad_wks\", ")
+            .replace("{\n  \"board\"", "{\n  \"pcbnew\": {\"last_paths\": {\"step\": \"amp.step\"}}, \"board\""),
+        "amp.kicad_sch" to sheet(
+            900,
+            resistor(1, "R1", 100).replace("(instances", "(property \"Sim.Library\" \"spice/r.lib\" (at 0 0 0)) (instances") +
+                "(sheet (at 10 10) (size 20 20) (uuid \"${id(5)}\") (property \"Sheetname\" \"power\" (at 0 0 0))" +
+                "(property \"Sheetfile\" \"sheets/power.kicad_sch\" (at 0 0 0)))",
+        ),
+        "sheets/power.kicad_sch" to sheet(
+            901,
+            "(sheet (at 10 10) (size 20 20) (uuid \"${id(6)}\") (property \"Sheetname\" \"deep\" (at 0 0 0))" +
+                "(property \"Sheetfile\" \"deep.kicad_sch\" (at 0 0 0)))",
+        ),
+        "sheets/deep.kicad_sch" to sheet(902, ""),
+        "amp.kicad_pcb" to EMPTY_BOARD,
+        "amp.kicad_dru" to "(version 1)",
+        "amp.kicad_prl" to "{}",
+        "amp.step" to "exported",
+        "frames/a4.kicad_wks" to "(kicad_wks (version 20210606))",
+        "fp-lib-table" to "(fp_lib_table (version 7) (lib (name \"T\") (type \"KiCad\") (uri \"\${KIPRJMOD}/T.pretty\") (options \"\") " +
+            "(descr \"\")) (lib (name \"S\") (type \"KiCad\") (uri \"\${KIPRJMOD}/../shared/S.pretty\") (options \"\") (descr \"\")))",
+        "T.pretty/R_0603.kicad_mod" to "(footprint \"R_0603\" (model \"\${KIPRJMOD}/Models/R.wrl\"))",
+        "models/R.wrl" to "shown",
+        "models/R.step" to "exported",
+        "models/C.step" to "of no part",
+        "docs/R1.pdf" to "how it works",
+        "docs/notes.txt" to "remember",
+        "spice/r.lib" to "* A resistor\n.include more.lib\n",
+        "spice/more.lib" to "* More of it",
+        "gerbers/amp-F_Cu.gbr" to "made from the board",
+        "other.kicad_pro" to "{}",
+        ".git/config" to "",
+        "amp-backups/old.zip" to "",
+    )
+
+    @Test
+    fun aProjectHasTheFilesThatItsFilesName() {
+        val opened = importKicadProject(full, "amp.kicad_pro")
+        val files = listOf(
+            "T.pretty/R_0603.kicad_mod",
+            "boards/amp.dittotrace",
+            "docs/R1.pdf",
+            "frames/a4.kicad_wks",
+            "models/R.step",
+            "models/R.wrl",
+            "schematic/amp.dittotrace",
+            "schematic/sheets/deep.dittotrace",
+            "schematic/sheets/power.dittotrace",
+            "spice/more.lib",
+            "spice/r.lib",
+        )
+        assertEquals(files, opened.project.files.keys.filter { !it.startsWith("parts/") && !it.startsWith(".cache/") }.sorted())
+        assertEquals(listOf("amp.step", "docs/notes.txt", "gerbers/", "models/C.step", "other.kicad_pro"), opened.others)
+        assertEquals(listOf("../shared/S.pretty"), opened.outside)
+        assertEquals(emptyList(), opened.missing)
+        assertEquals(3, opened.project.loadSchematic()?.files?.size)
+    }
+
+    @Test
+    fun aProjectIsTheSameAsDirectoryAndAsFile() {
+        val project = importKicadProject(full, "amp.kicad_pro").project.withNewBoard("Pocket size")
+        val saved = project.toDirectory()
+        val file = project.toFile()
+        assertTrue(Project.isProject(file))
+        assertSameFiles(saved, Project.read(file).toDirectory())
+        val reopened = openProject(MemoryDirectory(saved))
+        assertSameFiles(saved, reopened.project.toDirectory())
+        assertContentEquals(file, reopened.project.toFile())
+        assertEquals(emptyList(), reopened.others)
+        assertEquals(Project.read(file).head.settings, reopened.project.head.settings)
+        assertEquals(project.head.libraries, reopened.project.head.libraries)
+    }
+
+    @Test
+    fun attachedFilesComeAlong() {
+        val opened = importKicadProject(full, "amp.kicad_pro").project
+        val project = opened.withFile("docs/notes.txt", "remember".encodeToByteArray())
+        val reopened = openProject(MemoryDirectory(project.toDirectory()))
+        assertTrue("docs/notes.txt" in reopened.project.files)
+        val without = MemoryDirectory(project.toDirectory() - "docs/notes.txt" + ("docs/other.txt" to ByteArray(0)))
+        val opened2 = openProject(without)
+        assertEquals(listOf("docs/notes.txt"), opened2.missing)
+        assertEquals(listOf("docs/other.txt"), opened2.others)
+    }
+
+    @Test
+    fun savingWritesOnlyWhatChangedAndRemovesLast() {
+        val project = amp().withNewBoard("Pocket").updated()
+        assertEquals(emptyList(), project.savingSteps(Project.read(project.toFile())))
+        val less = project.withoutBoard(project.head.boards.last())
+        val steps = less.savingSteps(project)
+        assertEquals(listOf("project.dittotrace"), steps.filterIsInstance<SavingStep.Write>().map { it.path })
+        assertEquals(SavingStep.Remove("boards/pocket.dittotrace"), steps.last())
+        val first = project.savingSteps(null).map { it.path }
+        assertTrue(first.first().startsWith(".cache/") && first.last() == "project.dittotrace")
+        assertTrue(first.indexOfLast { it.startsWith("parts/") } < first.indexOfFirst { it.startsWith("boards/") })
+    }
+
+    @Test
+    fun whatIsNotThereIsReported() {
+        val library = "(lib (name \"A\") (type \"KiCad\") (uri \"\${KIPRJMOD}/A.pretty\") (options \"\") (descr \"\"))"
+        val table = "(fp_lib_table (version 7) $library)"
+        val models = listOf("\${KIPRJMOD}/B.step", "C:/parts/C.wrl", "/parts/D.step", "\${KICAD9_3DMODEL_DIR}/E.wrl")
+        val footprint = "(footprint \"F\" (layer \"F.Cu\") (at 0 0) ${models.joinToString("") { "(model \"$it\")" }})"
+        val board = EMPTY_BOARD.trimEnd().removeSuffix(")") + footprint + ")"
+        val settings = SETTINGS.replace("\"schematic\": {", "\"schematic\": {\"page_layout_descr_file\": \"\${KIPRJMOD}/a4.kicad_wks\", ")
+        val opened = importKicadProject(directory("amp.kicad_pro" to settings, "amp.kicad_pcb" to board, "fp-lib-table" to table), "amp.kicad_pro")
+        assertEquals(listOf("A.pretty", "B.step"), opened.missing)
+        assertEquals(listOf("/parts/D.step", "C:/parts/C.wrl"), opened.outside)
+    }
+
+    @Test
+    fun theProjectOfADirectoryIsFound() {
+        assertEquals(listOf("amp.kicad_pro", "other.kicad_pro"), kicadProjectsIn(full))
+        val head = amp().toDirectory().getValue(ProjectHead.FILE)
+        assertTrue(isHeadFile(head))
+        assertFalse(isHeadFile(amp().toFile()) || isHeadFile(ByteArray(0)) || isHeadFile("{}".encodeToByteArray()))
+        assertFailsWith<ProjectError> { importKicadProject(full, "none.kicad_pro") }
+        assertFailsWith<ProjectError> { openProject(full) }
+    }
+
+    @Test
+    fun theProjectsOwnFileSaysWhatAllBoardsShare() {
+        val small = BoardScope("Small", setOf(UuidPath.parse("/${id(1)}")))
+        val project = amp().withNewBoard("Pocket", scope = small)
+        val text = project.toDirectory().getValue(ProjectHead.FILE).decodeToString()
+        val expected = """
+            format: dittotrace
+            version: 1
+            kind: project
+            name: amp
+            schematic: schematic/amp.dittotrace
+            boards:
+              - name: amp
+                file: boards/amp.dittotrace
+              - name: Pocket
+                file: boards/pocket.dittotrace
+                variant: Small
+                leaves out:
+                  - /${id(1)}
+            text variables:
+              REV: A
+        """.trimIndent()
+        assertEquals(expected, text.lines().take(expected.lines().size).joinToString("\n"))
+        assertEquals(project.head.boards, Project.read(project.toFile()).head.boards)
+    }
+
+    private fun faultOf(change: (Map<String, ByteArray>) -> Map<String, ByteArray>): String? = assertFailsWith<ProjectError> {
+        val project = openProject(MemoryDirectory(change(amp().updated().toDirectory()))).project
+        project.loadSchematic()
+        project.head.boards.forEach(project::readBoard)
+    }.message
+
+    private fun Map<String, ByteArray>.changed(path: String, change: (String) -> String) =
+        this + (path to change(getValue(path).decodeToString()).encodeToByteArray())
+
+    @Test
+    fun aBrokenFileIsNamedWithTheLine() {
+        val head = ProjectHead.FILE
+        val board = "boards/amp.dittotrace"
+        val sheet = "schematic/amp.dittotrace"
+        assertEquals(
+            "$head, line 4: 'nmae' is not understood here",
+            faultOf {
+                it.changed(head) { text -> text.replace("name: amp\ns", "nmae: amp\ns") }
+            },
+        )
+        assertEquals(
+            "$head, line 2: A newer dittoTRACE made this file, and this one can't read it",
+            faultOf {
+                it.changed(head) { text -> text.replace("version: 1", "version: 9") }
+            },
+        )
+        val merged =
+            faultOf { it.changed(board) { text -> text.replace("kind: board\n", "kind: board\n<<<<<<< HEAD\n=======\n>>>>>>> x\n") } }
+        assertEquals("$board, line 4: Two versions of the file were not merged", merged)
+        assertEquals(
+            "$sheet, line 3: There should be a sheet in this file, and not a board",
+            faultOf {
+                it.changed(sheet) { text -> text.replace("kind: sheet", "kind: board") }
+            },
+        )
+        assertTrue(
+            faultOf {
+                it.changed(head) { text -> text.replace("boards/amp", "../amp") }
+            }.orEmpty().startsWith("$head, line 8: '../amp"),
+        )
+        val part = amp().updated().files.keys.first { it.startsWith("parts/footprints/") }
+        assertTrue(faultOf { it.changed(part) { "(footprint" } }.orEmpty().startsWith(part))
+        assertTrue(faultOf { it - part }.orEmpty().startsWith(board))
+    }
+
+    @Test
+    fun filesThatLeadElsewhereAreRefused() {
+        val outside = listOf("../a", "/a", "a//b", "a/../b", "C:/a", "a\\b", "")
+        val refused = outside + listOf(".git/hooks/x", "a/.GIT/config", "nul.txt", "a.", "a ", "a\nb")
+        for (path in refused) assertFalse(isSafePath(path), path)
+        for (path in listOf("a", "a b/ü.step", ".config", "a..b", "console", "sym-lib-table")) assertTrue(isSafePath(path), path)
+        val head = ZipEntry(ProjectHead.FILE, amp().toDirectory().getValue(ProjectHead.FILE))
+        assertFailsWith<ProjectError> { Project.read(Zip.write(listOf(head, ZipEntry("../../evil", ByteArray(1))))) }
+        assertFailsWith<ProjectError> { Project.read(Zip.write(listOf(head, ZipEntry("a", ByteArray(1)), ZipEntry("A", ByteArray(1))))) }
+        assertFailsWith<ProjectError> { Project.read(Zip.write(listOf(ZipEntry("a", ByteArray(1))))) }
+        assertFailsWith<ProjectError> { Project.read(amp().toFile().let { it.copyOf(it.size - 30) }) }
+    }
+
+    @Test
+    fun aProjectCanStartEmpty() {
+        val schematic = checkNotNull(amp().loadSchematic())
+        val project = Project.empty("Amp").withSchematic(schematic).withNewBoard("Main").withNewBoard("Second")
+        assertEquals(listOf(ProjectSheet("schematic/amp.dittotrace")), project.head.sheets)
+        assertEquals("Tiny parts", project.loadSchematic()?.settings?.variants?.get("Small"))
+        assertSameFiles(project.toDirectory(), Project.read(project.toFile()).toDirectory())
+    }
+
+    @Test
+    fun aSchematicIsSavedWithoutSheetsThatAreGone() {
+        val project = importKicadProject(full, "amp.kicad_pro").project
+        val saved = project.withSchematic(checkNotNull(amp().loadSchematic()))
+        assertEquals(listOf("schematic/amp.dittotrace"), saved.files.keys.filter { it.startsWith("schematic/") })
+        assertContentEquals(project.files["boards/amp.dittotrace"], saved.files["boards/amp.dittotrace"])
+    }
+}

@@ -44,7 +44,10 @@ fun openProject(directory: ProjectDirectory): OpenedProject {
     collector.addSheets(head)
     for (board in head.boards) collector.add(board)
     for (path in head.attached) collector.addNamed(path)
-    for (row in head.libraries.flatMap { it.rows }) if (row.uri.startsWith(IN_PROJECT)) collector.addNamed(row.uri.removePrefix(IN_PROJECT))
+    for (row in head.libraries.flatMap { it.rows }) {
+        val path = row.uri.removePrefix(IN_PROJECT)
+        if (path != row.uri && isSafePath(path)) collector.addNamed(path)
+    }
     collector.addIfThere(IGNORE_FILE)
     checkApart(collector.files.keys)
     return OpenedProject(Project(head, collector.files), collector.others(), collector.missing.sorted())

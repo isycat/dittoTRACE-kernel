@@ -33,8 +33,10 @@ data class ProjectBoard(
     val cacheFile: String get() = "$CACHE${base.removePrefix(BOARDS)}.copper"
 }
 
-/** A sheet at the top of the schematic. The [id] is null where it is that which its file says. */
-data class ProjectSheet(val file: String, val name: String = "", val page: String = "1", val id: Uuid? = null)
+/** A sheet at the top of the schematic. It is called [ROOT] where there is but one. The [id] is null where it is that which its file says. */
+data class ProjectSheet(val file: String, val name: String = ROOT, val page: String = "1", val id: Uuid? = null)
+
+internal const val ROOT = "Root"
 
 /** What a project consists of, and what its schematic and its boards share. This is what its own file, [FILE], says. */
 data class ProjectHead(

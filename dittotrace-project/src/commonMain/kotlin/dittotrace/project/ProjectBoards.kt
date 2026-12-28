@@ -4,15 +4,13 @@ import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.board.Constraint
 import dittotrace.board.Footprint
-import dittotrace.board.Zone
-import dittotrace.board.format.BoardContents
-import dittotrace.settings.format.BoardSettings
-import dittotrace.settings.format.toFreeze
 import dittotrace.board.Generator
 import dittotrace.board.Group
+import dittotrace.board.Zone
 import dittotrace.board.checks.FootprintLibraries
 import dittotrace.board.checks.Violation
 import dittotrace.board.editing.withoutUnusedNets
+import dittotrace.board.format.BoardContents
 import dittotrace.board.members
 import dittotrace.board.sync.BoardScope
 import dittotrace.board.sync.BoardUpdate
@@ -25,6 +23,8 @@ import dittotrace.expressions.Surroundings
 import dittotrace.model.LayerSet
 import dittotrace.netlist.Netlist
 import dittotrace.netlist.NetlistSource
+import dittotrace.settings.format.BoardSettings
+import dittotrace.settings.format.toFreeze
 
 /** What of a board its copy starts with. */
 data class BoardCopy(
@@ -51,7 +51,17 @@ internal fun fileNameOf(name: String): String = name.lowercase().replace(Regex("
 private fun Project.freeFile(name: String): String {
     val taken = files.keys.mapTo(HashSet()) { it.lowercase() }
     val base = fileNameOf(name)
-    return generateSequence(1) { it + 1 }.map { BOARDS + (if (it == 1) base else "$base-$it") + ".${ProjectHead.EXTENSION}" }.first { it !in taken }
+    return generateSequence(1) { it + 1 }.map {
+        BOARDS + (
+            if (it ==
+                1
+            ) {
+                base
+            } else {
+                "$base-$it"
+            }
+            ) + ".${ProjectHead.EXTENSION}"
+    }.first { it !in taken }
 }
 
 private fun Project.checkName(name: String, except: ProjectBoard? = null) {

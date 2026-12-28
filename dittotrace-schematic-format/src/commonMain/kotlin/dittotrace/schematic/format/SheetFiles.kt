@@ -32,6 +32,7 @@ import dittotrace.schematic.SheetFile
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.TopSheet
 import dittotrace.schematic.mapItems
+import dittotrace.yaml.YamlError
 import dittotrace.yaml.YamlNode
 import dittotrace.yaml.YamlWriter
 import dittotrace.yaml.flag
@@ -179,7 +180,13 @@ class OpenedSheets(val schematic: Schematic, val shelves: SheetShelves)
  * are on the [shelves].
  */
 fun readSheetFiles(sheets: Map<String, ByteArray>, tops: List<TopSheet>, settings: SchematicSettings, shelves: SheetShelves): OpenedSheets {
-    val readers = sheets.mapValues { (path, bytes) -> SheetReader(path, settings, shelves).also { it.read(YamlNode.of(bytes, PLACES)) } }
+    val readers = sheets.mapValues { (path, bytes) ->
+        try {
+            SheetReader(path, settings, shelves).also { it.read(YamlNode.of(bytes, PLACES)) }
+        } catch (error: YamlError) {
+            throw YamlError(error.reason, error.line, path)
+        }
+    }
     val plain = Schematic(readers.mapValues { it.value.sheet() }, tops, settings)
     val symbols = HashMap<SymbolShelf.Key, SymbolShelf.Known>().also { all -> readers.values.forEach { all += it.used } }
     return OpenedSheets(plain.withPlaces(), SheetShelves(shelves.symbols.with(symbols), shelves.files))

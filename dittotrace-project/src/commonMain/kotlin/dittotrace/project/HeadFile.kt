@@ -101,7 +101,7 @@ private fun YamlWriter.sheets(sheets: List<ProjectSheet>) {
     list(SHEETS, sheets) { sheet ->
         item {
             text("file", sheet.file)
-            if (sheet.name.isNotEmpty()) text("name", sheet.name)
+            if (sheet.name != ROOT) text("name", sheet.name)
             if (sheet.page != "1") text("page", sheet.page)
             sheet.id?.let { line("id") { id(it) } }
         }
@@ -114,7 +114,7 @@ private fun YamlNode.sheets(): List<ProjectSheet> = if (!isList) {
     list { node ->
         val entries = Entries(node)
         val file = entries.need("file").path()
-        val sheet = ProjectSheet(file, entries.text("name"), entries.take("page")?.text() ?: "1", entries.take("id")?.line()?.id())
+        val sheet = ProjectSheet(file, entries.take("name")?.text() ?: ROOT, entries.take("page")?.text() ?: "1", entries.take("id")?.line()?.id())
         sheet.also { entries.finish() }
     }
 }

@@ -35,7 +35,9 @@ private val IGNORE_ALL = "*\n".encodeToByteArray()
 class Project internal constructor(val head: ProjectHead, val files: Map<String, ByteArray>, internal val read: ReadFiles) {
     internal constructor(head: ProjectHead, files: Map<String, ByteArray>) : this(head, files, ReadFiles.of(head, files))
 
-    private val headFile by lazy(LazyThreadSafetyMode.PUBLICATION) { head.copy(attached = attached()).toFile(read.shelf.value, read.savedPinIds) }
+    private val headFile by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        head.copy(attached = attached()).toFile(read.shelf.value, read.savedPinIds)
+    }
 
     /** The files that are in none of the folders of a project, where opening it looks by itself. */
     private fun attached(): List<String> {
@@ -82,7 +84,9 @@ class Project internal constructor(val head: ProjectHead, val files: Map<String,
         changed.replaceIn(FILES, "", shelves.files.toByteArrays())
         checkApart(changed.keys)
         val settings = head.settings.withSchematicSettings("", schematic.settings.copy(project = "", folder = "")).sharedByBoards()
-        val sheets = schematic.tops.map { ProjectSheet(it.file, it.name, it.page, it.id.takeIf { id -> id != schematic.files[it.file]?.id }) }
+        val sheets = schematic.tops.map {
+            ProjectSheet(it.file, it.name, it.page, it.id.takeIf { id -> id != schematic.files[it.file]?.id })
+        }
         val saved = head.copy(sheets = sheets, embedded = schematic.embedded, netChains = schematic.netChains)
         return Project(saved, sameBytes(changed), read.with(OpenedSheets(schematic, shelves), pinIds)).withShared(settings)
     }
