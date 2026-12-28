@@ -64,7 +64,6 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic-pdf` | A schematic as a PDF file, to read, to send and to print |
 | `dittotrace-parts-list` | The parts of a design as a list to buy and fit them by, as text and as a workbook, and in the form that assembly houses ask for |
 | `dittotrace-parts-catalogue` | Parts that a supplier sells, with stock and prices: searched, matched with the symbols and footprints of libraries, and held against the parts of a design before it is ordered. See [docs/manufacturer-parts.md](docs/manufacturer-parts.md) |
-| `dittotrace-easyeda` | The symbol, footprint and 3D model that EasyEDA has for a part of LCSC, asked for one at a time and as seldom as can be. See [docs/manufacturer-parts.md](docs/manufacturer-parts.md) |
 | `dittotrace-step` | STEP files as they are written: solids with exact faces, parts taken from other STEP files as they are, their colours, and assemblies of both |
 | `dittotrace-export` | All files that a design is made from as one set, planned first and then made with word of each file, and packed into one ZIP file. Presets keep all settings of an export, for a maker or of one's own |
 | `dittotrace-library-search` | One search over the symbols, footprints and finished blocks of all libraries, best finds first, and the footprints that suit a symbol |

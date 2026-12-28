@@ -21,13 +21,12 @@ So dittoTRACE cannot ship a catalogue, a shared key or drawings of EasyEDA. What
 
 ## In the kernel
 
-The kernel does not go online and keeps no keys. The host asks the supplier and hands over what it got.
+The kernel does not go online, keeps no keys and knows no supplier's addresses. The module `dittotrace-suppliers` in the repository dittoTRACE
+asks LCSC and EasyEDA. What it gets becomes what the kernel knows: parts, symbols and footprints.
 
 | For | Use |
 | --- | --- |
 | Reading a table of parts | `readCatalogue`, or build a `PartCatalogue` from the answers of an API |
-| Asking LCSC | `Lcsc.search` makes the signed call for the host to send, and `Lcsc.read` reads the answer |
-| Asking EasyEDA | `EasyEdaAsker` says whether a call is needed at all, and `EasyEdaPart` is what came of it |
 | Searching | `PartCatalogue.search("4k7 0603 1%", PartWish(count = 500))`: values are compared by what they mean |
 | A symbol and a footprint for a part | `DrawingFinder.find`: `NAMED` in a library, `LIKELY` by its name, or the `USUAL` one as for resistors. Null where no library has one |
 | Giving a part to symbols | `EditSymbols(spots, part.fieldsFor(house))`, which can be undone |
@@ -57,29 +56,6 @@ out of programs. What the two makers ask for, looked up on 28 December 2026:
 | Plated and bare holes | Two files | Two in the page for KiCad 8 and the plug-in, one in the page for KiCad 9. Here two |
 | Slots | Drilled (`G85`) | Milled |
 | Print over mask openings | Not said | Cut off in the page for KiCad 8 and the plug-in |
-
-## Drawings from EasyEDA
-
-`dittotrace-easyeda` turns what EasyEDA has for a number of LCSC into a symbol, a footprint and the place of a 3D model. For each part:
-
-1. `EasyEdaAsker.next(number, kept, now)` gets what the host has kept for the part, if anything, and says to use it, to make a call, or to wait.
-2. The host makes the call and hands the status and the text to `take`. Where the answer `isKept`, it stores the text and the time.
-3. `EasyEdaPart` has the symbol and the footprint, and says in words what could not be read and which pins have no pad.
-4. The model is a file of its own: `ask(model.step, now)`, then `answered`, and `footprintWithModel` puts it where it belongs. Its files never change, so one that is stored is good for ever.
-
-EasyEDA lets no other website ask for parts, so this works in a desktop app and not in a page in a browser. The models can be had from both.
-
-EasyEDA is not to be bothered more than need be:
-
-- it is asked for a part only when somebody picks it, never for a list or ahead of time;
-- there is one call at a time and a second between two;
-- an answer is good for 30 days, and that there is nothing for a part is good for one day. Asking anew by hand works from a minute on;
-- after a refusal nothing is asked for a minute, then two, four and so on up to an hour, or for as long as EasyEDA says. An older answer is used meanwhile;
-- a part that is in a design has its drawings there and needs no call.
-
-EasyEDA rounds to four places of a hundredth of an inch, so that sizes come out some nanometres off. Those of pads and lines are rounded to a ten
-thousandth of a millimetre, which gives back what was drawn. The body of the part gives the courtyard, which EasyEDA does not have. Pins hardly ever
-say what kind they are; such a pin becomes a passive one. EasyEDA's drawings are made by many hands: look at a footprint before ordering, as with any.
 
 ## How parts are turned
 

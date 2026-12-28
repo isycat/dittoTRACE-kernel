@@ -3,6 +3,7 @@ package dittotrace.drawing.files
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Fill
 import dittotrace.geometry.Point
+import dittotrace.geometry.RealPoint
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
@@ -104,5 +105,14 @@ class SvgReaderTest {
         assertEquals(Figure.Segment(Point(0, 0), Point(25_400_000, 0)), line)
         assertFailsWith<IllegalArgumentException> { readSvg("<html></html>") }
         assertFailsWith<IllegalArgumentException> { readSvg("plain") }
+    }
+
+    @Test
+    fun aPathAloneIsReadAboutAnOriginOfItsOwn() {
+        val use = DrawingUse(scale = 2.0)
+        val origin = RealPoint(10.0, 20.0)
+        assertEquals(Figure.Segment(mm(0.0, 0.0), mm(6.0, -2.0)), readSvgPath("M 10 20 l 3 -1", use, origin).single().figure)
+        val filled = readSvgPath("M 10 20 h 1 v 1 h -1 z", use.copy(isOutline = false), origin).single()
+        assertEquals(Fill.Kind.OUTLINE, filled.fill.kind)
     }
 }
