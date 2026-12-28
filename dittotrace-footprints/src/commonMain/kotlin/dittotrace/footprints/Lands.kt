@@ -111,13 +111,13 @@ internal class LandMaker(private val density: Density, private val maker: PadMak
         val gapY = ends.middle - ends.length / 2 - down - sides.across / 2
         if (hypot(maxOf(gapX, 0).toDouble(), maxOf(gapY, 0).toDouble()) >= GAP_AT_CORNERS) return
         val cut = ceil((GAP_AT_CORNERS * sqrt(2.0) - gapX - gapY) / 2).toInt()
-        pads.replaceAll { pad ->
+        for ((i, pad) in pads.withIndex()) {
             val isAtSide = abs(pad.at.x) == sides.middle
-            if (if (isAtSide) abs(pad.at.y) < down else abs(pad.at.x) < across) return@replaceAll pad
+            if (if (isAtSide) abs(pad.at.y) < down else abs(pad.at.x) < across) continue
             // The corner is on the side of the middle across the pads, and on the side of the part's corner along them.
             val isRight = if (isAtSide) pad.at.x < 0 else pad.at.x > 0
             val isLow = if (isAtSide) pad.at.y > 0 else pad.at.y < 0
-            maker.cut(pad, cornerAt(isRight, isLow), cut)
+            pads[i] = maker.cut(pad, cornerAt(isRight, isLow), cut)
         }
     }
 
