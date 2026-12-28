@@ -18,6 +18,13 @@ internal class Output(size: Int) {
         size += length
     }
 
+    /** The four bytes of [value], the lowest first. */
+    fun putInt(value: Int) {
+        grow(Int.SIZE_BYTES)
+        for (i in 0 until Int.SIZE_BYTES) buffer[size + i] = (value ushr (i * Byte.SIZE_BITS)).toByte()
+        size += Int.SIZE_BYTES
+    }
+
     /** [length] bytes copied from [distance] back, overlapping as the copy runs. */
     fun copy(distance: Int, length: Int) {
         ensure(distance in 1..size) { "a copy from before the start of the data" }
@@ -30,5 +37,6 @@ internal class Output(size: Int) {
         if (size + more > buffer.size) buffer = buffer.copyOf(maxOf(buffer.size * 2, size + more))
     }
 
-    fun bytes(): ByteArray = buffer.copyOf(size)
+    /** What was put here. Nothing may be put after it. */
+    fun bytes(): ByteArray = if (size == buffer.size) buffer else buffer.copyOf(size)
 }

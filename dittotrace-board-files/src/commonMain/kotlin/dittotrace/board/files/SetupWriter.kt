@@ -145,7 +145,7 @@ private fun SyntaxWriter.drillSymbols(symbols: DrillSymbols) = list("drill_symbo
 }
 
 private fun SyntaxWriter.tolerances(symbols: DrillSymbols) {
-    if (symbols.platedTolerance == null && symbols.unplatedTolerance == null && symbols.sizeTolerances.isEmpty()) return
+    if (!symbols.hasTolerances) return
     fun plus(name: String, tolerance: Tolerance?) = tolerance?.let { lengths(name, it.plus, it.minus) }
     list("tolerance") {
         plus("plated", symbols.platedTolerance)

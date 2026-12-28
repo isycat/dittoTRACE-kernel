@@ -64,7 +64,7 @@ class ProjectFiles internal constructor(private val held: Map<String, ZipEntry>)
         operator fun set(path: String, content: ByteArray) {
             val before = held[path]
             val isSame = before != null && unpacked(before).let { it === content || it.contentEquals(content) }
-            files[path] = if (before != null && isSame) before else ZipEntry(path, content)
+            files[path] = if (before != null && isSame) before else entryOf(path, content)
         }
 
         operator fun minusAssign(paths: Collection<String>) {
@@ -74,6 +74,10 @@ class ProjectFiles internal constructor(private val held: Map<String, ZipEntry>)
 
     companion object {
         internal fun of(files: Map<String, ByteArray>): ProjectFiles =
-            files as? ProjectFiles ?: ProjectFiles(files.mapValues { (path, content) -> ZipEntry(path, content) })
+            files as? ProjectFiles ?: ProjectFiles(files.mapValues { (path, content) -> entryOf(path, content) })
+
+        /** Filled copper is not packed: the file gets a little larger, and is there sooner. */
+        private fun entryOf(path: String, content: ByteArray) =
+            ZipEntry(path, content, if (path.startsWith(CACHE)) ZipEntry.Packing.NONE else ZipEntry.Packing.QUICK)
     }
 }

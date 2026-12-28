@@ -40,7 +40,7 @@ class Project internal constructor(val head: ProjectHead, val files: ProjectFile
     fun toDirectory(): Map<String, ByteArray> = mapOf(ProjectHead.FILE to headFile) + files
 
     /** The one file that holds the project. The same project always comes to the same bytes. */
-    fun toFile(): ByteArray = Zip.write(listOf(ZipEntry(ProjectHead.FILE, headFile)) + files.packed())
+    fun toFile(): ByteArray = Zip.write(listOf(ZipEntry(ProjectHead.FILE, headFile, ZipEntry.Packing.QUICK)) + files.packed())
 
     /** This with what nothing in [files] depends on changed in [head]. */
     internal fun with(head: ProjectHead): Project = Project(head, files, read)

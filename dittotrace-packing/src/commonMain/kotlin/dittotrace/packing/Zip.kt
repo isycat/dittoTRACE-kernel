@@ -1,16 +1,19 @@
 package dittotrace.packing
 
 /** A file in a ZIP file. The steps of its [name] have `/` between them. */
-class ZipEntry private constructor(val name: String, plain: ByteArray?, given: Packed?) {
-    constructor(name: String, bytes: ByteArray) : this(name, bytes, null)
+class ZipEntry private constructor(val name: String, plain: ByteArray?, given: Packed?, private val packing: Packing) {
+    constructor(name: String, bytes: ByteArray, packing: Packing = Packing.SMALL) : this(name, bytes, null, packing)
 
-    internal constructor(name: String, packed: Packed) : this(name, null, packed)
+    internal constructor(name: String, packed: Packed) : this(name, null, packed, Packing.SMALL)
 
     /** What is in the file. One that was opened and not read is unpacked now, which is a [PackingError] where it is damaged. */
     val bytes: ByteArray by lazy(LazyThreadSafetyMode.PUBLICATION) { plain ?: checkNotNull(given).unpacked(name) }
 
     /** The file as it is in ZIP files. It is packed once. */
-    internal val packed: Packed by lazy(LazyThreadSafetyMode.PUBLICATION) { given ?: Packed.of(bytes) }
+    internal val packed: Packed by lazy(LazyThreadSafetyMode.PUBLICATION) { given ?: Packed.of(bytes, packing) }
+
+    /** Whether a file is to be small in a ZIP file, or to be there soon, or is not packed at all. */
+    enum class Packing { SMALL, QUICK, NONE }
 }
 
 /** A file as it is in a ZIP file: the [length] bytes of [data] from [start] on, which unpack to [size] bytes with the check sum [sum]. */
@@ -23,8 +26,8 @@ internal class Packed(val data: ByteArray, val start: Int, val length: Int, val 
     }
 
     companion object {
-        fun of(bytes: ByteArray): Packed {
-            val packed = Deflate.pack(bytes)
+        fun of(bytes: ByteArray, packing: ZipEntry.Packing): Packed {
+            val packed = if (packing == ZipEntry.Packing.NONE) bytes else Deflater(bytes, packing == ZipEntry.Packing.QUICK).pack()
             val isSmaller = packed.size < bytes.size
             val data = if (isSmaller) packed else bytes
             return Packed(data, 0, data.size, isSmaller, bytes.size, crc32(bytes))
@@ -64,7 +67,6 @@ object Zip {
     private const val START = 42
     private const val LOCAL_SHIFT = 2
     private const val MOST = 0xFFFF
-    private const val SMALL = 1 shl 16
     private const val USUAL_LIMIT = 1L shl 30
 
     /** Whether [data] starts as a ZIP file with something in it does. */
@@ -72,10 +74,11 @@ object Zip {
 
     fun write(entries: List<ZipEntry>): ByteArray {
         require(entries.size < MOST) { "too many files for a ZIP file" }
-        val out = Output(SMALL)
-        val central = Output(entries.size * CENTRAL_SIZE * 2 + END_SIZE)
-        for (entry in entries) {
-            val name = entry.name.encodeToByteArray()
+        val names = entries.map { it.name.encodeToByteArray() }
+        val centralSize = names.sumOf { CENTRAL_SIZE + it.size }
+        val out = Output(entries.indices.sumOf { LOCAL_SIZE + names[it].size + entries[it].packed.length } + centralSize + END_SIZE)
+        val central = Output(centralSize)
+        for ((entry, name) in entries.zip(names)) {
             require(name.size <= MOST) { "the name of a file is too long for a ZIP file" }
             val packed = entry.packed
             val head = Output(CENTRAL_SIZE)

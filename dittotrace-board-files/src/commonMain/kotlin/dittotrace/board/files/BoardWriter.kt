@@ -33,7 +33,7 @@ private fun writeBoard(frame: WriteFrame): ByteArray {
     val writer = SyntaxWriter()
     val board = checkNotNull(frame.board)
     writer.list("kicad_pcb") {
-        version("pcbnew", frame.format.boards, frame.format)
+        version("pcbnew", frame.format.versionOf(board), frame.format)
         list("general") {
             lengths("thickness", board.setup.thickness)
             flag("legacy_teardrops", board.hasOldTeardrops)
