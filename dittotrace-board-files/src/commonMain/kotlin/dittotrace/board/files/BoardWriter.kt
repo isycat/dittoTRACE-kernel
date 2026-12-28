@@ -69,20 +69,34 @@ fun writeBoard(board: Board): ByteArray {
     return writer.finish()
 }
 
-/** Writes a `.kicad_mod` file. */
-fun writeFootprint(footprint: Footprint): ByteArray {
+/** Writes a `.kicad_mod` file as [format] has it. [limitedTo] tells what that cannot hold. */
+fun writeFootprint(footprint: Footprint, format: FootprintFormat = FootprintFormat.KICAD_11): ByteArray {
+    val limited = footprint.limitedTo(format).footprint.run { copy(source = source.copy(library = "")) }
+    val frame = WriteFrame(null, limited, format)
     val writer = SyntaxWriter()
-    writer.list("kicad_footprint_lib") {
-        version("kicad_footprint_editor")
-        footprint(footprint, WriteFrame(null, footprint))
+    if (format == FootprintFormat.KICAD_11) {
+        writer.list("kicad_footprint_lib") {
+            version(FOOTPRINT_EDITOR)
+            footprint(limited, frame)
+        }
+    } else {
+        writer.footprint(limited, frame)
     }
-    return writer.finish()
+    val comments = footprint.comments.joinToString("") { "$it\n" }
+    return comments.encodeToByteArray() + writer.finish()
 }
 
-private fun SyntaxWriter.version(generator: String) {
-    int("version", Versions.WRITTEN)
+private const val FOOTPRINT_EDITOR = "kicad_footprint_editor"
+
+/** Says which version a file is of. Before KiCad 11 the footprint in a file of its own said it itself. */
+internal fun SyntaxWriter.versionOfFootprint(frame: WriteFrame) {
+    if (frame.format < FootprintFormat.KICAD_11) version(FOOTPRINT_EDITOR, frame.format)
+}
+
+private fun SyntaxWriter.version(generator: String, format: FootprintFormat = FootprintFormat.KICAD_11) {
+    int("version", format.version)
     text("generator", generator)
-    text("generator_version", Versions.GENERATOR)
+    text("generator_version", format.generator)
 }
 
 /** Writes an item of any kind. */

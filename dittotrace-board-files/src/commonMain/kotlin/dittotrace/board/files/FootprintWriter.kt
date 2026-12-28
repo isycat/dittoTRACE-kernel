@@ -36,6 +36,7 @@ internal val ATTRIBUTES = mapOf(
 /** Writes [footprint] as one of the board of [frame], or as one in a file of its own where that has none. */
 internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = list("footprint") {
     string(footprint.source.toString())
+    versionOfFootprint(frame)
     lockedFlag(footprint)
     if (footprint.isPlaced) flag("placed", true)
     layer(footprint.layer)
@@ -59,7 +60,7 @@ internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = l
     origin(footprint)
     overrides(footprint)
     attributes(footprint)
-    padRules(footprint)
+    padRules(footprint, frame)
     children(footprint, frame)
     for (name in footprint.variants.keys.sorted()) variant(footprint, name, footprint.variants.getValue(name))
     flag("embedded_fonts", footprint.embedded.hasFonts)
@@ -68,12 +69,13 @@ internal fun SyntaxWriter.footprint(footprint: Footprint, frame: WriteFrame) = l
     properties(footprint.properties)
 }
 
-private fun SyntaxWriter.padRules(footprint: Footprint) {
+private fun SyntaxWriter.padRules(footprint: Footprint, frame: WriteFrame) {
     footprint.stackup?.let { layers -> list("stackup") { for (layer in layers) layer(layer) } }
     if (footprint.privateLayers.isNotEmpty()) {
         list("private_layers") { for (layer in footprint.privateLayers) string(layer.fileName) }
     }
     if (footprint.isNetTie) list("net_tie_pad_groups") { footprint.netTies.forEach { string(it) } }
+    if (frame.format < FootprintFormat.KICAD_10) return
     flag("duplicate_pad_numbers_are_jumpers", footprint.sameNumbersAreJoined)
     if (footprint.jumpers.isNotEmpty()) {
         list("jumper_pad_groups") { for (group in footprint.jumpers) list("") { group.sorted().forEach { string(it) } } }

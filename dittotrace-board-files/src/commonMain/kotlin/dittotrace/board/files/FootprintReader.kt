@@ -28,6 +28,7 @@ import dittotrace.files.embeddedFiles
 import dittotrace.files.flagOr
 import dittotrace.files.leave
 import dittotrace.files.lists
+import dittotrace.files.newId
 import dittotrace.files.onlyAngle
 import dittotrace.files.onlyDouble
 import dittotrace.files.onlyFlag
@@ -114,7 +115,7 @@ private class FootprintReader(private val reader: KicadReader, private val frame
     private var isPlaced = false
 
     private fun plainField(name: String, layer: Layer, isVisible: Boolean) =
-        FootprintField(name, BoardText(Uuid.random(), StyledText("", UNSAID_FIELD), Point.ZERO, layer), isVisible)
+        FootprintField(name, BoardText(reader.newId(), StyledText("", UNSAID_FIELD), Point.ZERO, layer), isVisible)
 
     fun read(comments: List<String>): Footprint {
         reader.parts {
@@ -410,6 +411,7 @@ private class FootprintReader(private val reader: KicadReader, private val frame
 
     /** The [zone] of an older file, whose outline is where it is on the board. */
     private fun inFrame(zone: Zone): Zone {
+        if (transform == Transform()) return zone
         for (line in zone.outline?.contours.orEmpty()) line.undo()
         return zone
     }

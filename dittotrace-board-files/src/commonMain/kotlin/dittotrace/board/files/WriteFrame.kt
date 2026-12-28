@@ -16,7 +16,7 @@ import dittotrace.syntax.int
 import dittotrace.syntax.list
 
 /** What the items being written are in: a board, a footprint, or a footprint on a board. */
-internal class WriteFrame(val board: Board?, val footprint: Footprint? = null) {
+internal class WriteFrame(val board: Board?, val footprint: Footprint? = null, val format: FootprintFormat = FootprintFormat.KICAD_11) {
     /** What names of shapes and texts begin with. */
     val prefix: String = if (footprint == null) "gr" else "fp"
 

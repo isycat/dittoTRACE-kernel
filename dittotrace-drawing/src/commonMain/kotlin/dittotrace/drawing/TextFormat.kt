@@ -68,6 +68,10 @@ data class TextFormat(
     fun withoutBoldThickness(): TextFormat =
         if (isBold && thickness > 1 && hasStrokeFace) copy(thickness = maxOf(2, (thickness / BOLD_FACTOR).rounded())) else this
 
+    /** This with its [thickness] as older files say it, which is wider for bold text. */
+    fun withBoldThickness(): TextFormat =
+        if (isBold && thickness > 1 && hasStrokeFace) copy(thickness = (thickness * BOLD_FACTOR).rounded()) else this
+
     override fun compareTo(other: TextFormat): Int = ORDER.compare(this, other)
 
     private companion object {
