@@ -165,7 +165,7 @@ class YamlNode internal constructor(
     }
 
     /** Stops where this is the value of a [key] that is not known. */
-    fun unknown(key: String): Nothing = fail("'$key' is not understood here", if (isEmpty) line - 1 else line)
+    fun unknown(key: String): Nothing = fail("'$key' is not understood here", if (isEmpty || start == lines.start(line)) line - 1 else line)
 
     fun flag(): Boolean = when (text()) {
         "true" -> true

@@ -1,4 +1,4 @@
-package dittotrace.board.format
+package dittotrace.drawing.format
 
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
@@ -9,8 +9,25 @@ import dittotrace.model.Uuid
  * Works out the id of an item from what it is and where. The same always gives the same id, on every platform, so that a file need not
  * hold the ids that nothing names. How it does so can never change, as files may name what it gave.
  */
-internal class IdMixer(kind: Kind) {
-    enum class Kind { TRACK, VIA, AREA, PART, PAD, PART_ITEM, DRAWING, GROUP, GENERATED, CONSTRAINT }
+class IdMixer(kind: Kind) {
+    /** What an item is. New kinds go to the end, as the place in this list has a part in the ids. */
+    enum class Kind {
+        TRACK,
+        VIA,
+        AREA,
+        PART,
+        PAD,
+        PART_ITEM,
+        DRAWING,
+        GROUP,
+        GENERATED,
+        CONSTRAINT,
+        WIRE,
+        MARK,
+        LABEL,
+        SYMBOL_PIN,
+        SHEET_PIN,
+    }
 
     private var first = FIRST_START + kind.ordinal
     private var second = SECOND_START
@@ -80,7 +97,7 @@ internal class IdMixer(kind: Kind) {
 }
 
 /** The ids of the items of one file, of which equal items get different ones by count. */
-internal class GivenIds {
+class GivenIds {
     private val given = HashSet<Uuid>()
 
     fun unique(id: Uuid): Uuid {

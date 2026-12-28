@@ -11,6 +11,8 @@ import dittotrace.board.TableColumn
 import dittotrace.board.TableUnit
 import dittotrace.board.origin
 import dittotrace.drawing.Figure
+import dittotrace.drawing.LineStyle
+import dittotrace.drawing.format.TableLinesForm
 import dittotrace.drawing.format.notes
 import dittotrace.drawing.format.written
 import dittotrace.geometry.Angle
@@ -146,8 +148,8 @@ internal const val PLAIN_TABLE = "texts"
 internal const val HOLE_TABLE = "holes"
 internal const val STACK_TABLE = "stack"
 
-internal val BORDER_FORM = TableLinesForm("no-outside", "no-header")
-internal val SEPARATOR_FORM = TableLinesForm("no-rows", "no-columns")
+internal val BORDER_FORM = TableLinesForm.border(LineStyle.SOLID)
+internal val SEPARATOR_FORM = TableLinesForm.separators(LineStyle.SOLID)
 
 /** The kinds of holes that a table can leave out. */
 private val HOLE_KINDS = listOf<Pair<LineSlot<Unit>, (DrillFilter) -> Boolean>>(

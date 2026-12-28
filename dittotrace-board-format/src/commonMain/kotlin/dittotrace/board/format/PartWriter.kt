@@ -140,7 +140,7 @@ internal class PartWriter(
     private fun YamlWriter.pads(part: Footprint, file: FootprintFile) = section("pads") {
         val byNumber = part.pads.groupBy { it.number }
         for (number in file.padsByNumber.keys) {
-            val pads = FileOrder.pads.sorted(byNumber[number].orEmpty())
+            val pads = BoardOrder.pads.sorted(byNumber[number].orEmpty())
             val first = pads.firstOrNull() ?: continue
             when {
                 pads.any { !it.hasSamePin(first) } -> section(number) { for (pad in pads) item { pin(pad, isWhole = true) } }

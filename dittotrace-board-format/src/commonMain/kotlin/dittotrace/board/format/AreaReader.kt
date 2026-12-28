@@ -3,6 +3,8 @@ package dittotrace.board.format
 import dittotrace.board.Nets
 import dittotrace.board.RuleArea
 import dittotrace.board.Zone
+import dittotrace.drawing.format.GivenIds
+import dittotrace.drawing.format.IdMixer
 import dittotrace.drawing.format.NOTES
 import dittotrace.drawing.format.holes
 import dittotrace.drawing.format.notes

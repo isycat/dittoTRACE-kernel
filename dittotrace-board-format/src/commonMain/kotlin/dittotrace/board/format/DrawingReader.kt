@@ -20,6 +20,9 @@ import dittotrace.drawing.TextFormat
 import dittotrace.drawing.format.Entries
 import dittotrace.drawing.format.FigureKind
 import dittotrace.drawing.format.FileShelf
+import dittotrace.drawing.format.GivenIds
+import dittotrace.drawing.format.IdMixer
+import dittotrace.drawing.format.ItemForm
 import dittotrace.drawing.format.LINE
 import dittotrace.drawing.format.OUTLINE
 import dittotrace.drawing.format.only
@@ -290,7 +293,7 @@ internal fun LineValues.box(content: TextContent, outline: Figure, usualLayer: L
         Uuid.NIL,
         StyledText(content.text, if (angle == Angle.ZERO) format else format.copy(angle = format.angle + angle), content.link),
         outline,
-        margins(),
+        BoxForm.margins.get(this),
         this[BoxForm.layer] ?: usualLayer,
         BoxForm.hasNoBorder !in this,
         BoxForm.border.get(this),

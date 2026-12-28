@@ -5,6 +5,7 @@ import dittotrace.board.Footprint
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.Exclusion
 import dittotrace.drawing.format.Entries
+import dittotrace.drawing.format.ItemName
 import dittotrace.drawing.format.Words
 import dittotrace.drawing.format.values
 import dittotrace.model.Layer

@@ -12,6 +12,8 @@ import dittotrace.board.SchematicOrigin
 import dittotrace.board.TurnOver
 import dittotrace.board.renewed
 import dittotrace.board.withOwnItemsFlipped
+import dittotrace.drawing.format.GivenIds
+import dittotrace.drawing.format.IdMixer
 import dittotrace.drawing.format.NOTES
 import dittotrace.drawing.format.lined
 import dittotrace.drawing.format.notes

@@ -47,11 +47,11 @@ internal class CopperWriter(private val copperLayers: Int) {
     private fun part(part: Footprint) {
         val seen = part.fromFront(copperLayers)
         // What is on the back has the order that it has from the front.
-        for (i in FileOrder.zones.indices(seen.zones)) fills(part.zones[i])
+        for (i in BoardOrder.zones.indices(seen.zones)) fills(part.zones[i])
         val padCount = part.pads.count { it.zoneLayers != null }
         packer.number(padCount)
         if (padCount > 0) {
-            FileOrder.pads.indices(seen.pads).map { part.pads[it] }.forEachIndexed { i, pad ->
+            BoardOrder.pads.indices(seen.pads).map { part.pads[it] }.forEachIndexed { i, pad ->
                 if (pad.zoneLayers == null) return@forEachIndexed
                 packer.number(i)
                 rings(pad.zoneLayers)
@@ -60,7 +60,7 @@ internal class CopperWriter(private val copperLayers: Int) {
         var hasDrawnTexts = false
         part.withDrawnTexts { text -> text.also { if (it != null) hasDrawnTexts = true } }
         if (!hasDrawnTexts) return packer.number(0)
-        val inOrder = part.copy(drawings = FileOrder.drawings.indices(seen.drawings).map { part.drawings[it] })
+        val inOrder = part.copy(drawings = BoardOrder.drawings.indices(seen.drawings).map { part.drawings[it] })
         drawnTexts { inOrder.withDrawnTexts(it) }
     }
 

@@ -10,17 +10,13 @@ import dittotrace.drawing.TextFormat
 import dittotrace.drawing.format.FigureKind
 import dittotrace.drawing.format.FigureWords
 import dittotrace.drawing.format.GraphicWords
+import dittotrace.drawing.format.ItemForm
+import dittotrace.drawing.format.MarginWords
 import dittotrace.drawing.format.StrokeWords
 import dittotrace.drawing.format.TextWords
 import dittotrace.drawing.format.Words
 import dittotrace.model.Layer
 import dittotrace.yaml.ValueKind
-
-/** A line with what every item can say after all else. */
-internal open class ItemForm(start: String = "") : Words(start) {
-    val isLocked = lastWord("locked", ValueKind.NONE)
-    val id = lastWord("id", ValueKind.ID)
-}
 
 /** `circle 30,12 radius 1.5 width 0.1`: a shape on a board. */
 internal class ShapeForm(kind: FigureKind) : ItemForm(kind.word) {
@@ -40,19 +36,11 @@ internal object BoardTextForm : PlacedTextForm(USUAL_TEXT, Layer.UNDEFINED)
 /** How a text in a box or in a cell of a table looks. */
 internal object BoxForm : ItemForm() {
     val look = TextWords(this, TextFormat(USUAL_TEXT.size, thickness = USUAL_TEXT.thickness))
-    val margin = length("margin")
-    val margins = word("margins", ValueKind.LENGTH and ValueKind.LENGTH and (ValueKind.LENGTH and ValueKind.LENGTH))
+    val margins = MarginWords(this)
     val layer = word("on", ValueKind.LAYER)
     val hasNoBorder = flag("no-border")
     val border = StrokeWords(this, LineStyle.SOLID, "border-")
     val isKnockout = flag("cut-out")
-}
-
-/** The lines around a table or between its cells. */
-internal class TableLinesForm(first: String, second: String) : Words() {
-    val hasNoFirst = flag(first)
-    val hasNoSecond = flag(second)
-    val stroke = StrokeWords(this, LineStyle.SOLID)
 }
 
 /** Where a table is, how it is turned, and in which unit it gives lengths if it is made from the board. */

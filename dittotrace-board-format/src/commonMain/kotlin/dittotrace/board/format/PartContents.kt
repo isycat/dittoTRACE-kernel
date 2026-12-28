@@ -24,6 +24,8 @@ import dittotrace.board.Zone
 import dittotrace.board.origin
 import dittotrace.board.renewed
 import dittotrace.board.withOwnItemsFlipped
+import dittotrace.drawing.format.GivenIds
+import dittotrace.drawing.format.IdMixer
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.Transform
@@ -53,10 +55,10 @@ internal fun Footprint.contents(): Footprint {
         id = Uuid.NIL,
         transform = Transform(),
         fields = emptyList(),
-        pads = FileOrder.pads.sorted(pads.map { it.contents() }),
-        drawings = FileOrder.drawings.sorted(drawings.map { it.contents() }),
-        points = FileOrder.points.sorted(points),
-        zones = FileOrder.zones.sorted(zones.map { it.contents() }),
+        pads = BoardOrder.pads.sorted(pads.map { it.contents() }),
+        drawings = BoardOrder.drawings.sorted(drawings.map { it.contents() }),
+        points = BoardOrder.points.sorted(points),
+        zones = BoardOrder.zones.sorted(zones.map { it.contents() }),
         origin = SchematicOrigin(),
         componentClasses = emptyList(),
         overrides = FootprintOverrides(),
@@ -155,5 +157,5 @@ private const val GRID = "grid"
 internal fun Footprint.otherCopper(): List<NetItem> {
     val shapes = drawings.filter { it is BoardShape && it.layer.isCopper }
     if (shapes.isEmpty() && zones.isEmpty()) return emptyList()
-    return FileOrder.drawings.sorted(shapes).filterIsInstance<BoardShape>() + FileOrder.zones.sorted(zones)
+    return BoardOrder.drawings.sorted(shapes).filterIsInstance<BoardShape>() + BoardOrder.zones.sorted(zones)
 }

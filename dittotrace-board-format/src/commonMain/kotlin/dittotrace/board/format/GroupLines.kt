@@ -1,6 +1,7 @@
 package dittotrace.board.format
 
 import dittotrace.board.Constraint
+import dittotrace.drawing.format.ITEM_NAME
 import dittotrace.drawing.format.Words
 import dittotrace.yaml.ValueKind
 

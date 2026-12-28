@@ -7,9 +7,9 @@ import dittotrace.board.FootprintField
 import dittotrace.board.files.readFootprint
 import dittotrace.board.files.writeFootprint
 import dittotrace.drawing.StyledText
+import dittotrace.drawing.format.partFileName
 import dittotrace.geometry.Angle
 import dittotrace.model.Uuid
-import dittotrace.packing.murmurHash
 
 /** One footprint file of a project: what its parts have in common, and where their fields usually stand. */
 internal class FootprintFile(private val plain: Footprint, first: List<FootprintField>, private val read: ByteArray? = null) {
@@ -186,29 +186,12 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
         }
 
         /** A name with as much of the sum of what is in the [file] as no other name has. */
-        private fun freeName(file: FootprintFile, used: Set<String>): String {
-            val name = slugOf(file.contents.source.name).take(LONGEST_NAME).trimEnd('-').ifEmpty { "part" }
-            val sum = murmurHash(file.sameness, 0).lowercase()
-            return (SHORTEST_SUM..sum.length).map { "${name}_${sum.take(it)}" }.first { it !in used && it !in files }
-        }
+        private fun freeName(file: FootprintFile, used: Set<String>): String =
+            partFileName(file.contents.source.name, file.sameness) { it !in used && it !in files }
     }
 
     companion object {
-        private const val LONGEST_NAME = 48
-        private const val SHORTEST_SUM = 4
-
         /** The shelf of a project with these [files], by their names. */
         fun of(files: Map<String, ByteArray>): FootprintShelf = FootprintShelf(files.mapValues { FootprintFile.read(it.value) }, emptyMap())
     }
 }
-
-/** [text] in small letters and digits, with a dash for each run of anything else, so that it is a safe name for a file anywhere. */
-internal fun slugOf(text: String): String = buildString {
-    for (c in text.lowercase()) {
-        if (c in 'a'..'z' || c in '0'..'9') {
-            append(c)
-        } else if (isNotEmpty() && last() != '-') {
-            append('-')
-        }
-    }
-}.trim('-')

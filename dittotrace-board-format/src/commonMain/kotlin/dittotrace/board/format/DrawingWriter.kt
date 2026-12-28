@@ -21,8 +21,10 @@ import dittotrace.drawing.Figure
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.format.FigureKind
 import dittotrace.drawing.format.FileShelf
+import dittotrace.drawing.format.ItemForm
 import dittotrace.drawing.format.LINE
 import dittotrace.drawing.format.OUTLINE
+import dittotrace.drawing.format.face
 import dittotrace.drawing.format.lineItem
 import dittotrace.drawing.format.notes
 import dittotrace.drawing.format.outline
@@ -47,13 +49,13 @@ internal class DrawingWriter(private val board: Board, private val named: Set<Uu
 
     /** The drawings in the order of the file. */
     val drawings: List<BoardDrawing> by lazy {
-        val byLayer = FileOrder.drawings(board, files).sorted(board.all<BoardDrawing>()).groupBy { it.ownLayer }
+        val byLayer = BoardOrder.drawings(board, files).sorted(board.all<BoardDrawing>()).groupBy { it.ownLayer }
         LayerSet.of(byLayer.keys - Layer.UNDEFINED).stackOrder().flatMap(byLayer::getValue) + byLayer[Layer.UNDEFINED].orEmpty()
     }
 
     fun write(writer: YamlWriter) {
         val byLayer = drawings.groupBy { it.ownLayer }
-        val points = FileOrder.points.sorted(board.all<ReferencePoint>()).groupBy { it.layer }
+        val points = BoardOrder.points.sorted(board.all<ReferencePoint>()).groupBy { it.layer }
         writer.section("drawings") {
             for (layer in LayerSet.of(byLayer.keys + points.keys - Layer.UNDEFINED).stackOrder()) {
                 section(LayerWords.of(layer)) {
@@ -257,12 +259,6 @@ private fun valuesOf(item: Dimension, named: Set<Uuid>): LineValues {
     return values
 }
 
-/** Writes the font and the link of a text. */
-internal fun YamlWriter.face(content: StyledText) {
-    content.format.face?.let { text("font", it) }
-    if (content.link.isNotEmpty()) text("link", content.link)
-}
-
 /** Writes where a box of text is: two corners, or an outline where it is no upright rectangle. */
 internal fun YamlWriter.boxOutline(figure: Figure) = when (figure) {
     is Figure.Rectangle -> line("box") { point(figure.start).point(figure.end) }
@@ -275,12 +271,7 @@ internal fun LineValues.set(box: BoardTextBox, usualLayer: Layer, named: Set<Uui
     clear()
     end(box, BoxForm, named)
     BoxForm.look.set(this, box.content.format)
-    val margins = box.margins
-    if (margins.top == margins.left && margins.right == margins.left && margins.bottom == margins.left) {
-        this[BoxForm.margin] = margins.left
-    } else {
-        this[BoxForm.margins] = margins.left to margins.top to (margins.right to margins.bottom)
-    }
+    BoxForm.margins.set(this, box.margins)
     say(BoxForm.layer, box.layer, usualLayer)
     say(BoxForm.hasNoBorder, !box.hasBorder)
     BoxForm.border.set(this, box.border)

@@ -14,6 +14,7 @@ import dittotrace.drawing.Figure
 import dittotrace.drawing.HorizontalAlign
 import dittotrace.drawing.Margins
 import dittotrace.drawing.format.Entries
+import dittotrace.drawing.format.IdMixer
 import dittotrace.drawing.format.only
 import dittotrace.drawing.format.values
 import dittotrace.geometry.Angle
@@ -166,9 +167,4 @@ internal fun BoardDrawing.renewed(id: Uuid, isLocked: Boolean, notes: Map<String
         is GeneratedTable -> copy(id = id, body = body.identified(), isLocked = isLocked, properties = notes)
         else -> this
     }
-}
-
-internal fun LineValues.margins(): Margins {
-    val (left, right) = this[BoxForm.margins] ?: return Margins(this[BoxForm.margin] ?: 0)
-    return Margins(left.first, left.second, right.first, right.second)
 }

@@ -3,6 +3,7 @@ package dittotrace.board.format
 import dittotrace.board.BoardText
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
+import dittotrace.drawing.format.ItemForm
 import dittotrace.drawing.format.TextWords
 import dittotrace.geometry.Point
 import dittotrace.model.Layer

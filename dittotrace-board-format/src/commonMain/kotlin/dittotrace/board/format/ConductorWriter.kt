@@ -4,10 +4,14 @@ import dittotrace.board.Board
 import dittotrace.board.Conductor
 import dittotrace.board.PadStack
 import dittotrace.board.Track
+import dittotrace.board.TrackArc
 import dittotrace.board.Via
 import dittotrace.drawing.format.LINE
+import dittotrace.drawing.format.RunPiece
 import dittotrace.drawing.format.lineItem
 import dittotrace.drawing.format.notes
+import dittotrace.drawing.format.run
+import dittotrace.drawing.format.runsOf
 import dittotrace.model.Layer
 import dittotrace.model.NATURAL_ORDER
 import dittotrace.model.Uuid
@@ -16,6 +20,8 @@ import dittotrace.yaml.LineValues
 import dittotrace.yaml.LineWriter
 import dittotrace.yaml.YamlWriter
 import dittotrace.yaml.write
+
+private fun pieceOf(track: Track) = RunPiece(track.start, track.end, (track as? TrackArc)?.mid)
 
 /** The key for the size of a via on all inner layers. */
 internal const val INNER_LAYERS = "inner"
@@ -54,10 +60,10 @@ internal class ConductorWriter(private val board: Board, private val named: Set<
         for (look in tracks.keys.sorted()) {
             val (joined, single) = tracks.getValue(look).partition { it.properties.isEmpty() && it.id !in named }
             set(look)
-            if (joined.isNotEmpty()) for (run in runsOf(joined)) lineItem { write(track).run(run) }
+            if (joined.isNotEmpty()) for (run in runsOf(joined.map(::pieceOf))) lineItem { write(track).run(run) }
             for (item in single.sortedWith(BY_PLACE)) {
                 track[TrackForm.id] = item.id.takeIf { it in named }
-                val run = runsOf(listOf(item)).single()
+                val run = runsOf(listOf(pieceOf(item))).single()
                 lineItem(item.properties.isNotEmpty(), { write(track).run(run) }) { notes(item.properties) }
             }
         }
@@ -108,12 +114,5 @@ internal fun YamlWriter.via(key: String, via: Via) {
     section(key) {
         line(LINE) { write(values) }
         more(via)
-    }
-}
-
-private fun LineWriter.run(run: TrackRun) {
-    for (i in run.points.indices) {
-        point(run.points[i])
-        run.mids[i]?.let { point(it, "~") }
     }
 }

@@ -2,6 +2,7 @@ package dittotrace.drawing.format
 
 import dittotrace.drawing.Color
 import dittotrace.drawing.HorizontalAlign
+import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.drawing.VerticalAlign
 import dittotrace.geometry.Angle
@@ -9,6 +10,7 @@ import dittotrace.geometry.Point
 import dittotrace.yaml.LineValues
 import dittotrace.yaml.LineWriter
 import dittotrace.yaml.ValueKind
+import dittotrace.yaml.YamlWriter
 import dittotrace.yaml.cleaned
 
 /** Red, green, blue and how much covers: eight digits where that says it, and else each as a part of one. */
@@ -91,4 +93,10 @@ class TextWords(form: Words, private val usual: TextFormat) {
         isOneLine !in values,
         usual.isKeptUpright != (isOtherWayUp in values),
     )
+}
+
+/** Writes the font and the link of a text. */
+fun YamlWriter.face(content: StyledText) {
+    content.format.face?.let { text("font", it) }
+    if (content.link.isNotEmpty()) text("link", content.link)
 }

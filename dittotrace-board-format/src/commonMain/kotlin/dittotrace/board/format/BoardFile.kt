@@ -10,6 +10,7 @@ import dittotrace.board.Via
 import dittotrace.board.Zone
 import dittotrace.board.rules.Exclusion
 import dittotrace.drawing.format.FileShelf
+import dittotrace.drawing.format.GivenIds
 import dittotrace.files.Json
 import dittotrace.model.EmbeddedFile
 import dittotrace.model.Uuid
@@ -59,7 +60,7 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     GroupWriter(board, names).write(writer)
     writer.accepted(contents.accepted, board, names)
     val bytes = writer.toByteArray()
-    val teardrops = FileOrder.areas(board).sorted(board.all<Zone>().filter { it.isMade(board) })
+    val teardrops = BoardOrder.areas(board).sorted(board.all<Zone>().filter { it.isMade(board) })
     val teardropWriter = YamlWriter(PLACES).also { AreaWriter(board, names.named, teardrops).write(it) }
     val items = CopperItems(parts.parts, conductors.vias, areas.areas, drawings.drawings)
     val used = parts.parts.mapTo(HashSet()) { shelf.nameOf(name, it) }

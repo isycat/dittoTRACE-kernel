@@ -7,9 +7,12 @@ import dittotrace.board.Track
 import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.Via
+import dittotrace.drawing.format.GivenIds
+import dittotrace.drawing.format.IdMixer
 import dittotrace.drawing.format.NOTES
 import dittotrace.drawing.format.lined
 import dittotrace.drawing.format.notes
+import dittotrace.drawing.format.pieces
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
@@ -69,14 +72,7 @@ internal class ConductorReader(private val nets: Nets.Editor, private val ids: G
     private fun readRun(line: LineReader, notes: Map<String, String>) {
         line.read(track)
         val look = Look(notes)
-        var from = line.point()
-        while (!line.isAtEnd) {
-            val mid = if (line.skipMark('~')) line.point() else null
-            val to = line.point()
-            add(look.piece(from, mid, to))
-            from = to
-        }
-        if (look.count == 0) line.fail("A track needs two places")
+        line.pieces { from, mid, to -> add(look.piece(from, mid, to)) }
     }
 
     /** What the pieces of the line that was just read have in common. */
@@ -87,12 +83,13 @@ internal class ConductorReader(private val nets: Nets.Editor, private val ids: G
         private val maskMargin = track[TrackForm.maskMargin]
         private val isLocked = TrackForm.isLocked in track
         private val id = track[TrackForm.id]
-        var count = 0
-            private set
+        private var isIdGiven = false
 
         private fun id(from: Point, mid: Point?, to: Point): Uuid {
-            if (id != null && count++ == 0) return ids.unique(id)
-            count++
+            if (id != null && !isIdGiven) {
+                isIdGiven = true
+                return ids.unique(id)
+            }
             val mixer = IdMixer(IdMixer.Kind.TRACK).add(netId).add(layer.id).add(from).add(to)
             return ids.unique((if (mid == null) mixer else mixer.add(mid)).id())
         }

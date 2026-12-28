@@ -7,25 +7,10 @@ import dittotrace.board.Footprint
 import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.board.Zone
+import dittotrace.drawing.format.IdMixer
+import dittotrace.drawing.format.ItemName
 import dittotrace.model.Uuid
 import dittotrace.yaml.ValueKind
-
-/** The name of an item: its id, after that of the part it is in where it is in one. */
-internal data class ItemName(val part: Uuid?, val id: Uuid) : Comparable<ItemName> {
-    override fun compareTo(other: ItemName): Int = compareValuesBy(this, other, { it.part }, { it.id })
-
-    override fun toString(): String = if (part == null) id.toString() else "$part/$id"
-
-    companion object {
-        fun parse(text: String): ItemName? {
-            val (part, id) = text.split('/', limit = 2).let { if (it.size == 2) Uuid.parse(it[0]) to it[1] else null to it[0] }
-            return Uuid.parse(id)?.takeIf { part != null || '/' !in text }?.let { ItemName(part, it) }
-        }
-    }
-}
-
-internal val ITEM_NAME: ValueKind<ItemName> =
-    ValueKind("item", { word(it.toString()) }, { word().let { ItemName.parse(it) ?: fail("'$it' is no id of an item") } })
 
 /** The ids of what something on the board names. */
 private fun Board.references(): Set<Uuid> {
@@ -70,10 +55,10 @@ internal class ItemNames(board: Board, shelf: FootprintShelf, boardName: String,
         val file = checkNotNull(shelf.find(shelf.nameOf(boardName, part))).contents
         fun add(items: List<BoardItem>, order: List<Int>, inFile: List<BoardItem>) =
             order.forEachIndexed { i, at -> inParts[items[at].id] = ItemName(part.id, inFile[i].id) }
-        add(seen.pads, FileOrder.pads.indices(seen.pads.map { it.contents() }), file.pads)
-        add(seen.drawings, FileOrder.drawings.indices(seen.drawings.map { it.contents() }), file.drawings)
-        add(seen.points, FileOrder.points.indices(seen.points), file.points)
-        add(seen.zones, FileOrder.zones.indices(seen.zones.map { it.contents() }), file.zones)
+        add(seen.pads, BoardOrder.pads.indices(seen.pads.map { it.contents() }), file.pads)
+        add(seen.drawings, BoardOrder.drawings.indices(seen.drawings.map { it.contents() }), file.drawings)
+        add(seen.points, BoardOrder.points.indices(seen.points), file.points)
+        add(seen.zones, BoardOrder.zones.indices(seen.zones.map { it.contents() }), file.zones)
         add(seen.groups, seen.groups.indices.toList(), file.groups)
         for (field in seen.fields) inParts[field.text.id] = ItemName(part.id, field.text.id)
     }

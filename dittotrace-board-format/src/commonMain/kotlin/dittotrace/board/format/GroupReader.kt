@@ -6,6 +6,9 @@ import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.board.Nets
 import dittotrace.drawing.format.Entries
+import dittotrace.drawing.format.GivenIds
+import dittotrace.drawing.format.IdMixer
+import dittotrace.drawing.format.ItemName
 import dittotrace.drawing.format.only
 import dittotrace.drawing.format.outline
 import dittotrace.drawing.format.values
