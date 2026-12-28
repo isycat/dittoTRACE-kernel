@@ -507,9 +507,9 @@ Words before `…` have `true` or `false` after them.
 rules:
   - rule: mains
     when: A.hasNetclass('Mains') && B.hasNetclass('Low')
-    creepage: '8'
-    clearance: 6 .. 8
     severity: error
+    clearance: '6 .. 8'
+    creepage: '8'
 ```
 
 `rule` is the name. `when` is a condition in KiCad's language, `'on'` (in quotes, as YAML takes the word for a flag) a layer, `outer` or
