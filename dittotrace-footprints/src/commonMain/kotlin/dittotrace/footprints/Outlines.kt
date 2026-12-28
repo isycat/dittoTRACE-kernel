@@ -167,6 +167,12 @@ private fun Footprint.openBox(body: Box, style: FootprintStyle): Figure {
     }
 }
 
+/** This with a mark at the first pad beside what is on the silk already. The same footprint where there is no room for one. */
+fun Footprint.withPinMark(style: FootprintStyle = FootprintStyle.USUAL, random: Random = Random.Default): Footprint {
+    val mark = PinMark(this, bodyBox(), style).figure() ?: return this
+    return copy(drawings = drawings + line(mark, style.silkWidth, Layer.FRONT_SILK, random, Fill(Fill.Kind.OUTLINE)))
+}
+
 /** This without the parts of the lines on the silk that are nearer to pads than [FootprintStyle.silkGap]. */
 fun Footprint.withSilkOffPads(style: FootprintStyle = FootprintStyle.USUAL, random: Random = Random.Default): Footprint {
     val cutters = listOf(Layer.FRONT_SILK to openShapes(), Layer.BACK_SILK to openShapes(isOnBack = true)).associate { (layer, shapes) ->

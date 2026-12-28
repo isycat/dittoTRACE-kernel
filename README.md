@@ -66,7 +66,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-step` | STEP files as they are written: solids with exact faces, parts taken from other STEP files as they are, their colours, and assemblies of both |
 | `dittotrace-export` | All files that a design is made from as one set, planned first and then made with word of each file, and packed into one ZIP file |
 | `dittotrace-library-search` | One search over the symbols, footprints and finished blocks of all libraries, best finds first, and the footprints that suit a symbol |
-| `dittotrace-footprints` | Making footprints from the dimensions in a datasheet as IPC-7351 asks for, with outlines, names and usual parts to start from; changing rows of pads, numbers and outlines as a whole; checking a footprint on its own |
+| `dittotrace-footprints` | Making footprints from the dimensions in a datasheet as IPC-7351 asks for, with outlines, names and usual parts to start from; changing rows of pads, numbers and outlines as a whole |
+| `dittotrace-footprint-checks` | Checking a footprint on its own, before it is on a board, against the rules of a board and the pins of its symbol, with fixes for what is found |
 | `dittotrace-footprint-libraries` | Folders of footprints as KiCad keeps them: opening, adding, renaming, changing many at once, and saving only the files that changed |
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
