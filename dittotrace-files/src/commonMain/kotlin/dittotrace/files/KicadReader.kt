@@ -4,12 +4,19 @@ import dittotrace.model.Uuid
 import dittotrace.syntax.Keywords
 import dittotrace.syntax.SyntaxReader
 import dittotrace.syntax.Token
+import kotlin.random.Random
 
 /**
  * Reads a file of KiCad's from its lists. [places] is how many decimal places of a millimetre its lengths have. Where a
- * file breaks its rules, reading stops with a [dittotrace.syntax.SyntaxError]. A length past [longest] is read as that.
+ * file breaks its rules, reading stops with a [dittotrace.syntax.SyntaxError]. A length past [longest] is read as that. What has no id in
+ * the file gets one from [random].
  */
-class KicadReader(bytes: ByteArray, private val places: Int, private val longest: Int = LONGEST) {
+class KicadReader(
+    bytes: ByteArray,
+    private val places: Int,
+    private val longest: Int = LONGEST,
+    internal val random: Random = Random.Default,
+) {
     internal val syntax = SyntaxReader(bytes, Word.KEYWORDS, hasBars = false)
     internal val used = HashSet<Uuid>()
 

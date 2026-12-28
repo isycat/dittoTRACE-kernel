@@ -71,7 +71,7 @@ fun writeBoard(board: Board): ByteArray {
 
 /** Writes a `.kicad_mod` file as [format] has it. [limitedTo] tells what that cannot hold. */
 fun writeFootprint(footprint: Footprint, format: FootprintFormat = FootprintFormat.KICAD_11): ByteArray {
-    val limited = footprint.limitedTo(format).footprint
+    val limited = footprint.limitedTo(format).footprint.run { copy(source = source.copy(library = "")) }
     val frame = WriteFrame(null, limited, format)
     val writer = SyntaxWriter()
     if (format == FootprintFormat.KICAD_11) {
