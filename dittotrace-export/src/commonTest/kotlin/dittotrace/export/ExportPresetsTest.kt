@@ -100,23 +100,23 @@ class ExportPresetsTest {
     @Test
     fun shippedPresetsStayAsTheyAre() {
         val presets = ExportPresets()
-        assertEquals(listOf("dittoTRACE", "JLCPCB", "PCBWay"), presets.all.map { it.name })
+        assertEquals(listOf("dittoTRACE", "LCSC parts", "PCBWay"), presets.all.map { it.name })
         assertTrue(presets.all.all { it.isShipped })
-        assertFailsWith<IllegalArgumentException> { presets.without("JLCPCB") }
-        assertFailsWith<IllegalArgumentException> { presets.withRenamed("JLCPCB", "Mine") }
-        assertFailsWith<IllegalArgumentException> { presets.withChanged("JLCPCB", inches) }
-        assertFailsWith<IllegalArgumentException> { presets.withNew("jlcpcb ", inches) }
+        assertFailsWith<IllegalArgumentException> { presets.without("LCSC parts") }
+        assertFailsWith<IllegalArgumentException> { presets.withRenamed("LCSC parts", "Mine") }
+        assertFailsWith<IllegalArgumentException> { presets.withChanged("LCSC parts", inches) }
+        assertFailsWith<IllegalArgumentException> { presets.withNew("lcsc parts ", inches) }
     }
 
     @Test
     fun aCopyCanBeChangedRenamedAndRemoved() {
-        val name = ExportPresets().nameForCopy("JLCPCB")
-        assertEquals("JLCPCB 2", name)
+        val name = ExportPresets().nameForCopy("LCSC parts")
+        assertEquals("LCSC parts 2", name)
         val presets = ExportPresets().withNew(name, inches)
-        assertEquals("JLCPCB 3", presets.nameForCopy(name))
+        assertEquals("LCSC parts 3", presets.nameForCopy(name))
         assertFalse(presets.own.single().isShipped)
-        assertEquals(ExportPresets.NameProblem.TAKEN, presets.nameProblem("jlcpcb 2"))
-        assertNull(presets.nameProblem("jlcpcb 2", current = name))
+        assertEquals(ExportPresets.NameProblem.TAKEN, presets.nameProblem("lcsc parts 2"))
+        assertNull(presets.nameProblem("lcsc parts 2", current = name))
         assertEquals(ExportPresets.NameProblem.EMPTY, presets.nameProblem(" "))
         val renamed = presets.withRenamed(name, " In inches ").withChanged("In inches", ExportSettings())
         assertEquals(listOf(ExportPreset("In inches", ExportSettings())), renamed.own)

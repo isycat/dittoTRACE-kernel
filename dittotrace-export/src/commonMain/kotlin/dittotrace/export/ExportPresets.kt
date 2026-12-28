@@ -23,12 +23,16 @@ data class ExportPreset(val name: String, val settings: ExportSettings) {
         private val FOR_ORDER =
             setOf(ExportKind.GERBERS, ExportKind.DRILLS, ExportKind.TEST_NETLIST, ExportKind.PARTS_LIST, ExportKind.PLACEMENT)
 
-        /** As JLCPCB's guides for KiCad 9 and for assembly ask. Slots are drilled there and not milled. */
+        /**
+         * As JLCPCB's guides for KiCad 9 and for assembly ask. Slots are drilled there and not milled. It is called after the parts it fits, as
+         * JLCPCB does not let programs that use its API carry its name.
+         */
         val JLCPCB: ExportPreset = AssemblyHouse.JLCPCB.preset(
             ExportSettings(
                 gerbers = GerberOptions(hasOldExtensions = true),
                 drills = DrillOptions(ExcellonFormat(millsSlots = false)),
             ),
+            name = "LCSC parts",
         )
 
         /**
@@ -47,7 +51,7 @@ data class ExportPreset(val name: String, val settings: ExportSettings) {
         /** The one for [house], or what suits any where it has none. */
         fun of(house: AssemblyHouse): ExportPreset = SHIPPED.find { it.settings.house == house } ?: house.preset(ExportSettings())
 
-        private fun AssemblyHouse.preset(settings: ExportSettings) =
+        private fun AssemblyHouse.preset(settings: ExportSettings, name: String = this.name) =
             ExportPreset(name, settings.copy(files = FOR_ORDER, house = this, parts = PartsTable(parts), placement = placement()))
     }
 }
@@ -81,7 +85,7 @@ class ExportPresets private constructor(
         }
     }
 
-    /** A name for a copy of the preset called [name], as `JLCPCB 2`. */
+    /** A name for a copy of the preset called [name], as `PCBWay 2`. */
     fun nameForCopy(name: String): String {
         val stem = name.trim().replace(NUMBER, "").ifEmpty { "Preset" }
         return generateSequence(2) { it + 1 }.map { "$stem $it" }.first { nameProblem(it) == null }

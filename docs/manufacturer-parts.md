@@ -44,7 +44,8 @@ millions that LCSC has.
 ## Export presets
 
 `ExportSettings` has all that can be set for an export and is the same for every board. `ExportPresets` holds those of a person beside the
-shipped ones for dittoTRACE, JLCPCB and PCBWay; the host keeps its text. What the two makers ask for, looked up on 28 December 2026:
+shipped ones for dittoTRACE, JLCPCB and PCBWay; the host keeps its text. The one for JLCPCB is called "LCSC parts", as JLCPCB's terms keep its name
+out of programs. What the two makers ask for, looked up on 28 December 2026:
 
 | | JLCPCB | PCBWay |
 | --- | --- | --- |
