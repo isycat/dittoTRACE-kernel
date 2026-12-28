@@ -5,7 +5,7 @@ internal object Versions {
     const val WRITTEN = 20261217
     const val GENERATOR = "11.0"
 
-    /** The version of a file that does not say its own. */
+    /** The version of a board that does not say its own. A footprint that does not is older than all of them. */
     const val UNSAID = 20201115
 
     /** From here on layers can have a name for the user beside their own. */

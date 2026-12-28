@@ -68,8 +68,6 @@ fun readFootprint(bytes: ByteArray): ReadResult<Footprint> {
             if (first == Word.VERSION) reader.takeVersion() else reader.skip()
             first = reader.open()
         }
-    } else {
-        reader.version = Versions.UNSAID
     }
     if (first != Word.FOOTPRINT && first != Word.MODULE) reader.unexpected()
     val footprint = reader.footprint(frame, comments)
