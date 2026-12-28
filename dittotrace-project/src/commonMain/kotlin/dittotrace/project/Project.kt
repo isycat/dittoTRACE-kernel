@@ -117,3 +117,6 @@ fun Project.renamed(name: String): Project {
 
 /** This with other libraries that it adds to those of the user, one table for each kind. */
 fun Project.withLibraries(libraries: List<LibraryTable>): Project = with(head.copy(libraries = libraries))
+
+/** What a person should know of the file of [board], such as what a merge with Git has left odd in it. */
+fun Project.warnings(board: ProjectBoard): List<String> = opened(board).warnings

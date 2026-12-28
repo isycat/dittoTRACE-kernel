@@ -187,6 +187,13 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
         }
     }
 
+    /** Nets that have tracks but no pad, as after a merge where one side has renamed a net and the other has laid tracks on it. */
+    private fun withoutPads(nets: Nets): List<String> {
+        val ofPads = parts.flatMapTo(HashSet()) { (part, _) -> part.pads.map { it.net } } - Nets.NONE
+        val ofTracks = if (ofPads.isEmpty()) emptySet() else conductors.mapTo(LinkedHashSet()) { it.net } - Nets.NONE
+        return (ofTracks - ofPads).map { "The net ${nets.name(it)} has tracks, but no pad is on it" }
+    }
+
     fun opened(nets: Nets, name: String): OpenedFile {
         val all = filled ?: unfilled()
         val embedded = HashMap<String, EmbeddedFile>()
@@ -203,7 +210,10 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
             BoardContents(board, settings.settings(), accepted, frozen),
             BoardShelves(shelves.footprints.withParts(name, named, head.layers.copperCount), shelves.files, shelves.sheets),
             filled != null,
-            conductorReader.repeated.map { "The tracks of the net $it were in two places, and are together now" },
+            conductorReader.repeated.map {
+                "The tracks of ${if (it.isEmpty()) "no net" else "the net $it"} were in two places, and are together now"
+            } +
+                withoutPads(nets),
         )
     }
 }
