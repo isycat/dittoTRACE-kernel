@@ -4,7 +4,7 @@ import dittotrace.board.BoardShape
 import dittotrace.board.Footprint
 import dittotrace.board.Pad
 import dittotrace.board.PadShape
-import dittotrace.board.files.FootprintFormat
+import dittotrace.files.KicadFormat
 import dittotrace.board.files.readFootprint
 import dittotrace.board.files.writeFootprint
 import dittotrace.drawing.Figure
@@ -73,7 +73,7 @@ class PartFootprintTest {
     fun everyUsualPartIsSavedAndReadAgain() {
         for ((name, shape) in UsualParts.all) {
             val footprint = shape.footprint(random = Random(1))
-            val saved = writeFootprint(footprint, FootprintFormat.KICAD_9)
+            val saved = writeFootprint(footprint, KicadFormat.KICAD_9)
             assertEquals(footprint.pads.size, readFootprint(saved).value.pads.size, name)
         }
     }

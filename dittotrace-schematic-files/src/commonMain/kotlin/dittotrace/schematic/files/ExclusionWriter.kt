@@ -1,6 +1,7 @@
 package dittotrace.schematic.files
 
 import dittotrace.files.Json
+import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.schematic.checks.Check
 import dittotrace.schematic.checks.Exclusion
@@ -32,6 +33,30 @@ private fun json(exclusion: Exclusion): Json {
     if (exclusion.comment.isNotEmpty()) members["comment"] = Json.Text(exclusion.comment)
     return Json.Object(members)
 }
+
+/** This as KiCad 10 writes it, or null where that does not have the check. */
+fun Exclusion.toKicad10(): Json? {
+    if (check in NEW_IN_11 || '|' in childText) return null
+    val second = childText.ifEmpty { (items.getOrNull(1) ?: Uuid.NIL).toString() }
+    val paths = listOf(sheet, itemSheets.getOrNull(0), itemSheets.getOrNull(1)).map { it?.toString().orEmpty() }
+    val parts = listOf(check.key, "${at.x}", "${at.y}", "${items.firstOrNull() ?: Uuid.NIL}", second) + paths
+    return Json.Array(listOf(Json.Text(parts.joinToString("|")), Json.Text(comment)))
+}
+
+private val NEW_IN_11 = setOf(
+    Check.WIRED_HIDDEN_POWER,
+    Check.LOCAL_AND_GLOBAL_POWER,
+    Check.EMPTY_LABEL,
+    Check.EMPTY_POWER_VALUE,
+    Check.DUPLICATE_SHEET_SUFFIX,
+    Check.REFERENCE_SUFFIX_MISMATCH,
+    Check.PIN_MAP_UNKNOWN_PAD,
+    Check.PIN_MAP_PIN_WITHOUT_PAD,
+    Check.PIN_MAP_DUPLICATE_PAD,
+    Check.PIN_MAP_UNKNOWN_PIN,
+    Check.VARIANT_SYMBOL_MISSING,
+    Check.VARIANT_SYMBOL_DIFFERS,
+)
 
 /** What a project of KiCad says of the sheets at the top of a schematic. */
 fun Json.Object.withTopSheets(sheets: List<TopSheetFile>): Json.Object = with(

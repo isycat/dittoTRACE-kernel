@@ -60,6 +60,28 @@ private fun text(exclusion: Exclusion): String {
     return "${exclusion.check.key}|${exclusion.at.x}|${exclusion.at.y}|${items[0]}|${items[1]}"
 }
 
+/** This as KiCad 10 writes it, or null where that does not have the check or does not know what this is about. */
+fun Exclusion.toKicad10(): Json? {
+    if (check in NEW_IN_11) return null
+    val key = if (check == BoardCheck.LINE_WIDTH) "text_thickness" else check.key
+    val about = aboutForKicad10() ?: return null
+    return Json.Array(listOf(Json.Text("$key|${at.x}|${at.y}|$about"), Json.Text(comment)))
+}
+
+/** The items and the layer, in the order that KiCad 10 has for the check. */
+private fun Exclusion.aboutForKicad10(): String? {
+    val (first, second) = List(2) { items.getOrNull(it) ?: Uuid.NIL }
+    val layer = layer.takeIf { it != Layer.UNDEFINED }?.fileName
+    return when (check) {
+        BoardCheck.COPPER_SLIVER, BoardCheck.GENERIC_WARNING, BoardCheck.GENERIC_ERROR ->
+            if (items.size < 2) layer?.let { "$first|$it" } else null
+        BoardCheck.STARVED_THERMAL -> layer?.let { "$first|$second|$it" }
+        BoardCheck.UNCONNECTED -> layer?.let { "$it|$LONG_FORM|$first|$second" } ?: "$first|$second"
+        BoardCheck.UNRESOLVED_VARIABLE -> if (items.isEmpty()) null else "$first|$second"
+        else -> "$first|$second"
+    }
+}
+
 /** Reads `check|x|y|item|item`, which newer files have a layer or other items after. */
 private fun exclusion(text: String, comment: String): Exclusion? {
     val parts = text.split('|')
@@ -83,6 +105,9 @@ private fun exclusion(text: String, comment: String): Exclusion? {
 
 private const val FIRST_ITEM = 3
 private const val SHORT = 5
+
+/** What stands where the longer form for ends that are not connected begins. */
+private const val LONG_FORM = 4
 private const val CHECK_PREFIX = "DRCET_"
 private const val LAYER_PREFIX = "BL_"
 
@@ -95,6 +120,20 @@ private val COMPARING = setOf(
     BoardCheck.DIFFERS_FROM_SYMBOL,
     BoardCheck.FIELD_DIFFERS_FROM_SYMBOL,
     BoardCheck.FOOTPRINT_FILTERS,
+)
+
+private val NEW_IN_11 = setOf(
+    BoardCheck.SCALED_FOOTPRINT,
+    BoardCheck.STUB_LENGTH,
+    BoardCheck.RETURN_PATH,
+    BoardCheck.NET_CHAIN_TUNING_PROFILES,
+    BoardCheck.MALFORMED_MICROVIA_STACK_SPAN,
+    BoardCheck.MICROVIA_STACK_NOT_FILLED,
+    BoardCheck.MICROVIA_STACK_DEPTH,
+    BoardCheck.HOLE_ASPECT_RATIO,
+    BoardCheck.MICROVIA_CROSSES_CORE,
+    BoardCheck.MICROVIA_SPANS_DIELECTRICS,
+    BoardCheck.COPPER_OUTSIDE_BOARD,
 )
 
 /** What exclusions call the checks. */

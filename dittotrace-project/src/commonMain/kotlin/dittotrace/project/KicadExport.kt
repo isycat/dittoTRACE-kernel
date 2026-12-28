@@ -2,13 +2,16 @@ package dittotrace.project
 
 import dittotrace.board.Board
 import dittotrace.board.Footprint
+import dittotrace.board.files.limitedTo
 import dittotrace.board.files.writeBoard
+import dittotrace.board.rules.ruleFileForKicad10
 import dittotrace.board.sync.BoardScope
 import dittotrace.files.Json
+import dittotrace.files.KicadFormat
 import dittotrace.files.format
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.files.TopSheetFile
-import dittotrace.schematic.files.saveSchematic
+import dittotrace.schematic.files.saveSheet
 import dittotrace.schematic.files.withSchematicExclusions
 import dittotrace.schematic.files.withTopSheets
 
@@ -24,18 +27,22 @@ class ExportedProject(
 private const val SETTINGS_VERSION = 3
 
 /**
- * This as files that KiCad opens. KiCad has one board for each schematic, so all boards but the first become projects of their own, each
+ * This as files that KiCad of the version [format], which is not older than 10, opens. KiCad has one board for each schematic, so all boards but the first become projects of their own, each
  * with a copy of the schematic and of all other files.
  */
-fun Project.toKicad(): ExportedProject {
+fun Project.toKicad(format: KicadFormat = KicadFormat.KICAD_11): ExportedProject {
     val notCarried = ArrayList<NotCarried>()
     val all = LinkedHashMap<String, ByteArray>()
     val name = if ('/' !in head.name && isSafePath(head.name)) head.name else fileNameOf(head.name)
-    all += KicadExport(this, head.boards.firstOrNull(), name).files()
+    val first = KicadExport(this, head.boards.firstOrNull(), name, format)
+    all += first.files()
+    notCarried += first.notCarried
     for (board in head.boards.drop(1)) {
         notCarried += NotCarried(board.file, "The board ${board.name} is a project of its own, with a copy of the schematic")
         val own = nameOf(board.file)
-        for ((path, bytes) in KicadExport(this, board, own).files()) all["$own/$path"] = bytes
+        val export = KicadExport(this, board, own, format)
+        for ((path, bytes) in export.files()) all["$own/$path"] = bytes
+        notCarried += export.notCarried
     }
     for (board in head.boards) {
         if (board.isLocked) notCarried += NotCarried(board.file, "The board ${board.name} is not locked any more")
@@ -43,11 +50,17 @@ fun Project.toKicad(): ExportedProject {
             notCarried += NotCarried(board.file, "That the board ${board.name} is only for a part or a variant of the design is not said")
         }
     }
-    return ExportedProject(all, notCarried)
+    return ExportedProject(all, notCarried.distinct())
 }
 
 /** Makes the project of KiCad that has [board], and is called [name]. */
-private class KicadExport(private val project: Project, private val board: ProjectBoard?, private val name: String) {
+private class KicadExport(
+    private val project: Project,
+    private val board: ProjectBoard?,
+    private val name: String,
+    private val format: KicadFormat,
+) {
+    val notCarried = ArrayList<NotCarried>()
     private val schematic = project.loadSchematic()
 
     /** The paths that sheets get, by those that they have. */
@@ -58,10 +71,10 @@ private class KicadExport(private val project: Project, private val board: Proje
         val sheets = schematic?.moved()
         if (sheets != null) files -= sheetFiles(project.head, project.files::get).keys
         files -= project.head.boards.flatMap { listOf(it.file, it.fillFile, it.cacheFile) }
-        if (sheets != null) files += saveSchematic(sheets)
+        if (sheets != null) for (path in sheets.files.keys) files[path] = sheet(sheets, path)
         if (board != null) {
-            files["$name.kicad_pcb"] = writeBoard(project.readBoard(board).withSheets())
-            project.boardRules(board)?.let { files["$name.kicad_dru"] = it.encodeToByteArray() }
+            files["$name.kicad_pcb"] = board(board)
+            project.boardRules(board)?.let { files["$name.kicad_dru"] = rules(board, it).encodeToByteArray() }
         }
         for (table in project.head.libraries) files[table.kind.fileName] = table.toFile()
         files["$name.kicad_pro"] = (settings(sheets).format() + "\n").encodeToByteArray()
@@ -71,13 +84,34 @@ private class KicadExport(private val project: Project, private val board: Proje
         return files.filterKeys { !it.startsWith(FILES) || it in named }
     }
 
+    private fun sheet(sheets: Schematic, path: String): ByteArray {
+        val saved = saveSheet(sheets, path, format)
+        val own = paths.entries.first { it.value == path }.key
+        saved.lost.mapTo(notCarried) { NotCarried(own, it.text) }
+        return saved.bytes
+    }
+
+    private fun board(board: ProjectBoard): ByteArray {
+        val content = project.readBoard(board).withSheets()
+        content.limitedTo(format).lost.mapTo(notCarried) { NotCarried(board.file, it.text) }
+        return writeBoard(content, format)
+    }
+
+    private fun rules(board: ProjectBoard, text: String): String {
+        if (format == KicadFormat.KICAD_11) return text
+        val older = ruleFileForKicad10(text)
+        older.dropped.mapTo(notCarried) { NotCarried(board.file, "The rule \"$it\" is only a comment, as KiCad 10 cannot read it") }
+        return older.text
+    }
+
     /** The directory with [files], by their paths. */
     private class Files(private val files: Map<String, ByteArray>) : ProjectDirectory {
         private val names = HashMap<String, LinkedHashSet<String>>().also { all ->
             for (path in files.keys) {
                 val steps = path.split('/')
                 for (i in steps.indices) {
-                    all.getOrPut(steps.take(i).joinToString("/")) { LinkedHashSet() } += if (i < steps.lastIndex) "${steps[i]}/" else steps[i]
+                    all.getOrPut(steps.take(i).joinToString("/")) { LinkedHashSet() } +=
+                        if (i < steps.lastIndex) "${steps[i]}/" else steps[i]
                 }
             }
         }
@@ -90,7 +124,14 @@ private class KicadExport(private val project: Project, private val board: Proje
     private fun settings(schematic: Schematic?): Json.Object {
         val meta = Json.Object(mapOf("filename" to Json.Text("$name.kicad_pro"), "version" to Json.of(SETTINGS_VERSION)))
         var settings = (board?.let(project::boardSettings) ?: project.head.settings).with("meta", meta)
-        if (project.head.accepted.isNotEmpty()) settings = settings.withSchematicExclusions(project.head.accepted)
+        val accepted = project.head.accepted
+        if (format < KicadFormat.KICAD_11) {
+            val older = SettingsOfKicad10(settings)
+            settings = older.settings(accepted)
+            older.lost.mapTo(notCarried) { NotCarried(board?.file ?: ProjectHead.FILE, "$it are gone") }
+        } else if (accepted.isNotEmpty()) {
+            settings = settings.withSchematicExclusions(accepted)
+        }
         return if (schematic == null) settings else settings.withTopSheets(schematic.tops.map { TopSheetFile(it.file, it.id, it.name) })
     }
 

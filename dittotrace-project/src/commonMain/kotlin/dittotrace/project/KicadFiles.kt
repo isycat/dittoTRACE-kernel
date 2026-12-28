@@ -5,19 +5,23 @@ import dittotrace.model.normalizedPath
 import dittotrace.model.pathFrom
 import dittotrace.syntax.SyntaxError
 
-/** The files of a KiCad project: those that make the [schematic] and the [board], and in [files] also all others that they name. */
+/**
+ * The files of a KiCad project: those that make the [schematic] and the [board], and in [files] also all others that they name. The
+ * [unused] ones are those that it does not take in.
+ */
 internal class KicadFiles(
     val name: String,
     val schematic: String?,
     val board: String?,
     val files: Map<String, ByteArray>,
-    val others: List<String>,
-    val outside: List<String>,
-    val missing: List<String>,
+    val unused: UnusedFiles,
 ) {
     val settingsFile: String get() = "$name.kicad_pro"
     val rulesFile: String get() = "$name.kicad_dru"
 }
+
+/** Files in the directory of a project that nothing names, files outside of it that something names, and those that are not there. */
+internal class UnusedFiles(val others: List<String>, val outside: List<String>, val missing: List<String>)
 
 /**
  * Finds the files of the project of KiCad that [file] is one of, at the top of [directory]: the schematic and the board of the same
@@ -60,7 +64,7 @@ private class KicadCollector(
         for (file in listOf("$name.kicad_pro", "$name.kicad_dru")) find(file)?.let(::add)
         for (name in list("").values) if (name in TABLES || name.endsWith(".kicad_jobset")) add(name)
         while (waiting.isNotEmpty()) scan(waiting.removeFirst())
-        return KicadFiles(name, schematic, board, files, others(), outside.sorted(), missing.sorted())
+        return KicadFiles(name, schematic, board, files, UnusedFiles(others(), outside.sorted(), missing.sorted()))
     }
 
     /** What is in a directory: the names as they are, by their lower case, as designs from Windows can name files in either. */

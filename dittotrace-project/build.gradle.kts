@@ -12,6 +12,7 @@ kotlin {
             implementation(project(":dittotrace-schematic-format"))
         }
         commonTest.dependencies {
+            implementation(project(":dittotrace-board-checks"))
             implementation(project(":dittotrace-schematic-connectivity"))
             implementation(project(":dittotrace-testkit"))
         }

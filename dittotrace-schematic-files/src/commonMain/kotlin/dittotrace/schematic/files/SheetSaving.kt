@@ -1,5 +1,6 @@
 package dittotrace.schematic.files
 
+import dittotrace.files.KicadFormat
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.UuidPath
 import dittotrace.schematic.FieldKind
@@ -11,18 +12,23 @@ import dittotrace.schematic.SymbolInstance
 import dittotrace.schematic.mapItems
 
 /** The bytes of the file at [path]. The first sheet at the top also holds the chains of nets and the embedded files. */
-fun saveSheet(schematic: Schematic, path: String): ByteArray {
+fun saveSheet(schematic: Schematic, path: String): ByteArray = saveSheet(schematic, path, KicadFormat.KICAD_11).bytes
+
+/** The bytes of a file as a version of KiCad can hold it, and what was [lost] of it on the way. */
+class SavedSheet(val bytes: ByteArray, val lost: Set<SheetLoss>)
+
+/** The file at [path] for [format]. */
+fun saveSheet(schematic: Schematic, path: String, format: KicadFormat): SavedSheet {
     val top = schematic.tops.find { it.file == path }
     val isFirst = top != null && top === schematic.tops.first()
-    return writeSchematicFile(
-        SchematicFile(
-            SheetSaving(schematic, path).sheet(),
-            page = top?.page,
-            files = if (isFirst) schematic.embedded else EmbeddedFiles.NONE,
-            netChains = if (isFirst) schematic.netChains else emptyList(),
-        ),
-        hasEmbeddedFiles = isFirst,
+    val file = SchematicFile(
+        SheetSaving(schematic, path).sheet(),
+        page = top?.page,
+        files = if (isFirst) schematic.embedded else EmbeddedFiles.NONE,
+        netChains = if (isFirst) schematic.netChains else emptyList(),
     )
+    val older = file.limitedTo(format)
+    return SavedSheet(write(older.file, hasEmbeddedFiles = isFirst, format), older.lost)
 }
 
 /** Brings what symbols and sheets say of their places to how the file at [path] is shown now. */

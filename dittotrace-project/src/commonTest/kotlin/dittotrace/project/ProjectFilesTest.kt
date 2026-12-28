@@ -119,7 +119,8 @@ class ProjectFilesTest {
         val footprint = "(footprint \"F\" (layer \"F.Cu\") (at 0 0) ${models.joinToString("") { "(model \"$it\")" }})"
         val board = EMPTY_BOARD.trimEnd().removeSuffix(")") + footprint + ")"
         val settings = SETTINGS.replace("\"schematic\": {", "\"schematic\": {\"page_layout_descr_file\": \"\${KIPRJMOD}/a4.kicad_wks\", ")
-        val opened = importKicadProject(directory("amp.kicad_pro" to settings, "amp.kicad_pcb" to board, "fp-lib-table" to table), "amp.kicad_pro")
+        val opened =
+            importKicadProject(directory("amp.kicad_pro" to settings, "amp.kicad_pcb" to board, "fp-lib-table" to table), "amp.kicad_pro")
         assertEquals(listOf("A.pretty", "B.step"), opened.missing)
         assertEquals(listOf("/parts/D.step", "C:/parts/C.wrl"), opened.outside)
     }

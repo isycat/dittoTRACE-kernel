@@ -1,26 +1,15 @@
 package dittotrace.project
 
-import dittotrace.testkit.kicadDirectory
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Opens KiCad's demo projects from their directories. */
 class DemoProjectsTest {
-    private class Folder(private val root: File) : ProjectDirectory {
-        override fun read(path: String): ByteArray? = File(root, path).takeIf { it.isFile }?.readBytes()
-
-        override fun list(path: String): List<String> =
-            File(root, path).listFiles().orEmpty().map { if (it.isDirectory) it.name + "/" else it.name }
-    }
-
-    private val projects = File("$kicadDirectory/demos").walk().filter { it.extension == "kicad_pro" }.sorted().toList()
-
     @Test
     fun everyDemoIsTheSameAsDirectoryAndAsFile() {
-        assertTrue(projects.size > 20)
-        for (file in projects) {
+        assertTrue(DEMOS.size > 20)
+        for (file in DEMOS) {
             val name = file.nameWithoutExtension
             val imported = importKicadProject(Folder(file.parentFile), file.name)
             assertEquals(MISSING[name].orEmpty(), imported.missing, name)

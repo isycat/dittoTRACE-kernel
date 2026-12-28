@@ -14,6 +14,7 @@ import dittotrace.board.Zone
 import dittotrace.board.fittedTo
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
+import dittotrace.files.KicadFormat
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.anyId
@@ -81,7 +82,7 @@ fun readFootprint(bytes: ByteArray, keepsLibrary: Boolean = false): ReadResult<F
 }
 
 /** The oldest version of KiCad that opens the footprint [file]. Nothing but its first words are read. */
-fun footprintFormat(file: ByteArray): FootprintFormat {
+fun footprintFormat(file: ByteArray): KicadFormat {
     val reader = KicadReader(file, PLACES, LONGEST)
     val version = try {
         if (reader.open() != Word.KICAD_FOOTPRINT_LIB) reader.anyText()
@@ -89,7 +90,7 @@ fun footprintFormat(file: ByteArray): FootprintFormat {
     } catch (_: SyntaxError) {
         0
     }
-    return FootprintFormat.entries.find { version <= it.version } ?: FootprintFormat.entries.last()
+    return KicadFormat.entries.find { version <= it.footprints } ?: KicadFormat.entries.last()
 }
 
 /** The lines before the first bracket that are only for people. */

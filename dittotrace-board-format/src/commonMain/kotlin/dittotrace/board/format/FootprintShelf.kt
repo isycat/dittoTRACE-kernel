@@ -33,9 +33,9 @@ internal class FootprintFile(private val plain: Footprint, first: List<Footprint
         .mapValues { it.value.toIntArray() }
 
     /** What is the same for two files that only differ in where the reference and the value stand. */
-    val sameness by lazy { writeFootprint(plain) }
+    val sameness by lazy { writeFootprint(plain, keepsLibrary = true) }
 
-    private val bytes by lazy { read ?: writeFootprint(plain.copy(fields = fields.values.toList())) }
+    private val bytes by lazy { read ?: writeFootprint(plain.copy(fields = fields.values.toList()), keepsLibrary = true) }
 
     /** What two files that are the same agree in, and few others do. */
     val features: List<Any> =

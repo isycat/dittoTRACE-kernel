@@ -3,10 +3,12 @@ package dittotrace.board.files
 import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.Nets
+import dittotrace.files.KicadFormat
 import dittotrace.files.int
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.Transform
 import dittotrace.geometry.arcIndex
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
@@ -16,13 +18,19 @@ import dittotrace.syntax.int
 import dittotrace.syntax.list
 
 /** What the items being written are in: a board, a footprint, or a footprint on a board. */
-internal class WriteFrame(val board: Board?, val footprint: Footprint? = null, val format: FootprintFormat = FootprintFormat.KICAD_11) {
+internal class WriteFrame(val board: Board?, val footprint: Footprint? = null, val format: KicadFormat = KicadFormat.KICAD_11) {
     /** What names of shapes and texts begin with. */
     val prefix: String = if (footprint == null) "gr" else "fp"
 
     val copper: LayerSet = LayerSet.copper(board?.layers?.copperCount ?: Layer.MAX_COPPER)
 
     val copperStack: List<Layer> = copper.copperStack()
+
+    /** Whether what is new in KiCad 11 is left out. */
+    val isOlder: Boolean = format < KicadFormat.KICAD_11
+
+    /** Where areas and points of a footprint are said to be: before KiCad 11 this was their place on the board. */
+    val places: Transform? = footprint?.transform.takeIf { isOlder && board != null }
 
     /** Whether the file has a place for [net]; files of single footprints name no nets. */
     fun isOnNet(net: Int): Boolean = board != null && net != Nets.NONE

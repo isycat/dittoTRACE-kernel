@@ -85,7 +85,7 @@ private class KicadImport(private val from: KicadFiles) {
             val contents = BoardContents(board.value.withSheets(), own, exclusions(settings))
             project = project.withNewBoard(from.name, contents, board.value.isFilled())
         }
-        return ImportedProject(project, notCarried, from.others, from.outside, from.missing)
+        return ImportedProject(project, notCarried, from.unused.others, from.unused.outside, from.unused.missing)
     }
 
     private fun isCarried(path: String): Boolean {
@@ -105,10 +105,9 @@ private class KicadImport(private val from: KicadFiles) {
                 is FileProblem.Missing -> Unit
             }
         }
-        val schematic = loaded.schematic
-        replaced += schematic.files.keys
+        replaced += loaded.schematic.files.keys
+        val schematic = loaded.schematic.withoutOtherProjects()
         schematic.files.keys.sorted().forEach(::newPath)
-        tellOfOtherProjects(schematic)
         val hasPositions = schematic.files.keys.any { "in_pos_files" in from.files.getValue(it).decodeToString() }
         return schematic.withPaths(::newPath).let { if (hasPositions || board == null) it else it.withPositionsOf(board) }
     }
@@ -121,26 +120,30 @@ private class KicadImport(private val from: KicadFiles) {
     }
 
     /** Sheets can say what they are in other projects of KiCad that show them too. A project of dittoTRACE has its files for itself. */
-    private fun tellOfOtherProjects(schematic: Schematic) {
-        val tops = schematic.tops.mapTo(HashSet()) { it.id }
-        for ((path, sheet) in schematic.files) {
-            val projects = HashSet<String>()
-            fun look(place: UuidPath, project: String) {
-                if (place.steps.firstOrNull() !in tops && project.isNotEmpty() && project != schematic.settings.project) projects += project
-            }
-            sheet.items.forEach { _, item ->
-                when (item) {
-                    is Symbol -> item.instances.forEach { look(it.path, it.project) }
-                    is Sheet -> item.instances.forEach { look(it.path, it.project) }
-                    is RuleArea -> item.instances.forEach { look(it.path, it.project) }
-                    else -> Unit
+    private fun Schematic.withoutOtherProjects(): Schematic {
+        val own = tops.mapTo(HashSet()) { it.id }
+        return withFiles(
+            files.mapValues { (path, sheet) ->
+                val projects = HashSet<String>()
+                fun isOwn(place: UuidPath, project: String): Boolean {
+                    if (place.steps.firstOrNull() in own) return true
+                    if (project.isNotEmpty() && project != settings.project) projects += project
+                    return false
                 }
-            }
-            for (project in projects.sorted()) {
-                notCarried +=
-                    NotCarried(path, "The sheet is also in the project $project, and what its parts are called there stays behind")
-            }
-        }
+                val kept = sheet.mapItems { item ->
+                    when (item) {
+                        is Symbol -> item.copy(instances = item.instances.filter { isOwn(it.path, it.project) })
+                        is Sheet -> item.copy(instances = item.instances.filter { isOwn(it.path, it.project) })
+                        is RuleArea -> item.copy(instances = item.instances.filter { isOwn(it.path, it.project) })
+                        else -> item
+                    }
+                }
+                projects.sorted().mapTo(notCarried) {
+                    NotCarried(path, "The sheet is also in the project $it, and what its parts are called there stays behind")
+                }
+                kept
+            },
+        )
     }
 
     /** This where symbols are left out of the files for placement as their parts on the [board] are. Before version 11 only boards said so. */
@@ -176,4 +179,3 @@ private inline fun <T> inKicadFile(path: String, read: () -> T): T = try {
 } catch (error: SyntaxError) {
     throw ProjectError("$path: ${error.message}", error)
 }
-

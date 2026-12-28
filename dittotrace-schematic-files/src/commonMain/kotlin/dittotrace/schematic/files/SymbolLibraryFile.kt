@@ -1,5 +1,6 @@
 package dittotrace.schematic.files
 
+import dittotrace.files.KicadFormat
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.anyText
@@ -71,15 +72,13 @@ internal fun KicadReader.checkVersion() {
 }
 
 /** Writes a `.kicad_sym` file: symbols before those made from them, and by name. */
-fun writeSymbolLibrary(symbols: Collection<LibrarySymbol>): ByteArray {
+fun writeSymbolLibrary(symbols: Collection<LibrarySymbol>, format: KicadFormat = KicadFormat.KICAD_11): ByteArray {
     val byName = symbols.associateBy { it.name }
     fun depth(symbol: LibrarySymbol): Int = generateSequence(symbol) { byName[it.parent] }.take(byName.size + 1).count()
     val writer = SyntaxWriter()
     writer.list("kicad_symbol_lib") {
-        list("version") { int(Versions.WRITTEN) }
-        list("generator") { string("kicad_symbol_editor") }
-        list("generator_version") { string(Versions.GENERATOR) }
-        for (symbol in symbols.sortedWith(compareBy({ depth(it) }, { it.name }))) symbol(symbol)
+        version("kicad_symbol_editor", format.symbolLibraries, format)
+        for (symbol in symbols.sortedWith(compareBy({ depth(it) }, { it.name }))) symbol(symbol.limitedTo(format).symbol)
     }
     return writer.finish()
 }

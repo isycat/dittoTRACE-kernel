@@ -137,6 +137,9 @@ class YamlWriter(private val places: Int) {
         }
     }
 
+    /** How many bytes there are so far. */
+    val size: Int get() = sink.size
+
     fun toByteArray(): ByteArray = sink.toByteArray()
 
     private companion object {

@@ -1,13 +1,6 @@
 package dittotrace.board.files
 
-/** The versions of KiCad whose footprint files can be written. Each version also opens the files of those before it. */
-enum class FootprintFormat(internal val version: Int, internal val generator: String) {
-    KICAD_9(Versions.FOOTPRINT_9, "9.0"),
-    KICAD_10(Versions.FOOTPRINT_10, "10.0"),
-    KICAD_11(Versions.FOOTPRINT_11, Versions.GENERATOR),
-}
-
-/** What a footprint can have that older versions of KiCad do not know. */
+/** What footprints and boards can have that older versions of KiCad do not know. */
 enum class FormatLoss {
     /** The notes users made on items. */
     NOTES,
@@ -46,4 +39,18 @@ enum class FormatLoss {
     PRESS_FIT,
     KNOCKOUT_BOXES,
     LINKED_AREAS,
+
+    /** Parts that were scaled have the same size, but as footprints of their own. */
+    SCALES,
+
+    /** Items that a rule made stay, but cannot be made anew. */
+    GENERATORS,
+    NET_CHAINS,
+    DRILL_SYMBOLS,
+
+    /** What insulation does to signals is the same at all frequencies. */
+    DIELECTRIC_MODELS,
+
+    /** Texts show the names of variables that are not known there. */
+    VARIABLES,
 }

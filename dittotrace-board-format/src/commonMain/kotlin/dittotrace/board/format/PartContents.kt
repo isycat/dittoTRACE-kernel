@@ -29,9 +29,7 @@ import dittotrace.drawing.format.IdMixer
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.Transform
-import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
-import dittotrace.model.containsAll
 
 /** What a part says itself of what footprints have as attributes, since it differs from part to part. */
 internal val PART_ATTRIBUTES = setOf(
@@ -84,8 +82,6 @@ internal fun Pad.contents(): Pad = copy(
     pinName = "",
     pinType = "",
     zoneLayers = null,
-    // A hole through all layers goes through those of any other board as well.
-    layers = if (hasHole && layers.containsAll(LayerSet.OUTER_COPPER)) layers or LayerSet.ALL_COPPER else layers,
 )
 
 internal fun BoardDrawing.contents(): BoardDrawing = when (this) {

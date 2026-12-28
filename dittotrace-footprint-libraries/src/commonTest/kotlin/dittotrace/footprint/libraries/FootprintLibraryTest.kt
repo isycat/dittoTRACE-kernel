@@ -1,7 +1,7 @@
 package dittotrace.footprint.libraries
 
 import dittotrace.board.Footprint
-import dittotrace.board.files.FootprintFormat
+import dittotrace.files.KicadFormat
 import dittotrace.board.files.footprintFormat
 import dittotrace.model.LibraryId
 import dittotrace.testkit.kicadFile
@@ -60,7 +60,7 @@ class FootprintLibraryTest {
         val changes = changed.changesSince(library)
         assertEquals(setOf("R9.kicad_mod"), changes.written.keys)
         assertEquals(emptySet(), changes.removed)
-        assertEquals(FootprintFormat.KICAD_9, footprintFormat(changes.written.values.single()))
+        assertEquals(KicadFormat.KICAD_9, footprintFormat(changes.written.values.single()))
         assertEquals("a resistor", open(changed, "R9").description)
     }
 
@@ -93,15 +93,15 @@ class FootprintLibraryTest {
     @Test
     fun filesStayInTheFormatOfTheLibraryWhileItHoldsAllOfThem() {
         val old = FootprintLibrary("My", mapOf("part" to small("part")))
-        assertEquals(FootprintFormat.KICAD_9, old.format)
+        assertEquals(KicadFormat.KICAD_9, old.format)
         val part = open(old, "part")
-        assertEquals(FootprintFormat.KICAD_9, old.formatFor(part.called("new")))
-        assertEquals(FootprintFormat.KICAD_11, old.formatFor(part.copy(height = 1_000_000)))
-        assertEquals(FootprintFormat.KICAD_10, old.formatFor(part.copy(sameNumbersAreJoined = true)))
-        val newer = old.savedAs(FootprintFormat.KICAD_10)
-        assertEquals(FootprintFormat.KICAD_10, newer.format)
-        assertSame(newer.files["part"], newer.savedAs(FootprintFormat.KICAD_10).files["part"])
-        assertContentEquals(old.savedAs(FootprintFormat.KICAD_9).files["part"], old.files["part"])
+        assertEquals(KicadFormat.KICAD_9, old.formatFor(part.called("new")))
+        assertEquals(KicadFormat.KICAD_11, old.formatFor(part.copy(height = 1_000_000)))
+        assertEquals(KicadFormat.KICAD_10, old.formatFor(part.copy(sameNumbersAreJoined = true)))
+        val newer = old.savedAs(KicadFormat.KICAD_10)
+        assertEquals(KicadFormat.KICAD_10, newer.format)
+        assertSame(newer.files["part"], newer.savedAs(KicadFormat.KICAD_10).files["part"])
+        assertContentEquals(old.savedAs(KicadFormat.KICAD_9).files["part"], old.files["part"])
     }
 
     @Test

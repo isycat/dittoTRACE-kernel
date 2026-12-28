@@ -34,9 +34,9 @@ internal fun SyntaxWriter.layers(layers: BoardLayers) = list("layers") {
     }
 }
 
-internal fun SyntaxWriter.setup(board: Board) = list("setup") {
+internal fun SyntaxWriter.setup(board: Board, frame: WriteFrame) = list("setup") {
     val setup = board.setup
-    setup.stackup?.let { stackup(it) }
+    setup.stackup?.let { stackup(it, frame.isOlder) }
     lengths("pad_to_mask_clearance", setup.maskExpansion)
     if (setup.minMaskWidth != 0) lengths("solder_mask_min_width", setup.minMaskWidth)
     if (setup.pasteMargin != 0) lengths("pad_to_paste_clearance", setup.pasteMargin)
@@ -54,12 +54,12 @@ internal fun SyntaxWriter.setup(board: Board) = list("setup") {
     if (setup.origin != Point.ZERO) place("aux_axis_origin", setup.origin)
     if (setup.gridOrigin != Point.ZERO) place("grid_origin", setup.gridOrigin)
     if (setup.drillSymbols != DrillSymbols()) drillSymbols(setup.drillSymbols)
-    plotting(setup.plotting)
+    plotting(setup.plotting, frame)
 }
 
 private fun isSpecified(text: String) = text.isNotEmpty() && !text.equals(StackLayer.NOT_SPECIFIED, ignoreCase = true)
 
-private fun SyntaxWriter.stackup(stackup: Stackup) {
+private fun SyntaxWriter.stackup(stackup: Stackup, isOlder: Boolean) {
     if (stackup.layers.isEmpty()) return
     list("stackup") {
         for (layer in stackup.layers) {
@@ -68,7 +68,9 @@ private fun SyntaxWriter.stackup(stackup: Stackup) {
                 text("type", layer.typeName)
                 layer.sheets.forEachIndexed { i, sheet ->
                     if (i > 0) word("addsublayer")
-                    sheet(layer, sheet, if (i == 0) StackLayer.usualSheet(layer.kind) else StackSheet())
+                    val usual = if (i == 0) StackLayer.usualSheet(layer.kind) else StackSheet()
+                    val hasMaterial = sheet(layer, sheet, usual)
+                    if (layer.hasFrequency && !isOlder) frequency(sheet, usual, hasMaterial)
                 }
             }
         }
@@ -83,8 +85,8 @@ private fun SyntaxWriter.stackup(stackup: Stackup) {
     }
 }
 
-/** Writes what [sheet] says, and where its material is not known only what is not [usual]. */
-private fun SyntaxWriter.sheet(layer: StackLayer, sheet: StackSheet, usual: StackSheet) {
+/** Writes what [sheet] says, and where its material is not known only what is not [usual]. Returns whether that is known. */
+private fun SyntaxWriter.sheet(layer: StackLayer, sheet: StackSheet, usual: StackSheet): Boolean {
     if (layer.hasColor && isSpecified(sheet.color)) text("color", sheet.color)
     if (layer.hasThickness) {
         list("thickness") {
@@ -93,19 +95,19 @@ private fun SyntaxWriter.sheet(layer: StackLayer, sheet: StackSheet, usual: Stac
         }
     }
     val hasMaterial = layer.hasMaterial && isSpecified(sheet.material)
-    if (hasMaterial) {
-        text("material", sheet.material)
-    } else if (layer.hasMaterial && isSpecified(usual.material)) {
-        text("material", StackLayer.NOT_SPECIFIED)
-    }
-    electricity(layer, sheet, usual, hasMaterial)
+    val saysNone = layer.hasMaterial && !hasMaterial && isSpecified(usual.material)
+    if (hasMaterial || saysNone) text("material", if (saysNone) StackLayer.NOT_SPECIFIED else sheet.material)
+    insulation(layer, sheet, usual, hasMaterial)
+    return hasMaterial
 }
 
-/** What the insulation of a [layer] does to signals, where that is not [usual] or it [hasMaterial] to tell about. */
-private fun SyntaxWriter.electricity(layer: StackLayer, sheet: StackSheet, usual: StackSheet, hasMaterial: Boolean) {
+private fun SyntaxWriter.insulation(layer: StackLayer, sheet: StackSheet, usual: StackSheet, hasMaterial: Boolean) {
     if (layer.hasEpsilon && (hasMaterial || sheet.epsilon != usual.epsilon)) number("epsilon_r", sheet.epsilon)
     if (layer.hasLossTangent && (hasMaterial || sheet.lossTangent != usual.lossTangent)) number("loss_tangent", sheet.lossTangent)
-    if (!layer.hasFrequency) return
+}
+
+/** How what the insulation of a layer does to signals follows from their frequency. */
+private fun SyntaxWriter.frequency(sheet: StackSheet, usual: StackSheet, hasMaterial: Boolean) {
     if (hasMaterial || sheet.frequency != usual.frequency) number("spec_frequency", sheet.frequency)
     if (hasMaterial || sheet.model != usual.model) {
         word("dielectric_model", if (sheet.model == DielectricModel.CONSTANT) "constant" else "djordjevic_sarkar")

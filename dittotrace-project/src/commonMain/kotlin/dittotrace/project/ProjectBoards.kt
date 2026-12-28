@@ -1,45 +1,11 @@
 package dittotrace.project
 
 import dittotrace.board.Board
-import dittotrace.board.BoardItem
-import dittotrace.board.Constraint
-import dittotrace.board.Footprint
-import dittotrace.board.Generator
-import dittotrace.board.Group
 import dittotrace.board.Zone
-import dittotrace.board.checks.FootprintLibraries
-import dittotrace.board.checks.Violation
-import dittotrace.board.editing.withoutUnusedNets
 import dittotrace.board.format.BoardContents
-import dittotrace.board.members
 import dittotrace.board.sync.BoardScope
-import dittotrace.board.sync.BoardUpdate
-import dittotrace.board.sync.BoardUpdateOptions
-import dittotrace.board.sync.ChangeId
-import dittotrace.board.sync.boardNetlist
-import dittotrace.board.sync.differences
-import dittotrace.board.sync.updated
-import dittotrace.expressions.Surroundings
-import dittotrace.model.LayerSet
-import dittotrace.netlist.Netlist
-import dittotrace.netlist.NetlistSource
 import dittotrace.settings.format.BoardSettings
 import dittotrace.settings.format.toFreeze
-
-/** What of a board its copy starts with. */
-data class BoardCopy(
-    /** The parts where they are. */
-    val parts: Boolean = true,
-
-    /** Tracks, vias, zones and other copper. */
-    val copper: Boolean = true,
-
-    /** The outline, texts and other drawings. */
-    val drawings: Boolean = true,
-
-    /** The layers, what the board is made of, and its rules. */
-    val rules: Boolean = true,
-)
 
 private const val LONGEST_NAME = 40
 
@@ -107,48 +73,6 @@ fun Project.withCopy(original: ProjectBoard, name: String, copy: BoardCopy = Boa
 private fun Project.isCopperAsShared(board: ProjectBoard): Boolean =
     hasCopper(board) && opened(board).contents.frozen.let { it == null || it == head.settings.toFreeze() }
 
-private fun BoardCopy.has(item: BoardItem) = when {
-    item is Group || item is Constraint -> true
-    item is Footprint -> parts
-    item is Generator || item.layers.intersects(LayerSet.ALL_COPPER) -> copper
-    else -> drawings
-}
-
-private fun Board.only(copy: BoardCopy): Board {
-    val kept = HashMap<Int, BoardItem>()
-    items.forEach { handle, item -> if (copy.has(item)) kept[handle] = item }
-    dropEmpty(kept)
-    val changed = edited {
-        items.forEach { handle, item ->
-            val new = kept[handle]
-            if (new == null) {
-                remove(handle)
-            } else if (new !== item) {
-                set(handle, new)
-            }
-        }
-    }
-    return changed.withoutUnusedNets()
-}
-
-/** Takes groups with nothing in them from [kept], and constraints that lack an item. A group can be all that another one has. */
-private fun dropEmpty(kept: HashMap<Int, BoardItem>) {
-    do {
-        val ids = kept.values.flatMapTo(HashSet()) { item -> if (item is Footprint) item.ids() else listOf(item.id) }
-        val gone = kept.filter { (_, item) ->
-            when (item) {
-                is Group -> item.members.none(ids::contains)
-                is Constraint -> item.members.any { it.id !in ids }
-                else -> false
-            }
-        }
-        kept -= gone.keys
-        for ((handle, item) in kept) if (item is Group) kept[handle] = item.copy(members = item.members.filter(ids::contains))
-    } while (gone.isNotEmpty())
-}
-
-private fun Footprint.ids() = listOf(id) + fields.map { it.text.id } + pads.map { it.id } + drawings.map { it.id } + zones.map { it.id }
-
 /** This without [board] and the files that are only its own. */
 fun Project.withoutBoard(board: ProjectBoard): Project {
     val gone = known(board)
@@ -163,7 +87,8 @@ fun Project.withChanged(changed: ProjectBoard): Project {
     val after = head.copy(boards = head.boards.map { if (it.file == changed.file) changed else it })
     if (changed.isLocked == before.isLocked) return with(after)
     val opened = opened(before)
-    if (changed.isLocked && !opened.hasCopper && opened.board.all<Zone>().any { it.rule == null && it.isOnCopper }) {
+    val isUnfilled = !opened.hasCopper && opened.board.all<Zone>().any { it.rule == null && it.isOnCopper }
+    if (changed.isLocked && isUnfilled) {
         refuse("The areas of the board ${before.name} have to be filled before it is locked")
     }
     val frozen = if (changed.isLocked) head.settings.toFreeze() else null
@@ -184,51 +109,3 @@ fun Project.withMoved(board: ProjectBoard, to: Int): Project {
 fun Project.withVariantRenamed(variant: String, to: String): Project = with(
     head.copy(boards = head.boards.map { if (it.scope.variant == variant) it.copy(scope = it.scope.copy(variant = to)) else it }),
 )
-
-/** What [board] has of the design. Variants that other boards are laid out for are not built on one that is for all variants. */
-fun Project.scopeOf(board: ProjectBoard): BoardScope {
-    val elsewhere = head.boards.filter { it.file != board.file }.mapNotNullTo(HashSet()) { it.scope.variant.ifEmpty { null } }
-    return if (board.scope.variant.isEmpty() && elsewhere.isNotEmpty()) board.scope.copy(elsewhere = elsewhere) else board.scope
-}
-
-/** Where [board] is not as the schematic says; null for one that is locked, which does not have to be. */
-class BoardState(val board: ProjectBoard, val differences: List<Violation>?) {
-    /** Whether the board waits to be updated from the schematic. */
-    val isBehind: Boolean get() = !differences.isNullOrEmpty()
-}
-
-/** Compares [boards] with the schematic of [source], as after one of them has changed it. */
-fun Project.compared(source: NetlistSource, world: Surroundings, boards: List<ProjectBoard> = head.boards): List<BoardState> {
-    val netlists = Netlists(source)
-    return boards.map { board ->
-        BoardState(board, if (board.isLocked) null else differences(openBoard(board, world).rules, netlists.of(scopeOf(board))))
-    }
-}
-
-/**
- * Updates each of [boards] from the schematic of [source] with one set of [options]. Locked boards are left out. The project stays as it
- * is, so the results can be looked at before [withBoards] saves them. Only the changes that are [chosen] for a board are made to it.
- */
-fun Project.updated(
-    source: NetlistSource,
-    libraries: FootprintLibraries,
-    options: BoardUpdateOptions = BoardUpdateOptions(),
-    boards: List<ProjectBoard> = head.boards,
-    chosen: (ProjectBoard, ChangeId) -> Boolean = { _, _ -> true },
-): Map<ProjectBoard, BoardUpdate> {
-    val netlists = Netlists(source)
-    val updates = LinkedHashMap<ProjectBoard, BoardUpdate>()
-    for (board in boards) {
-        if (board.isLocked) continue
-        val design = netlists.of(scopeOf(board))
-        updates[board] = readBoard(board).updated(design, libraries, options) { chosen(board, it) }
-    }
-    return updates
-}
-
-/** The netlists for boards, of which most have the same scope. */
-private class Netlists(private val source: NetlistSource) {
-    private val known = HashMap<BoardScope, Netlist>()
-
-    fun of(scope: BoardScope) = known.getOrPut(scope) { source.boardNetlist(scope) }
-}

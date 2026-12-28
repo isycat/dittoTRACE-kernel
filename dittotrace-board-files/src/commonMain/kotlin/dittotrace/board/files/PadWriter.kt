@@ -6,6 +6,7 @@ import dittotrace.board.PadStack
 import dittotrace.board.UnusedRings
 import dittotrace.board.ZoneJoin
 import dittotrace.drawing.Figure
+import dittotrace.files.KicadFormat
 import dittotrace.files.flag
 import dittotrace.files.id
 import dittotrace.files.properties
@@ -72,7 +73,7 @@ internal fun SyntaxWriter.pad(pad: Pad, frame: WriteFrame): Unit = list("pad") {
     distances(pad)
     if (main.kind == PadShape.Kind.CUSTOM) customShape(main, pad.isHullInZones, sayClearance = true)
     teardrops(pad.teardrops)
-    if (frame.format >= FootprintFormat.KICAD_10) sides("tenting", stack.front.hasMask, stack.back.hasMask) else oldTenting(stack)
+    if (frame.format >= KicadFormat.KICAD_10) sides("tenting", stack.front.hasMask, stack.back.hasMask) else oldTenting(stack)
     id(pad.id)
     if (stack.mode != PadStack.Mode.SAME) otherShapes(pad, frame)
     properties(pad.properties)
@@ -163,7 +164,7 @@ private fun SyntaxWriter.otherShapes(pad: Pad, frame: WriteFrame) = list("padsta
     val stack = pad.stack
     fun shape(name: String, layer: Layer) = list("layer") {
         string(name)
-        otherShape(stack.shape(layer), pad.isHullInZones, sayClearance = frame.format == FootprintFormat.KICAD_11)
+        otherShape(stack.shape(layer), pad.isHullInZones, sayClearance = frame.format == KicadFormat.KICAD_11)
     }
     if (stack.mode == PadStack.Mode.FRONT_INNER_BACK) {
         word("mode", "front_inner_back")

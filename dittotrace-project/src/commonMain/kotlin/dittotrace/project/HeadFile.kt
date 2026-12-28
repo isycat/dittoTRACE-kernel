@@ -114,7 +114,8 @@ private fun YamlNode.sheets(): List<ProjectSheet> = if (!isList) {
     list { node ->
         val entries = Entries(node)
         val file = entries.need("file").path()
-        val sheet = ProjectSheet(file, entries.take("name")?.text() ?: ROOT, entries.take("page")?.text() ?: "1", entries.take("id")?.line()?.id())
+        val sheet =
+            ProjectSheet(file, entries.take("name")?.text() ?: ROOT, entries.take("page")?.text() ?: "1", entries.take("id")?.line()?.id())
         sheet.also { entries.finish() }
     }
 }

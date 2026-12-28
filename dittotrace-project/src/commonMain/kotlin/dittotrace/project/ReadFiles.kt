@@ -132,7 +132,7 @@ internal fun sheetFiles(head: ProjectHead, find: (path: String) -> ByteArray?): 
         waiting += try {
             sheetsShownBy(bytes)
         } catch (_: YamlError) {
-            continue
+            emptyList()
         }
     }
     return found

@@ -54,7 +54,7 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     val names = ItemNames(board, shelf, name, contents.accepted.flatMapTo(HashSet()) { it.items })
     HeadWriter(board, shelves.files).write(writer)
     SETTINGS.write(writer, contents.settings)
-    contents.frozen?.let { writer.frozenSettings(FROZEN, it) }
+    contents.frozen?.let(writer::frozen)
     val parts = PartWriter(board, shelf, name, names.named).also { it.write(writer) }
     val conductors = ConductorWriter(board, names.named).also { it.write(writer) }
     val areas = AreaWriter(board, names.named).also { it.write(writer) }
@@ -66,7 +66,9 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     val teardropWriter = YamlWriter(PLACES).also { AreaWriter(board, names.named, teardrops).write(it) }
     val items = CopperItems(parts.parts, conductors.vias, areas.areas, drawings.drawings)
     val used = parts.parts.mapTo(HashSet()) { shelf.nameOf(name, it) }
-    val copper = CopperWriter(board.layers.copperCount).write(shelf.sumOf(bytes, used, contents.othersFor(shared)), items, teardropWriter.toByteArray(), teardrops)
+    val copper = CopperWriter(
+        board.layers.copperCount,
+    ).write(shelf.sumOf(bytes, used, contents.othersFor(shared)), items, teardropWriter.toByteArray(), teardrops)
     return BoardFiles(bytes, copper)
 }
 
@@ -109,6 +111,13 @@ fun readBoardFiles(
 
 private const val FROZEN = "frozen"
 
+/** Writes what a locked board has kept. An empty list says that this is nothing but usual values, as the board is locked all the same. */
+private fun YamlWriter.frozen(settings: Json.Object) {
+    val before = size
+    frozenSettings(FROZEN, settings)
+    if (size == before) texts(FROZEN, emptyList(), isKeptEmpty = true)
+}
+
 private class BoardFile(private val nets: Nets.Editor, private val shelves: BoardShelves) {
     private val ids = GivenIds()
     private val head = HeadReader(shelves.files)
@@ -136,7 +145,7 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
             "drawings" -> drawingReader.read(entry)
             "grids" -> drawingReader.readGrids(entry)
             "groups", "generated", "constraints", "chains", ACCEPTED -> aboutOthers[key] = entry
-            FROZEN -> frozen = entry.frozenSettings()
+            FROZEN -> frozen = if (entry.isList) Json.Object(emptyMap()) else entry.frozenSettings()
             else -> if (!head.read(key, entry) && !settings.read(key, entry)) entry.unknown(key)
         }
     }

@@ -1,12 +1,15 @@
 package dittotrace.schematic.files
 
+import dittotrace.files.KicadFormat
+
 /** The versions KiCad's schematic files changed at, each a date as a number. */
 internal object Versions {
     /** The version schematics and symbol libraries are written in, and the newest that can be read. */
     const val WRITTEN: Int = 20261130
 
-    /** The version of KiCad that writes it. */
-    const val GENERATOR: String = "11.0"
+    /** Those of KiCad 10. */
+    const val SCHEMATIC_10: Int = 20260306
+    const val SYMBOLS_10: Int = 20251024
 
     const val SHEET_FIELDS_BY_NAME: Int = 20200311
     const val PAPER_NAMED: Int = 20200507
@@ -28,6 +31,12 @@ internal object Versions {
     const val PICTURE_DENSITY_EXACT: Int = 20260623
     const val BOLD_IS_WIDER: Int = 20260826
 }
+
+/** The version that schematics for this KiCad say they are. */
+internal val KicadFormat.schematics: Int get() = if (this == KicadFormat.KICAD_11) Versions.WRITTEN else Versions.SCHEMATIC_10
+
+/** The version that symbol libraries for this KiCad say they are. */
+internal val KicadFormat.symbolLibraries: Int get() = if (this == KicadFormat.KICAD_11) Versions.WRITTEN else Versions.SYMBOLS_10
 
 /** Lengths in schematics are in tenths of a micrometre. */
 internal const val PLACES: Int = 4

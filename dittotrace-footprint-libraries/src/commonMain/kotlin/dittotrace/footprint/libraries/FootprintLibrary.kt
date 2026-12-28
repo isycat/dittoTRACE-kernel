@@ -2,7 +2,7 @@ package dittotrace.footprint.libraries
 
 import dittotrace.board.Footprint
 import dittotrace.board.FootprintField
-import dittotrace.board.files.FootprintFormat
+import dittotrace.files.KicadFormat
 import dittotrace.board.files.ReadResult
 import dittotrace.board.files.footprintFormat
 import dittotrace.board.files.limitedTo
@@ -44,14 +44,14 @@ class FootprintLibrary(val name: String, val files: Map<String, ByteArray> = emp
     }
 
     /** The oldest version of KiCad that opens all files here. */
-    val format: FootprintFormat by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        files.values.maxOfOrNull(::footprintFormat) ?: FootprintFormat.KICAD_11
+    val format: KicadFormat by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        files.values.maxOfOrNull(::footprintFormat) ?: KicadFormat.KICAD_11
     }
 
     /** The format in which [footprint] is saved here: that of its file or else of the library, or the next that holds all of it. */
-    fun formatFor(footprint: Footprint): FootprintFormat {
+    fun formatFor(footprint: Footprint): KicadFormat {
         val usual = files[footprint.source.name]?.let(::footprintFormat) ?: format
-        return FootprintFormat.entries.first { it >= usual && footprint.limitedTo(it).lost.isEmpty() }
+        return KicadFormat.entries.first { it >= usual && footprint.limitedTo(it).lost.isEmpty() }
     }
 
     /** What keeps a footprint from being called [name] here; null where nothing does. */
@@ -71,7 +71,7 @@ class FootprintLibrary(val name: String, val files: Map<String, ByteArray> = emp
     }
 
     /** This with [footprint] saved under the name it has, in place of any of that name. Its file stays as it is where nothing changed. */
-    fun with(footprint: Footprint, format: FootprintFormat = formatFor(footprint)): FootprintLibrary {
+    fun with(footprint: Footprint, format: KicadFormat = formatFor(footprint)): FootprintLibrary {
         val name = footprint.source.name
         if (name !in files) problemWithName(name)?.let { throw FootprintNameError(name, it) }
         val now = footprint.copy(source = LibraryId("", name))
@@ -110,7 +110,7 @@ class FootprintLibrary(val name: String, val files: Map<String, ByteArray> = emp
         }
 
     /** Every footprint saved for the version of KiCad of [format]. */
-    fun savedAs(format: FootprintFormat): FootprintLibrary = FootprintLibrary(
+    fun savedAs(format: KicadFormat): FootprintLibrary = FootprintLibrary(
         name,
         files.mapValues { (name, file) ->
             if (footprintFormat(file) == format) file else writeFootprint(readFootprint(file).value.called(name), format)

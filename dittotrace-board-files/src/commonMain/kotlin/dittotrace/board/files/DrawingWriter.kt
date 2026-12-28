@@ -21,6 +21,7 @@ import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Fill
 import dittotrace.drawing.StyledText
+import dittotrace.files.KicadFormat
 import dittotrace.files.effects
 import dittotrace.files.flag
 import dittotrace.files.id
@@ -48,7 +49,7 @@ internal fun SyntaxWriter.drawing(item: BoardDrawing, frame: WriteFrame) {
         }
         is BoardTextBox -> list("${frame.prefix}_text_box") { textBox(item, frame) }
         is BoardTable -> list("table") {
-            if (frame.format >= FootprintFormat.KICAD_10) id(item.id)
+            if (frame.format >= KicadFormat.KICAD_10) id(item.id)
             lockedFlag(item)
             layer(item.layer)
             table(item.body, frame)
@@ -189,7 +190,7 @@ private fun SyntaxWriter.textBox(item: BoardTextBox, frame: WriteFrame, span: Pa
         flag("border", item.hasBorder)
         stroke(item.border, PLACES)
     }
-    if (frame.format >= FootprintFormat.KICAD_10) flag("knockout", item.isKnockout)
+    if (frame.format >= (if (span == null) KicadFormat.KICAD_10 else KicadFormat.KICAD_11)) flag("knockout", item.isKnockout)
     if (item.drawn != null) drawnText(item.drawn!!)
     properties(item.properties)
 }
