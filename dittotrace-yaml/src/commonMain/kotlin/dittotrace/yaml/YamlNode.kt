@@ -22,6 +22,9 @@ class YamlNode internal constructor(
     /** Whether this has entries with keys. */
     val hasEntries: Boolean get() = !isEmpty && !lines.isDash(start, end) && lines.keyEnd(start, end) >= 0
 
+    /** Whether a text here stands in quotes, and so is no number or the like whatever it looks like. */
+    val isQuoted: Boolean get() = !isEmpty && isQuote(start)
+
     fun fail(reason: String): Nothing = fail(reason, line)
 
     private fun fail(reason: String, line: Int): Nothing = throw YamlError(reason, lines.number(line))

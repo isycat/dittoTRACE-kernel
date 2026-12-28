@@ -101,7 +101,13 @@ internal class YamlLines(val bytes: ByteArray, val places: Int) {
         }
         val key = keyEnd(at, end)
         val text = if (key < 0) at else skipSpaces(key + 1, end)
-        return if (text != mark) -1 else if (key < 0) dash else at
+        return if (text != mark) {
+            -1
+        } else if (key < 0) {
+            dash
+        } else {
+            at
+        }
     }
 
     private fun blockEnd(from: Int, indent: Int): Int {

@@ -69,6 +69,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-drawing-format` | How drawings, texts, colours, paper sizes and carried files are written in dittoTRACE's own format, for boards and sheets |
+| `dittotrace-settings-format` | What projects and boards are set to, in dittoTRACE's own format: net classes, sizes, checks, rules and the rest that KiCad keeps in its project and rule files |
 | `dittotrace-board-format` | Boards in dittoTRACE's own format, read and written, with the footprint files and the filled copper beside them |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
 | `dittotrace-bench` | Times what users wait for, on five of KiCad's designs from small to very large |

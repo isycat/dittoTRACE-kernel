@@ -57,3 +57,14 @@ class ValueKind<T : Any>(val label: String, internal val write: LineWriter.(T) -
         }
     }
 }
+
+/** Appends [value] as this [kind] of value is written. */
+fun <T : Any> LineWriter.write(kind: ValueKind<T>, value: T) {
+    val write = kind.write
+    write(value)
+}
+
+fun <T : Any> LineReader.read(kind: ValueKind<T>): T {
+    val read = kind.read
+    return read()
+}
