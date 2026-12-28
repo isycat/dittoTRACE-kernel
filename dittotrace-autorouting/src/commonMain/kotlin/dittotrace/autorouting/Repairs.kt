@@ -31,13 +31,14 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
     /**
      * Mends each place where something is missing or wrong, those that are far enough from each other at the same time. What comes
-     * of all of them is judged at once, as filling zones and checking the board takes longer than laying a few tracks.
+     * of all of them is judged at once, as filling zones and checking the board takes longer than laying a few tracks. What comes of it
+     * has a score of [most] at most, or all stays as it is.
      */
-    fun around(state: Standing, reach: Int, attempt: Int): Standing {
+    fun around(state: Standing, reach: Int, attempt: Int, most: Int = state.score): Standing {
         val all = if (attempt % FORCE_CYCLE == 0) {
             sites(state, state.gaps, reach)
         } else {
-            val isWholeNet = attempt % FORCE_CYCLE == FORCE_CYCLE - 1
+            val isWholeNet = attempt % (2 * FORCE_CYCLE) == 2 * FORCE_CYCLE - 1
             state.gaps.map { gap ->
                 val all = if (isWholeNet) boxOf(state.book, gap).takeIf { it.area < LARGE } else null
                 Site(listOf(all ?: gap.box), FORCE_REACH, gap, isWholeNet = all != null)
@@ -56,7 +57,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         var count = books.lastIndex
         while (count > 0) {
             val area = all.map { it.area }.reduce(Box::merged)
-            val now = if (books[count] === state.book) state else better(state, books[count], area)
+            val now = if (books[count] === state.book) state else better(state, books[count], area, most)
             if (now !== state) return now
             count /= 2
         }
@@ -110,14 +111,17 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         }
     }
 
-    /** The one of the two that is better. Of two that are as good the later one is taken, as it may lead on. */
-    private fun better(before: Standing, book: RuleBook, area: Box? = null): Standing {
-        val now = before.after(book)
-        if (now.score <= before.score) return now
-        if (area == null || now.score > before.score + MOST_HARM) return before
+    /** What comes of [before] with [book] where its score is no more than [most], or else [before]. One that is as good may lead on. */
+    private fun better(before: Standing, book: RuleBook, area: Box? = null, most: Int = before.score): Standing {
+        var now = before.after(book)
+        if (area == null || now.score > before.score + MOST_HARM) return if (now.score <= most) now else before
         // New tracks can cut zones in two, which often takes no more than a via to mend.
-        val again = now.after(Pass(now.book, scope.task(area = area, care = 2).feeding(now.starved), stop, random).run())
-        return if (again.score <= before.score) again else before
+        for (fineness in FINENESS_OF_MENDING) {
+            if (now.score <= before.score || stop.isUp()) break
+            val task = scope.task(area = area, fineness = fineness, care = 2).feeding(now.starved)
+            now = listOf(now, now.after(Pass(now.book, task, stop, random).run())).minBy { it.score }
+        }
+        return if (now.score <= most) now else before
     }
 
     /** The places around [gaps] and around what is wrong. Those that meet are one where that is not much larger. */
@@ -128,10 +132,8 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
             Site(if (isLong) listOf(gap.from.at, gap.to.at).map { boxOf(it, it).inflated(reach) } else listOf(box.inflated(reach)), reach)
         }
         // Mere warnings are left for when nothing else is wrong.
-        val isRough = state.gaps.isNotEmpty() || state.errors > 0
-        state.faults.filter {
-            !isRough || it.severity == Severity.ERROR
-        }.mapTo(all) { Site(listOf(boxOf(it.at, it.at).inflated(reach)), reach) }
+        val faults = if (state.isSound) state.faults else state.faults.filter { it.severity == Severity.ERROR }
+        faults.mapTo(all) { Site(listOf(boxOf(it.at, it.at).inflated(reach)), reach) }
         var i = 0
         while (i < all.size) {
             val other = (i + 1 until all.size).firstOrNull { all[it].isWithReachOf(all[i]) }
@@ -181,10 +183,8 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
             pushed.facts.board.items.changesSince(now.book.facts.board.items) { _, _, item -> if (item != null) force.note(item.id) }
             val open = openIn(area, pushed, scope.nets)
             now = Try(Pass(pushed, scope.task(open, area, fineness, care = 2 + variant), stop, random).run())
-            // Nothing that may be pushed out can make room for it, so there is no use in trying again.
-            val isVain = pushed === now.book
             if (best.let { it == null || now.gaps < it.gaps }) best = now
-            if (isVain || now.gaps < before.gaps || stop.isUp()) return checkNotNull(best)
+            if (now.gaps < before.gaps || stop.isUp()) return checkNotNull(best)
             net = openIn(area, now.book, open).randomOrNull(random) ?: return now
         }
         return checkNotNull(best)
@@ -248,8 +248,11 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         /** How fine the lattices of successive attempts are. */
         val FINENESS = listOf(4, 2, 5)
 
+        /** The same where what zones lost is joined again. */
+        private val FINENESS_OF_MENDING = listOf(2, 4, 5)
+
         /** Where others are pushed out there is little room to go between them, so coarse lattices are no good. */
-        private val FORCE_FINENESS = listOf(4, 5)
+        private val FORCE_FINENESS = listOf(4, 2, 5)
 
         /** How many places are laid anew at the same time at least, or ways tried for one. */
         private const val MOST_TRIES = 4

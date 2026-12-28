@@ -177,6 +177,9 @@ internal class Standing(private val scope: Scope, val book: RuleBook, private va
 
     /** How many of the faults are more than warnings. */
     val errors: Int = faults.count { it.severity == Severity.ERROR }
+
+    /** Whether all is joined, and no rule broken that other routes can keep. */
+    val isSound: Boolean get() = gaps.isEmpty() && errors == 0
     val vias: Int get() = book.facts.board.all<Via>().size - scope.oldVias
 
     /** The standing with the board of [later], where the zones that its new items are in are filled again, or all if [isWhole]. */

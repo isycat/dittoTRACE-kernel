@@ -98,7 +98,7 @@ class AutoRouterTest {
     fun whatOnlyFindsNoWayIsNotCalledImpossible() {
         // There is room for one of the three on each layer, whichever it is.
         val names = listOf("A", "B", "C")
-        val pads = names.withIndex().joinToString("") { (i, name) -> pad(name, 5, 8 + 4 * i) + pad(name, 35, 8 + 4 * i) }
+        val pads = names.withIndex().joinToString("") { (i, name) -> pad(name, 17, 8 + 4 * i) + pad(name, 23, 8 + 4 * i) }
         val book = book(wall(opening = 0.65) + pads)
         val result = book.route(AutoRouteOptions(nets = names.mapTo(HashSet()) { book.net(it) }))
         assertEquals(listOf(OpenJoint.Reason.NO_ROOM), result.open.map { it.reason })
