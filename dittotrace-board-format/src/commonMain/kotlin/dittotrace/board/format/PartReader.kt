@@ -89,9 +89,6 @@ internal class PartReader(
             node.entries { key, entry -> if (!headPart(key, entry) && !otherPart(key, entry)) entry.unknown(key) }
             val file = shelves.footprints.find(name) ?: node.fail("There is no footprint '$name' in this project")
             if (id == null && origin.path.steps.isEmpty()) node.fail("A part needs the path of its symbol, or an id")
-            val hasSymbol = origin.path.steps.isNotEmpty()
-            val sheet = sheets[origin.sheet].takeIf { hasSymbol }
-            val known = shelves.sheets[origin.sheet].takeIf { hasSymbol }
             val own = ids.unique(id ?: origin.path.steps.fold(IdMixer(IdMixer.Kind.PART)) { mixer, step -> mixer.add(step) }.id())
             val seen = file.contents.renewed { IdMixer(IdMixer.Kind.PART_ITEM).add(own).add(it).id() }
             val part = seen.copy(
@@ -101,10 +98,7 @@ internal class PartReader(
                 pads = pads?.let { connected(seen.pads, file, it) } ?: seen.pads,
                 drawings = if (copper.isEmpty()) seen.drawings else seen.drawings.connected(),
                 zones = if (copper.isEmpty()) seen.zones else seen.connectedZones(),
-                origin = origin.copy(
-                    sheetName = sheetName ?: sheet?.sheetName.orEmpty(),
-                    sheetFile = known ?: sheetFile ?: sheet?.sheetFile.orEmpty(),
-                ),
+                origin = originOnSheet(),
                 componentClasses = classes,
                 overrides = overrides,
                 attributes = seen.attributes + attributes,
@@ -114,6 +108,16 @@ internal class PartReader(
                 properties = notes,
             )
             return (if (isOnBack) part.withOwnItemsFlipped(TurnOver(Flip.TOP_BOTTOM, copperLayers)) else part) to name
+        }
+
+        private fun originOnSheet(): SchematicOrigin {
+            val hasSymbol = origin.path.steps.isNotEmpty()
+            val sheet = sheets[origin.sheet].takeIf { hasSymbol }
+            val known = shelves.sheets[origin.sheet].takeIf { hasSymbol }
+            return origin.copy(
+                sheetName = sheetName ?: sheet?.sheetName.orEmpty(),
+                sheetFile = known ?: sheetFile ?: sheet?.sheetFile.orEmpty(),
+            )
         }
 
         private fun headPart(key: String, entry: YamlNode): Boolean {

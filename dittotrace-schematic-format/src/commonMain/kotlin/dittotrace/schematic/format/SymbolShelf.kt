@@ -23,7 +23,8 @@ internal class SymbolFile(val symbol: LibrarySymbol, private val read: ByteArray
 
     companion object {
         /** The file for the [symbol] that placed ones call [name]. */
-        fun of(symbol: LibrarySymbol, name: String): SymbolFile = SymbolFile(symbol.copy(id = LibraryId("", name), parent = null).ordered())
+        fun of(symbol: LibrarySymbol, name: String): SymbolFile =
+            SymbolFile(symbol.copy(id = LibraryId.parseRepaired(name).copy(library = ""), parent = null).ordered())
 
         fun read(bytes: ByteArray): SymbolFile? =
             readSymbolLibrary(bytes).symbols.values.singleOrNull()?.let { SymbolFile(it.ordered(), bytes) }

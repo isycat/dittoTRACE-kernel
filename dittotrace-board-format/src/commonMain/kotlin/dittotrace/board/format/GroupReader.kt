@@ -40,7 +40,7 @@ internal class GroupReader(private val nets: Nets.Editor, private val ids: Given
             entries.id(IdMixer.Kind.GROUP, name, members),
             name,
             members,
-            source?.let { LibraryId.parse(it.text()) ?: it.fail("This is no name of a block in a library") },
+            source?.let { LibraryId.parseRepaired(it.text()) },
             entries.flag("locked"),
             entries.notes(),
         ).also { entries.finish() }

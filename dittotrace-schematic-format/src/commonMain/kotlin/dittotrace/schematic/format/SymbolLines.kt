@@ -118,7 +118,7 @@ internal fun YamlNode.symbol(find: (String) -> LibrarySymbol?): ReadSymbol {
     val entries = Entries(this)
     val reference = entries.need(SYMBOL).text()
     val id = entries.need("id").line().id()
-    val source = entries.need(SOURCE).let { node -> node.text().let { LibraryId.parse(it) ?: node.fail("'$it' is no name of a symbol") } }
+    val source = entries.need(SOURCE).libraryId()
     val file = entries.take(FILE)
     val library = file?.let { node -> find(node.text()) ?: node.fail("There is no symbol file '${node.text()}' in this project") }
     val unit = entries.take(UNIT)?.unit() ?: 1
@@ -193,9 +193,8 @@ fun savedPinIds(schematic: Schematic): Map<Uuid, Uuid> {
     val ids = HashMap<Uuid, Uuid>()
     for (sheet in schematic.files.values) {
         sheet.items.forEach { _, item ->
-            if (item is Symbol) {
-                for ((pin, count) in item.countedPins(sheet.librarySymbol(item))) ids[pin.id] = pinId(item.id, pin.number, count)
-            }
+            val pins = if (item is Symbol) item.countedPins(sheet.librarySymbol(item)) else emptyList()
+            for ((pin, count) in pins) ids[pin.id] = pinId(item.id, pin.number, count)
         }
     }
     return ids - Uuid.NIL

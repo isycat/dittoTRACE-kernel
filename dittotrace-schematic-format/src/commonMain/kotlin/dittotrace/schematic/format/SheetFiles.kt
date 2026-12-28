@@ -202,7 +202,7 @@ fun readSheetFiles(sheets: Map<String, ByteArray>, tops: List<TopSheet>, setting
         try {
             SheetReader(path, settings, shelves).also { it.read(YamlNode.of(bytes, PLACES)) }
         } catch (error: YamlError) {
-            throw YamlError(error.reason, error.line, path)
+            throw YamlError(error.reason, error.line, path, error)
         }
     }
     val plain = Schematic(readers.mapValues { it.value.sheet() }, tops, settings)
@@ -311,7 +311,7 @@ private class SheetReader(private val path: String, private val settings: Schema
             ids.unique(id),
             name,
             members.toSet(),
-            source?.let { LibraryId.parse(it.text()) ?: it.fail("This is no name of a block in a library") },
+            source?.libraryId(),
             entries.flag("locked"),
             entries.notes(),
         ).also { entries.finish() }

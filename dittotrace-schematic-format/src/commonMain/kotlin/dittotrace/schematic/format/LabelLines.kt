@@ -62,10 +62,10 @@ private fun YamlWriter.label(label: Label, named: Set<Uuid>) {
     form.look.set(values, format.withoutSpin(kind.isMiddle))
     line("at") { write(values) }
     face(label.content)
-    fieldTexts(label.fields, emptyList()) { it.kind == FieldKind.INTERSHEET_REFERENCES && it.text == PAGES }
+    fieldTexts(label.fields, emptyList()) { kind == Label.Kind.GLOBAL && it.name == PAGE_FIELD && it.text == PAGES }
     if (label.areFieldsAutoplaced) flag(AUTO_TEXTS, true)
     fieldPlaces(label.fields, label.at) {
-        if (it.kind == FieldKind.INTERSHEET_REFERENCES) usualPages(label) else unsaidField(it.name, it.kind)
+        if (kind == Label.Kind.GLOBAL && it.name == PAGE_FIELD) usualPages(label) else unsaidField(it.name, it.kind)
     }
     notes(label.properties)
 }

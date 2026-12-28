@@ -99,4 +99,4 @@ internal fun YamlNode.variants(own: Attributes): Map<String, Variant> = map { no
     Variant(attributes, fields, symbol, entries.pinMap()).also { entries.finish() }
 }
 
-internal fun YamlNode.libraryId(): LibraryId = text().let { LibraryId.parse(it) ?: fail("'$it' has a sign that no symbol can have") }
+internal fun YamlNode.libraryId(): LibraryId = LibraryId.parseRepaired(text())

@@ -49,8 +49,13 @@ internal val PART_ATTRIBUTES = setOf(
 )
 
 /** This part as it is seen from the front of a board with [copperLayers], whichever side it is on. */
-internal fun Footprint.fromFront(copperLayers: Int): Footprint =
-    if (isOnBack) withOwnItemsFlipped(TurnOver(Flip.TOP_BOTTOM, copperLayers)) else this
+internal fun Footprint.fromFront(copperLayers: Int): Footprint {
+    val plain = if (pads.any { it.isNumberUnkept }) copy(pads = pads.map { if (it.isNumberUnkept) it.copy(number = "") else it }) else this
+    return if (isOnBack) plain.withOwnItemsFlipped(TurnOver(Flip.TOP_BOTTOM, copperLayers)) else plain
+}
+
+/** Whether the pad has a number that footprint files do not have for its kind, as when it was of another kind before. */
+private val Pad.isNumberUnkept: Boolean get() = number.isNotEmpty() && (kind == Pad.Kind.HOLE || isAperture)
 
 /**
  * What this part, seen from the front, has in common with others of its footprint: all but its place, its fields, its nets and what

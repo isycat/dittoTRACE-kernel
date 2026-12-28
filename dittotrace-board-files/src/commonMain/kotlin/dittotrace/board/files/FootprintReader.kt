@@ -126,7 +126,7 @@ private class FootprintReader(private val reader: KicadReader, private val frame
         val inside = known()
         return Footprint(
             head.id,
-            LibraryId.parse(name) ?: LibraryId("", LibraryId.repaired(name)),
+            LibraryId.parseRepaired(name),
             layer,
             transform,
             fields,
