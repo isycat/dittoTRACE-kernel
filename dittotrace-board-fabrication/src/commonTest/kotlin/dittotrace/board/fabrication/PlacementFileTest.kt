@@ -133,6 +133,18 @@ class PlacementFileTest {
     }
 
     @Test
+    fun onlySolderedPadsSayWhereTheMiddleIs() {
+        val pads = "(pad \"1\" smd rect (at -2 0) (size 1 1) (layers \"B.Cu\")) (pad \"2\" smd rect (at 2 0) (size 1 1) (layers \"B.Cu\"))"
+        val hole = "(pad \"\" np_thru_hole circle (at 0 4) (size 3 3) (drill 3) (layers \"*.Cu\"))"
+        val paste = "(pad \"\" smd rect (at 8 0) (size 1 1) (layers \"B.Paste\"))"
+        fun place(more: String) =
+            lines(book(footprint("S1", more, "5 5", "B", "(attr smd)")), PlacementOptions(isAtMiddleOfPads = true)).single()
+        assertEquals(place(pads), place("$pads $hole $paste"))
+        // One with nothing to solder is where its footprint is.
+        assertContains(place(hole), ",5.000000,-5.000000,")
+    }
+
+    @Test
     fun correctionsTurnAndMoveAsSeenFromTheSideOfThePart() {
         val book = book(part("R1", at = "10 -10 90") + part("R2", at = "10 -10 0", side = "B"))
         val correction = PlacementCorrection("^R$", turn = 90.0, right = 1.0, up = 2.0)

@@ -5,6 +5,7 @@ import dittotrace.board.Pad
 import dittotrace.board.rules.BoardFacts
 import dittotrace.board.view.FootprintItem
 import dittotrace.geometry.Angle
+import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.cos
@@ -37,7 +38,7 @@ data class PlacementOptions(
     val isBackSeenFromBehind: Boolean = false,
     /** Whether parts on the back are turned as seen from there, while their places are still as seen from the front. */
     val isBackTurnedFromBehind: Boolean = isBackSeenFromBehind,
-    /** Whether a part is at the middle of its pads, and not where its footprint counts from. */
+    /** Whether a part is at the middle of the pads it is soldered to, and not where its footprint counts from. */
     val isAtMiddleOfPads: Boolean = false,
     val layout: PlacementLayout = PlacementLayout.USUAL,
     /** Of these the first that suits a part is used, but before all others one for its number. */
@@ -107,8 +108,8 @@ private class PlacementLine(part: PlacedPart, origin: Point, options: PlacementO
     init {
         val unit = if (options.isMetric) MILLIMETRE else INCH
         val footprint = part.footprint
-        val pads = part.item.form.placed.padBox
-        val at = (if (options.isAtMiddleOfPads && !pads.isEmpty) pads.center else footprint.at) - origin
+        val pads = if (options.isAtMiddleOfPads) part.solderedBox() else Box.EMPTY
+        val at = (if (pads.isEmpty) footprint.at else pads.center) - origin
         val turn = footprint.transform.rotation
         // As seen from the side the part is on, so that what is right there is left from the front.
         val ownTurn = if (footprint.isOnBack) Angle.HALF - turn else turn
@@ -127,6 +128,11 @@ private class PlacementLine(part: PlacedPart, origin: Point, options: PlacementO
         val sideways = right * turn.cos() - up * turn.sin()
         return RealPoint(if (isOnBack) -sideways else sideways, right * turn.sin() + up * turn.cos()) * scale
     }
+
+    /** The box around the pads with copper. Bare holes can be for something else, as those for a switch in the footprint of its socket. */
+    private fun PlacedPart.solderedBox() = item.form.placed.pads
+        .filter { placed -> placed.pad.kind != Pad.Kind.HOLE && placed.pad.layers.copper.isNotEmpty() }
+        .fold(Box.EMPTY) { box, pad -> box.merged(pad.box) }
 
     private fun String.inOneLine() = replace("\r\n", " ").map { if (it in "\r\n\t") ' ' else it }.joinToString("")
 

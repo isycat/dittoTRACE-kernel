@@ -43,3 +43,5 @@ nobody publishes a list. `PlacementCorrection` holds what a user found out, for 
 `PlacementCorrection.read` takes the lists of two plug-ins of KiCad. Whatever is not in such a list has to be looked at in JLCPCB's preview.
 
 For parts on the back JLCPCB is given the turn as seen from behind and the place as seen from the front. Its guides do not say so; both plug-ins do it.
+A third, JLCKicadTools, notes that JLCPCB has counted this way since about July 2022 and otherwise before, so older files are no measure.
+The place is the middle of the pads that are soldered. Bare holes do not count, as those that the footprint of a socket has for its switch.
