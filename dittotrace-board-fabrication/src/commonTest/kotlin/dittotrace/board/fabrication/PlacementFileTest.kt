@@ -110,4 +110,69 @@ class PlacementFileTest {
         assertEquals(listOf("R1"), references(small))
         assertContains(small.text, "\"22K\"")
     }
+
+    private fun lines(book: RuleBook, options: PlacementOptions) = placementFile(book.facts, options, STAMP).lines.drop(1).filter {
+        it != ""
+    }
+
+    @Test
+    fun theBackCanBeTurnedFromBehindWithPlacesFromTheFront() {
+        val book = book(part("R1", at = "1 0 30") + part("R2", at = "1 0 30", side = "B"))
+        val turned = lines(book, PlacementOptions(isBackTurnedFromBehind = true))
+        assertEquals(
+            listOf("\"R2\",\"10K\",\"R\",1.000000,0.000000,150.000000,bottom", "\"R1\",\"10K\",\"R\",1.000000,0.000000,30.000000,top"),
+            turned.map { it.replace("-0.000000", "0.000000") },
+        )
+    }
+
+    @Test
+    fun partsCanBeAtTheMiddleOfTheirPads() {
+        val pads = listOf("0 0", "4 0").joinToString("") { "(pad \"1\" smd rect (at $it) (size 1 1) (layers \"F.Cu\"))" }
+        val file = lines(book(footprint("J1", pads, at = "10 10 90", more = "(attr smd)")), PlacementOptions(isAtMiddleOfPads = true))
+        assertEquals("\"J1\",\"10K\",\"R\",10.000000,-8.000000,90.000000,top", file.single())
+    }
+
+    @Test
+    fun onlySolderedPadsSayWhereTheMiddleIs() {
+        val pads = "(pad \"1\" smd rect (at -2 0) (size 1 1) (layers \"B.Cu\")) (pad \"2\" smd rect (at 2 0) (size 1 1) (layers \"B.Cu\"))"
+        val hole = "(pad \"\" np_thru_hole circle (at 0 4) (size 3 3) (drill 3) (layers \"*.Cu\"))"
+        val paste = "(pad \"\" smd rect (at 8 0) (size 1 1) (layers \"B.Paste\"))"
+        fun place(more: String) =
+            lines(book(footprint("S1", more, "5 5", "B", "(attr smd)")), PlacementOptions(isAtMiddleOfPads = true)).single()
+        assertEquals(place(pads), place("$pads $hole $paste"))
+        // One with nothing to solder is where its footprint is.
+        assertContains(place(hole), ",5.000000,-5.000000,")
+    }
+
+    @Test
+    fun correctionsTurnAndMoveAsSeenFromTheSideOfThePart() {
+        val book = book(part("R1", at = "10 -10 90") + part("R2", at = "10 -10 0", side = "B"))
+        val correction = PlacementCorrection("^R$", turn = 90.0, right = 1.0, up = 2.0)
+        fun corrected(isTurned: Boolean) =
+            lines(book, PlacementOptions(isBackTurnedFromBehind = isTurned, corrections = listOf(correction)))
+        // On the front, turned a quarter, what was right is up and what was up is left. On the back, right is left and up is down.
+        assertEquals("\"R1\",\"10K\",\"R\",8.000000,11.000000,180.000000,top", corrected(true).last())
+        assertEquals("\"R2\",\"10K\",\"R\",11.000000,8.000000,-90.000000,bottom", corrected(true).first())
+        assertEquals("\"R2\",\"10K\",\"R\",11.000000,8.000000,-90.000000,bottom", corrected(false).first())
+    }
+
+    @Test
+    fun aCorrectionForANumberComesFirst() {
+        val number = "(property \"LCSC\" \"C7\" (at 0 0) (layer \"F.Fab\") (effects (font (size 1 1))))"
+        val book = book(part("R1") + footprint("R2", "", more = "(attr smd) $number"))
+        val corrections = listOf(PlacementCorrection("R", 90.0), PlacementCorrection("C7", 180.0, isForNumber = true))
+        val file = lines(book, PlacementOptions(corrections = corrections, numberFields = listOf("LCSC Part #", "LCSC")))
+        assertEquals(listOf("90.000000", "180.000000"), file.map { it.split(',')[5] })
+    }
+
+    @Test
+    fun listsOfCorrectionsAreReadWholeOrNotAtAll() {
+        val up = PlacementCorrection.read("\"Regex To Match\",\"Rotation\",\"Delta X\",\"Delta Y\"\n\"^SOP-(?!18_)\",270,0,1.5\n")
+        assertEquals(listOf(PlacementCorrection("^SOP-(?!18_)", 270.0, 0.0, 1.5)), up)
+        val down = PlacementCorrection.read("Footprint pattern,Rotation,Offset X,Offset Y\n^USB,-90,1,1.5\n^QFN,90\n")
+        assertEquals(listOf(PlacementCorrection("^USB", -90.0, 1.0, -1.5), PlacementCorrection("^QFN", 90.0)), down)
+        assertEquals(null, PlacementCorrection.read("Pattern,Rotation\n^A,90\n^B,47u\n"))
+        assertEquals(null, PlacementCorrection.read("Pattern,Rotation\n(,90\n"))
+        assertEquals(null, PlacementCorrection.read("Ref,Val\nR1,10k\n"))
+    }
 }

@@ -255,6 +255,13 @@ class SaveBoardTest {
     }
 
     @Test
+    fun oldFootprintsWithoutKindAreForHoles() {
+        fun mounting(head: String) = readFootprint("($head (layer F.Cu))".encodeToByteArray()).value.mounting
+        assertEquals(Footprint.Mounting.THROUGH_HOLE, mounting("module Old"))
+        assertEquals(null, mounting("footprint \"New\" (version 20240108) (generator \"pcbnew\")"))
+    }
+
+    @Test
     fun padsSayTheirMaskOnlyWhereItDiffers() {
         val board = kicadBoard("api_kitchen_sink")
         val pad = board.all<Footprint>().flatMap { it.pads }.first { it.kind == Pad.Kind.PLATED_HOLE }

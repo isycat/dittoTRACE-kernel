@@ -8,6 +8,7 @@ import dittotrace.files.anyText
 import dittotrace.files.currentName
 import dittotrace.files.flagOr
 import dittotrace.files.lists
+import dittotrace.files.newId
 import dittotrace.files.onlyPoint
 import dittotrace.files.open
 import dittotrace.files.optionalFlag
@@ -86,7 +87,7 @@ internal class ItemHead(private val reader: KicadReader) {
         private set
 
     val hasId: Boolean get() = given != null
-    val id: Uuid get() = given ?: Uuid.random().also { given = it }
+    val id: Uuid get() = given ?: reader.newId().also { given = it }
 
     /** Reads the list that begins with [word] if it is about these; false for any other. */
     fun read(word: Word): Boolean {

@@ -182,3 +182,6 @@ Zones of footprints in STEP files	KiCad leaves them out. The kernel writes them	
 Where Gerber placement files count from	KiCad always counts from the origin of the board. The kernel counts from the point that is asked for, so that the files of a set fit over each other	-
 Dimensions of footprints in Gerber files	KiCad draws their text twice	-
 Texts in fonts that the machine lacks	KiCad draws them in another font. The kernel draws the outlines that the board file keeps	-
+Arcs in the outlines of zones in footprints	KiCad turns them into short lines when it opens the footprint. The kernel keeps them	FootprintFormatTest
+Places of 3D models in KiCad 5 files, which are in inches	KiCad multiplies them by a number that is off in the eighth digit. The kernel's are exact	-
+Footprints with pads beside the part, for KiCad 9 and 10	KiCad 11 refuses to write them. The kernel writes them with plain pads and tells what is lost	FootprintFormatTest

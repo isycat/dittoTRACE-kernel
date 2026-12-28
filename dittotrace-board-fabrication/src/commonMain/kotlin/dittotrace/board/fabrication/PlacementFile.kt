@@ -5,8 +5,12 @@ import dittotrace.board.Pad
 import dittotrace.board.rules.BoardFacts
 import dittotrace.board.view.FootprintItem
 import dittotrace.geometry.Angle
+import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.RealPoint
+import dittotrace.geometry.cos
 import dittotrace.geometry.normalized180
+import dittotrace.geometry.sin
 import dittotrace.model.compareNatural
 import dittotrace.model.unescaped
 import dittotrace.syntax.formatPlaces
@@ -32,6 +36,15 @@ data class PlacementOptions(
     val start: StartPoint = StartPoint.SHEET,
     /** Whether places on the back are as seen from there. */
     val isBackSeenFromBehind: Boolean = false,
+    /** Whether parts on the back are turned as seen from there, while their places are still as seen from the front. */
+    val isBackTurnedFromBehind: Boolean = isBackSeenFromBehind,
+    /** Whether a part is at the middle of the pads it is soldered to, and not where its footprint counts from. */
+    val isAtMiddleOfPads: Boolean = false,
+    val layout: PlacementLayout = PlacementLayout.USUAL,
+    /** Of these the first that suits a part is used, but before all others one for its number. */
+    val corrections: List<PlacementCorrection> = emptyList(),
+    /** The fields that can have the number of a part. */
+    val numberFields: List<String> = emptyList(),
 )
 
 /** A part and where it goes. */
@@ -57,6 +70,9 @@ internal fun placedParts(facts: BoardFacts, choice: PlacementChoice): List<Place
     }
 }
 
+/** The references of the parts that [choice] wants placed. A reference that several parts have is there for each of them. */
+fun placedReferences(facts: BoardFacts, choice: PlacementChoice): List<String> = placedParts(facts, choice).map { it.reference }
+
 /** The file that tells a placing machine where each part goes and how it is turned. */
 fun placementFile(facts: BoardFacts, options: PlacementOptions, stamp: ExportStamp): ExportedFile {
     val choice = options.choice
@@ -71,12 +87,13 @@ fun placementFile(facts: BoardFacts, options: PlacementOptions, stamp: ExportSta
     val parts = placedParts(facts, choice).map { PlacementLine(it, origin, options) }
         .sortedWith(compareBy<PlacementLine> { it.side }.thenComparator { a, b -> compareNatural(a.reference, b.reference) })
     val name = facts.view.texts.project.name + "-" + side
-    if (options.isTable) return ExportedFile("$name-pos.csv", table(parts))
+    if (options.isTable) return ExportedFile("$name-pos.csv", table(parts, options.layout))
     return ExportedFile("$name.pos", columns(parts, if (side == "all") "All" else side, options, stamp))
 }
 
 private const val FRONT = "top"
 private const val BACK = "bottom"
+private const val PLACES = 6
 
 /** What a placement file says of one part. */
 private class PlacementLine(part: PlacedPart, origin: Point, options: PlacementOptions) {
@@ -90,13 +107,32 @@ private class PlacementLine(part: PlacedPart, origin: Point, options: PlacementO
 
     init {
         val unit = if (options.isMetric) MILLIMETRE else INCH
-        val at = part.footprint.at - origin
-        val isMirrored = part.footprint.isOnBack && options.isBackSeenFromBehind
-        val turn = part.footprint.transform.rotation
-        x = (if (isMirrored) -at.x else at.x) * unit
-        y = -at.y * unit
-        angle = (if (isMirrored) Angle.HALF - turn else turn).normalized180().degrees
+        val footprint = part.footprint
+        val pads = if (options.isAtMiddleOfPads) part.solderedBox() else Box.EMPTY
+        val at = (if (pads.isEmpty) footprint.at else pads.center) - origin
+        val turn = footprint.transform.rotation
+        // As seen from the side the part is on, so that what is right there is left from the front.
+        val ownTurn = if (footprint.isOnBack) Angle.HALF - turn else turn
+        val correction = options.correctionFor(footprint)
+        val shift = correction?.shift(ownTurn, footprint.isOnBack, unit / MILLIMETRE) ?: RealPoint(0.0, 0.0)
+        val across = at.x * unit + shift.x
+        x = if (footprint.isOnBack && options.isBackSeenFromBehind) -across else across
+        y = -at.y * unit + shift.y
+        val more = Angle(correction?.turn ?: 0.0)
+        val shown = if (footprint.isOnBack && !options.isBackTurnedFromBehind) turn - more else ownTurn + more
+        angle = shown.normalized180().degrees
     }
+
+    /** By how much a correction moves a part that is turned by [turn], in units of which a millimetre has [scale]; upwards is positive. */
+    private fun PlacementCorrection.shift(turn: Angle, isOnBack: Boolean, scale: Double): RealPoint {
+        val sideways = right * turn.cos() - up * turn.sin()
+        return RealPoint(if (isOnBack) -sideways else sideways, right * turn.sin() + up * turn.cos()) * scale
+    }
+
+    /** The box around the pads with copper. Bare holes can be for something else, as those for a switch in the footprint of its socket. */
+    private fun PlacedPart.solderedBox() = item.form.placed.pads
+        .filter { placed -> placed.pad.kind != Pad.Kind.HOLE && placed.pad.layers.copper.isNotEmpty() }
+        .fold(Box.EMPTY) { box, pad -> box.merged(pad.box) }
 
     private fun String.inOneLine() = replace("\r\n", " ").map { if (it in "\r\n\t") ' ' else it }.joinToString("")
 
@@ -106,13 +142,28 @@ private class PlacementLine(part: PlacedPart, origin: Point, options: PlacementO
     }
 }
 
-private fun table(parts: List<PlacementLine>) = buildString {
+private fun PlacementOptions.correctionFor(footprint: Footprint): PlacementCorrection? {
+    val number = numberFields.firstNotNullOfOrNull { name -> footprint.field(name)?.value?.trim()?.ifEmpty { null } }.orEmpty()
+    val suiting = corrections.filter { it.suits(footprint, number) }
+    return suiting.find { it.isForNumber } ?: suiting.firstOrNull()
+}
+
+private fun table(parts: List<PlacementLine>, layout: PlacementLayout) = buildString {
     fun quoted(text: String) = "\"" + text.replace("\"", "\"\"") + "\""
-    append("Ref,Val,Package,PosX,PosY,Rot,Side\n")
+    append(layout.columns.joinToString(",") { it.second }).append('\n')
     for (part in parts) {
-        val texts = listOf(part.reference, part.value, part.source).map(::quoted)
-        val numbers = listOf(part.x, part.y, part.angle).map { formatPlaces(it, 6) }
-        append((texts + numbers + part.side).joinToString(",")).append('\n')
+        val cells = layout.columns.map { (column, _) ->
+            when (column) {
+                PlacementColumn.REFERENCE -> quoted(part.reference)
+                PlacementColumn.VALUE -> quoted(part.value)
+                PlacementColumn.PACKAGE -> quoted(part.source)
+                PlacementColumn.X -> formatPlaces(part.x, PLACES)
+                PlacementColumn.Y -> formatPlaces(part.y, PLACES)
+                PlacementColumn.TURN -> formatPlaces(part.angle, PLACES)
+                PlacementColumn.SIDE -> if (part.side == BACK) layout.back else layout.front
+            }
+        }
+        append(cells.joinToString(",")).append('\n')
     }
 }
 

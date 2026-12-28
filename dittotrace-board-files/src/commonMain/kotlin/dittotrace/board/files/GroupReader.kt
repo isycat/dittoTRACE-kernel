@@ -10,6 +10,7 @@ import dittotrace.files.anyText
 import dittotrace.files.currentName
 import dittotrace.files.int
 import dittotrace.files.lists
+import dittotrace.files.newId
 import dittotrace.files.onlyDouble
 import dittotrace.files.onlyFlag
 import dittotrace.files.onlyInt
@@ -24,7 +25,7 @@ import dittotrace.syntax.Token
 import dittotrace.syntax.int
 
 private fun KicadReader.memberIds(): List<Uuid> = buildList {
-    while (next() != Token.CLOSE) add(Uuid.parse(currentText()) ?: Uuid.random())
+    while (next() != Token.CLOSE) add(Uuid.parse(currentText()) ?: newId())
 }
 
 internal fun KicadReader.group(): Group {

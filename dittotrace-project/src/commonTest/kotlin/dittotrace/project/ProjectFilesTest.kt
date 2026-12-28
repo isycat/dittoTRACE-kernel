@@ -99,6 +99,19 @@ class ProjectFilesTest {
     }
 
     @Test
+    fun whatIsNotThereIsReported() {
+        val library = "(lib (name \"A\") (type \"KiCad\") (uri \"\${KIPRJMOD}/A.pretty\") (options \"\") (descr \"\"))"
+        val table = "(fp_lib_table (version 7) $library)"
+        val models = listOf("\${KIPRJMOD}/B.step", "C:/parts/C.wrl", "/parts/D.step", "\${KICAD9_3DMODEL_DIR}/E.wrl")
+        val footprint = "(footprint \"F\" (layer \"F.Cu\") (at 0 0) ${models.joinToString("") { "(model \"$it\")" }})"
+        val board = EMPTY_BOARD.trimEnd().removeSuffix(")") + footprint + ")"
+        val settings = SETTINGS.replace("\"schematic\": {", "\"schematic\": {\"page_layout_descr_file\": \"\${KIPRJMOD}/a4.kicad_wks\", ")
+        val opened = openProject(directory("amp.kicad_pro" to settings, "amp.kicad_pcb" to board, "fp-lib-table" to table), "amp.kicad_pro")
+        assertEquals(listOf("A.pretty", "B.step"), opened.missing)
+        assertEquals(listOf("/parts/D.step", "C:/parts/C.wrl"), opened.outside)
+    }
+
+    @Test
     fun theProjectOfADirectoryIsFound() {
         assertEquals(listOf("amp.kicad_pro", "other.kicad_pro"), projectsIn(full))
         val head = amp().head.toFile().decodeToString()

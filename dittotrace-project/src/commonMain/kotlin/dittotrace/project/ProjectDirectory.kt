@@ -24,7 +24,7 @@ class OpenedProject(
     /** Paths out of the directory that files of the project name. What is there can not come along when it is saved elsewhere. */
     val outside: List<String>,
 
-    /** Files of the project that are not there, or have names that not every system can store. */
+    /** Files and libraries of the project that are not there, or have names that not every system can store. */
     val missing: List<String>,
 )
 
@@ -158,23 +158,32 @@ private class Collector(private val directory: ProjectDirectory, private val hea
 
     private fun addText(folder: String, text: String) {
         val inProject = inProject(text)
-        if (inProject != null) return addFromProject(inProject)
+        if (inProject != null) return addFromProject(inProject, isNeeded = true)
         // Sheets are named from where the sheet is that shows them, and most else from the project.
         if (!addPlain(folder, text) && folder.isNotEmpty()) addPlain("", text)
     }
 
     /** The settings also say where exports went, which is not part of the project. */
     private fun scan(settings: Json.Object) {
-        for (name in FILE_SETTINGS) settings.text(name)?.let { text -> inProject(text)?.let(::addFromProject) ?: addPlain("", text) }
-        for (text in settings.members("text_variables").values) if (text is Json.Text) inProject(text.value)?.let(::addFromProject)
+        for (name in FILE_SETTINGS) settings.text(name)?.let { text -> inProject(text)?.let { addFromProject(it) } ?: addPlain("", text) }
+        for (text in settings.members("text_variables").values) if (text is Json.Text) inProject(text.value)?.let { addFromProject(it) }
     }
 
-    private fun addFromProject(text: String) {
+    /** Adds what is at [text] in the project. Settings can also name what is not there yet, which is then not [isNeeded]. */
+    private fun addFromProject(text: String, isNeeded: Boolean = false) {
         val path = normalizedPath(text.replace('\\', '/'))
         when {
             path.isEmpty() -> Unit
             path.startsWith("../") || path == ".." -> outside += path
-            else -> find(path)?.let(::add) ?: find("${path.removeSuffix("/")}/")?.let(::addAll)
+            else -> {
+                val file = find(path)
+                val folder = if (file == null) find("${path.removeSuffix("/")}/") else null
+                when {
+                    file != null -> add(file)
+                    folder != null -> addAll(folder)
+                    isNeeded -> missing += path
+                }
+            }
         }
     }
 
@@ -182,7 +191,7 @@ private class Collector(private val directory: ProjectDirectory, private val hea
     private fun addPlain(folder: String, text: String): Boolean {
         val path = pathFrom(folder, text)
         if (path.startsWith('/') || path.startsWith("../") || DRIVE.matches(path)) {
-            if (".kicad_" in path) outside += path
+            if (".kicad_" in path || extensionOf(path) in MODELS) outside += path
             return false
         }
         val isNamed = extensionOf(path) !in NOT_NAMED && !isLocal(path.substringAfterLast('/'))
