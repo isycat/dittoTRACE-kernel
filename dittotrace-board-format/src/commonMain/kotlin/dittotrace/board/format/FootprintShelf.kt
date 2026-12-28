@@ -8,8 +8,10 @@ import dittotrace.board.files.readFootprint
 import dittotrace.board.files.writeFootprint
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.format.partFileName
+import dittotrace.drawing.format.readPartFile
 import dittotrace.geometry.Angle
 import dittotrace.model.Uuid
+import dittotrace.yaml.YamlNode
 
 /** One footprint file of a project: what its parts have in common, and where their fields usually stand. */
 internal class FootprintFile(private val plain: Footprint, first: List<FootprintField>, private val read: ByteArray? = null) {
@@ -111,9 +113,9 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
     /** The name of the file that [part] is of, which has to be on a [board] that [updated] was given. */
     internal fun nameOf(board: String, part: Footprint): String = known.getValue(PartKey(board, part.id)).of(part).name
 
-    /** The sum of the file of a [board] and the footprint files [used] by it. */
-    internal fun sumOf(board: ByteArray, used: Set<String>): Uuid =
-        sumOf(listOf(board) + used.sorted().map { files.getValue(it).toByteArray() })
+    /** The sum of the file of a [board], the footprint files [used] by it, and [others] that its copper follows from. */
+    internal fun sumOf(board: ByteArray, used: Set<String>, others: List<ByteArray>): Uuid =
+        sumOf(listOf(board) + used.sorted().map { files.getValue(it).toByteArray() } + others)
 
     /** The names of all files, with what is in them. */
     fun toByteArrays(): Map<String, ByteArray> = files.keys.sorted().associateWith { files.getValue(it).toByteArray() }
@@ -125,12 +127,19 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
     /** What is known of [part]: old files can have several parts of one id. */
     private fun List<Known>.of(part: Footprint): Known = find { it.part === part } ?: first()
 
-    /** The shelf with just the files that the parts of [boards] need. */
-    fun updated(boards: Map<String, Board>): FootprintShelf = Update(boards).shelf()
+    /** This with what [others] know of their boards, which were read with the same files. */
+    fun knowing(others: Collection<FootprintShelf>): FootprintShelf =
+        if (others.isEmpty()) this else FootprintShelf(files, others.fold(known) { all, other -> all + other.known })
+
+    /**
+     * The shelf with just the files that the parts of [boards] need, and those with the names [kept]. These stay as they are, as boards
+     * need them that are not among those here.
+     */
+    fun updated(boards: Map<String, Board>, kept: Set<String> = emptySet()): FootprintShelf = Update(boards, kept).shelf()
 
     private class Wanted(val key: PartKey, val part: Footprint, val copperLayers: Int, val before: String?, val file: FootprintFile)
 
-    private inner class Update(private val boards: Map<String, Board>) {
+    private inner class Update(private val boards: Map<String, Board>, private val kept: Set<String>) {
         private val byContents = HashMap<Footprint, FootprintFile>()
         private val byFeatures = HashMap<List<Any>, MutableList<FootprintFile>>()
 
@@ -151,7 +160,7 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
             val parts = boards.entries.sortedBy { it.key }.flatMap { (name, board) ->
                 board.all<Footprint>().sortedWith(PartWriter.ORDER).map { wanted(name, it, board.layers.copperCount) }
             }
-            val used = parts.mapNotNullTo(HashSet()) { names[it.file] }
+            val used = parts.mapNotNullTo(HashSet(kept)) { names[it.file] }
             for (part in parts) {
                 if (part.file in names) continue
                 // The file it had is still its own where nobody else needs that as it was.
@@ -160,7 +169,8 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
                 used += name
             }
             return FootprintShelf(
-                parts.associate { names.getValue(it.file) to it.file }.mapValues { (name, file) -> file.after(files[name]) },
+                files.filterKeys { it in kept } +
+                    parts.associate { names.getValue(it.file) to it.file }.mapValues { (name, file) -> file.after(files[name]) },
                 parts.groupBy({ it.key }) { Known(it.part, it.copperLayers, names.getValue(it.file)) },
             )
         }
@@ -192,6 +202,18 @@ class FootprintShelf private constructor(private val files: Map<String, Footprin
 
     companion object {
         /** The shelf of a project with these [files], by their names. */
-        fun of(files: Map<String, ByteArray>): FootprintShelf = FootprintShelf(files.mapValues { FootprintFile.read(it.value) }, emptyMap())
+        fun of(files: Map<String, ByteArray>): FootprintShelf =
+            FootprintShelf(files.mapValues { (name, bytes) -> readPartFile(name) { FootprintFile.read(bytes) } }, emptyMap())
+
+        /** The names of the footprint files that the [board] in a file needs, which is found without reading all of it. */
+        fun namesIn(board: ByteArray): Set<String> {
+            val names = HashSet<String>()
+            YamlNode.of(board, PLACES).entries { key, parts ->
+                if (key == "parts") {
+                    parts.items { part -> part.entries { word, node -> if (word == "footprint") names += node.text() } }
+                }
+            }
+            return names
+        }
     }
 }

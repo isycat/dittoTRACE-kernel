@@ -46,7 +46,7 @@ class ProjectSettingsFormat(private val checks: CheckNames, pinTypes: List<Strin
         when (key) {
             "field names" -> into[FIELD_NAMES] = node.fieldNames()
             "variants" -> into[VARIANTS] = node.variants()
-            "buses" -> into[BUSES] = node.listsByName()
+            "bus names" -> into[BUSES] = node.listsByName()
             "used references" -> into[USED] = Json.Text(node.texts().joinToString(","))
             "numbering" -> node.settings(NumberingTable, into, SCHEMATIC)
             "sheets look" -> node.settings(SheetLookTable, into, SCHEMATIC)

@@ -4,6 +4,7 @@ import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
 import dittotrace.drawing.format.Entries
 import dittotrace.drawing.format.FileOrder
+import dittotrace.drawing.format.FileHead
 import dittotrace.drawing.format.FileShelf
 import dittotrace.drawing.format.GivenIds
 import dittotrace.drawing.format.IdMixer
@@ -66,9 +67,7 @@ private class SheetWriter(private val schematic: Schematic, private val path: St
 
     fun toByteArray(): ByteArray {
         val writer = YamlWriter(PLACES)
-        writer.text("format", "dittotrace")
-        writer.line("version") { whole(1) }
-        writer.text("kind", "sheet")
+        FileHead.write(writer, "sheet")
         writer.line("id") { id(sheet.id) }
         writer.paper(sheet.paper)
         writer.titleBlock(sheet.titleBlock)
@@ -160,6 +159,18 @@ private fun wayTo(base: String, path: String): String {
     return (List(from.size - shared) { ".." } + to.drop(shared)).joinToString("/")
 }
 
+/** The paths of the files that the [sheet] in a file shows, which are found without reading all of it. */
+fun sheetsShownBy(sheet: ByteArray): List<String> {
+    val paths = ArrayList<String>()
+    YamlNode.of(sheet, PLACES).entries { key, sheets ->
+        if (key == "sheets") sheets.items { shown -> shown.entries { word, node -> if (word == "file") paths += node.text() } }
+    }
+    return paths
+}
+
+/** The id of the [sheet] in a file. */
+fun sheetId(sheet: ByteArray): Uuid = Entries(YamlNode.of(sheet, PLACES)).need("id").line().id()
+
 /** The sheets of a schematic that were read, and the shelves that know what is on them. */
 class OpenedSheets(val schematic: Schematic, val shelves: SheetShelves)
 
@@ -221,7 +232,7 @@ private class SheetReader(private val path: String, private val settings: Schema
 
     fun read(node: YamlNode) {
         val entries = Entries(node)
-        checkHead(entries)
+        for (key in listOf("format", "version", "kind")) FileHead.read(key, entries.need(key), "sheet")
         val id = entries.need("id").line().id().also { id = it }
         entries.take("paper")?.let { paper = it.paper() }
         entries.take("title block")?.let { titleBlock = it.titleBlock() }
@@ -240,15 +251,6 @@ private class SheetReader(private val path: String, private val settings: Schema
         entries.take("drawings")?.items { items += drawings.drawing(it) }
         entries.take("groups")?.items { items += group(it, id) }
         entries.finish()
-    }
-
-    private fun checkHead(entries: Entries) {
-        val format = entries.need("format")
-        if (format.text() != "dittotrace") format.fail("This is no file of dittoTRACE")
-        val version = entries.need("version")
-        if (version.line().whole() != 1L) version.fail("This file is from a newer dittoTRACE")
-        val kind = entries.need("kind")
-        if (kind.text() != "sheet") kind.fail("This is no sheet, but a ${kind.text()}")
     }
 
     /** What a sheet on this one calls the file at [file] in the project. */

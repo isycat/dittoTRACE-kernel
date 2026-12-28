@@ -13,6 +13,7 @@ import dittotrace.schematic.FieldKind
 import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.Passthrough
 import dittotrace.schematic.PlacedPin
+import dittotrace.schematic.Schematic
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.SymbolInstance
 import dittotrace.schematic.pinsOf
@@ -185,4 +186,17 @@ private fun Entries.symbolFields(symbol: Symbol, library: LibrarySymbol?, refere
         take(TEXTS),
         symbol.at,
     ) { name -> symbol.usualField(library, name, SYMBOL_KINDS[name] ?: FieldKind.USER) }
+}
+
+/** The ids that pins get when the [schematic] is saved and opened, by those that they have now. */
+fun savedPinIds(schematic: Schematic): Map<Uuid, Uuid> {
+    val ids = HashMap<Uuid, Uuid>()
+    for (sheet in schematic.files.values) {
+        sheet.items.forEach { _, item ->
+            if (item is Symbol) {
+                for ((pin, count) in item.countedPins(sheet.librarySymbol(item))) ids[pin.id] = pinId(item.id, pin.number, count)
+            }
+        }
+    }
+    return ids - Uuid.NIL
 }

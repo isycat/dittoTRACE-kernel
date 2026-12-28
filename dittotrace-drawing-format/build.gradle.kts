@@ -6,6 +6,7 @@ kotlin {
             api(project(":dittotrace-yaml"))
             implementation(project(":dittotrace-files"))
             implementation(project(":dittotrace-packing"))
+            api(project(":dittotrace-syntax"))
         }
     }
 }

@@ -10,7 +10,7 @@ import dittotrace.model.Uuid
 private const val EXCLUSIONS = "board.design_settings.drc_exclusions"
 
 /** The faults that a `.kicad_pro` [file] accepts on its board. */
-internal fun exclusions(file: Json.Object): List<Exclusion> = file.list(EXCLUSIONS).mapNotNull(::exclusion)
+fun exclusions(file: Json.Object): List<Exclusion> = file.list(EXCLUSIONS).mapNotNull(::exclusion)
 
 /** This `.kicad_pro` file with [exclusions] in place of those that it has. */
 fun Json.Object.withExclusions(exclusions: List<Exclusion>): Json.Object = with(EXCLUSIONS, Json.Array(exclusions.map(::json)))

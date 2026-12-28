@@ -3,7 +3,6 @@ package dittotrace.project
 import dittotrace.testkit.kicadDirectory
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -16,22 +15,32 @@ class DemoProjectsTest {
             File(root, path).listFiles().orEmpty().map { if (it.isDirectory) it.name + "/" else it.name }
     }
 
+    private val projects = File("$kicadDirectory/demos").walk().filter { it.extension == "kicad_pro" }.sorted().toList()
+
     @Test
     fun everyDemoIsTheSameAsDirectoryAndAsFile() {
-        val projects = File("$kicadDirectory/demos").walk().filter { it.extension == "kicad_pro" }.sorted().toList()
         assertTrue(projects.size > 20)
         for (file in projects) {
-            val opened = openProject(Folder(file.parentFile), file.name)
-            for ((path, bytes) in opened.project.files) assertContentEquals(File(file.parentFile, path).readBytes(), bytes, path)
-            assertEquals(MISSING[file.nameWithoutExtension].orEmpty(), opened.missing, file.name)
-            assertEquals(emptyList(), opened.outside.filter { ".kicad_" in it }, file.name)
-            val packed = opened.project.toFile()
-            val back = Project.read(packed)
-            assertSameFiles(opened.project.toDirectory(), back.toDirectory())
-            val again = openProject(MemoryDirectory(back.toDirectory()), ProjectHead.FILE)
+            val name = file.nameWithoutExtension
+            val imported = importKicadProject(Folder(file.parentFile), file.name)
+            assertEquals(MISSING[name].orEmpty(), imported.missing, name)
+            assertEquals(emptyList(), imported.outside.filter { ".kicad_" in it }, name)
+            assertEquals(emptyList(), imported.notCarried.filter { "is also in the project" !in it.what }, name)
+            val project = imported.project
+            val back = Project.read(project.toFile())
+            assertSameFiles(project.toDirectory(), back.toDirectory())
+            val again = openProject(MemoryDirectory(back.toDirectory()))
             assertSameFiles(back.toDirectory(), again.project.toDirectory())
-            assertEquals(emptyList(), again.others, file.name)
+            assertEquals(emptyList(), again.others, name)
+            assertSameFiles(back.toDirectory(), saved(again.project).toDirectory())
         }
+    }
+
+    /** The [project] after all that is in it was opened and saved. */
+    private fun saved(project: Project): Project {
+        val schematic = project.loadSchematic()
+        val all = if (schematic == null) project else project.withSchematic(schematic)
+        return all.withBoards(all.head.boards.associateWith(all::readBoard))
     }
 
     private companion object {

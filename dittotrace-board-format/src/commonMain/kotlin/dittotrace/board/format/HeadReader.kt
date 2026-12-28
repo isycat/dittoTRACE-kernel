@@ -13,6 +13,7 @@ import dittotrace.board.ViaFinish
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
 import dittotrace.drawing.format.Entries
+import dittotrace.drawing.format.FileHead
 import dittotrace.drawing.format.FileShelf
 import dittotrace.drawing.format.carriedFiles
 import dittotrace.drawing.format.only
@@ -56,9 +57,6 @@ internal class HeadReader(private val files: FileShelf) {
     /** Reads [entry] if [key] is one of these. */
     fun read(key: String, entry: YamlNode): Boolean {
         when (key) {
-            "format" -> if (entry.text() != "dittotrace") entry.fail("This is no file of dittoTRACE")
-            "version" -> if (entry.only { whole() } > VERSION) entry.fail("A newer dittoTRACE made this file, and this one can't read it")
-            "kind" -> if (entry.text() != "board") entry.fail("This file is no board")
             "paper" -> paper = entry.paper()
             "title block" -> titleBlock = entry.titleBlock()
             "text variables" -> variables = entry.map { it.text() }
@@ -66,7 +64,7 @@ internal class HeadReader(private val files: FileShelf) {
             "old teardrops" -> hasOldTeardrops = entry.flag()
             "carries fonts" -> embedded = embedded.copy(hasFonts = entry.flag())
             "files" -> embedded = embedded.copy(files = entry.carriedFiles(files))
-            else -> return readLayers(key, entry) || readSetup(key, entry)
+            else -> return FileHead.read(key, entry, "board") || readLayers(key, entry) || readSetup(key, entry)
         }
         return true
     }
@@ -209,9 +207,6 @@ internal class HeadReader(private val files: FileShelf) {
     }
 
     private companion object {
-        /** The newest version of the format that this reads. */
-        const val VERSION = 1
-
         val USES = BoardLayers.Use.entries.associateBy { it.name.lowercase() }
         val EDGE_CONNECTORS = Stackup.EdgeConnector.entries.associateBy { it.name.lowercase() }
         val GROUP_KEYS = DrillSymbols.GroupKey.entries.associateBy { it.name.lowercase().replace('_', ' ') }

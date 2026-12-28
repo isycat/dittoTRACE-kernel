@@ -1,6 +1,8 @@
 package dittotrace.schematic.format
 
+import dittotrace.drawing.format.PartFileError
 import dittotrace.drawing.format.partFileName
+import dittotrace.drawing.format.readPartFile
 import dittotrace.model.LibraryId
 import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.Schematic
@@ -109,8 +111,9 @@ class SymbolShelf private constructor(private val files: Map<String, SymbolFile>
 
         /** The shelf of a project with these [files], by their names. */
         fun of(files: Map<String, ByteArray>): SymbolShelf {
-            val read = HashMap<String, SymbolFile>()
-            for ((name, bytes) in files) SymbolFile.read(bytes)?.let { read[name] = it }
+            val read = files.mapValues { (name, bytes) ->
+                readPartFile(name) { SymbolFile.read(bytes) } ?: throw PartFileError(name, "There should be one symbol in the file")
+            }
             return SymbolShelf(read, emptyMap())
         }
     }

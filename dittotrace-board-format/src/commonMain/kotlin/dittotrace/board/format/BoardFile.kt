@@ -9,6 +9,7 @@ import dittotrace.board.Nets
 import dittotrace.board.Via
 import dittotrace.board.Zone
 import dittotrace.board.rules.Exclusion
+import dittotrace.drawing.format.FileHead
 import dittotrace.drawing.format.FileShelf
 import dittotrace.drawing.format.GivenIds
 import dittotrace.files.Json
@@ -24,11 +25,11 @@ class BoardFiles(val board: ByteArray, val copper: ByteArray)
 
 /** The files that all boards of a project have in common: those of its [footprints], and the [files] that boards and sheets name. */
 class BoardShelves(val footprints: FootprintShelf = FootprintShelf(), val files: FileShelf = FileShelf()) {
-    /** The shelves with all that the [boards] need. */
-    fun updated(boards: Map<String, Board>): BoardShelves {
+    /** The shelves with all that the [boards] need, and the footprints [kept] for others. */
+    fun updated(boards: Map<String, Board>, kept: Set<String> = emptySet()): BoardShelves {
         val pictures = boards.values.flatMap { board -> board.all<BoardPicture>().map { it.image } }
         val embedded = boards.values.flatMap { HeadWriter.ownFiles(it).files.values }
-        return BoardShelves(footprints.updated(boards), files.with(pictures, embedded))
+        return BoardShelves(footprints.updated(boards, kept), files.with(pictures, embedded))
     }
 }
 
@@ -41,15 +42,16 @@ class BoardContents(
     val frozen: Json.Object? = null,
 )
 
-/** Writes a board, for which the [shelves] were updated with it under this [name]. The items with the ids [named] keep them. */
-fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves, named: Set<Uuid> = emptySet()): BoardFiles {
+/**
+ * Writes a board, for which the [shelves] were updated with it under this [name]. [shared] is what its project says that its copper
+ * follows from.
+ */
+fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves, shared: ByteArray = NOTHING): BoardFiles {
     val board = contents.board
     val shelf = shelves.footprints
     val writer = YamlWriter(PLACES)
-    writer.text("format", "dittotrace")
-    writer.line("version") { whole(1) }
-    writer.text("kind", "board")
-    val names = ItemNames(board, shelf, name, named + contents.accepted.flatMap { it.items })
+    FileHead.write(writer, "board")
+    val names = ItemNames(board, shelf, name, contents.accepted.flatMapTo(HashSet()) { it.items })
     HeadWriter(board, shelves.files).write(writer)
     SETTINGS.write(writer, contents.settings)
     contents.frozen?.let { writer.frozenSettings(FROZEN, it) }
@@ -64,7 +66,7 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     val teardropWriter = YamlWriter(PLACES).also { AreaWriter(board, names.named, teardrops).write(it) }
     val items = CopperItems(parts.parts, conductors.vias, areas.areas, drawings.drawings)
     val used = parts.parts.mapTo(HashSet()) { shelf.nameOf(name, it) }
-    val copper = CopperWriter(board.layers.copperCount).write(shelf.sumOf(bytes, used), items, teardropWriter.toByteArray(), teardrops)
+    val copper = CopperWriter(board.layers.copperCount).write(shelf.sumOf(bytes, used, contents.othersFor(shared)), items, teardropWriter.toByteArray(), teardrops)
     return BoardFiles(bytes, copper)
 }
 
@@ -73,14 +75,33 @@ class OpenedFile(val contents: BoardContents, val shelves: BoardShelves, val has
     val board: Board get() = contents.board
 }
 
-/** Reads the board called [name], whose footprints and files are on the [shelves]. Its [copper] is left out where it is not of these files. */
-fun readBoardFiles(bytes: ByteArray, name: String, shelves: BoardShelves, copper: ByteArray? = null): OpenedFile {
+/** The version of the code that fills areas. Copper that another one has filled is worked out anew, but for that of locked boards. */
+private const val FILLING_VERSION = "filled by 1"
+private val NOTHING = ByteArray(0)
+
+/** What the copper of a board follows from beside its own files. For a locked one, these say all of it. */
+private fun BoardContents.othersFor(shared: ByteArray) = othersFor(shared, frozen != null)
+
+private fun othersFor(shared: ByteArray, isLocked: Boolean): List<ByteArray> =
+    if (isLocked) emptyList() else listOf(shared, FILLING_VERSION.encodeToByteArray())
+
+/**
+ * Reads the board called [name], whose footprints and files are on the [shelves]. Its [copper] is left out where it does not follow from
+ * these files and what is [shared] in the project.
+ */
+fun readBoardFiles(
+    bytes: ByteArray,
+    name: String,
+    shelves: BoardShelves,
+    copper: ByteArray? = null,
+    shared: ByteArray = NOTHING,
+): OpenedFile {
     lateinit var file: BoardFile
     val nets = Nets().edited {
         file = BoardFile(this, shelves)
         file.read(YamlNode.of(bytes, PLACES))
         val used = file.parts.mapTo(HashSet()) { it.second }
-        file.readCopper(copper) { shelves.footprints.sumOf(bytes, used) }
+        file.readCopper(copper) { shelves.footprints.sumOf(bytes, used, othersFor(shared, file.isLocked)) }
         file.readGroups()
     }
     return file.opened(nets, name)
@@ -104,6 +125,7 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
     private val aboutOthers = LinkedHashMap<String, YamlNode>()
     private val groups = ArrayList<BoardItem>()
     val parts: List<Pair<Footprint, String>> get() = partReader.parts
+    val isLocked: Boolean get() = frozen != null
 
     fun read(node: YamlNode) = node.entries { key, entry ->
         when (key) {

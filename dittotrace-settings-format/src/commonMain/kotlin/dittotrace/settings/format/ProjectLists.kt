@@ -11,7 +11,7 @@ internal const val BUSES = "schematic.bus_aliases"
 internal const val USED = "schematic.used_designators"
 
 /** Says that the names of buses are those that sheets have, as in projects of older versions. */
-internal const val BUSES_IN_SHEETS = "buses in sheets"
+internal const val BUSES_IN_SHEETS = "bus names in sheets"
 
 private fun texts(json: Json): List<String>? = when (json) {
     is Json.Text -> listOf(json.value).filter { it.isNotEmpty() }
@@ -64,7 +64,7 @@ internal fun YamlWriter.buses(left: SettingsLeft) {
         left.drop(BUSES)
         flag(BUSES_IN_SHEETS, true)
     } else {
-        listsByName("buses", left, BUSES)
+        listsByName("bus names", left, BUSES)
     }
 }
 
