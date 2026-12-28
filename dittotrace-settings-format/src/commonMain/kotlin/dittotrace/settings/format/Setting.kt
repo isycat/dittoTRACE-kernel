@@ -2,7 +2,6 @@ package dittotrace.settings.format
 
 import dittotrace.drawing.Color
 import dittotrace.drawing.format.COLOR
-import dittotrace.drawing.format.YES_NO
 import dittotrace.files.Json
 import dittotrace.model.Layer
 import dittotrace.syntax.formatNumber
@@ -46,6 +45,8 @@ class Setting<T : Any> internal constructor(
     }
 }
 
+private val TRUE_FALSE: ValueKind<Boolean> = ValueKind.choice(mapOf("true" to true, "false" to false))
+
 internal const val MILLIMETRE = 1e6
 
 /** The thousandth of an inch, in nanometres. */
@@ -72,7 +73,7 @@ open class SettingTable {
         added(Setting(path, word, ValueKind.COUNT, usual, ::whole, Json::of))
 
     fun flag(path: String, word: String, usual: Boolean): Setting<Boolean> =
-        added(Setting(path, word, YES_NO, usual, { (it as? Json.Flag)?.value }, Json::Flag))
+        added(Setting(path, word, TRUE_FALSE, usual, { (it as? Json.Flag)?.value }, Json::Flag))
 
     /** One of [words], for which the project file has the number at the same place in the list, counted from [first]. */
     fun choice(path: String, word: String, words: List<String>, usual: Int?, first: Int = 0): Setting<Int> {
