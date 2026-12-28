@@ -11,6 +11,7 @@ class ZipTest {
     private fun packedSize(data: ByteArray, name: String): Int {
         val packed = Deflate.pack(data)
         assertContentEquals(data, Deflate.unpack(packed, data.size), name)
+        assertContentEquals(data, Deflate.unpack(Deflater(data, isQuick = true).pack(), data.size), "$name, packed quickly")
         return packed.size
     }
 
@@ -47,6 +48,30 @@ class ZipTest {
         val packed = Deflate.packWithSum(digits)
         assertContentEquals(digits, Deflate.unpack(packed.copyOfRange(2, packed.size - 4), digits.size))
         assertEquals(0xDE.toByte(), packed.last())
+    }
+
+    @Test
+    fun checkSumsAreRightAtEveryLength() {
+        val data = Random(4).nextBytes(70)
+        for (size in 0..data.size) {
+            var sum = -1
+            for (byte in data.copyOf(size)) {
+                sum = sum xor byte.toUByte().toInt()
+                repeat(8) { sum = if (sum and 1 != 0) (sum ushr 1) xor 0xEDB88320.toInt() else sum ushr 1 }
+            }
+            assertEquals(sum.inv(), crc32(data.copyOf(size)), "$size bytes")
+        }
+    }
+
+    @Test
+    fun aFileIsPackedAsItWasAskedFor() {
+        val text = "(segment (start 1 5) (width 0.2))".repeat(200).encodeToByteArray()
+        fun zipped(packing: ZipEntry.Packing) = Zip.write(listOf(ZipEntry("text", text, packing)))
+        val sizes = ZipEntry.Packing.entries.associateWith { packing ->
+            zipped(packing).also { assertContentEquals(text, Zip.read(it).single().bytes) }.size
+        }
+        assertTrue(sizes.getValue(ZipEntry.Packing.QUICK) < text.size / 10)
+        assertTrue(sizes.getValue(ZipEntry.Packing.NONE) > text.size)
     }
 
     private val files = listOf(

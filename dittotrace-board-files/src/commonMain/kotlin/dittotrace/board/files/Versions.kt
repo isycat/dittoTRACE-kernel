@@ -1,10 +1,13 @@
 package dittotrace.board.files
 
+import dittotrace.board.Board
+import dittotrace.board.DrillSymbols
 import dittotrace.files.KicadFormat
 
 /** The versions of KiCad's board and footprint files at which their meaning changed. */
 internal object Versions {
-    const val WRITTEN = 20261217
+    /** From here on the marks of holes can have tolerances. */
+    const val TOLERANCES = 20261217
 
     /** Those of the last change to footprints in each version, so that the first releases of KiCad 11 open its files as well. */
     const val FOOTPRINT_9 = 20241229
@@ -52,12 +55,19 @@ internal object Versions {
     const val BOLD_AS_SAID = 20260826
 }
 
-/** The version that boards for this KiCad say they are. */
-internal val KicadFormat.boards: Int get() = when (this) {
+/**
+ * The version that the file of [board] for this KiCad says it is: the lowest that has all that is on the board, as the first release
+ * candidate of KiCad 11 refuses files with the last change, even where that is not used.
+ */
+internal fun KicadFormat.versionOf(board: Board): Int = when (this) {
     KicadFormat.KICAD_9 -> error("Boards are not written for KiCad 9")
     KicadFormat.KICAD_10 -> Versions.FOOTPRINT_10
-    KicadFormat.KICAD_11 -> Versions.WRITTEN
+    KicadFormat.KICAD_11 -> if (board.setup.drillSymbols.hasTolerances) Versions.TOLERANCES else Versions.FOOTPRINT_11
 }
+
+/** Whether holes are allowed to be wider or narrower by default. */
+internal val DrillSymbols.hasTolerances: Boolean
+    get() = platedTolerance != null || unplatedTolerance != null || sizeTolerances.isNotEmpty()
 
 /** The version that footprints for this KiCad say they are. */
 internal val KicadFormat.footprints: Int get() = when (this) {

@@ -1,7 +1,9 @@
 package dittotrace.board.files
 
+import dittotrace.board.DrillSymbols
 import dittotrace.board.Footprint
 import dittotrace.board.Group
+import dittotrace.board.Tolerance
 import dittotrace.board.Via
 import dittotrace.files.KicadFormat
 import dittotrace.geometry.Point
@@ -30,6 +32,18 @@ class BoardFormatTest {
     private fun lossOf(content: String) = readBoard(
         "(kicad_pcb (version 20261217) (generator \"pcbnew\") $content)".encodeToByteArray(),
     ).value.limitedTo(KicadFormat.KICAD_10).lost
+
+    @Test
+    fun boardsOnlySayTheyAreNewerWhereTheyAre() {
+        fun versionOf(symbols: DrillSymbols): String {
+            val empty = readBoard("(kicad_pcb (version 20261217) (generator \"pcbnew\"))".encodeToByteArray()).value
+            val written = writeBoard(empty.copy(setup = empty.setup.copy(drillSymbols = symbols))).decodeToString()
+            return written.substringAfter("(version ").substringBefore(')')
+        }
+        // The first release candidate of KiCad 11 refuses all that says it is newer.
+        assertEquals("20261031", versionOf(DrillSymbols()))
+        assertEquals("20261217", versionOf(DrillSymbols(platedTolerance = Tolerance(50_000, 0))))
+    }
 
     @Test
     fun whatKicad10DoesNotKnowIsTold() {

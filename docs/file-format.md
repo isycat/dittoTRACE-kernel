@@ -4,7 +4,7 @@ A project is one schematic and any number of boards that are laid out for it. It
 
 - as a **directory** of text files, which suits Git: moving a part changes one line, and nothing that can be worked out is in there;
 - as one **file**, `<name>.dittotrace`: a ZIP file of exactly what the directory holds, with the cache. The same project always comes to
-  the same bytes.
+  the same bytes. The cache is stored in it as it is, and everything else is packed.
 
 Either can be made from the other without loss. The first bytes tell them apart: a ZIP file starts with `PK`, a project's own file in a
 directory with `format: dittotrace`.
