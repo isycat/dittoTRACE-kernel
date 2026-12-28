@@ -30,11 +30,11 @@ import dittotrace.yaml.YamlNode
 import dittotrace.yaml.id
 import dittotrace.yaml.read
 
-/** Reads the parts of a board, whose footprints are on the [shelf]. */
+/** Reads the parts of a board, whose footprints are on the [shelves]. */
 internal class PartReader(
     private val nets: Nets.Editor,
     private val ids: GivenIds,
-    private val shelf: FootprintShelf,
+    private val shelves: BoardShelves,
     private val copperLayers: Int,
 ) {
     private val place = LineValues(PlaceForm)
@@ -87,9 +87,11 @@ internal class PartReader(
 
         fun read(): Pair<Footprint, String> {
             node.entries { key, entry -> if (!headPart(key, entry) && !otherPart(key, entry)) entry.unknown(key) }
-            val file = shelf.find(name) ?: node.fail("There is no footprint '$name' in this project")
+            val file = shelves.footprints.find(name) ?: node.fail("There is no footprint '$name' in this project")
             if (id == null && origin.path.steps.isEmpty()) node.fail("A part needs the path of its symbol, or an id")
-            val sheet = sheets[origin.sheet]?.takeIf { origin.path.steps.isNotEmpty() }
+            val hasSymbol = origin.path.steps.isNotEmpty()
+            val sheet = sheets[origin.sheet].takeIf { hasSymbol }
+            val known = shelves.sheets[origin.sheet].takeIf { hasSymbol }
             val own = ids.unique(id ?: origin.path.steps.fold(IdMixer(IdMixer.Kind.PART)) { mixer, step -> mixer.add(step) }.id())
             val seen = file.contents.renewed { IdMixer(IdMixer.Kind.PART_ITEM).add(own).add(it).id() }
             val part = seen.copy(
@@ -101,8 +103,7 @@ internal class PartReader(
                 zones = if (copper.isEmpty()) seen.zones else seen.connectedZones(),
                 origin = origin.copy(
                     sheetName = sheetName ?: sheet?.sheetName.orEmpty(),
-                    sheetFile =
-                    sheetFile ?: sheet?.sheetFile.orEmpty(),
+                    sheetFile = known ?: sheetFile ?: sheet?.sheetFile.orEmpty(),
                 ),
                 componentClasses = classes,
                 overrides = overrides,

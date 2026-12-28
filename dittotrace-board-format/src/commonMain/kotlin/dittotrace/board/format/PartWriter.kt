@@ -22,13 +22,14 @@ import dittotrace.yaml.write
 /** The type that a pin with a net has where the file does not say it. */
 internal const val USUAL_PIN_TYPE = "passive"
 
-/** Writes the parts of a board, each with the name of its file on the [shelf]. */
+/** Writes the parts of a board, each with the name of its file on the [shelves]. */
 internal class PartWriter(
     private val board: Board,
-    private val shelf: FootprintShelf,
+    private val shelves: BoardShelves,
     private val boardName: String,
     private val named: Set<Uuid>,
 ) {
+    private val shelf = shelves.footprints
     private val place = LineValues(PlaceForm)
     private val look = LineValues(PartTextForm)
     private val usualLook = LineValues(PartTextForm)
@@ -37,9 +38,11 @@ internal class PartWriter(
     /** The parts in the order of the file. */
     val parts: List<Footprint> = board.all<Footprint>().sortedWith(ORDER)
 
-    /** The sheets that parts come from, each with the name and the file that the first of its parts gives. */
+    /** The sheets that parts come from, each with the name that the first of its parts gives, and the file if the project does not know it. */
     private val sheets: Map<UuidPath, SchematicOrigin> = parts.map { it.origin }.filter { it.path.steps.isNotEmpty() }
-        .groupBy { it.sheet }.mapValues { it.value.first() }.filterValues { it.sheetName.isNotEmpty() || it.sheetFile.isNotEmpty() }
+        .groupBy { it.sheet }
+        .mapValues { (path, parts) -> parts.first().let { if (path in shelves.sheets) it.copy(sheetFile = "") else it } }
+        .filterValues { it.sheetName.isNotEmpty() || it.sheetFile.isNotEmpty() }
 
     /** The symbols that more than one part is for, which then need ids of their own. */
     private val shared: Set<UuidPath> = parts.groupingBy { it.origin.path }.eachCount().filterValues { it > 1 }.keys
@@ -89,7 +92,8 @@ internal class PartWriter(
         if (!hasSymbol || part.id in named || origin.path in shared) line("id") { id(part.id) }
         val sheet = sheets[origin.sheet].takeIf { hasSymbol }
         if (origin.sheetName != sheet?.sheetName.orEmpty()) text("sheet", origin.sheetName)
-        if (origin.sheetFile != sheet?.sheetFile.orEmpty()) text("sheet file", origin.sheetFile)
+        val isKnown = hasSymbol && origin.sheet in shelves.sheets
+        if (!isKnown && origin.sheetFile != sheet?.sheetFile.orEmpty()) text("sheet file", origin.sheetFile)
         if (origin.filters.isNotEmpty()) text("suits", origin.filters)
         section("units") {
             for ((name, units) in origin.units.groupBy { it.name }) texts(name, units.flatMap { it.pins }, isKeptEmpty = true)

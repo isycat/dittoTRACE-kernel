@@ -3,8 +3,8 @@ package dittotrace.schematic.format
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
 import dittotrace.drawing.format.Entries
-import dittotrace.drawing.format.FileOrder
 import dittotrace.drawing.format.FileHead
+import dittotrace.drawing.format.FileOrder
 import dittotrace.drawing.format.FileShelf
 import dittotrace.drawing.format.GivenIds
 import dittotrace.drawing.format.IdMixer
@@ -160,14 +160,32 @@ private fun wayTo(base: String, path: String): String {
     return (List(from.size - shared) { ".." } + to.drop(shared)).joinToString("/")
 }
 
-/** The paths of the files that the [sheet] in a file shows, which are found without reading all of it. */
-fun sheetsShownBy(sheet: ByteArray): List<String> {
-    val paths = ArrayList<String>()
+/** A sheet with the [id] that another one shows, and the path of its [file]. */
+class ShownSheet(val id: Uuid, val file: String)
+
+/** What the [sheet] in a file shows, which is found without reading all of it. */
+fun sheetsShownBy(sheet: ByteArray): List<ShownSheet> {
+    val shown = ArrayList<ShownSheet>()
     YamlNode.of(sheet, PLACES).entries { key, sheets ->
-        if (key == "sheets") sheets.items { shown -> shown.entries { word, node -> if (word == "file") paths += node.text() } }
+        if (key != "sheets") return@entries
+        sheets.items { item ->
+            var id: Uuid? = null
+            var file: String? = null
+            item.entries { word, node ->
+                if (word == "id") {
+                    id = node.line().id()
+                } else if (word == "file") {
+                    file = node.text()
+                }
+            }
+            shown += ShownSheet(id ?: item.fail("The sheet has no id"), file ?: item.fail("The sheet has no file"))
+        }
     }
-    return paths
+    return shown
 }
+
+/** What a sheet in the file at [path] calls the one at [file], both from the folder of the project. */
+fun fileText(path: String, file: String): String = if (file.startsWith("/")) file else wayTo(path.substringBeforeLast('/', ""), file)
 
 /** The id of the [sheet] in a file. */
 fun sheetId(sheet: ByteArray): Uuid = Entries(YamlNode.of(sheet, PLACES)).need("id").line().id()
@@ -244,7 +262,10 @@ private class SheetReader(private val path: String, private val settings: Schema
         entries.take("paper")?.let { paper = it.paper() }
         entries.take("title block")?.let { titleBlock = it.titleBlock() }
         entries.take(BUS_NAMES)?.let { names -> aliases = names.map { it.texts() }.map { (name, members) -> BusAlias(name, members) } }
-        entries.take("sheets")?.items { items += it.sheet(ids, ::fileText).also { sheet -> ids.unique(sheet.id) } }
+        entries.take("sheets")?.items {
+            items +=
+                it.sheet(ids) { file -> fileText(settings.inProject(path), file) }.also { sheet -> ids.unique(sheet.id) }
+        }
         entries.take("symbols")?.items { items += named(it.symbol { file -> shelves.symbols.find(file)?.symbol }) }
         val wires = WireReader(id, ids) { items += it }
         entries.take(WIRES)?.let { wires.lines(it, Line.Kind.WIRE) }
@@ -258,12 +279,6 @@ private class SheetReader(private val path: String, private val settings: Schema
         entries.take("drawings")?.items { items += drawings.drawing(it) }
         entries.take("groups")?.items { items += group(it, id) }
         entries.finish()
-    }
-
-    /** What a sheet on this one calls the file at [file] in the project. */
-    private fun fileText(file: String): String {
-        val folder = settings.inProject(path).substringBeforeLast('/', "")
-        return if (file.startsWith("/")) file else wayTo(folder, file)
     }
 
     /** The symbol that was [read], with a name of its own for its library symbol where another of the same name is here already. */

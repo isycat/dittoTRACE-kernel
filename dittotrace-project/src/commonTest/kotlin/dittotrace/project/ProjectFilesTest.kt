@@ -1,5 +1,6 @@
 package dittotrace.project
 
+import dittotrace.board.Footprint
 import dittotrace.board.sync.BoardScope
 import dittotrace.model.UuidPath
 import dittotrace.packing.Zip
@@ -234,5 +235,20 @@ class ProjectFilesTest {
         val saved = project.withSchematic(checkNotNull(amp().loadSchematic()))
         assertEquals(listOf("schematic/amp.dittotrace"), saved.files.keys.filter { it.startsWith("schematic/") })
         assertContentEquals(project.files["boards/amp.dittotrace"], saved.files["boards/amp.dittotrace"])
+    }
+
+    @Test
+    fun boardsNameOnlyFilesOfSheetsThatTheProjectLacks() {
+        fun Project.files() = readBoard(head.boards.single()).all<Footprint>().map { it.origin.sheetFile }.distinct()
+        fun Project.text() = files.getValue("boards/amp.dittotrace").decodeToString()
+
+        val project = amp().updated()
+        assertEquals(listOf("amp.dittotrace"), project.files())
+        assertFalse("file: amp.dittotrace" in project.text())
+        assertEquals(listOf("amp.dittotrace"), Project.read(project.toFile()).files())
+        val board = project.readBoard(project.head.boards.single())
+        val alone = Project.empty("amp").withNewBoard("amp", board)
+        assertTrue("file: amp.dittotrace" in alone.text())
+        assertEquals(listOf("amp.dittotrace"), Project.read(alone.toFile()).files())
     }
 }

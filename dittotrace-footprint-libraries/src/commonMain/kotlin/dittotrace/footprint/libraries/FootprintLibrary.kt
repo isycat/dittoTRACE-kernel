@@ -2,12 +2,12 @@ package dittotrace.footprint.libraries
 
 import dittotrace.board.Footprint
 import dittotrace.board.FootprintField
-import dittotrace.files.KicadFormat
 import dittotrace.board.files.ReadResult
 import dittotrace.board.files.footprintFormat
 import dittotrace.board.files.limitedTo
 import dittotrace.board.files.readFootprint
 import dittotrace.board.files.writeFootprint
+import dittotrace.files.KicadFormat
 import dittotrace.model.LibraryId
 import dittotrace.model.compareNatural
 import dittotrace.syntax.SyntaxError

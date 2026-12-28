@@ -4,10 +4,10 @@ import dittotrace.board.BoardShape
 import dittotrace.board.Footprint
 import dittotrace.board.Pad
 import dittotrace.board.PadShape
-import dittotrace.files.KicadFormat
 import dittotrace.board.files.readFootprint
 import dittotrace.board.files.writeFootprint
 import dittotrace.drawing.Figure
+import dittotrace.files.KicadFormat
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import kotlin.random.Random

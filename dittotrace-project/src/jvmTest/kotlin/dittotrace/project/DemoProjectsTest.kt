@@ -21,6 +21,7 @@ class DemoProjectsTest {
             val again = openProject(MemoryDirectory(back.toDirectory()))
             assertSameFiles(back.toDirectory(), again.project.toDirectory())
             assertEquals(emptyList(), again.others, name)
+            assertEquals(again.project.loadSchematic()?.sheetNames().orEmpty(), sheetNames(back.head, back.files), name)
             assertSameFiles(back.toDirectory(), saved(again.project).toDirectory())
             val exported = again.project.toKicad()
             assertEquals(emptyList(), exported.notCarried, name)

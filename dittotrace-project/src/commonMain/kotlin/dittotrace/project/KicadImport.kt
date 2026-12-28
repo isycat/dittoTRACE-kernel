@@ -165,7 +165,7 @@ private class KicadImport(private val from: KicadFiles) {
     private fun Board.withSheets(): Board = edited {
         items.forEach { handle, item ->
             val new = (item as? Footprint)?.let { paths[it.origin.sheetFile] } ?: return@forEach
-            val text = if (item.origin.sheetFile == from.schematic) new else new.removePrefix(SCHEMATIC)
+            val text = new.removePrefix(SCHEMATIC)
             set(handle, item.copy(origin = item.origin.copy(sheetFile = text)))
         }
     }

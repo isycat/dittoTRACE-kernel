@@ -108,10 +108,11 @@ internal class ReadFiles(
             shelf: Lazy<FileShelf>,
         ): Map<String, Lazy<OpenedFile>> {
             val shared = onceNeeded { sharedText(head.settings) }
+            val sheets = onceNeeded { sheetNames(head, files) }
             return head.boards.associate { board ->
                 board.file to onceNeeded {
                     val bytes = files[board.file] ?: refuse("The file ${board.file} of the board ${board.name} is not there")
-                    val shelves = BoardShelves(footprints.value, shelf.value)
+                    val shelves = BoardShelves(footprints.value, shelf.value, sheets.value)
                     val copper = files[if (board.isLocked) board.fillFile else board.cacheFile]
                     inFile(board.file) { readBoardFiles(bytes, board.file, shelves, copper, shared.value) }
                 }
@@ -130,7 +131,7 @@ internal fun sheetFiles(head: ProjectHead, find: (path: String) -> ByteArray?): 
         val bytes = find(path) ?: continue
         found[path] = bytes
         waiting += try {
-            sheetsShownBy(bytes)
+            sheetsShownBy(bytes).map { it.file }
         } catch (_: YamlError) {
             emptyList()
         }

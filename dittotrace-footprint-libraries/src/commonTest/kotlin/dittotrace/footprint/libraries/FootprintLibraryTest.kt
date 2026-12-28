@@ -1,8 +1,8 @@
 package dittotrace.footprint.libraries
 
 import dittotrace.board.Footprint
-import dittotrace.files.KicadFormat
 import dittotrace.board.files.footprintFormat
+import dittotrace.files.KicadFormat
 import dittotrace.model.LibraryId
 import dittotrace.testkit.kicadFile
 import kotlin.test.Test

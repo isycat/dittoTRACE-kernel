@@ -1,10 +1,13 @@
 package dittotrace.board.format
 
 import dittotrace.board.Board
+import dittotrace.board.BoardTable
 import dittotrace.board.Footprint
 import dittotrace.board.project.ruleSettings
 import dittotrace.board.project.withExclusions
 import dittotrace.board.rules.Exclusion
+import dittotrace.board.view.TextBoxForm
+import dittotrace.drawing.FontSource
 import dittotrace.files.Json
 import dittotrace.settings.format.BoardSettings
 import dittotrace.settings.format.ownOfBoard
@@ -79,6 +82,19 @@ class EveryBoardTest {
         }
     }
 
+    @Test
+    fun turnedTablesLookTheSame() {
+        val board = kicadBoard("qa/data/pcbnew/$TURNED_TABLE")
+        fun frames(board: Board) = board.all<Footprint>().flatMap { it.drawings }.filterIsInstance<BoardTable>().flatMap { it.body.cells }
+            .map { cell ->
+                val form = TextBoxForm(cell.box, cell.box.content.text, FontSource.NONE)
+                "${cell.box.content.text} ${form.corners} ${form.text.box} ${form.text.lineBox}"
+            }.sorted()
+        val frames = frames(board)
+        assertTrue(frames.size > 1)
+        assertEquals(frames, frames(saved(board).board))
+    }
+
     /** What a fault says, with what its items are in place of their ids. */
     private fun fault(fault: Exclusion, board: Board): List<Any?> = listOf(fault.check, fault.at, fault.layer, fault.comment) +
         fault.items.map { id ->
@@ -113,13 +129,14 @@ class EveryBoardTest {
 
     private companion object {
         const val SHOWN = 12
+        const val TURNED_TABLE = "embedded_table_rotated_legacy_v10"
 
         val WRITTEN_ANOTHER_WAY = setOf(
             // The name of an embedded model without the model itself, which nothing can use.
             "issue25265",
             "issue25303",
-            // The corners of turned table cells are in another order.
-            "embedded_table_rotated_legacy_v10",
+            // The corners of turned table cells are in another order, see turnedTablesLookTheSame.
+            TURNED_TABLE,
         )
     }
 }

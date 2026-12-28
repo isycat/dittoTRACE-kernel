@@ -15,6 +15,7 @@ import dittotrace.drawing.format.GivenIds
 import dittotrace.files.Json
 import dittotrace.model.EmbeddedFile
 import dittotrace.model.Uuid
+import dittotrace.model.UuidPath
 import dittotrace.settings.format.BoardSettings
 import dittotrace.settings.format.frozenSettings
 import dittotrace.yaml.YamlNode
@@ -23,13 +24,20 @@ import dittotrace.yaml.YamlWriter
 /** The files of one board. The [copper] can be worked out from the rest, and is only kept to save the time. */
 class BoardFiles(val board: ByteArray, val copper: ByteArray)
 
-/** The files that all boards of a project have in common: those of its [footprints], and the [files] that boards and sheets name. */
-class BoardShelves(val footprints: FootprintShelf = FootprintShelf(), val files: FileShelf = FileShelf()) {
+/**
+ * What all boards of a project have in common: the files of its [footprints], the [files] that boards and sheets name, and what the files
+ * of its [sheets] are called, by the ways to these. Boards say only what the files of other sheets are called.
+ */
+class BoardShelves(
+    val footprints: FootprintShelf = FootprintShelf(),
+    val files: FileShelf = FileShelf(),
+    val sheets: Map<UuidPath, String> = emptyMap(),
+) {
     /** The shelves with all that the [boards] need, and the footprints [kept] for others. */
     fun updated(boards: Map<String, Board>, kept: Set<String> = emptySet()): BoardShelves {
         val pictures = boards.values.flatMap { board -> board.all<BoardPicture>().map { it.image } }
         val embedded = boards.values.flatMap { HeadWriter.ownFiles(it).files.values }
-        return BoardShelves(footprints.updated(boards, kept), files.with(pictures, embedded))
+        return BoardShelves(footprints.updated(boards, kept), files.with(pictures, embedded), sheets)
     }
 }
 
@@ -55,7 +63,7 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     HeadWriter(board, shelves.files).write(writer)
     SETTINGS.write(writer, contents.settings)
     contents.frozen?.let(writer::frozen)
-    val parts = PartWriter(board, shelf, name, names.named).also { it.write(writer) }
+    val parts = PartWriter(board, shelves, name, names.named).also { it.write(writer) }
     val conductors = ConductorWriter(board, names.named).also { it.write(writer) }
     val areas = AreaWriter(board, names.named).also { it.write(writer) }
     val drawings = DrawingWriter(board, names.named, shelves.files).also { it.write(writer) }
@@ -126,7 +134,7 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
     private var accepted = emptyList<Exclusion>()
     private val conductors = ArrayList<Conductor>()
     private val conductorReader = ConductorReader(nets, ids) { conductors += it }
-    private val partReader by lazy { PartReader(nets, ids, shelves.footprints, head.layers.copperCount) }
+    private val partReader by lazy { PartReader(nets, ids, shelves, head.layers.copperCount) }
     private val drawingReader = DrawingReader(nets, ids, shelves.files)
     private var areas = emptyList<Zone>()
     private var teardrops = emptyList<Zone>()
@@ -193,7 +201,7 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
         val named = all.parts.mapIndexed { i, part -> part to parts[i].second }
         return OpenedFile(
             BoardContents(board, settings.settings(), accepted, frozen),
-            BoardShelves(shelves.footprints.withParts(name, named, head.layers.copperCount), shelves.files),
+            BoardShelves(shelves.footprints.withParts(name, named, head.layers.copperCount), shelves.files, shelves.sheets),
             filled != null,
             conductorReader.repeated.map { "The tracks of the net $it were in two places, and are together now" },
         )

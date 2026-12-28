@@ -68,7 +68,9 @@ internal fun Project.withContents(
     hasCopper: (ProjectBoard) -> Boolean,
 ): Project {
     val known = contents.keys.mapNotNull { read.boards[it.file] }.filter { it.isInitialized() }.map { it.value.shelves.footprints }
-    val shelves = BoardShelves(read.footprints.value.knowing(known), read.shelf.value)
+    val schematic = if (read.schematic.isInitialized()) read.schematic.value?.schematic else null
+    val sheets = schematic?.sheetNames() ?: sheetNames(head, files)
+    val shelves = BoardShelves(read.footprints.value.knowing(known), read.shelf.value, sheets)
         .updated(contents.entries.associate { it.key.file to it.value.board }, footprintsOfOthers(contents.keys))
     val shared = sharedText(head.settings)
     val changed = HashMap(files)
