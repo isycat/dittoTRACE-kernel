@@ -79,13 +79,16 @@ internal class Negotiation(
             }
             if (work > PATIENCE + plans.size / 2 || number - lastGain > LONG_PATIENCE || stop.isUp()) break
             present = minOf(present * GROWTH, MOST_PRESSURE)
+            // In the end those that pay little have to settle it with each other.
+            if (number >= FAVOURED_ROUNDS) for (plan in plans) plan.share = minOf(plan.share + SHARE_STEP, Pressure.WHOLE)
         }
         round(Pressure(0, isHard = true))
     }
 
     /** Finds the way for each net alone that takes the least of the others with it, where each of those costs [price]. */
     fun force(price: Int) {
-        round(Pressure(price, isHard = false))
+        // Where there is no way near a joint it is looked for farther off, until all of the lattice was looked at.
+        while (!stop.isUp() && round(Pressure(price, isHard = false)).open > 0) Unit
     }
 
     @OptIn(ExperimentalAtomicApi::class)
@@ -221,7 +224,7 @@ internal class Negotiation(
         val window = areaOf(link, piece)
         val work = workIn(window, job.plan.links, viasOf(link))
         val ends = placesOf(before) to placesOf(after)
-        val way = search.find(Errand(job.plan.number, link.sizes, window, ends, work, pressure)) ?: return null
+        val way = search.find(Errand(job.plan.number, link.sizes, window, ends, work, pressure.shared(job.plan.share))) ?: return null
         val rest = places.copyOfRange(piece.last + 1 + after.indexOf(way.last()) + 1, places.size)
         return places.copyOfRange(0, start + before.indexOf(way.first())) + way + rest
     }
@@ -297,7 +300,7 @@ internal class Negotiation(
         while (sizes != null) {
             val isNarrow = sizes !== plan.sizes
             val places = placesOf(state, ends[0], isNarrow) to placesOf(state, ends[1], isNarrow)
-            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure))
+            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure.shared(plan.share)))
             if (way != null) {
                 val from = pieceAt(state, ends[0], way.first(), isNarrow)
                 val to = pieceAt(state, ends[1], way.last(), isNarrow)
@@ -368,6 +371,10 @@ internal class Negotiation(
         const val LONG_PATIENCE = 40
         const val FIRST_PRESSURE = 6.0
         const val GROWTH = 1.5
+
+        /** After so many rounds nets that pay only a share of what places cost pay more each time, by so many percent. */
+        const val FAVOURED_ROUNDS = 12
+        const val SHARE_STEP = 5
         const val MOST_PRESSURE = 600.0
         const val HISTORY_STEP = 50
         const val MOST_HISTORY = 4000

@@ -1,6 +1,5 @@
 package dittotrace.autorouting
 
-import dittotrace.board.ItemKey
 import dittotrace.board.connectivity.Gap
 import dittotrace.board.connectivity.NetWiring
 import dittotrace.board.connectivity.Node
@@ -17,12 +16,14 @@ import dittotrace.geometry.cornerTrace
 import dittotrace.model.Layer
 import dittotrace.routing.LayerRange
 import dittotrace.routing.Line
+import dittotrace.routing.RoutedSegment
 import dittotrace.routing.RoutingBench
+import dittotrace.routing.findObstacles
 import dittotrace.routing.firstObstacle
 import kotlin.math.roundToInt
 
 /** Finds where tracks can start and end on the copper that a net has already. */
-internal class Terminals(private val bench: RoutingBench, private val ground: Ground, private val starved: Map<ItemKey, Layer>) {
+internal class Terminals(private val bench: RoutingBench, private val ground: Ground, private val task: Task) {
     private val lattice = ground.lattice
     private val painter = Painter(lattice)
 
@@ -49,7 +50,7 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
 
     /** The islands that [node] needs a track into, each with the pad that it is. */
     private fun spokesOf(node: Node): List<Pair<Node.PadNode, Node.Island>> {
-        val layer = starved[node.key]
+        val layer = task.starved[node.key]
         if (layer == null || node !is Node.PadNode || node.pad.at !in lattice.box) return emptyList()
         val around = bench.rules.book.facts.connectivity.value.neighbours(node)
         return around.filterIsInstance<Node.Island>().filter { it.layer == layer }.map { node to it }
@@ -130,7 +131,14 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
 
         private fun isOpen(at: Int): Boolean = map[at].let { it == Ground.FREE || it.toInt() == number }
 
-        private fun isFree(way: Polyline): Boolean = bench.world.firstObstacle(Line(way, width, LayerRange.of(layer), node.net)) == null
+        /** Whether nothing is in the way of a track there, or only what can be pushed out. */
+        private fun isFree(way: Polyline): Boolean {
+            val line = Line(way, width, LayerRange.of(layer), node.net)
+            val force = task.force ?: return bench.world.firstObstacle(line) == null
+            return (0 until way.segmentCount).all { i ->
+                bench.world.findObstacles(RoutedSegment.of(line, way.segment(i))).all { force.yielding(it.item) != null }
+            }
+        }
     }
 
     private fun paint(node: Node, layer: Layer, places: Runs) {

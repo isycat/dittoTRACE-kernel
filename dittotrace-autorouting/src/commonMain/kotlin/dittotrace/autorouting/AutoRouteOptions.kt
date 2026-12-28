@@ -6,6 +6,7 @@ import dittotrace.board.checks.Violation
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.model.LayerSet
+import dittotrace.model.Severity
 
 /** What is to be routed, and how. */
 data class AutoRouteOptions(
@@ -83,10 +84,10 @@ class AutoRouteResult(
     val faults: List<Violation>,
 ) {
     /**
-     * Whether all that was missing is joined. Anything less may be a dead end, however little is open: where the other routes are now, the
-     * rest may be impossible to route.
+     * Whether all that was missing is joined and no rule is broken for it. Anything less may be a dead end, however little is left: where
+     * the other routes are now, the rest may be impossible to route or to set right. Mere warnings do not count.
      */
-    val isComplete: Boolean get() = open.isEmpty()
+    val isComplete: Boolean get() = open.isEmpty() && faults.none { it.severity == Severity.ERROR }
 
     /** Whether it is certain that no other run with the same board and rules can be complete. */
     val isKnownImpossible: Boolean get() = open.any { it.reason == OpenJoint.Reason.IMPOSSIBLE }

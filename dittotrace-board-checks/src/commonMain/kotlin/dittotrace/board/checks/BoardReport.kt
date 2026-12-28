@@ -22,7 +22,7 @@ import dittotrace.work.mapInParallel
  * All faults of a board under the rules of a book. After an edit, [after] makes the report of the new state from this one, with
  * work for what the edit touches. It says the same as a report from scratch.
  */
-class BoardReport private constructor(private val scope: CheckScope, private val found: List<Found>, val work: Work) {
+class BoardReport private constructor(internal val scope: CheckScope, private val found: List<Found>, val work: Work) {
     /**
      * How much was looked at for a report, to see that an edit costs no more than it has to: how often a check looked at an item,
      * the nets, the pieces of copper, and the checks of the board as a whole.

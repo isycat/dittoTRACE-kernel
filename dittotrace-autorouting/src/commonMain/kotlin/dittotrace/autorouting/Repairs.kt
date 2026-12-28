@@ -10,6 +10,7 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.intersection
 import dittotrace.maths.rounded
+import dittotrace.model.Severity
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.work.StopSign
@@ -19,7 +20,7 @@ import kotlin.random.Random
 /** Makes a board better bit by bit: a change is only kept where less is missing or wrong after it. */
 internal class Repairs(private val scope: Scope, private val stop: StopSign, private val random: Random) {
     /** A place that is to be mended: what is laid in [inner] is taken up again, and nothing is laid out of [area]. */
-    private class Site(val inner: List<Box>, val reach: Int, val gap: Gap? = null) {
+    private class Site(val inner: List<Box>, val reach: Int, val gap: Gap? = null, val isWholeNet: Boolean = false) {
         val outer: Box = inner.reduce(Box::merged).inflated(reach)
         val area: Box = outer.inflated(reach / 2)
     }
@@ -36,7 +37,11 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         val all = if (attempt % FORCE_CYCLE == 0) {
             sites(state, state.gaps, reach)
         } else {
-            state.gaps.map { Site(listOf(it.box), FORCE_REACH, it) } + sites(state, emptyList(), reach)
+            val isWholeNet = attempt % FORCE_CYCLE == FORCE_CYCLE - 1
+            state.gaps.map { gap ->
+                val all = if (isWholeNet) boxOf(state.book, gap).takeIf { it.area < LARGE } else null
+                Site(listOf(all ?: gap.box), FORCE_REACH, gap, isWholeNet = all != null)
+            } + sites(state, emptyList(), reach)
         }
         // An empty area would stand for the whole board.
         var left = all.filter { !areaOf(it).isEmpty }
@@ -62,7 +67,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     private fun mended(state: Standing, book: RuleBook, sites: List<Site>, attempt: Int): RuleBook {
         val before = Try(book)
         // Where there are few places, several ways are tried for each of them at once, unless that takes too much time and memory.
-        val isLarge = sites.any { it.area.area > LARGE }
+        val isLarge = sites.any { it.gap == null && it.area.area > LARGE }
         val variants = if (isLarge) 1 else maxOf(1, MOST_TRIES / sites.size)
         val seeds = List(sites.size * variants) { random.nextInt() }
         val tries = mapInParallel(seeds.size) { i ->
@@ -122,7 +127,11 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
             val isLong = box.width + box.height > LONG * reach
             Site(if (isLong) listOf(gap.from.at, gap.to.at).map { boxOf(it, it).inflated(reach) } else listOf(box.inflated(reach)), reach)
         }
-        state.faults.mapTo(all) { Site(listOf(boxOf(it.at, it.at).inflated(reach)), reach) }
+        // Mere warnings are left for when nothing else is wrong.
+        val isRough = state.gaps.isNotEmpty() || state.errors > 0
+        state.faults.filter {
+            !isRough || it.severity == Severity.ERROR
+        }.mapTo(all) { Site(listOf(boxOf(it.at, it.at).inflated(reach)), reach) }
         var i = 0
         while (i < all.size) {
             val other = (i + 1 until all.size).firstOrNull { all[it].isWithReachOf(all[i]) }
@@ -141,6 +150,14 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
     private fun areaOf(site: Site): Box = scope.options.area?.let { site.area.intersection(it) } ?: site.area
 
+    /** The box of all that is joined at [gap] or is to be. */
+    private fun boxOf(book: RuleBook, gap: Gap): Box {
+        val net = gap.from.node.net
+        var box = gap.box
+        book.facts.view.forEach { if (it.net == net && scope.isOurs(it)) box = box.merged(it.box) }
+        return box
+    }
+
     private val Gap.box: Box get() = boxOf(from.at, to.at)
 
     private fun boxOf(a: Point, b: Point) = Box(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
@@ -154,21 +171,28 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         val variant = way.variant
         val random = way.random
         val area = areaOf(site)
-        val fineness = FINENESS[variant % FINENESS.size]
-        var now = before
-        var best: Try? = null
+        val fineness = FORCE_FINENESS[variant % FORCE_FINENESS.size]
         var net = gap.from.node.net
+        // What is there of a net already can be what leaves no way for the rest of it.
+        var now = if (site.isWholeNet) Try(without(before.book, net)) else before
+        var best: Try? = null
         repeat(MOST_PUSHES) {
             val pushed = Pass(now.book, scope.task(listOf(net), area, fineness, care = 2 + variant).forcing(force), stop, random).run()
             pushed.facts.board.items.changesSince(now.book.facts.board.items) { _, _, item -> if (item != null) force.note(item.id) }
             val open = openIn(area, pushed, scope.nets)
             now = Try(Pass(pushed, scope.task(open, area, fineness, care = 2 + variant), stop, random).run())
+            // Nothing that may be pushed out can make room for it, so there is no use in trying again.
+            val isVain = pushed === now.book
             if (best.let { it == null || now.gaps < it.gaps }) best = now
-            if (now.gaps < before.gaps || stop.isUp()) return now
+            if (isVain || now.gaps < before.gaps || stop.isUp()) return checkNotNull(best)
             net = openIn(area, now.book, open).randomOrNull(random) ?: return now
         }
         return checkNotNull(best)
     }
+
+    private fun without(book: RuleBook, net: Int): RuleBook = book.after(
+        book.facts.board.edited { book.facts.view.forEach { if (it.net == net && scope.isOurs(it)) remove(it.key.handle) } },
+    )
 
     /** Those of [nets] that have something open in [area]. */
     private fun openIn(area: Box, book: RuleBook, nets: List<Int>): List<Int> {
@@ -224,6 +248,9 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         /** How fine the lattices of successive attempts are. */
         val FINENESS = listOf(4, 2, 5)
 
+        /** Where others are pushed out there is little room to go between them, so coarse lattices are no good. */
+        private val FORCE_FINENESS = listOf(4, 5)
+
         /** How many places are laid anew at the same time at least, or ways tried for one. */
         private const val MOST_TRIES = 4
 
@@ -235,7 +262,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
         /** How far around a gap others are pushed about, and how often. */
         private const val FORCE_REACH = 4_000_000
-        private const val MOST_PUSHES = 8
+        private const val MOST_PUSHES = 12
 
         /** Of joints longer than so many times the reach only the ends are cleared. */
         private const val LONG = 8

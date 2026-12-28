@@ -55,10 +55,17 @@ internal class Weaver(
 
     /** Whether nothing is in the way of [items], or only what can be pushed out, which is done then. */
     private fun hasRoom(items: List<RoutedItem>): Boolean {
+        val pushed = ArrayList<RoutedItem>()
         for (item in items) {
             while (true) {
                 val obstacle = branch.firstObstacle(item) ?: break
-                branch.remove(force?.yielding(obstacle.item) ?: return false)
+                val other = force?.yielding(obstacle.item)
+                if (other == null) {
+                    pushed.forEach(branch::add)
+                    return false
+                }
+                branch.remove(other)
+                pushed += other
             }
         }
         return true

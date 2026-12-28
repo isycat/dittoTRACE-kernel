@@ -1,5 +1,6 @@
 package dittotrace.autorouting
 
+import dittotrace.board.Via
 import dittotrace.board.connectivity.Node
 import dittotrace.geometry.Point
 import dittotrace.routing.RoutedVia
@@ -10,7 +11,7 @@ import dittotrace.work.StopSign
 import kotlin.random.Random
 
 /** Joins pieces of zones that tracks have cut off, each by a via to copper of its net on another layer. */
-internal class Stitches(private val scope: Scope, private val repairs: Repairs, private val stop: StopSign, private val random: Random) {
+internal class Stitches(private val scope: Scope, private val stop: StopSign, private val random: Random) {
     fun laid(state: Standing): Standing {
         if (!scope.mindsIslands) return state
         var now = state
@@ -53,8 +54,19 @@ internal class Stitches(private val scope: Scope, private val repairs: Repairs, 
             }
         }
         if (branch.added.isEmpty()) return null
-        val now = state.after(state.book.after(bench.boardWith(branch, random)))
-        return (if (now.score > state.score) repairs.added(now, scope.task()) else now).takeIf { it.score <= state.score }
+        val known = state.book.facts.board.all<Via>().mapTo(HashSet()) { it.id }
+        val vias = bench.boardWith(branch, random).all<Via>().filterNot { it.id in known }
+        return with(state, vias).takeIf { it !== state }
+    }
+
+    /** [state] with those of [vias] that do no harm: one can cut the copper of another net in two. */
+    private fun with(state: Standing, vias: List<Via>): Standing {
+        if (vias.isEmpty() || stop.isUp()) return state
+        val now = state.after(state.book.after(state.book.facts.board.edited { vias.forEach(::add) }))
+        // Warnings are put up with, as a piece that is cut off is worse.
+        if (now.wrong <= state.wrong) return now
+        val half = vias.size / 2
+        return if (half == 0) state else with(with(state, vias.take(half)), vias.drop(half))
     }
 
     /** The first via that [viaAt] gives for a place on [island] where one of [held] is on another layer. */
@@ -71,6 +83,8 @@ internal class Stitches(private val scope: Scope, private val repairs: Repairs, 
         }
         return null
     }
+
+    private val Standing.wrong: Int get() = gaps.size + errors
 
     private companion object {
         /** A piece can be joined to one that was loose itself before. */

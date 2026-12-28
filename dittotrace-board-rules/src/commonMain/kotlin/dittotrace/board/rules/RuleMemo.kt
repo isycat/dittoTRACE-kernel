@@ -10,8 +10,12 @@ import dittotrace.geometry.forgetArcs
 import dittotrace.model.LayerSet
 import dittotrace.model.matchesWildcards
 
-/** Remembers what was asked of [facts], for one thread. */
-class RuleMemo(val facts: BoardFacts, internal val isFilled: (ZoneItem) -> Boolean = { it.item.isFilled }) {
+/** Remembers what was asked of [facts], for one thread. Where the board [isPlanned], ways between pads count that are not laid yet. */
+class RuleMemo(
+    val facts: BoardFacts,
+    internal val isPlanned: Boolean = false,
+    internal val isFilled: (ZoneItem) -> Boolean = { it.item.isFilled },
+) {
     private data class Asked(val item: ItemKey, val selector: String, val layer: Int, val kind: Int)
 
     private val answers = HashMap<Selector, HashMap<Asked, Boolean>>()
@@ -19,7 +23,7 @@ class RuleMemo(val facts: BoardFacts, internal val isFilled: (ZoneItem) -> Boole
     private val areas = HashMap<String, List<ZoneItem>>()
     private val shrunkAreas = HashMap<ItemKey, RowIndex>()
     private val routes = HashMap<Pair<String, String>, Set<ItemKey>>()
-    private val padRoutes by lazy(LazyThreadSafetyMode.NONE) { PadRoutes(facts.connectivity.value) }
+    private val padRoutes by lazy(LazyThreadSafetyMode.NONE) { PadRoutes(facts.connectivity.value, isPlanned) }
 
     /**
      * What [answer] says of an item, asked once for each layer and kind of constraint. Items that are not on the board have a

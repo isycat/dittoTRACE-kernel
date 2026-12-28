@@ -31,4 +31,13 @@ internal class Pressure(
     val present: Int,
     /** Whether no such place may be used at all. */
     val isHard: Boolean,
-)
+    /** How much of what places cost others a net pays, in percent. Those that need the shortest way pay little, so that others make way. */
+    val share: Int = WHOLE,
+) {
+    /** The pressure on a net that pays this [share]. */
+    fun shared(share: Int): Pressure = if (share == WHOLE) this else Pressure(present * share / WHOLE, isHard, share)
+
+    companion object {
+        const val WHOLE = 100
+    }
+}

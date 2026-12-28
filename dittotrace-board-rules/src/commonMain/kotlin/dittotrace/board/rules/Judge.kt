@@ -25,12 +25,13 @@ import kotlin.math.min
 
 /**
  * Says what the rules of a [book] come to for items of the board. It remembers answers, so each thread needs its own.
- * Only the fills of zones that are [isFilled] count.
+ * Only the fills of zones that are [isFilled] count. Where the board [isPlanned], rules for what is between two pads hold for the pads of
+ * nets that are still to be laid between them.
  */
-class Judge(val book: RuleBook, isFilled: (ZoneItem) -> Boolean = { it.item.isFilled }) {
+class Judge(val book: RuleBook, isPlanned: Boolean = false, isFilled: (ZoneItem) -> Boolean = { it.item.isFilled }) {
     private val facts = book.facts
     private val least = book.settings.least
-    private val memo = RuleMemo(facts, isFilled)
+    private val memo = RuleMemo(facts, isPlanned, isFilled)
     private val clauses = arrayOfNulls<Clauses>(ConstraintKind.entries.size * (Layer.COUNT + 1))
     private val best = Best()
     private val byNets = Array(clauses.size) { null as VerdictMap? }

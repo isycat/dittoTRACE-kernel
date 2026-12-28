@@ -269,6 +269,9 @@ class RoutedVia(
 ) : LinkedItem() {
     private val discs = form.diameters.map { Disc(Circle(at, it / 2)) }
 
+    /** What rules are asked about in its place while it is not on the board. It is made once, as they are asked about it on each layer. */
+    internal var standIn: PlacedItem? = null
+
     override val kind: Int get() = Kinds.VIA
     override val layers: LayerRange get() = form.layers
     override val hole: Hole? = if (isVirtual) null else Hole(Disc(Circle(at, form.drill / 2)), form.holeLayers, this)

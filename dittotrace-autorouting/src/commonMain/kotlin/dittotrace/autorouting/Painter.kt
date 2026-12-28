@@ -10,12 +10,13 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.sqrt
 
 /** Finds the places of a [lattice] that are on shapes, or closer to them than some distance. One thread uses it at a time. */
 internal class Painter(private val lattice: Lattice) {
     private var crossings = DoubleArray(16)
-    private var crossingCount = 0
 
     /**
      * Adds to [runs] all places that are closer than [reach] to [shape]. A track between two places can come closer to a corner than
@@ -106,25 +107,36 @@ internal class Painter(private val lattice: Lattice) {
     /** The places within [contours], by whether an odd number of their sides is left of them. */
     private fun fill(contours: List<Polyline>, runs: Runs) {
         val box = contours.first().box
-        for (row in lattice.rowFrom(box.top.toDouble())..lattice.rowTo(box.bottom.toDouble())) {
-            // Half a nanometre off, so that no corner is on the row.
-            val y = lattice.origin.y + row * lattice.pitch + HALF
-            crossingCount = 0
-            for (line in contours) cross(line, y)
-            crossings.sort(0, crossingCount)
-            for (i in 0 until crossingCount - 1 step 2) {
-                runs.add(row, lattice.columnFrom(crossings[i]), lattice.columnTo(crossings[i + 1]))
-            }
+        val first = lattice.rowFrom(box.top.toDouble())
+        val last = lattice.rowTo(box.bottom.toDouble())
+        if (last < first || lattice.columnFrom(box.left.toDouble()) > lattice.columnTo(box.right.toDouble())) return
+        // Each side is looked at once, and not once for each row, as the outlines of zones have very many.
+        val ends = IntArray(last - first + 2)
+        for (line in contours) forEachCrossing(line, first, last) { row, _ -> ends[row - first + 1]++ }
+        for (i in 1 until ends.size) ends[i] += ends[i - 1]
+        if (crossings.size < ends.last()) crossings = DoubleArray(ends.last() * 2)
+        val next = ends.copyOf()
+        for (line in contours) forEachCrossing(line, first, last) { row, x -> crossings[next[row - first]++] = x }
+        for (row in first..last) {
+            val from = ends[row - first]
+            val to = ends[row - first + 1]
+            crossings.sort(from, to)
+            for (i in from until to - 1 step 2) runs.add(row, lattice.columnFrom(crossings[i]), lattice.columnTo(crossings[i + 1]))
         }
     }
 
-    private fun cross(line: Polyline, y: Double) {
+    /** Calls [action] with each of the rows from [first] to [last] that a side of [line] crosses, and where it does. */
+    private inline fun forEachCrossing(line: Polyline, first: Int, last: Int, action: (Int, Double) -> Unit) {
+        // Half a nanometre off, so that no corner is on a row.
+        val top = lattice.origin.y + HALF
         var before = line[line.lastIndex]
         for (i in line.points.indices) {
             val next = line[i]
-            if ((before.y < y) != (next.y < y)) {
-                if (crossingCount == crossings.size) crossings = crossings.copyOf(crossingCount * 2)
-                crossings[crossingCount++] = before.x + (next.x.toDouble() - before.x) * (y - before.y) / (next.y.toDouble() - before.y)
+            val from = maxOf(first, ceil((minOf(before.y, next.y) - top) / lattice.pitch).toInt())
+            val to = minOf(last, floor((maxOf(before.y, next.y) - top) / lattice.pitch).toInt())
+            for (row in from..to) {
+                val y = top + row.toDouble() * lattice.pitch
+                action(row, before.x + (next.x.toDouble() - before.x) * (y - before.y) / (next.y.toDouble() - before.y))
             }
             before = next
         }
