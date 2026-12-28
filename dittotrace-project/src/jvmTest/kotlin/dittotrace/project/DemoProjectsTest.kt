@@ -33,6 +33,11 @@ class DemoProjectsTest {
             assertSameFiles(back.toDirectory(), again.project.toDirectory())
             assertEquals(emptyList(), again.others, name)
             assertSameFiles(back.toDirectory(), saved(again.project).toDirectory())
+            val exported = again.project.toKicad()
+            assertEquals(emptyList(), exported.notCarried, name)
+            val returned = importKicadProject(MemoryDirectory(exported.files), "$name.kicad_pro")
+            assertEquals(emptyList(), returned.notCarried + returned.others, name)
+            assertSameFiles(back.toDirectory(), returned.project.toDirectory())
         }
     }
 

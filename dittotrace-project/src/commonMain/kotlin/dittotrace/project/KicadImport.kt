@@ -9,7 +9,6 @@ import dittotrace.board.project.exclusions
 import dittotrace.files.Json
 import dittotrace.files.LibraryTable
 import dittotrace.model.UuidPath
-import dittotrace.schematic.FieldKind
 import dittotrace.schematic.RuleArea
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.Sheet
@@ -111,7 +110,7 @@ private class KicadImport(private val from: KicadFiles) {
         schematic.files.keys.sorted().forEach(::newPath)
         tellOfOtherProjects(schematic)
         val hasPositions = schematic.files.keys.any { "in_pos_files" in from.files.getValue(it).decodeToString() }
-        return schematic.moved().let { if (hasPositions || board == null) it else it.withPositionsOf(board) }
+        return schematic.withPaths(::newPath).let { if (hasPositions || board == null) it else it.withPositionsOf(board) }
     }
 
     /** The path in the project for the sheet at [path]. */
@@ -119,21 +118,6 @@ private class KicadImport(private val from: KicadFiles) {
         val base = SCHEMATIC + path.removePrefix(SCHEMATIC).substringBeforeLast('.')
         generateSequence(1) { it + 1 }.map { (if (it == 1) base else "$base-$it") + ".${ProjectHead.EXTENSION}" }
             .first { new -> paths.values.none { it.equals(new, ignoreCase = true) } }
-    }
-
-    /** This with its files where the project has them. */
-    private fun Schematic.moved(): Schematic {
-        val files = files.entries.associate { (path, sheet) ->
-            val folder = newPath(path).substringBeforeLast('/')
-            newPath(path) to sheet.mapItems { item ->
-                if (item !is Sheet || item.fileName.isEmpty()) return@mapItems item
-                val file = settings.pathOf(item.fileName, path)
-                if (file.startsWith("../") || file.startsWith("/")) return@mapItems item
-                val text = wayTo(folder, newPath(file))
-                item.copy(fields = item.fields.map { if (it.kind == FieldKind.SHEET_FILE) it.withText(text) else it })
-            }
-        }
-        return withFiles(files).withTops(tops.map { it.copy(file = newPath(it.file)) })
     }
 
     /** Sheets can say what they are in other projects of KiCad that show them too. A project of dittoTRACE has its files for itself. */
@@ -193,9 +177,3 @@ private inline fun <T> inKicadFile(path: String, read: () -> T): T = try {
     throw ProjectError("$path: ${error.message}", error)
 }
 
-/** What a file in [folder] calls the one at [path]. */
-internal fun wayTo(folder: String, path: String): String {
-    val (from, to) = folder.split('/').filter { it.isNotEmpty() } to path.split('/')
-    val shared = from.zip(to.dropLast(1)).takeWhile { (a, b) -> a == b }.size
-    return (List(from.size - shared) { ".." } + to.drop(shared)).joinToString("/")
-}

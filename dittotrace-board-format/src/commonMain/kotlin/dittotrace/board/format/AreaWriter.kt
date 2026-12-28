@@ -40,7 +40,8 @@ internal class AreaWriter(private val board: Board, private val named: Set<Uuid>
         val rule = area.rule
         text(AREA, if (rule == null) FILLED else RULES)
         if (area.net != Nets.NONE) text("net", board.nets.name(area.net))
-        if (area.name.isNotEmpty()) text("name", area.name)
+        // KiCad gives all teardrops the same names, and no longer writes them.
+        if (area.name.isNotEmpty() && area.teardrop == null) text("name", area.name)
         if (area.id in named) line("id") { id(area.id) }
         if (area.isLocked) flag("locked", true)
         texts("layers", wordsOf((area.layers and board.layers.enabled).ifNone(area.layers)))
