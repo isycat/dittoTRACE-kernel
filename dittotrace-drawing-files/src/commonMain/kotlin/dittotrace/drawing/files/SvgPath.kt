@@ -1,5 +1,6 @@
 package dittotrace.drawing.files
 
+import dittotrace.drawing.Graphic
 import dittotrace.geometry.Bezier
 import dittotrace.geometry.RealPoint
 import dittotrace.syntax.parseDouble
@@ -187,4 +188,16 @@ private class SvgPathReader(private val numbers: NumberReader) {
         const val TWO_THIRDS = 2.0 / 3.0
         const val HALF = 0.5
     }
+}
+
+/**
+ * The shapes of [path], which is written as the `d` of a path in an SVG file. The point [origin] of the path becomes the origin of the
+ * design, and a unit of the path is [DrawingUse.scale] millimetres.
+ */
+fun readSvgPath(path: String, use: DrawingUse, origin: RealPoint = RealPoint.ZERO): List<Graphic> {
+    val maker = ShapeMaker(use)
+    val placing = Placing.scale(use.unit, use.unit).after(Placing(at = -origin))
+    val contours = svgPath(path).map { it.placed(placing) }
+    if (use.isOutline) contours.forEach { maker.lines(it, "") } else maker.area(contours, "", isEvenOdd = false)
+    return maker.shapes.map { it.graphic }
 }

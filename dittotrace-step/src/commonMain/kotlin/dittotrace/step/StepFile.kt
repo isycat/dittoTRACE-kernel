@@ -1,5 +1,7 @@
 package dittotrace.step
 
+import dittotrace.syntax.parseDouble
+
 /** Says why a file can't be read as a STEP file. */
 class StepError(message: String) : Exception(message)
 
@@ -40,6 +42,21 @@ class StepFile private constructor(private val entities: List<Entity>) {
     /** What stands between the brackets of the entity [id], one text for each value. */
     internal fun values(id: Int): List<String> = splitValues(text(id).substringAfter('(').substringBeforeLast(')'))
 
+    /**
+     * The two opposite corners of the box around all corners of its bodies, in the unit of the file. It leaves out what bulges past the
+     * corners, and how an assembly moves its parts. Null where there are no corners.
+     */
+    fun box(): Pair<Place, Place>? {
+        val corners = all("VERTEX_POINT").mapNotNull { id ->
+            val point = values(id).lastOrNull()?.trim()?.removePrefix("#")?.toIntOrNull()?.takeIf { isA(it, "CARTESIAN_POINT") }
+            val at = point?.let { splitValues(values(it).last().trim().removeSurrounding("(", ")")).mapNotNull(::parseDouble) }
+            at?.takeIf { it.size == AXES }?.let { (x, y, z) -> Place(x, y, z) }
+        }
+        if (corners.isEmpty()) return null
+        return Place(corners.minOf { it.x }, corners.minOf { it.y }, corners.minOf { it.z }) to
+            Place(corners.maxOf { it.x }, corners.maxOf { it.y }, corners.maxOf { it.z })
+    }
+
     /** This with other texts for some entities, and with new ones for numbers that are not there yet. */
     internal fun with(texts: Map<Int, String>): StepFile = StepFile(
         entities.map { entity -> texts[entity.id]?.let { Entity(entity.id, it) } ?: entity } +
@@ -62,6 +79,8 @@ class StepFile private constructor(private val entities: List<Entity>) {
     }
 
     companion object {
+        private const val AXES = 3
+
         /** Reads [data]. Throws a [StepError] if it is not a STEP file. */
         fun read(data: ByteArray): StepFile {
             val entities = ArrayList<Entity>()
