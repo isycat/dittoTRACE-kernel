@@ -5,6 +5,11 @@ internal object Versions {
     const val WRITTEN = 20261217
     const val GENERATOR = "11.0"
 
+    /** Those of the last change to footprints in each version, so that the first releases of KiCad 11 open its files as well. */
+    const val FOOTPRINT_9 = 20241229
+    const val FOOTPRINT_10 = 20260206
+    const val FOOTPRINT_11 = 20261031
+
     /** The version of a file that does not say its own. */
     const val UNSAID = 20201115
 

@@ -410,6 +410,7 @@ private class FootprintReader(private val reader: KicadReader, private val frame
 
     /** The [zone] of an older file, whose outline is where it is on the board. */
     private fun inFrame(zone: Zone): Zone {
+        if (transform == Transform()) return zone
         for (line in zone.outline?.contours.orEmpty()) line.undo()
         return zone
     }

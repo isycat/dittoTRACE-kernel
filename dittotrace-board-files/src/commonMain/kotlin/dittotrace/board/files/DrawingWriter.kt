@@ -46,15 +46,15 @@ internal fun SyntaxWriter.drawing(item: BoardDrawing, frame: WriteFrame) {
             string(item.content.text)
             textBody(item, frame)
         }
-        is BoardTextBox -> list("${frame.prefix}_text_box") { textBox(item) }
+        is BoardTextBox -> list("${frame.prefix}_text_box") { textBox(item, frame) }
         is BoardTable -> list("table") {
-            id(item.id)
+            if (frame.format >= FootprintFormat.KICAD_10) id(item.id)
             lockedFlag(item)
             layer(item.layer)
-            table(item.body)
+            table(item.body, frame)
             properties(item.properties)
         }
-        is GeneratedTable -> generatedTable(item)
+        is GeneratedTable -> generatedTable(item, frame)
         is DrillMap -> drillMap(item)
         is Barcode -> barcode(item, frame)
         is Dimension -> dimension(item, frame)
@@ -164,7 +164,7 @@ private fun SyntaxWriter.drawnText(drawn: DrawnText) = list("render_cache") {
 }
 
 /** Writes a text box after the word for its kind; where it is a cell, the columns and rows it spans. */
-private fun SyntaxWriter.textBox(item: BoardTextBox, span: Pair<Int, Int>? = null) {
+private fun SyntaxWriter.textBox(item: BoardTextBox, frame: WriteFrame, span: Pair<Int, Int>? = null) {
     string(item.content.text)
     lockedFlag(item)
     when (val outline = item.outline) {
@@ -189,12 +189,12 @@ private fun SyntaxWriter.textBox(item: BoardTextBox, span: Pair<Int, Int>? = nul
         flag("border", item.hasBorder)
         stroke(item.border, PLACES)
     }
-    flag("knockout", item.isKnockout)
+    if (frame.format >= FootprintFormat.KICAD_10) flag("knockout", item.isKnockout)
     if (item.drawn != null) drawnText(item.drawn!!)
     properties(item.properties)
 }
 
-private fun SyntaxWriter.table(body: TableBody) {
+private fun SyntaxWriter.table(body: TableBody, frame: WriteFrame) {
     int("column_count", body.columnCount)
     list("border") {
         flag("external", body.hasBorder)
@@ -209,11 +209,11 @@ private fun SyntaxWriter.table(body: TableBody) {
     list("column_widths") { body.columnWidths.forEach { length(it) } }
     list("row_heights") { body.rowHeights.forEach { length(it) } }
     list("cells") {
-        for (cell in body.cells) list("table_cell") { textBox(cell.box, cell.columnSpan to cell.rowSpan) }
+        for (cell in body.cells) list("table_cell") { textBox(cell.box, frame, cell.columnSpan to cell.rowSpan) }
     }
 }
 
-private fun SyntaxWriter.generatedTable(item: GeneratedTable) {
+private fun SyntaxWriter.generatedTable(item: GeneratedTable, frame: WriteFrame) {
     val source = item.source
     list(if (source is GeneratedTable.Holes) "drill_chart" else "stackup_table") {
         id(item.id)
@@ -241,7 +241,7 @@ private fun SyntaxWriter.generatedTable(item: GeneratedTable) {
             }
         }
         if (source is GeneratedTable.Holes) holes(source)
-        table(item.body)
+        table(item.body, frame)
         properties(item.properties)
     }
 }
