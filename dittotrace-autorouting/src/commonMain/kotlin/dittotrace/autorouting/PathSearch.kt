@@ -330,19 +330,13 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         } else {
             state.toInt()
         }
-        val step = stepCost(way) + turn
+        val step = costs.step[layer][way] + turn
         if (best <= cost + step) return
         val price = placePrice(global(nextX, nextY), local)
         val whole = cost + minOf(step + price, Costs.MOST)
         if (price == CLOSED || best <= whole) return
         states[at] = stateOf(whole, way)
         queue.add(whole + rest(nextX, nextY), at, whole)
-    }
-
-    private fun stepCost(way: Int): Int = when {
-        way and 1 == 1 -> Costs.DIAGONAL
-        (way and 2 == 0) != costs.isUpright[layer] -> Costs.STEP + costs.across
-        else -> Costs.STEP
     }
 
     /** What it costs that others are or were at a place on this layer, or [CLOSED]. */

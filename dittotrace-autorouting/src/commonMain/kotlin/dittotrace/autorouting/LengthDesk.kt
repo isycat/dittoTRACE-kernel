@@ -10,6 +10,7 @@ import dittotrace.routing.RoutingBench
 import dittotrace.routing.TurnMaker
 import dittotrace.routing.Turns
 import dittotrace.routing.World
+import dittotrace.routing.firstObstacle
 import dittotrace.routing.isGone
 import dittotrace.routing.itemsOf
 
@@ -68,8 +69,10 @@ internal class LengthDesk(private val scope: Scope, start: LengthTry, bench: Rou
     private fun revoke(wish: LengthWish) {
         for ((track, turns) in granted.remove(wish).orEmpty()) {
             world.remove(turns.line)
-            world.add(track)
-            turns.pushed.mapNotNull(force::yielding).toSet().forEach(world::add)
+            // Turns of others can be where these were by now. What finds no place again is laid elsewhere later.
+            for (item in listOf(track) + turns.pushed.mapNotNull(force::yielding).toSet()) {
+                if (world.firstObstacle(item) == null) world.add(item)
+            }
         }
     }
 
@@ -111,11 +114,12 @@ internal class LengthDesk(private val scope: Scope, start: LengthTry, bench: Rou
         return if (perMillimetre > 0) length * UNIT / perMillimetre else 0.0
     }
 
-    private companion object {
-        /** How far turns reach out, in nanometres. */
-        val REACHES = listOf(3_000_000, 1_000_000)
+    companion object {
+        /** How far turns reach out at most, in nanometres. */
+        const val FARTHEST = 3_000_000
+        private val REACHES = listOf(FARTHEST, 1_000_000)
 
         /** A delay that is long enough to tell how much of it a track has, in attoseconds. */
-        const val UNIT = 1e9
+        private const val UNIT = 1e9
     }
 }

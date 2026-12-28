@@ -17,7 +17,12 @@ internal class LengthWish(val net: Int, val keys: Set<ItemKey>, val least: Doubl
 internal const val SPARE_LENGTH = 100_000.0
 
 /** A board with the [routes] of [nets], which are to be of some length. */
-internal class LengthTry(val book: RuleBook, val nets: List<Int>, private val routes: List<LimitedRoute>) {
+internal class LengthTry(
+    val book: RuleBook,
+    val nets: List<Int>,
+    private val routes: List<LimitedRoute>,
+    private val withLengths: Set<Int>,
+) {
     /** How many pieces of each net are still to be joined. The length of what is not joined is not known. */
     val open: Map<Int, Int> = book.facts.connectivity.value.let { all ->
         nets.associateWith { all.wiring(it).gaps.size }.filterValues { it > 0 }
@@ -49,7 +54,7 @@ internal class LengthTry(val book: RuleBook, val nets: List<Int>, private val ro
     /** The less the better. What is pushed out can often be laid elsewhere. */
     fun cost(scope: Scope): Int = score * WORTH + book.facts.connectivity.value.let { all -> scope.nets.sumOf { all.wiring(it).gaps.size } }
 
-    fun later(book: RuleBook): LengthTry = of(book, nets)
+    fun later(book: RuleBook): LengthTry = of(book, nets, withLengths)
 
     /** What there is to do where nothing is missing but length, the most first. */
     fun wishes(): List<LengthWish> {
@@ -63,11 +68,12 @@ internal class LengthTry(val book: RuleBook, val nets: List<Int>, private val ro
 
     companion object {
         /** How many lines that are pushed out are worth one length that is right. */
-        private const val WORTH = 6
+        private const val WORTH = 4
 
-        fun of(book: RuleBook, nets: List<Int>): LengthTry {
+        /** The state of [nets] among all those [withLengths]. */
+        fun of(book: RuleBook, nets: List<Int>, withLengths: Set<Int>): LengthTry {
             val all = nets.toSet()
-            return LengthTry(book, nets, book.limitedRoutes().filter { it.net in all })
+            return LengthTry(book, nets, book.limitedRoutes(withLengths).filter { it.net in all }, withLengths)
         }
     }
 }

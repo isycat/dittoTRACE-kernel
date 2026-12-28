@@ -26,8 +26,41 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     }
 
     /** [state] with what is missing laid beside all that is there, as far as that goes. */
-    fun added(state: Standing, task: Task): Standing =
-        if (state.score == 0) state else better(state, Pass(state.book, task.feeding(state.starved), stop, random).run())
+    fun added(state: Standing, effort: Effort): Standing {
+        if (state.score == 0) return state
+        val places = open(state)
+        val isWhole = places.sumOf { it.area } > MOST_OF_BOARD * scope.extent.area
+        val book = if (isWhole) {
+            Pass(state.book, scope.task(fineness = effort.fineness, care = effort.care).feeding(state.starved), stop, random).run()
+        } else {
+            nearby(state, places, effort)
+        }
+        return better(state, book)
+    }
+
+    /** Where something is open in [state], with room to go round what is in the way. Those that meet are one. */
+    private fun open(state: Standing): List<Box> {
+        val pads = state.starved.keys.mapNotNull { state.book.facts.view[it]?.box }
+        val all = ArrayList<Box>()
+        for (box in state.gaps.map { it.box } + pads) {
+            var grown = box.inflated(DETOUR + (maxOf(box.width, box.height) / 2).toInt())
+            while (true) grown = grown.merged(all.firstOrNull { it.intersects(grown) }?.also(all::remove) ?: break)
+            all += grown
+        }
+        return scope.options.area?.let { area -> all.map { it.intersection(area) }.filterNot { it.isEmpty } } ?: all
+    }
+
+    /** The book of [state] with what is open in each of [places] laid, all at the same time. */
+    private fun nearby(state: Standing, places: List<Box>, effort: Effort): RuleBook {
+        val seeds = places.map { random.nextInt() }
+        val changes = mapInParallel(places.size) { i ->
+            val area = places[i]
+            val starved = state.starved.filterKeys { key -> state.book.facts.view[key]?.box?.let { it in area } == true }
+            val task = scope.task(openIn(area, state.book, scope.nets), area, effort.fineness, effort.care).feeding(starved)
+            Change(state.book.facts.board, Pass(state.book, task, stop, Random(seeds[i])).run())
+        }
+        return state.book.after(state.book.facts.board.edited { changes.forEach { it.applyTo(this) } })
+    }
 
     /**
      * Mends each place where something is missing or wrong, those that are far enough from each other at the same time. What comes
@@ -71,12 +104,13 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         val isLarge = sites.any { it.gap == null && it.area.area > LARGE }
         val variants = if (isLarge) 1 else maxOf(1, MOST_TRIES / sites.size)
         val seeds = List(sites.size * variants) { random.nextInt() }
-        val tries = mapInParallel(seeds.size) { i ->
-            val site = sites[i / variants]
-            val way = Way(attempt + i % variants, Random(seeds[i]))
-            val gap = site.gap
-            if (gap == null) relaid(state, before, site, way) else forced(before, site, gap, way)
+        val ways = seeds.mapIndexed { i, seed -> Way(attempt + i % variants, Random(seed)) }
+        val pushes = seeds.indices.map { i -> sites[i / variants].let { site -> site.gap?.let { Pushes(before, site, it, ways[i]) } } }
+        val relaid = mapInParallel(seeds.size) { i ->
+            if (pushes[i] == null) relaid(state, before, sites[i / variants], ways[i]) else before
         }
+        pushedOn(pushes, variants)
+        val tries = pushes.mapIndexed { i, push -> push?.best ?: relaid[i] }
         val changes = sites.indices.mapNotNull { i ->
             val best = (0 until variants).map { tries[i * variants + it] }.minWith(compareBy({ it.gaps }, { it.vias }))
             if (best.gaps <= before.gaps) Change(book.facts.board, best.book) else null
@@ -164,30 +198,52 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
 
     private fun boxOf(a: Point, b: Point) = Box(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
 
+    /** Goes on with all of [pushes], so many of which are for each place, until one is there or all have come to their end. */
+    private fun pushedOn(pushes: List<Pushes?>, variants: Int) {
+        var left = pushes.filterNotNull()
+        while (left.isNotEmpty() && !stop.isUp()) {
+            mapInParallel(left.size) { left[it].goOn() }
+            // All go on by one step, so that it does not matter which thread is the fastest.
+            val there = pushes.chunked(variants).filter { all -> all.any { it?.isThere == true } }.flatten().toSet()
+            left = left.filter { it !in there && !it.isOver }
+        }
+    }
+
     /**
-     * The board of [before] with the [gap] closed by pushing out what is in the way for it, and those that were pushed out laid anew, if
-     * need be by pushing out others.
+     * Closes the [gap] of [before] by pushing out what is in the way for it, and lays those anew that were pushed out, if need be by
+     * pushing out others.
      */
-    private fun forced(before: Try, site: Site, gap: Gap, way: Way): Try {
-        val force = Force(scope)
-        val variant = way.variant
-        val random = way.random
-        val area = areaOf(site)
-        val fineness = FORCE_FINENESS[variant % FORCE_FINENESS.size]
-        var net = gap.from.node.net
+    private inner class Pushes(private val before: Try, site: Site, gap: Gap, way: Way) {
+        private val force = Force(scope)
+        private val random = way.random
+        private val area = areaOf(site)
+        private val effort = Effort(FORCE_FINENESS[way.variant % FORCE_FINENESS.size], care = 2 + way.variant)
+        private var net = gap.from.node.net
+
         // What is there of a net already can be what leaves no way for the rest of it.
-        var now = if (site.isWholeNet) Try(without(before.book, net)) else before
+        private var now = if (site.isWholeNet) Try(without(before.book, net)) else before
+        private var count = 0
+        private val most = if (area.area > LARGE) FEW_PUSHES else MOST_PUSHES
+
+        /** The best that it has come to. */
         var best: Try? = null
-        repeat(MOST_PUSHES) {
-            val pushed = Pass(now.book, scope.task(listOf(net), area, fineness, care = 2 + variant).forcing(force), stop, random).run()
+            private set
+        val isThere: Boolean get() = now.gaps < before.gaps
+        var isOver: Boolean = false
+            private set
+
+        fun goOn() {
+            val pushed = Pass(now.book, task(listOf(net)).forcing(force), stop, random).run()
             pushed.facts.board.items.changesSince(now.book.facts.board.items) { _, _, item -> if (item != null) force.note(item.id) }
             val open = openIn(area, pushed, scope.nets)
-            now = Try(Pass(pushed, scope.task(open, area, fineness, care = 2 + variant), stop, random).run())
+            now = Try(Pass(pushed, task(open), stop, random).run())
             if (best.let { it == null || now.gaps < it.gaps }) best = now
-            if (now.gaps < before.gaps || stop.isUp()) return checkNotNull(best)
-            net = openIn(area, now.book, open).randomOrNull(random) ?: return now
+            val next = openIn(area, now.book, open).randomOrNull(random)
+            isOver = next == null || ++count == most
+            net = next ?: net
         }
-        return checkNotNull(best)
+
+        private fun task(nets: List<Int>): Task = scope.task(nets, area, effort.fineness, effort.care)
     }
 
     private fun without(book: RuleBook, net: Int): RuleBook = book.after(
@@ -242,6 +298,12 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
     }
 
     companion object {
+        /** How far round an open joint others are gone round, in nanometres, beside half its length. */
+        private const val DETOUR = 8_000_000
+
+        /** The share of the board that may be looked at bit by bit. */
+        private const val MOST_OF_BOARD = 0.25
+
         /** How much worse a change may make it at first. */
         private const val MOST_HARM = 6
 
@@ -266,6 +328,7 @@ internal class Repairs(private val scope: Scope, private val stop: StopSign, pri
         /** How far around a gap others are pushed about, and how often. */
         private const val FORCE_REACH = 4_000_000
         private const val MOST_PUSHES = 12
+        private const val FEW_PUSHES = 4
 
         /** Of joints longer than so many times the reach only the ends are cleared. */
         private const val LONG = 8

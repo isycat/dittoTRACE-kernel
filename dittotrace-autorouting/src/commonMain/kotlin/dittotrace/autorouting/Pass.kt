@@ -35,6 +35,9 @@ internal class Task(
 ) {
     val options: AutoRouteOptions get() = scope.options
 
+    /** Layers where tracks are better not. */
+    val planes: LayerSet get() = scope.planes
+
     /** How many vias the board may have then. */
     val mostVias: Int get() = scope.mostVias
 
@@ -48,12 +51,16 @@ internal class Task(
 /** How much work is put into a pass. */
 internal class Effort(
     /** How many places there are, at most, for each track and the gap beside it. */
-    val fineness: Int,
+    val fineness: Int = USUAL_FINENESS,
     /** How much is put up with to keep off the spokes that join pads to zones. */
-    val care: Int,
+    val care: Int = 1,
 ) {
     /** Whether it matters more to be done soon than to find the shortest ways. */
     val isHasty: Boolean get() = care == 1
+
+    companion object {
+        const val USUAL_FINENESS = 2
+    }
 }
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
@@ -133,13 +140,22 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val share = VIA_SHARES_OF[task.effort.care % VIA_SHARES_OF.size]
         return Costs(
             via = minOf(length / VIA_SHARES * share / lattice.pitch * Costs.STEP, DEAREST_VIA),
-            across = ACROSS,
-            isUpright = BooleanArray(layers.size) { (it + if (task.effort.isHasty) 0 else task.effort.care) % 2 == 1 },
+            steps = steps(layers),
             isOpen = BooleanArray(layers.size) {
                 task.layers?.contains(layers[it]) ?: (board.layers.use(layers[it]) != BoardLayers.Use.POWER)
             },
             stepAhead = if (task.effort.isHasty) Costs.HASTY_STEP else Costs.STEP,
         )
+    }
+
+    /** What steps along and up cost on [layers]. Tracks have other directions from one layer to the next one that is used much. */
+    private fun steps(layers: List<Layer>): List<Pair<Int, Int>> {
+        var number = if (task.effort.isHasty) 0 else task.effort.care
+        return layers.map { layer ->
+            val step = Costs.STEP + if (layer in task.planes) ON_PLANE else 0
+            val isUpright = (if (layer in task.planes) number else number++) % 2 == 1
+            if (isUpright) step + ACROSS to step else step to step + ACROSS
+        }
     }
 
     private companion object {
@@ -161,5 +177,8 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
 
         /** What a step costs on top that goes across the direction of most tracks on its layer. */
         const val ACROSS = 3
+
+        /** The same on a layer that is a plane of some other net, as each track there cuts a slit into it. */
+        const val ON_PLANE = 10
     }
 }

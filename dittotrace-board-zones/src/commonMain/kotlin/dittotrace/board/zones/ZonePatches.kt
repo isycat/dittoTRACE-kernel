@@ -79,10 +79,10 @@ class ZonePatches(private val book: RuleBook, private val stop: StopSign = StopS
         }
     }
 
-    /** How far the edge of a window can be felt in the fill. */
+    /** How far the edge of a window can be felt in the fill: a zone can lose a strip there, and others then come nearer. */
     private fun margin(zones: List<ZoneItem>): Int = zones.maxOf { zone ->
         zone.item.style.let { it.minWidth + maxOf(it.thermalGap + it.spokeWidth, it.cornerRadius) }
-    } + SPARE
+    } + widest + SPARE
 
     private fun about(places: List<ChangedPlace>, layer: Layer, reach: Int): PolygonSet {
         val all = PolygonSet()

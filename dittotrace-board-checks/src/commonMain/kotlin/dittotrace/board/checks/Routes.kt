@@ -48,14 +48,15 @@ internal class Routes private constructor(
             ConstraintKind.VIA_COUNT,
         )
 
-        fun of(scope: CheckScope, older: CheckScope?): Routes {
+        /** Those of the nets in [among] alone where that is given. */
+        fun of(scope: CheckScope, older: CheckScope?, among: Set<Int>? = null): Routes {
             val kinds = KINDS.filter(scope.book::has)
             val meter = ChainMeter(scope.facts, RouteMeter(scope.facts, scope.settings))
             if (kinds.isEmpty()) return Routes(scope, emptyMap(), emptyMap(), meter)
             val touched = older?.takeIf {
                 kinds.none { scope.book.canChangeOthers(it, scope.changed, isByNet = true) }
             }?.let { scope.facts.netsTouchedSince(it.facts) }
-            val itemsOf = itemsByNet(scope, touched)
+            val itemsOf = itemsByNet(scope, touched ?: among)
             val nets = itemsOf.keys.sorted()
             val made =
                 mapInParallel(nets.size, { Judge(scope.book) }) { judge, i -> measured(scope, judge, kinds, itemsOf.getValue(nets[i])) }

@@ -25,10 +25,14 @@ class LimitedRoute(
 }
 
 /** All routes whose lengths the rules of this state of a board limit. */
-fun BoardReport.limitedRoutes(): List<LimitedRoute> = scope.limitedRoutes()
+fun BoardReport.limitedRoutes(): List<LimitedRoute> = scope.limited(scope.routes)
 
-/** All routes whose lengths rules limit, without a check of anything else. */
-fun RuleBook.limitedRoutes(): List<LimitedRoute> = CheckScope(this, BoardSurroundings()).limitedRoutes()
+/**
+ * All routes whose lengths rules limit, without a check of anything else. It is quicker with [among], which has to have all nets whose
+ * lengths are limited: see [netsWithLengths].
+ */
+fun RuleBook.limitedRoutes(among: Set<Int>? = null): List<LimitedRoute> =
+    CheckScope(this, BoardSurroundings()).let { scope -> scope.limited(Routes.of(scope, older = null, among)) }
 
 /** The nets that rules limit the lengths of, whether they are laid yet or not. */
 fun RuleBook.netsWithLengths(): Set<Int> {
@@ -43,7 +47,7 @@ fun RuleBook.netsWithLengths(): Set<Int> {
     return nets
 }
 
-private fun CheckScope.limitedRoutes(): List<LimitedRoute> = routes.byRule.flatMap { (rule, routes) ->
+private fun CheckScope.limited(routes: Routes): List<LimitedRoute> = routes.byRule.flatMap { (rule, routes) ->
     rule.constraints.flatMap { limited(it, routes) }
 }
 

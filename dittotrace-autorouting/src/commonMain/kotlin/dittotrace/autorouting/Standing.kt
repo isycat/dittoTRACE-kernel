@@ -11,6 +11,7 @@ import dittotrace.board.checks.BoardReport
 import dittotrace.board.checks.LimitedRoute
 import dittotrace.board.checks.Violation
 import dittotrace.board.checks.limitedRoutes
+import dittotrace.board.checks.netsWithLengths
 import dittotrace.board.connectivity.Gap
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.RuleBook
@@ -24,8 +25,10 @@ import dittotrace.board.zones.ZonePatches
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
+import dittotrace.model.LayerSet
 import dittotrace.model.Severity
 import dittotrace.model.Uuid
+import dittotrace.model.copperStack
 import kotlin.math.abs
 
 /** What the work is about: the nets that are routed, and what of the board it may take up again. */
@@ -61,6 +64,25 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     fun favour(items: Set<Uuid>, isKept: Boolean) {
         favoured = items
         kept = if (isKept) items else emptySet()
+    }
+
+    /** All nets whose lengths rules limit, whether they are routed here or not. */
+    val withLengths: Set<Int> by lazy { this.book.netsWithLengths() }
+
+    /** The least area that all pads of the board are in. */
+    val extent: Box = ArrayList<Box>().also { all ->
+        book.facts.view.forEach { if (it is PadItem) all += it.box }
+    }.fold(Box.EMPTY, Box::merged)
+
+    /** The inner layers that zones cover most of. */
+    val planes: LayerSet = planesOf(book)
+
+    private fun planesOf(book: RuleBook): LayerSet {
+        val zones = book.facts.zones.filter { it.parent == null && it.item.rule == null && it.outline.isNotEmpty() }
+        val layers = board.layers.enabled.copperStack()
+        val half = zones.fold(Box.EMPTY) { box, zone -> box.merged(zone.box) }.area / 2
+        val covered = layers.drop(1).dropLast(1).filter { layer -> zones.filter { layer in it.layers }.sumOf { it.outline.area } > half }
+        return LayerSet.of(covered)
     }
 
     fun first(): Standing = Standing(this, book, firstReport)
@@ -112,13 +134,11 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     fun task(
         nets: Collection<Int> = this.nets,
         area: Box = options.area ?: Box.EMPTY,
-        fineness: Int = USUAL_FINENESS,
+        fineness: Int = Effort.USUAL_FINENESS,
         care: Int = 1,
     ): Task = Task(this, nets, area, Effort(fineness, care))
 
     companion object {
-        private const val USUAL_FINENESS = 2
-
         /** What can only be set right by making whole nets longer or shorter. */
         private val LENGTHS = setOf(
             BoardCheck.LENGTH,
@@ -148,7 +168,13 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
 }
 
 /** A state of the board under work: what is still missing there, and what is wrong with it. */
-internal class Standing(private val scope: Scope, val book: RuleBook, private val report: BoardReport) {
+internal class Standing(
+    private val scope: Scope,
+    val book: RuleBook,
+    private val report: BoardReport,
+    /** Whether zones have to be filled as a whole next, as they are to be filled in another way than they are. */
+    private val isStale: Boolean = false,
+) {
     val gaps: List<Gap> = book.facts.connectivity.value.let { all -> scope.nets.flatMap { all.wiring(it).gaps } }
 
     /** All that is wrong because of the work. */
@@ -184,12 +210,12 @@ internal class Standing(private val scope: Scope, val book: RuleBook, private va
 
     /** The standing with the board of [later], where the zones that its new items are in are filled again, or all if [isWhole]. */
     fun after(later: RuleBook, isWhole: Boolean = false): Standing {
-        val filled = refilled(later, isWhole)
+        val filled = refilled(later, isWhole || isStale)
         return Standing(scope, filled, report.after(filled))
     }
 
-    /** The standing with [other], which has the same copper. */
-    fun with(other: RuleBook): Standing = Standing(scope, other, report)
+    /** The standing with [other], which has the same copper, but zones that are to be filled in another way. */
+    fun with(other: RuleBook): Standing = Standing(scope, other, report, isStale = other !== book)
 
     private fun refilled(later: RuleBook, isWhole: Boolean): RuleBook {
         if (later.facts.zones.none { it.item.rule == null }) return later
