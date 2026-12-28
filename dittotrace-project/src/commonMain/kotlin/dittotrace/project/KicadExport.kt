@@ -67,7 +67,8 @@ private class KicadExport(
     private val paths = HashMap<String, String>()
 
     fun files(): Map<String, ByteArray> {
-        val files = LinkedHashMap(project.files.filterKeys { path -> OWN.none(path::startsWith) })
+        val files = LinkedHashMap<String, ByteArray>()
+        for (path in project.files.keys) if (OWN.none(path::startsWith)) files[path] = project.files.getValue(path)
         val sheets = schematic?.moved()
         if (sheets != null) files -= sheetFiles(project.head, project.files::get).keys
         files -= project.head.boards.flatMap { listOf(it.file, it.fillFile, it.cacheFile) }

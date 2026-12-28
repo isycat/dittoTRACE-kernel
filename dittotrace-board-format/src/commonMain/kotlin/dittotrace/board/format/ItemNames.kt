@@ -56,7 +56,7 @@ internal class ItemNames(board: Board, shelf: FootprintShelf, boardName: String,
         fun add(items: List<BoardItem>, order: List<Int>, inFile: List<BoardItem>) =
             order.forEachIndexed { i, at -> inParts[items[at].id] = ItemName(part.id, inFile[i].id) }
         add(seen.pads, BoardOrder.pads.indices(seen.pads.map { it.contents() }), file.pads)
-        add(seen.drawings, BoardOrder.drawings.indices(seen.drawings.map { it.contents() }), file.drawings)
+        add(seen.drawings, BoardOrder.drawings.indices(seen.drawingsAsSeen()), file.drawings)
         add(seen.points, BoardOrder.points.indices(seen.points), file.points)
         add(seen.zones, BoardOrder.zones.indices(seen.zones.map { it.contents() }), file.zones)
         add(seen.groups, seen.groups.indices.toList(), file.groups)

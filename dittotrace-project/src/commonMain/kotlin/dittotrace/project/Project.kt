@@ -21,10 +21,10 @@ internal const val IGNORE_FILE = "$CACHE.gitignore"
  * or as one file that holds the same files, byte by byte. [head] is what the project's own file says, and [files] are all others, by
  * their paths from the directory of the project. A project never changes: edits give another one.
  */
-class Project internal constructor(val head: ProjectHead, val files: Map<String, ByteArray>, internal val read: ReadFiles) {
-    internal constructor(head: ProjectHead, files: Map<String, ByteArray>) : this(head, files, ReadFiles.of(head, files))
+class Project internal constructor(val head: ProjectHead, val files: ProjectFiles, internal val read: ReadFiles) {
+    internal constructor(head: ProjectHead, files: ProjectFiles) : this(head, files, ReadFiles.of(head, files))
 
-    private val headFile by lazy(LazyThreadSafetyMode.PUBLICATION) {
+    internal val headFile by lazy(LazyThreadSafetyMode.PUBLICATION) {
         head.copy(attached = attached()).toFile(read.shelf.value, read.savedPinIds)
     }
 
@@ -40,14 +40,13 @@ class Project internal constructor(val head: ProjectHead, val files: Map<String,
     fun toDirectory(): Map<String, ByteArray> = mapOf(ProjectHead.FILE to headFile) + files
 
     /** The one file that holds the project. The same project always comes to the same bytes. */
-    fun toFile(): ByteArray =
-        Zip.write(listOf(ZipEntry(ProjectHead.FILE, headFile)) + files.keys.sorted().map { ZipEntry(it, files.getValue(it)) })
+    fun toFile(): ByteArray = Zip.write(listOf(ZipEntry(ProjectHead.FILE, headFile)) + files.packed())
 
     /** This with what nothing in [files] depends on changed in [head]. */
     internal fun with(head: ProjectHead): Project = Project(head, files, read)
 
     /** This with [files], of which any may be other ones than before. */
-    internal fun readAnew(head: ProjectHead, files: Map<String, ByteArray>): Project = Project(head, files)
+    internal fun readAnew(head: ProjectHead, files: ProjectFiles): Project = Project(head, files)
 
     /** This with [content] as the file at [path], or without that where the content is null. */
     fun withFile(path: String, content: ByteArray?): Project {
@@ -92,18 +91,18 @@ class Project internal constructor(val head: ProjectHead, val files: Map<String,
         fun isProject(file: ByteArray): Boolean = Zip.isZip(file)
 
         /** A project with no boards and no schematic yet. */
-        fun empty(name: String): Project = Project(ProjectHead(name), emptyMap())
+        fun empty(name: String): Project = Project(ProjectHead(name), ProjectFiles(emptyMap()))
 
         /** Opens the project that is in one [file], or stops with a [ProjectError]. */
         fun read(file: ByteArray): Project {
             val entries = try {
-                Zip.read(file)
+                Zip.open(file)
             } catch (error: PackingError) {
                 throw ProjectError("The file is damaged: ${error.message}", error)
             }
             entries.forEach { checkedPath(it.name) }
             checkApart(entries.map { it.name })
-            val all = entries.associate { it.name to it.bytes }
+            val all = ProjectFiles(entries.associateBy { it.name })
             val own = all[ProjectHead.FILE] ?: refuse("There is no project in the file")
             val files = all - ProjectHead.FILE
             return Project(inFile(ProjectHead.FILE) { readHead(own, fileShelf(files)) }, files)

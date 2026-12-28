@@ -60,7 +60,7 @@ internal class CopperWriter(private val copperLayers: Int) {
         var hasDrawnTexts = false
         part.withDrawnTexts { text -> text.also { if (it != null) hasDrawnTexts = true } }
         if (!hasDrawnTexts) return packer.number(0)
-        val inOrder = part.copy(drawings = BoardOrder.drawings.indices(seen.drawings).map { part.drawings[it] })
+        val inOrder = part.copy(drawings = BoardOrder.drawings.indices(seen.drawingsAsSeen()).map { part.drawings[it] })
         drawnTexts { inOrder.withDrawnTexts(it) }
     }
 

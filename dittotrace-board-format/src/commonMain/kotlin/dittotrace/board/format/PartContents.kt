@@ -24,11 +24,19 @@ import dittotrace.board.Zone
 import dittotrace.board.origin
 import dittotrace.board.renewed
 import dittotrace.board.withOwnItemsFlipped
+import dittotrace.drawing.Figure
+import dittotrace.drawing.Graphic
+import dittotrace.drawing.HorizontalAlign
+import dittotrace.drawing.LineStyle
+import dittotrace.drawing.TextFormat
+import dittotrace.drawing.VerticalAlign
 import dittotrace.drawing.format.GivenIds
 import dittotrace.drawing.format.IdMixer
+import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.Transform
+import dittotrace.geometry.normalized
 import dittotrace.model.Uuid
 
 /** What a part says itself of what footprints have as attributes, since it differs from part to part. */
@@ -46,7 +54,7 @@ internal fun Footprint.fromFront(copperLayers: Int): Footprint =
 
 /**
  * What this part, seen from the front, has in common with others of its footprint: all but its place, its fields, its nets and what
- * else it says itself. It is in the order of the file, and has only the ids that something in the footprint names, worked out anew.
+ * else it says itself. What looks the same is the same in it. It is in the order of the file, and has only the ids that something in the footprint names, worked out anew.
  */
 internal fun Footprint.contents(): Footprint {
     val plain = copy(
@@ -54,7 +62,7 @@ internal fun Footprint.contents(): Footprint {
         transform = Transform(),
         fields = emptyList(),
         pads = BoardOrder.pads.sorted(pads.map { it.contents() }),
-        drawings = BoardOrder.drawings.sorted(drawings.map { it.contents() }),
+        drawings = BoardOrder.drawings.sorted(drawingsAsSeen()),
         points = BoardOrder.points.sorted(points),
         zones = BoardOrder.zones.sorted(zones.map { it.contents() }),
         origin = SchematicOrigin(),
@@ -75,6 +83,9 @@ internal fun Footprint.contents(): Footprint {
     return plain.renewed { id -> if (id in named) ids[id] ?: Uuid.NIL else Uuid.NIL }
 }
 
+/** The drawings of this part, seen from the front, as they are in its file, but in the order that they have here. */
+internal fun Footprint.drawingsAsSeen(): List<BoardDrawing> = drawings.map { it.contents().asSeen(canTurn = constraints.isEmpty()) }
+
 internal fun Zone.contents(): Zone = copy(net = Nets.NONE, isFilled = false, fills = emptyMap())
 
 internal fun Pad.contents(): Pad = copy(
@@ -88,6 +99,30 @@ internal fun BoardDrawing.contents(): BoardDrawing = when (this) {
     is BoardShape -> copy(net = Nets.NONE)
     else -> withDrawnTexts { null }
 }
+
+/**
+ * This as any other that looks the same, as lines and texts can be turned by half in parts that are otherwise alike. Lines are only turned
+ * where nothing can name their ends.
+ */
+internal fun BoardDrawing.asSeen(canTurn: Boolean): BoardDrawing = when (this) {
+    is BoardShape -> if (canTurn) copy(graphic = graphic.asSeen()) else this
+    is BoardText -> if (looksTheSameTurned()) copy(content = content.copy(format = content.format.halfTurned())) else this
+    else -> this
+}
+
+private fun Graphic.asSeen(): Graphic {
+    val line = figure as? Figure.Segment ?: return this
+    val isEven = startEnding == endEnding && (stroke.style == LineStyle.SOLID || stroke.style == LineStyle.DEFAULT)
+    return if (isEven && line.end < line.start) copy(figure = Figure.Segment(line.end, line.start)) else this
+}
+
+private fun BoardText.looksTheSameTurned(): Boolean = with(content.format) {
+    isKeptUpright && hasStrokeFace && angle.normalized() >= Angle.HALF && isCentred
+}
+
+private val TextFormat.isCentred: Boolean get() = horizontal == HorizontalAlign.CENTER && vertical == VerticalAlign.CENTER
+
+private fun TextFormat.halfTurned(): TextFormat = copy(angle = angle.normalized() - Angle.HALF)
 
 /** This footprint with an id for everything in it that follows from what it is, and not from any id it had. */
 internal fun Footprint.withContentIds(): Footprint {
@@ -151,7 +186,7 @@ private const val GRID = "grid"
 
 /** The shapes of copper of this part, seen from the front, and then its areas, in the order of its file. */
 internal fun Footprint.otherCopper(): List<NetItem> {
-    val shapes = drawings.filter { it is BoardShape && it.layer.isCopper }
+    val shapes = drawings.filter { it is BoardShape && it.layer.isCopper }.map { it.asSeen(canTurn = constraints.isEmpty()) }
     if (shapes.isEmpty() && zones.isEmpty()) return emptyList()
     return BoardOrder.drawings.sorted(shapes).filterIsInstance<BoardShape>() + BoardOrder.zones.sorted(zones)
 }

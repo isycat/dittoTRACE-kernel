@@ -42,7 +42,8 @@ internal const val SYMBOL_ENDING = ".kicad_sym"
 
 /** The files in the [folder] that end in [ending], by what is left of their names. */
 private fun Map<String, ByteArray>.shelf(folder: String, ending: String = ""): Map<String, ByteArray> =
-    filterKeys { it.startsWith(folder) && it.endsWith(ending) }.mapKeys { it.key.removePrefix(folder).removeSuffix(ending) }
+    keys.filter { it.startsWith(folder) && it.endsWith(ending) }
+        .associate { it.removePrefix(folder).removeSuffix(ending) to getValue(it) }
 
 internal fun fileShelf(files: Map<String, ByteArray>) = FileShelf(files.shelf(FILES).mapValues { Bytes(it.value) })
 

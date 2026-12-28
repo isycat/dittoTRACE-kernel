@@ -25,29 +25,26 @@ fun Project.withSchematic(schematic: Schematic): Project {
     val shelves = SheetShelves(opened?.shelves?.symbols ?: read.symbols.value, read.shelf.value).updated(schematic)
     val pinIds = savedPinIds(schematic)
     val named = head.accepted.flatMapTo(HashSet<Uuid>()) { it.items }
-    val changed = HashMap(files)
-    changed -= sheetFiles(head, files::get).keys
-    for (path in schematic.files.keys) changed[checkedPath(path)] = writeSheetFile(schematic, path, shelves, named)
-    changed.replaceIn(SYMBOLS, SYMBOL_ENDING, shelves.symbols.toByteArrays())
-    changed.replaceIn(FILES, "", shelves.files.toByteArrays())
+    val changed = files.edited {
+        this -= sheetFiles(head, this@withSchematic.files::get).keys
+        for (path in schematic.files.keys) this[checkedPath(path)] = writeSheetFile(schematic, path, shelves, named)
+        replaceIn(SYMBOLS, SYMBOL_ENDING, shelves.symbols.toByteArrays())
+        replaceIn(FILES, "", shelves.files.toByteArrays())
+    }
     checkApart(changed.keys)
     val settings = head.settings.withSchematicSettings("", schematic.settings.copy(project = "", folder = "")).sharedByBoards()
     val sheets = schematic.tops.map {
         ProjectSheet(it.file, it.name, it.page, it.id.takeIf { id -> id != schematic.files[it.file]?.id })
     }
     val saved = head.copy(sheets = sheets, embedded = schematic.embedded, netChains = schematic.netChains)
-    return Project(saved, sameBytes(changed), read.with(OpenedSheets(schematic, shelves), pinIds)).withShared(settings)
+    return Project(saved, changed, read.with(OpenedSheets(schematic, shelves), pinIds)).withShared(settings)
 }
 
-/** These with those of the [folder] that end in [ending] made to be [new], by their names without either. */
-private fun MutableMap<String, ByteArray>.replaceIn(folder: String, ending: String, new: Map<String, ByteArray>) {
-    keys.removeAll { it.startsWith(folder) && it.endsWith(ending) }
+/** Makes the files of the [folder] that end in [ending] the [new] ones, which are by their names without either. */
+private fun ProjectFiles.Editor.replaceIn(folder: String, ending: String, new: Map<String, ByteArray>) {
+    this -= files.keys.filter { it.startsWith(folder) && it.endsWith(ending) }
     for ((name, bytes) in new) this[folder + name + ending] = bytes
 }
-
-/** The [changed] files, where those that say the same as before are the same. */
-private fun Project.sameBytes(changed: Map<String, ByteArray>): Map<String, ByteArray> =
-    changed.mapValues { (path, bytes) -> files[path]?.takeIf { it === bytes || it.contentEquals(bytes) } ?: bytes }
 
 /**
  * This with each of [boards] saved. That their areas are not [filled] as they are now has to be said, so that no copper is kept
@@ -73,21 +70,22 @@ internal fun Project.withContents(
     val shelves = BoardShelves(read.footprints.value.knowing(known), read.shelf.value, sheets)
         .updated(contents.entries.associate { it.key.file to it.value.board }, footprintsOfOthers(contents.keys))
     val shared = sharedText(head.settings)
-    val changed = HashMap(files)
-    for ((board, content) in contents) {
-        val written = writeBoardFiles(content, board.file, shelves, shared)
-        changed.put(board, if (hasCopper(board)) written else BoardFiles(written.board, NONE))
+    val changed = files.edited {
+        for ((board, content) in contents) {
+            val written = writeBoardFiles(content, board.file, shelves, shared)
+            put(board, if (hasCopper(board)) written else BoardFiles(written.board, NONE))
+        }
+        replaceIn(FOOTPRINTS, FOOTPRINT_ENDING, shelves.footprints.toByteArrays())
+        replaceIn(FILES, "", shelves.files.toByteArrays())
     }
-    changed.replaceIn(FOOTPRINTS, FOOTPRINT_ENDING, shelves.footprints.toByteArrays())
-    changed.replaceIn(FILES, "", shelves.files.toByteArrays())
     checkApart(changed.keys)
     val opened = contents.entries.associate { (board, content) ->
         board.file to OpenedFile(content, shelves, hasCopper(board), emptyList())
     }
-    return Project(head, sameBytes(changed), read.with(shelves, opened))
+    return Project(head, changed, read.with(shelves, opened))
 }
 
-private fun MutableMap<String, ByteArray>.put(board: ProjectBoard, written: BoardFiles) {
+private fun ProjectFiles.Editor.put(board: ProjectBoard, written: BoardFiles) {
     this[board.file] = written.board
     this -= listOf(board.fillFile, board.cacheFile)
     if (written.copper.isEmpty()) return

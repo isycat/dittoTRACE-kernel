@@ -78,7 +78,7 @@ private class KicadImport(private val from: KicadFiles) {
             accepted = checkSettings(settings).exclusions,
             libraries = libraries,
         )
-        var project = Project(head, from.files.filterKeys(::isCarried))
+        var project = Project(head, ProjectFiles.of(from.files.filterKeys(::isCarried)))
         if (schematic != null) project = project.withSchematic(schematic)
         if (board != null) {
             val own = BoardSettings(settings.ownOfBoard().withoutExclusions(), from.files[from.rulesFile]?.decodeToString())

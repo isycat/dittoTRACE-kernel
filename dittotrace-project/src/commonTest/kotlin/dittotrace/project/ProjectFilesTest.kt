@@ -1,6 +1,7 @@
 package dittotrace.project
 
 import dittotrace.board.Footprint
+import dittotrace.board.files.readBoard
 import dittotrace.board.sync.BoardScope
 import dittotrace.model.UuidPath
 import dittotrace.packing.Zip
@@ -250,5 +251,42 @@ class ProjectFilesTest {
         val alone = Project.empty("amp").withNewBoard("amp", board)
         assertTrue("file: amp.dittotrace" in alone.text())
         assertEquals(listOf("amp.dittotrace"), Project.read(alone.toFile()).files())
+    }
+
+    @Test
+    fun aFileIsUnpackedOnlyWhenItIsAskedFor() {
+        val content = "a model of a part, a model of a part".encodeToByteArray()
+        val file = amp().withFile("parts/models/part.step", content).toFile()
+        assertContentEquals(content, Project.read(file).files["parts/models/part.step"])
+        // The sum of what is in the file stands 30 bytes before its name in the directory at the end.
+        val name = "parts/models/part.step".encodeToByteArray()
+        val at = (file.size - name.size downTo 0).first { i -> name.indices.all { file[i + it] == name[it] } }
+        val damaged = file.copyOf().also { it[at - SUM_BEFORE_NAME] = (it[at - SUM_BEFORE_NAME] + 1).toByte() }
+        val opened = Project.read(damaged)
+        assertEquals(1, opened.loadSchematic()?.files?.size)
+        val error = assertFailsWith<ProjectError> { opened.files["parts/models/part.step"] }
+        assertTrue(error.message.orEmpty().startsWith("parts/models/part.step: The file is damaged"))
+    }
+
+    @Test
+    fun partsThatLookTheSameShareAFootprint() {
+        fun footprint(id: Int, line: String, turn: Int) = """(footprint "T:R" (layer "F.Cu") (uuid "${id(id)}") (at $id 0)
+            (property "Reference" "R$id" (at 0 -2 0) (layer "F.SilkS")) (property "Value" "R" (at 0 2 0) (layer "F.Fab"))
+            (fp_line $line (stroke (width 0.1) (type solid)) (layer "F.SilkS"))
+            (fp_text user "${'$'}{REFERENCE}" (at 0 0 $turn) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15)))))"""
+
+        fun files(vararg footprints: String): Int {
+            val board = EMPTY_BOARD.dropLast(1) + footprints.joinToString("") + ")"
+            val project = Project.empty("amp").withNewBoard("amp", readBoard(board.encodeToByteArray()).value)
+            return project.files.keys.count { it.startsWith("parts/footprints/") }
+        }
+        val plain = footprint(1, "(start -1 0) (end 1 0)", 0)
+        assertEquals(1, files(plain, footprint(2, "(start 1 0) (end -1 0)", 180)))
+        assertEquals(2, files(plain, footprint(2, "(start -1 0) (end 1 0)", 90)))
+        assertEquals(2, files(plain, footprint(2, "(start -1 0) (end 2 0)", 0)))
+    }
+
+    private companion object {
+        const val SUM_BEFORE_NAME = 30
     }
 }

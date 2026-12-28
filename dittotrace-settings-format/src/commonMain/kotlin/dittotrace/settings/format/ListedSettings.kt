@@ -99,8 +99,8 @@ internal class ClassLines(private val table: SettingTable) {
         val read = SettingsRead()
         node.entries { key, entry ->
             when (key) {
-                LINE -> form.read(entry.line()).settings.members.forEach(read::set)
-                KICAD -> (entry.plain() as? Json.Object)?.members?.forEach(read::set)
+                LINE -> form.read(entry.line()).settings.members.forEach { (path, value) -> read[path] = value }
+                KICAD -> (entry.plain() as? Json.Object)?.members?.forEach { (path, value) -> read[path] = value }
                 else -> read[(texts.find { it.word == key } ?: entry.unknown(key)).path] = Json.Text(entry.text())
             }
         }

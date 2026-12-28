@@ -50,7 +50,7 @@ fun openProject(directory: ProjectDirectory): OpenedProject {
     }
     collector.addIfThere(IGNORE_FILE)
     checkApart(collector.files.keys)
-    return OpenedProject(Project(head, collector.files), collector.others(), collector.missing.sorted())
+    return OpenedProject(Project(head, ProjectFiles.of(collector.files)), collector.others(), collector.missing.sorted())
 }
 
 private class Collector(private val directory: ProjectDirectory) {
@@ -128,9 +128,9 @@ sealed interface SavingStep {
  * has this one. Files that are the same are left alone. Wherever this is broken off, no file is missing that another one names.
  */
 fun Project.savingSteps(before: Project?): List<SavingStep> {
-    val old = before?.toDirectory().orEmpty()
-    val new = toDirectory()
-    val changed = new.filter { (path, bytes) -> old[path]?.let { it === bytes || it.contentEquals(bytes) } != true }
+    val own = this.files + (ProjectHead.FILE to headFile)
+    val old = before?.run { files + (ProjectHead.FILE to headFile) }
+    val changed = own.keys.filter { old == null || !own.isSame(it, old) }
     val designs = head.boards.mapTo(HashSet()) { it.file } + sheetFiles(head, files::get).keys
     val rank = { path: String ->
         when (path) {
@@ -139,6 +139,6 @@ fun Project.savingSteps(before: Project?): List<SavingStep> {
             else -> 0
         }
     }
-    return changed.keys.sortedWith(compareBy({ rank(it) }, { it })).map { SavingStep.Write(it, changed.getValue(it)) } +
-        (old.keys - new.keys).sorted().map(SavingStep::Remove)
+    return changed.sortedWith(compareBy({ rank(it) }, { it })).map { SavingStep.Write(it, own.getValue(it)) } +
+        (old?.keys.orEmpty() - own.keys).sorted().map(SavingStep::Remove)
 }

@@ -18,14 +18,18 @@ import dittotrace.yaml.cleaned
 
 internal fun kicadBoard(path: String): Board = readBoard(kicadFile("$path.kicad_pcb")).value
 
-/** This board as its file gives it back: tracks start at their lower ends, and embedded files are packed as this kernel packs them. */
+/** This board as its file gives it back: tracks start at their lower ends, parts look the same, and embedded files are packed as this kernel packs them. */
 internal fun Board.held(): Board = copy(
     items = items.edited {
         items.forEach { handle, item ->
             when (item) {
                 is TrackSegment -> if (item.end < item.start) set(handle, item.copy(start = item.end, end = item.start))
                 is TrackArc -> if (item.end < item.start) set(handle, item.copy(start = item.end, end = item.start))
-                is Footprint -> set(handle, item.copy(embedded = item.embedded.packedAgain()))
+                is Footprint -> {
+                    val drawings = item.drawings.map { it.asSeen(canTurn = item.constraints.isEmpty()) }
+                    set(handle, item.copy(embedded = item.embedded.packedAgain(), drawings = drawings))
+                }
+
                 is Dimension -> set(handle, item.copy(text = item.text.withCleanAngle()))
                 else -> {}
             }
