@@ -61,14 +61,12 @@ private fun SheetScope.copyFault(libraries: Libraries, source: LibraryId, drawn:
             if (!findings.isOn(Check.LIBRARY_SYMBOL_DIFFERS) || isUnclear || design.settings.parity.isSame(found.item, drawn)) return null
             return Check.LIBRARY_SYMBOL_DIFFERS to "Symbol '$name' doesn't match copy in library '$library'"
         }
-        Lookup.NoLibrary, Lookup.Disabled -> {
-            if (!libraries.isWhole) return null
-            "The current configuration does not include the symbol library '$library'"
-        }
+        Lookup.NoLibrary, Lookup.Disabled ->
+            "The current configuration does not include the symbol library '$library'".takeIf { libraries.isWhole }
         is Lookup.Unreadable -> "The symbol library '$library' was not found at '${found.address}'"
         Lookup.NoItem -> "Symbol '$name' not found in symbol library '$library'"
     }
-    return Check.LIBRARY_SYMBOL_MISSING to missing
+    return missing?.let { Check.LIBRARY_SYMBOL_MISSING to it }
 }
 
 /** The handles, by the paths of their files, of the symbols whose copy differs in what counts for [parity] from the one in its library. */
