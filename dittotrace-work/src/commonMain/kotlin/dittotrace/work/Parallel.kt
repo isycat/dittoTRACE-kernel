@@ -12,11 +12,11 @@ import kotlin.concurrent.atomics.incrementAndFetch
 /** How many threads work is spread over at most. */
 expect val threadCount: Int
 
-/** Runs [work] on [count] threads at once, this one among them, and returns when all are done. It may run less often than that. */
-internal expect fun runOnThreads(count: Int, work: () -> Unit)
+/** Has [work] run on [count] other threads as soon as each is free, and doesn't wait for them. */
+internal expect fun startOnThreads(count: Int, work: () -> Unit)
 
-/** Whether this thread is at work on what several threads do. */
-internal expect var isAtWork: Boolean
+/** What this thread works on together with others, or null while it works on its own. */
+internal expect var atWorkOn: Any?
 
 /** Lets this thread sleep for so many [microseconds] while others work. */
 internal expect fun rest(microseconds: Long)
@@ -40,20 +40,48 @@ private class Offer(val work: () -> Unit) {
     val helpers = AtomicInt(0)
 }
 
-/** What a thread in the middle of its work lets others help with. There is room for one at a time. */
+/**
+ * What several threads work on together. A thread only helps with what belongs to its own team: other work may wait for something
+ * that this thread is about to finish.
+ */
 @OptIn(ExperimentalAtomicApi::class)
-private val offered = AtomicReference<Offer?>(null)
+private class Team {
+    /** What a thread in the middle of its work lets others help with. There is room for one at a time. */
+    val offered = AtomicReference<Offer?>(null)
 
-/** Runs [work] on all threads, also on those that there is none for yet: they can [help]. */
-private fun onThreads(work: () -> Unit) = runOnThreads(threadCount) {
-    isAtWork = true
-    work()
-    isAtWork = false
+    /** How many of the other threads are at work, and whether more may begin. */
+    val others = AtomicInt(0)
+    val isOpen = AtomicInt(1)
 }
 
-/** Runs [work] on this thread and on those that have run out of their own. */
+/**
+ * Runs [work] on this thread and on the others that are free, also on those that there is none for yet: they can [help].
+ * It never waits for a thread that is busy elsewhere, which may itself be waiting for this one.
+ */
 @OptIn(ExperimentalAtomicApi::class)
-private fun share(work: () -> Unit) {
+private fun onThreads(work: () -> Unit) {
+    val team = Team()
+    startOnThreads(threadCount - 1) {
+        team.others.incrementAndFetch()
+        if (team.isOpen.load() == 1) team.runs(work)
+        team.others.decrementAndFetch()
+    }
+    team.runs(work)
+    team.isOpen.store(0)
+    val patience = Patience()
+    while (team.others.load() > 0) patience.rest()
+}
+
+private fun Team.runs(work: () -> Unit) {
+    atWorkOn = this
+    work()
+    atWorkOn = null
+}
+
+/** Runs [work] on this thread and on those of its [team] that have run out of their own. */
+@OptIn(ExperimentalAtomicApi::class)
+private fun share(team: Team, work: () -> Unit) {
+    val offered = team.offered
     val offer = Offer(work)
     val isOpen = offered.compareAndSet(null, offer)
     work()
@@ -63,10 +91,11 @@ private fun share(work: () -> Unit) {
     while (offer.helpers.load() > 0) patience.rest()
 }
 
-/** Helps with what another thread offers, or lets this one rest where none does. */
+/** Helps with what another thread of the team offers, or lets this one rest where none does. */
 @OptIn(ExperimentalAtomicApi::class)
 private fun help(patience: Patience) {
-    val offer = offered.load() ?: return patience.rest()
+    val offered = (atWorkOn as? Team)?.offered
+    val offer = offered?.load() ?: return patience.rest()
     patience.renew()
     offer.helpers.incrementAndFetch()
     // Who offers it waits for its helpers only from when it is taken back.
@@ -87,7 +116,7 @@ fun <S> forEachInParallel(count: Int, state: () -> S, action: (S, Int) -> Unit) 
         if (count > 0) state().let { own -> repeat(count) { action(own, it) } }
         return
     }
-    val isWithinWork = isAtWork
+    val team = atWorkOn as? Team
     val next = AtomicInt(0)
     val unfinished = AtomicInt(count)
     val failure = AtomicReference<Throwable?>(null)
@@ -103,11 +132,11 @@ fun <S> forEachInParallel(count: Int, state: () -> S, action: (S, Int) -> Unit) 
                 }
             }
             val patience = Patience()
-            if (!isWithinWork) while (unfinished.load() > 0 && failure.load() == null) help(patience)
+            if (team == null) while (unfinished.load() > 0 && failure.load() == null) help(patience)
         }.onFailure { failure.compareAndSet(null, it) }
         Unit
     }
-    if (isWithinWork) share(work) else onThreads(work)
+    if (team != null) share(team, work) else onThreads(work)
     failure.load()?.let { throw it }
 }
 
@@ -157,7 +186,7 @@ fun <S, T : Any> mapInParallel(count: Int, needs: List<IntArray>, state: () -> S
         Unit
     }
     // Work that waits for other work can't be offered: whoever helped with it would wait as well.
-    if (isAtWork) {
+    if (atWorkOn != null) {
         work()
     } else if (count > 0) {
         onThreads(work)
