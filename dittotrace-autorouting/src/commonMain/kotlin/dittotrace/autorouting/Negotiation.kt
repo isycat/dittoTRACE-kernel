@@ -244,6 +244,7 @@ internal class Negotiation(
         if (places === link.places) return Result(job.plan, emptySet(), emptyList(), clashes, 1, 0)
         val new = Link(link.number, link.sizes, places, Ends(link.from, link.to, link.leads), link.missing, ground.lattice)
         new.stamp = stamps.of(places, link.sizes, link.leads)
+        if (costs.alone > 0) new.company = stamps.companyOf(new)
         return Result(job.plan, setOf(link), listOf(new), clashes, 1, 0)
     }
 

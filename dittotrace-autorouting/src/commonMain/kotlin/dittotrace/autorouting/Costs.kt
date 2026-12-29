@@ -14,6 +14,8 @@ internal class Costs(
     val stepAhead: Int,
     /** Whether ways are to be straight where that is not much longer. Where room is short, bends help to use it. */
     val isStraight: Boolean = false,
+    /** What a step costs on top where no other track is right beside it that goes the same way. */
+    val alone: Int = 0,
 ) {
     /** What a bend by an eighth of a turn costs, and one by a quarter. */
     val eighthTurn = if (isStraight) DEAR_EIGHTH_TURN else EIGHTH_TURN

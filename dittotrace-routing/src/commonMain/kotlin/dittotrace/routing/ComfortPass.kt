@@ -22,6 +22,8 @@ class ComfortPass(
     /** Nothing is moved out of this, unless it is null. */
     private val area: Box? = null,
     private val stop: StopSign = StopSign.NEVER,
+    /** Whether tracks that go the same way stay right beside each other, instead of as far apart as there is room for. */
+    keepsBundles: Boolean = false,
 ) {
     /** A place where tracks end: at a via, at a pad, or at each other. */
     private inner class Node(var at: Point, val net: Int, var via: RoutedVia?, val canMove: Boolean) {
@@ -44,7 +46,7 @@ class ComfortPass(
         var isSettled = false
     }
 
-    private val comfort = Comfort(world)
+    private val comfort = Comfort(world, keepsBundles)
     private val nodes = LinkedHashMap<Pair<Point, Joint>, Node>()
     private val traces = ArrayList<Trace>()
 

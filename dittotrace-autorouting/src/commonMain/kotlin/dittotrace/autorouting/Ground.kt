@@ -26,6 +26,9 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val lo
     /** How much more a place costs because routes were in each other's way there before. */
     val history: Array<ShortArray> = Array(lattice.layers + 1) { ShortArray(lattice.size) }
 
+    /** For each layer and place how many tracks are right beside it, as [Company] counts them. */
+    val company: List<IntArray> by lazy { List(lattice.layers) { IntArray(lattice.size) } }
+
     /** The vias that [sizes] has at the place [at]. */
     fun viaAt(at: Int, sizes: SizeClass) = sizes.localVia?.takeIf { local != null && at in local } ?: sizes.via
 

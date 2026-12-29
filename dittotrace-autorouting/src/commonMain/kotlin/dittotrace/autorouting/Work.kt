@@ -47,11 +47,22 @@ internal class Work(
         val state = first.after(laid)
         tell(AutoRouteStatus.Stage.ROUTING, state)
         if (limited.isNotEmpty()) return finished(matched(first, laid, limited))
-        val done = finished(restarted(first, paired, repaired(state, LONG_PATIENCE)))
+        val done = finished(restarted(first, paired, joined(first, paired, repaired(state, LONG_PATIENCE), task)))
         if (done.isSound || done.gaps.isNotEmpty() || scope.isLarge) return done
         // What is wrong in the end is so because of how zones are filled then, which other ways can change.
         val nets = done.faults.flatMap { it.items }.mapNotNullTo(HashSet()) { done.book.facts.view[it]?.net }
         return minOf(done, if (stop.isUp()) done else finished(relaid(first, paired, nets)), compareBy { it.gaps.size + it.errors })
+    }
+
+    /** [now], or what comes of [bare] by a plainer [task] where that is better, as tracks that are to look good can leave too little room. */
+    private fun joined(first: Standing, bare: RuleBook, now: Standing, task: Task): Standing {
+        var best = now
+        for (plainer in task.plainer()) {
+            if (stop.isUp() || !mayGetBetter(best)) break
+            val other = repaired(first.after(clean(Pass(bare, plainer, stop, random).run())), LONG_PATIENCE)
+            best = minOf(best, other, compareBy({ it.gaps.size + it.errors }, { it.score }))
+        }
+        return best
     }
 
     /** What comes of [board], on which some things were laid by a work with stricter rules, with the rest laid too. */

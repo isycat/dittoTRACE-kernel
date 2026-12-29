@@ -26,7 +26,7 @@ internal class Errand(
 internal class OwnWork(val vias: List<Int>, val links: List<Link>)
 
 /** Finds the cheapest way from one part of a net to another. One thread uses it at a time, and it keeps its memory for the next one. */
-internal class PathSearch(private val ground: Ground, private val costs: Costs) {
+internal class PathSearch(private val ground: Ground, private val costs: Costs, private val company: Company) {
     private val lattice = ground.lattice
     private val layers = lattice.layers
 
@@ -153,6 +153,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         viaMap = ground.vias[errand.sizes.number]
         viaUse = ground.viaUse[errand.sizes.number]
         markVias(errand)
+        if (costs.alone > 0) company.leaveOut(errand.own.links)
         for (link in errand.own.links) markOwn(link, errand.sizes, window)
         queue.clear()
     }
@@ -392,8 +393,10 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         }
         val step = costs.step[layer][way] + turn
         if (best <= cost + step) return
-        val price = placePrice(global(nextX, nextY), local)
-        val whole = cost + minOf(step + price, Costs.MOST)
+        val global = global(nextX, nextY)
+        val price = placePrice(global, local)
+        val isAlone = costs.alone > 0 && price != CLOSED && !company.isAt(layer, global, way % Company.AXES)
+        val whole = cost + minOf(step + price + if (isAlone) costs.alone else 0, Costs.MOST)
         if (price == CLOSED || best <= whole) return
         val all = whole + rest(layer, nextX, nextY)
         if (isTooDear(all)) return

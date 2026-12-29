@@ -34,13 +34,19 @@ internal class Task(
     /** For nets that need short ways, how much of what places cost others they pay, in percent. */
     val shares: Map<Int, Int> = emptyMap(),
     val pace: Pace = Pace.HASTY,
+    private val neatness: Neatness = Neatness.BUNDLED,
 ) {
     val options: AutoRouteOptions get() = scope.options
 
     val isMiddling: Boolean get() = scope.isMiddling
 
+    private val mayBeNeat: Boolean get() = pace == Pace.THRIFTY && !isMiddling
+
     /** Whether tracks are to be straight and to have room, though that takes some. Boards with many joints would need more vias for it. */
-    val isGenerous: Boolean get() = pace == Pace.THRIFTY && !isMiddling
+    val isGenerous: Boolean get() = mayBeNeat && neatness != Neatness.PLAIN
+
+    /** Whether tracks that go the same way are to be right beside each other. */
+    val isBundled: Boolean get() = mayBeNeat && neatness == Neatness.BUNDLED
 
     /** Whether it is part of so much work that dear vias would take far too long. */
     val isLarge: Boolean get() = scope.isLarge
@@ -57,7 +63,23 @@ internal class Task(
 
     fun sharing(shares: Map<Int, Int>, pace: Pace): Task = Task(scope, nets, area, effort, shares = shares, pace = pace)
 
+    /** The same with less [Neatness], from the neatest on, or nothing where it is plain already. */
+    fun plainer(): List<Task> = Neatness.entries.filter { mayBeNeat && it > neatness }
+        .map { Task(scope, nets, area, effort, shares = shares, pace = pace, neatness = it) }
+
     fun forcing(force: Force, layers: LayerSet? = this.layers): Task = Task(scope, nets, area, effort, force = force, layers = layers)
+}
+
+/** How much is given for a look that is easy to follow. The more it is, the more likely something finds no room on a dense board. */
+internal enum class Neatness {
+    /** Tracks are straight, keep off other things, and go side by side where they go the same way. */
+    BUNDLED,
+
+    /** Tracks are straight and keep off other things. */
+    STRAIGHT,
+
+    /** Tracks take the shortest ways. */
+    PLAIN,
 }
 
 /** How much time a pass may take. */
@@ -123,7 +145,7 @@ internal class Pass(
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
         val weaver = weaver(bench, ground)
         plans.forEach(weaver::lay)
-        weaver.tidy()
+        weaver.tidy(isEndsOnly = task.isBundled)
         if (weaver.branch.added.isEmpty()) return book
         return book.after(bench.boardWith(weaver.branch, random))
     }
@@ -188,15 +210,17 @@ internal class Pass(
             }
             AutoRouteOptions.Aim.SHORTER_TRACKS -> CHEAP_VIA
         }
+        val alone = if (task.isBundled) ALONE else 0
         val share = VIA_SHARES_OF[task.effort.care % VIA_SHARES_OF.size]
         return Costs(
-            via = minOf(length / VIA_SHARES * share / lattice.pitch * Costs.STEP, DEAREST_VIA),
+            via = minOf(length / VIA_SHARES * share / lattice.pitch * (Costs.STEP + alone), DEAREST_VIA),
             steps = steps(layers),
             isOpen = BooleanArray(layers.size) {
                 task.layers?.contains(layers[it]) ?: !board.layers.use(layers[it]).isPlane
             },
             stepAhead = if (task.effort.isHasty) Costs.HASTY_STEP else Costs.STEP,
             isStraight = task.isGenerous,
+            alone = alone,
         )
     }
 
@@ -238,6 +262,9 @@ internal class Pass(
         const val DEAREST_VIA = Costs.MOST / 2
         const val SPARED_VIA = 32_000_000
         const val CHEAP_VIA = 700_000
+
+        /** What a step costs on top that has no track of another net right beside it, so that those that go the same way make bundles. */
+        const val ALONE = 3
 
         /** What a step costs on top that goes across the direction of most tracks on its layer. */
         const val ACROSS = 3

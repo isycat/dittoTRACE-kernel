@@ -53,6 +53,12 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
         return stamp.map(Runs::sorted)
     }
 
+    /** The places right beside the way of [link]. */
+    fun companyOf(link: Link): IntArray {
+        val layer = link.places.first() / lattice.size
+        return Company.of(link.places, distances.between(link.sizes, layer, link.sizes, layer), lattice)
+    }
+
     /** What is on [layer], or a via, between two places. */
     private class Kind(val sizes: SizeClass, val layer: Int, val from: Int, val to: Int)
 
@@ -142,6 +148,8 @@ internal class Stamps(private val ground: Ground, private val distances: Distanc
             for (link in gone) change(link.stamp[i], map, -1)
             for (link in news) change(link.stamp[i], map, 1)
         }
+        for (link in gone) Company.change(ground, link, -1)
+        for (link in news) Company.change(ground, link, 1)
     }
 
     private fun change(runs: Runs, map: ShortArray, by: Int) = runs.forEach { y, from, to ->
