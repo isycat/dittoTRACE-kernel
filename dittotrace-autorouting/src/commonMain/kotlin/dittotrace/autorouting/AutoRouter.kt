@@ -33,6 +33,7 @@ class AutoRouter(
             last = work(asked)
             state = last.rest(state.book.facts.board)
         }
+        state = last.eased(state)
         val done = AutoRouteResult(state.book.facts.board, wanted, last.openJoints(state), state.vias, state.allFaults)
         tell(AutoRouteStatus.Stage.FINISHING, state)
         return done

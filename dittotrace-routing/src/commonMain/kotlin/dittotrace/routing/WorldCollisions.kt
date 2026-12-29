@@ -91,7 +91,7 @@ private fun mayJoin(item: RoutedItem, head: RoutedItem): Boolean =
     (item.net == head.net && head.net != NoNet.NEVER) || item.isFreePad || head.isFreePad
 
 /** The clearance that counts between the two, or -1 where they may touch. */
-private fun World.neededClearance(item: RoutedItem, head: RoutedItem, search: ObstacleSearch): Int {
+internal fun World.neededClearance(item: RoutedItem, head: RoutedItem, search: ObstacleSearch): Int {
     val ignoresOwnNet = search.ignoresOwnNet && !(item is Hole && head is Hole) && !rules.hasPhysicalRules
     if (ignoresOwnNet && mayJoin(item, head)) return -1
     return when (rules.keepout(item, head).let { if (it == Keepout.NONE) rules.keepout(head, item) else it }) {

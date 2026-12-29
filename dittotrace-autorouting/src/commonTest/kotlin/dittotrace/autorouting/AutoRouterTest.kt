@@ -24,10 +24,12 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
 import dittotrace.geometry.distanceTo
 import dittotrace.geometry.nearestPoint
+import dittotrace.maths.squareRootFloor
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.nets.NetClasses
 import dittotrace.work.StopSign
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -221,6 +223,47 @@ class AutoRouterTest {
     }
 
     @Test
+    fun tracksKeepAwayFromTheEdgeWhereThereIsRoom() {
+        // The shortest way goes right round the end of the slot.
+        val slot = cutout(18.0, -1.0, 20.0, 12.0)
+        val book = book(slot + pad("A", 10, 5) + pad("A", 28, 5), edge = 200_000)
+        val board = book.route().board
+        book.assertSound(board, gaps = 0)
+        val end = Segment(18 * MM, 12 * MM, 20 * MM, 12 * MM)
+        val gap = board.all<TrackSegment>().minOf { (it.shape.squaredDistanceTo(end)).let(::squareRootFloor) - it.width / 2 }
+        assertTrue(gap > 500_000, "$gap")
+    }
+
+    @Test
+    fun tracksKeepAwayFromEachOtherWhereThereIsRoom() {
+        val pads = (0 until 4).joinToString("") { pad("N$it", 5, 10 + it, size = 0.4) + pad("N$it", 35, 14 + it, size = 0.4) }
+        val book = book(pads)
+        val board = book.route(AutoRouteOptions(layers = LayerSet.of(Layer.FRONT_COPPER))).board
+        book.assertSound(board, gaps = 0)
+        val tracks = board.all<TrackSegment>()
+        val gap = tracks.minOf { one ->
+            val others = tracks.filter { it.net != one.net }
+            others.minOf { squareRootFloor(it.shape.squaredDistanceTo(one.shape)) - (it.width + one.width) / 2 }
+        }
+        assertTrue(gap > 300_000, "$gap")
+    }
+
+    @Test
+    fun viasStayOutOfPads() {
+        // The pads are large enough to have vias in them, and the way on the front is shut.
+        val pads = pad("A", 10, 12, size = 3.0) + pad("A", 30, 12, size = 3.0)
+        val book = book(track(20 to 1, 20 to 24, "F.Cu", "W", " (locked yes)") + pads)
+        val board = book.route().board
+        book.assertSound(board, gaps = 0)
+        val vias = board.all<Via>()
+        assertEquals(2, vias.size)
+        for (via in vias) {
+            val gap = listOf(10, 30).minOf { x -> maxOf(abs(via.at.x - x * MM), abs(via.at.y - 12 * MM)) } - 1_500_000 - via.drill / 2
+            assertTrue(gap > 0, "$gap")
+        }
+    }
+
+    @Test
     fun aStoppedRunSaysWhatIsOpen() {
         val result = crossing.route(stop = StopSign { true })
         assertEquals(List(6) { OpenJoint.Reason.STOPPED }, result.open.map { it.reason })
@@ -321,6 +364,8 @@ class AutoRouterTest {
         assertEquals(0, heard.last().open)
         assertEquals(AutoRouteStatus.Stage.entries, heard.map { it.stage }.distinct())
     }
+
+    private val TrackSegment.shape: Segment get() = Segment(start, end)
 
     private fun RuleBook.route(options: AutoRouteOptions = AutoRouteOptions(), stop: StopSign = StopSign.NEVER): AutoRouteResult =
         AutoRouter(this, options, stop, Random(1)).run()

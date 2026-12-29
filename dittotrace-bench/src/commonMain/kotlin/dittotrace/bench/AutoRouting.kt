@@ -50,6 +50,7 @@ private fun routeAgain(design: Design, keepsVias: Boolean, folder: String?) {
     println("${design.name}: ${result.wanted - result.open.size} of ${result.wanted} joints in ${time.inWholeMilliseconds} ms")
     println("  before: ${routed.summary}")
     println("  now:    ${result.board.summary}")
+    Nearness(filled.after(result.board)).lines().forEach { println("  near:   $it") }
     result.open.forEach { println("  open: ${routed.nets.name(it.net)} from ${it.from.at} to ${it.to.at}, ${it.reason}") }
     result.faults.forEach { println("  known: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
     newFaults(filled, result).forEach { println("  new: ${it.check} ${it.severity} ${it.text} at ${it.at}") }

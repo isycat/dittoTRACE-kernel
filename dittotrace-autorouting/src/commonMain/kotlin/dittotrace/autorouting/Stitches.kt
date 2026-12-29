@@ -18,6 +18,7 @@ import dittotrace.routing.RoutingBench
 import dittotrace.routing.World
 import dittotrace.routing.findObstacles
 import dittotrace.routing.firstObstacle
+import dittotrace.routing.isAtOwnPad
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
 import kotlin.random.Random
@@ -172,7 +173,8 @@ internal class Stitches(
         val form = generateSequence(SizeClasses(bench, state.book.facts, listOf(net)).of.getValue(net)) { it.narrow }.last().via
         val ways = placesIn(island, heldIn(state, net)).mapNotNull { at ->
             val via = RoutedVia(at, form, net)
-            blockersOf(bench.world, via)?.let { via to it }
+            val blockers = if (bench.world.isAtOwnPad(via, Surveyor.PAD_TO_VIA)) null else blockersOf(bench.world, via)
+            blockers?.let { via to it }
         }
         val known = state.book.facts.board.handles
         return ways.sortedBy { it.second.size }.distinctBy { it.second }.take(MOST_PUSHES).map { (via, blockers) ->
@@ -245,4 +247,4 @@ internal class Stitches(
     }
 }
 
-private fun World.hasRoomFor(via: RoutedVia): Boolean = firstObstacle(via) == null
+private fun World.hasRoomFor(via: RoutedVia): Boolean = firstObstacle(via) == null && !isAtOwnPad(via, Surveyor.PAD_TO_VIA)
