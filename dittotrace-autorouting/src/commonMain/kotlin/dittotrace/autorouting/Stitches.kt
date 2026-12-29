@@ -1,12 +1,18 @@
 package dittotrace.autorouting
 
+import dittotrace.board.BoardItem
+import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.board.connectivity.Cluster
 import dittotrace.board.connectivity.Node
 import dittotrace.geometry.Point
+import dittotrace.geometry.Segment
 import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import dittotrace.model.Severity
+import dittotrace.model.Uuid
+import dittotrace.routing.LayerRange
+import dittotrace.routing.RoutedSegment
 import dittotrace.routing.RoutedVia
 import dittotrace.routing.RoutingBench
 import dittotrace.routing.World
@@ -29,15 +35,21 @@ internal class Stitches(
 
     /** [state] with its zones as they were asked for, where as many pieces of them as can be are joined to the rest. */
     fun laid(state: Standing): Standing {
-        val first = stitchedAll(state)
-        if (!scope.mindsIslands) return first
-        val pushed = pushedIn(state, looseIn(first))
-        if (pushed === state) return first
-        return listOf(first, stitchedAll(pushed)).minWith(
-            compareBy({
-                it.wrong
-            }, { it.misses }, { looseIn(it).values.sumOf { all -> all.size } }),
-        )
+        var bare = state
+        var best = stitchedAll(state)
+        val rounds = when {
+            scope.forbidsIslands -> MOST_ROUNDS
+            scope.mindsIslands -> 1
+            else -> 0
+        }
+        repeat(rounds) {
+            bare = pushedIn(bare, looseIn(best)).takeIf { it !== bare } ?: return best
+            val next = stitchedAll(bare)
+            val rank = compareValuesBy(next, best, { it.wrong }, { it.misses }, { looseIn(it).values.sumOf { all -> all.size } })
+            if (rank >= 0) return best
+            best = next
+        }
+        return best
     }
 
     private fun stitchedAll(state: Standing): Standing {
@@ -113,14 +125,21 @@ internal class Stitches(
         if (needed.isEmpty() || stop.isUp() || tries++ == MOST_TRIES) return state
         together(state, needed)?.let { return it }
         val half = needed.size / 2
-        return if (half == 0) state else joined(joined(state, needed.take(half)), needed.drop(half))
+        val others = if (half == 0 && scope.forbidsIslands) needed.single().drop(1) else emptyList()
+        return when {
+            half > 0 -> joined(joined(state, needed.take(half)), needed.drop(half))
+            others.isEmpty() -> state
+            else -> joined(state, listOf(others))
+        }
     }
 
-    /** A [via] for a piece that joins nothing, and the handles of what is in the way of it. */
-    private class Push(val via: Via, val layer: Layer, val blockers: Set<Int>)
+    /**
+     * An [item] at a place on a piece on [layer] that joins nothing, and the handles of what is in the way of it. It is a via to other
+     * copper of its net, or else a short track, which is laid on from there like any other one.
+     */
+    private class Push(val item: BoardItem, val net: Int, val at: Point, val layer: Layer, val blockers: Set<Int>)
 
-    private fun Push.isNeeded(state: Standing): Boolean =
-        islands(state, via.net) { it.isOrphaned }.any { it.layer == layer && it.covers(via.at) }
+    private fun Push.isNeeded(state: Standing): Boolean = islands(state, net) { it.isOrphaned }.any { it.layer == layer && it.covers(at) }
 
     /** [state] with one of each of [ways] done, or null where that makes anything worse. */
     private fun together(state: Standing, ways: List<List<Push>>): Standing? {
@@ -128,7 +147,7 @@ internal class Stitches(
         repeat(MOST_PUSHES) {
             val bare = state.pushed(left.map { it.first() })
             val places = bare.faults.filter { it.severity == Severity.ERROR }.map { it.at }
-            val next = left.map { way -> if (places.any { it.distanceTo(way.first().via.at) < NEAR }) way.drop(1) else way }
+            val next = left.map { way -> if (places.any { it.distanceTo(way.first().at) < NEAR }) way.drop(1) else way }
             if (next == left) return mended(bare).takeIf { it.isNoWorseThan(state) }
             left = next.filter { it.isNotEmpty() }
         }
@@ -142,7 +161,7 @@ internal class Stitches(
         val items = book.facts.board.items
         val board = book.facts.board.edited {
             pushes.flatMapTo(HashSet()) { it.blockers }.forEach { if (items.find(it) != null) remove(it) }
-            pushes.forEach { add(it.via) }
+            pushes.forEach { add(it.item) }
         }
         return after(book.after(board))
     }
@@ -159,8 +178,25 @@ internal class Stitches(
         return ways.sortedBy { it.second.size }.distinctBy { it.second }.take(MOST_PUSHES).map { (via, blockers) ->
             val branch = bench.world.branch()
             branch.add(via)
-            Push(bench.boardWith(branch, random).all<Via>().first { it.id !in known }, island.layer, blockers)
-        }.toList()
+            Push(bench.boardWith(branch, random).all<Via>().first { it.id !in known }, net, via.at, island.layer, blockers)
+        }.toList() + listOfNotNull(if (scope.forbidsIslands) startIn(island, bench, net, random) else null)
+    }
+
+    /** A short track on [island], or null where there is no room for one. */
+    private fun startIn(island: Node.Island, bench: RoutingBench, net: Int, random: Random): Push? {
+        val layer = bench.rules.numbers.number(island.layer)
+        val sizes = generateSequence(SizeClasses(bench, bench.rules.book.facts, listOf(net)).of.getValue(net)) { it.narrow }.last()
+        val width = sizes.widths[layer]
+        fun ends(at: Point) = at to at + Point(START, 0)
+        fun hasRoomFor(ends: Pair<Point, Point>): Boolean {
+            val track = RoutedSegment(Segment(ends.first, ends.second), width, LayerRange.of(layer), net)
+            return bench.world.firstObstacle(track) == null
+        }
+        val place = placesOn(island).filter { at -> ends(at).toList().all { island.covers(it) } }
+            .firstOrNull { at -> hasRoomFor(ends(at)) }
+            ?: return null
+        val (start, end) = ends(place)
+        return Push(TrackSegment(Uuid.random(random), start, end, width, island.layer, net), net, start, island.layer, emptySet())
     }
 
     /** The handles of the tracks and vias that are in the way of [via] in [world], or null where something else is, or what has its length. */
@@ -170,23 +206,33 @@ internal class Stitches(
 
     /** The places on [island] where one of [held] is on another layer. */
     private fun placesIn(island: Node.Island, held: List<Node.Island>): Sequence<Point> {
+        val others = held.filter { it.layer != island.layer && it.box.intersects(island.box) }
+        return placesOn(island).filter { at -> others.any { it.covers(at) } }
+    }
+
+    private fun placesOn(island: Node.Island): Sequence<Point> {
         val box = island.box
-        val others = held.filter { it.layer != island.layer && it.box.intersects(box) }
         val step = maxOf(maxOf(box.width, box.height).toInt() / MOST_STEPS, LEAST_STEP)
         val rows = (box.top + step / 2..box.bottom step step).asSequence()
         val places = rows.flatMap { y -> (box.left + step / 2..box.right step step).asSequence().map { x -> Point(x, y) } }
-        return places.filter { at -> scope.options.area?.contains(at) != false && island.covers(at) && others.any { it.covers(at) } }
+        return places.filter { at -> scope.options.area?.contains(at) != false && island.covers(at) }
     }
 
     private val Standing.wrong: Int get() = gaps.size + errors
 
     private companion object {
+        /** How often others go elsewhere for pieces that are loose, as they can cut off others there. */
+        const val MOST_ROUNDS = 3
+
         /** A piece can be joined to one that was loose itself before. */
         const val ROUNDS = 2
 
         /** How many places are tried along each side of a piece at most, and how far apart they are at least. */
         const val MOST_STEPS = 40
         const val LEAST_STEP = 100_000
+
+        /** How long a track is that is laid on from a piece, in nanometres. */
+        const val START = 100_000
 
         /** How often others are made to give way to vias. */
         const val MOST_TRIES = 8

@@ -97,7 +97,8 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
         )
         val best = otherSides(plan, half.filterKeys { groups.of(it) == ends[0] })
         val work = workIn(window, plan.links, state.links.filter { it.bounds.meets(window, gap) }.flatMap { viasOf(it) })
-        var sizes: SizeClass? = plan.sizes.narrow?.takeIf { missing.clashes >= WIDE_TRIES && !pressure.isThorough } ?: plan.sizes
+        val isNarrowFirst = missing.clashes >= WIDE_TRIES && pressure.look == Pressure.Look.FIRST
+        var sizes: SizeClass? = plan.sizes.narrow?.takeIf { isNarrowFirst } ?: plan.sizes
         var isAtEdge = false
         while (sizes != null) {
             val isNarrow = sizes !== plan.sizes

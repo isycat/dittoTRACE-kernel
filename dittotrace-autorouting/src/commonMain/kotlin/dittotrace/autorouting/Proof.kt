@@ -1,11 +1,14 @@
 package dittotrace.autorouting
 
+import dittotrace.board.ItemKey
 import dittotrace.board.connectivity.Cluster
 import dittotrace.board.connectivity.Gap
 import dittotrace.board.connectivity.Node
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.readsPlaces
+import dittotrace.board.view.BoardOutline
+import dittotrace.geometry.AreaIndex
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
@@ -27,24 +30,52 @@ import kotlin.math.sqrt
  * that fits is missed. It is about tracks and vias through the whole board that are as small as the router makes them. A joint it says
  * nothing about may still be impossible.
  */
-internal class Proof(private val scope: Scope, state: Standing, private val stop: StopSign) {
+internal class Proof(private val scope: Scope, private val state: Standing, private val stop: StopSign) {
     /** The board with nothing but what stays there in any case. */
-    private val bare: RuleBook = state.book.after(
-        state.book.facts.board.edited { state.book.facts.view.forEach { if (scope.isOurs(it)) remove(it.key.handle) } },
-    )
+    private val bare: RuleBook by lazy(LazyThreadSafetyMode.NONE) {
+        val facts = state.book.facts
+        state.book.after(facts.board.edited { facts.view.forEach { if (scope.isOurs(it)) remove(it.key.handle) } })
+    }
     private val connectivity = state.book.facts.connectivity.value
     private val nets = state.gaps.mapTo(LinkedHashSet()) { it.from.node.net }
 
     // Where rules differ from place to place, what holds for the middle of a square may not hold for all of it.
-    private val isPossible = ConstraintKind.entries.none(bare::readsPlaces)
+    private val isPossible = ConstraintKind.entries.none(state.book::readsPlaces)
     private val bench by lazy(LazyThreadSafetyMode.NONE) { RoutingBench(bare) }
     private val sizes by lazy(LazyThreadSafetyMode.NONE) { SizeClasses(bench, bare.facts, nets.toList()) }
     private var left = MOST_PROBES
 
+    /** The items of the pieces that were found to have no way out, with the reason. */
+    val shut = HashMap<ItemKey, OpenJoint.Reason>()
+
+    /** The items of all pieces that have no copper on the board at all, as nothing may be laid across its edge. */
+    fun outside(): Map<ItemKey, OpenJoint.Reason> = buildMap {
+        val outline = BoardOutline.of(state.book.facts.board).takeIf { it.isWhole && it.area.isNotEmpty() }?.let { AreaIndex(it.area) }
+        for (cluster in nets.flatMap { connectivity.wiring(it).clusters }) {
+            val isOnBoard = outline == null || cluster.nodes.any { node ->
+                val item = state.book.facts.view[node.key]
+                // Areas are cut off at the edge.
+                node is Node.Island || item == null || node.layers.any { layer -> item.shape(layer)?.let(outline::meets) == true }
+            }
+            if (!isOnBoard) put(cluster, OpenJoint.Reason.OUT_OF_BOARD)
+        }
+    }
+
+    private fun MutableMap<ItemKey, OpenJoint.Reason>.put(cluster: Cluster, reason: OpenJoint.Reason) {
+        for (node in cluster.nodes) {
+            val item = state.book.facts.view[node.key]
+            // Areas of copper can be in several pieces at once, and what is laid here may go again.
+            if (node !is Node.Island && item != null && !scope.isOurs(item)) put(node.key, reason)
+        }
+    }
+
     fun isImpossible(gap: Gap): Boolean {
         if (!isPossible) return false
         val clusters = connectivity.wiring(gap.from.node.net).clusters
-        return listOf(gap.from.node, gap.to.node).any { end -> isShutIn(clusters.first { end in it.nodes }, clusters) }
+        val ends = listOf(gap.from.node, gap.to.node).map { node -> clusters.first { node in it.nodes } }
+        val end = ends.firstOrNull { isShutIn(it, clusters) }
+        if (end != null) shut.put(end, OpenJoint.Reason.IMPOSSIBLE)
+        return end != null
     }
 
     /** Whether there is no way from [cluster] to any other of [clusters]. */

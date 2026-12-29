@@ -53,11 +53,22 @@ internal class Pressure(
     val isHard: Boolean,
     /** How much of what places cost others a net pays, in percent. Those that need the shortest way pay little, so that others make way. */
     val share: Int = WHOLE,
-    /** Whether the very cheapest way is wanted, however many places have to be looked at for it. */
-    val isThorough: Boolean = false,
+    val look: Look = Look.FIRST,
 ) {
     /** The pressure on a net that pays this [share]. */
-    fun shared(share: Int): Pressure = if (share == WHOLE) this else Pressure(present * share / WHOLE, isHard, share, isThorough)
+    fun shared(share: Int): Pressure = if (share == WHOLE) this else Pressure(present * share / WHOLE, isHard, share, look)
+
+    /** Which way is wanted. */
+    enum class Look {
+        /** One that is found soon, with narrow tracks where wide ones were often in the way of others. */
+        FIRST,
+
+        /** One that is found soon too, but with narrow tracks only where wide ones have no room now. */
+        BETTER,
+
+        /** The very cheapest, however many places have to be looked at for it. */
+        BEST,
+    }
 
     companion object {
         const val WHOLE = 100

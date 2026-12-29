@@ -98,6 +98,20 @@ class AutoRouterTest {
     }
 
     @Test
+    fun nothingIsTriedForWhatIsNotOnTheBoard() {
+        // The pad beyond the edge is between the others, which are joined past it.
+        val pads = pad("A", 5, 10) + pad("A", 20, -5) + pad("A", 35, 10) + pad("B", 5, 20) + pad("B", 35, 20)
+        val book = book(pads)
+        val stages = ArrayList<AutoRouteStatus>()
+        val result = AutoRouter(book, random = Random(1)) { stages += it }.run()
+        assertEquals(3, result.wanted)
+        assertEquals(listOf(book.net("A") to OpenJoint.Reason.OUT_OF_BOARD), result.open.map { it.net to it.reason })
+        assertTrue(result.isKnownImpossible && result.faults.isEmpty())
+        assertTrue(stages.count { it.stage == AutoRouteStatus.Stage.REPAIRING } <= 1, "$stages")
+        book.assertSound(result.board, gaps = 1)
+    }
+
+    @Test
     fun whatOnlyFindsNoWayIsNotCalledImpossible() {
         // There is room for one of the three on each layer, whichever it is.
         val names = listOf("A", "B", "C")

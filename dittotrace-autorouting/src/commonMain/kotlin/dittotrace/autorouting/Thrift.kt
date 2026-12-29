@@ -16,7 +16,12 @@ internal class Thrift(
     private val plans: List<NetPlan>,
     private val workers: List<NetRouter>,
     private val stop: StopSign,
+    /** Whether there is so much to look at that good ways have to do where the best ones would take long. */
+    private val isLarge: Boolean,
 ) {
+    private val look = if (isLarge) Pressure.Look.BETTER else Pressure.Look.BEST
+    private val hard = Pressure(0, isHard = true, look = look)
+
     /** What places cost before any routes were in each other's way. */
     private val firstHistory = ground.history.map { it.copyOf() }
 
@@ -28,7 +33,7 @@ internal class Thrift(
     /** Links of a net, and others that cost less. */
     private class Offer(val plan: NetPlan, val gone: List<Link>, val news: List<Link>)
 
-    /** Lays nets anew that can do with less, and where [isPushing] also those that others have to make way for. */
+    /** Lays what is open still, and nets anew that can do with less, where [isPushing] also those that others have to make way for. */
     fun run(isPushing: Boolean) {
         firstHistory.forEachIndexed { i, map -> map.copyInto(ground.history[i]) }
         for (share in PRICES) joinOpen(costs.via * share / Pressure.WHOLE)
@@ -38,7 +43,7 @@ internal class Thrift(
         if (!isPushing || open * FEW > plans.size) return
         for (share in PRICES) {
             val price = costs.via * share / Pressure.WHOLE
-            forEachOffer(costly(), Pressure(price, isHard = false, isThorough = true)) { offer -> push(offer) }
+            forEachOffer(costly(), Pressure(price, isHard = false, look = look)) { offer -> push(offer) }
             saveAlone()
         }
     }
@@ -48,7 +53,7 @@ internal class Thrift(
         for (plan in plans) {
             if (stop.isUp() || !plan.isOpen) continue
             val number = plan.newLinkNumbers(plan.missing.size)
-            val news = workers[0].laid(plan, plan.links, number, Pressure(price, isHard = false, isThorough = true)) ?: continue
+            val news = workers[0].laid(plan, plan.links, number, Pressure(price, isHard = false, look = look)) ?: continue
             push(Offer(plan, plan.links.toList(), plan.links + news), isNeeded = true)
         }
     }
@@ -62,12 +67,21 @@ internal class Thrift(
     }
 
     private fun saveAlone() {
-        for (round in 0 until MOST_ROUNDS) {
+        for (round in 0 until if (isLarge) FEW_ROUNDS else MOST_ROUNDS) {
             var isAny = false
             val all = costly().let { if (round % 2 == 1) it.reversed() else it }
-            forEachOffer(all, HARD) { offer -> if (Changes().isTaken(offer)) isAny = true }
+            forEachOffer(all, hard) { offer -> if (Changes().isTaken(offer)) isAny = true }
             if (!isAny || stop.isUp()) return
         }
+    }
+
+    /**
+     * [all] in batches of nets that are looked at at the same time. On large boards these are nets that are about as long as each other, so
+     * that no thread waits for another one.
+     */
+    private fun inBatches(all: List<NetPlan>): List<List<NetPlan>> {
+        val sorted = if (isLarge) all.sortedByDescending { plan -> plan.missing.sumOf { it.box.width + it.box.height } } else all
+        return sorted.chunked(BATCH)
     }
 
     /**
@@ -76,7 +90,7 @@ internal class Thrift(
      */
     @OptIn(ExperimentalAtomicApi::class)
     private fun forEachOffer(all: List<NetPlan>, pressure: Pressure, action: (Offer) -> Unit) {
-        for (batch in all.chunked(BATCH)) {
+        for (batch in inBatches(all)) {
             if (stop.isUp()) return
             val next = AtomicInt(0)
             val numbers = batch.map { it.newLinkNumbers(it.missing.size) }
@@ -129,7 +143,8 @@ internal class Thrift(
         if (offer.plan.links != offer.gone) return
         val changes = Changes()
         changes.make(offer.plan, offer.gone, offer.news)
-        val isDone = plans.filter { it !== offer.plan && it.isHitBy(offer.news) }.all { makesWay(it, changes) } &&
+        val hit = plans.filter { it !== offer.plan && it.isHitBy(offer.news) }
+        val isDone = hit.all { (isNeeded || it in movable) && makesWay(it, changes) } &&
             offer.news.none { stamps.isInTheWay(it, offer.plan.links) }
         if (!isDone || (!isNeeded && changes.cost >= 0)) changes.takeBack()
     }
@@ -140,18 +155,16 @@ internal class Thrift(
     /** Lays those links of [plan] anew that others are in the way of, or all of them where that is cheaper. */
     private fun makesWay(plan: NetPlan, changes: Changes): Boolean {
         val bad = plan.links.filter { stamps.isInTheWay(it, plan.links) }
-        if (bad.isEmpty() || plan !in movable) return bad.isEmpty()
+        if (bad.isEmpty()) return true
         val gone = plan.hangingOn(bad)
         val worker = workers[0]
-        val news = worker.laid(plan, plan.links.filter { it !in gone }, plan.newLinkNumbers(plan.missing.size), HARD) ?: return false
+        val news = worker.laid(plan, plan.links.filter { it !in gone }, plan.newLinkNumbers(plan.missing.size), hard) ?: return false
         changes.make(plan, gone, news)
-        worker.cheaper(plan, plan.newLinkNumbers(plan.missing.size), HARD)?.let { changes.make(plan, it.gone, it.news) }
+        worker.cheaper(plan, plan.newLinkNumbers(plan.missing.size), hard)?.let { changes.make(plan, it.gone, it.news) }
         return true
     }
 
     private companion object {
-        val HARD = Pressure(0, isHard = true, isThorough = true)
-
         /** What a place that another net has costs in each round, in percent of a via. */
         val PRICES = intArrayOf(10, 20)
 
@@ -160,6 +173,7 @@ internal class Thrift(
 
         /** How often all nets are looked at again while that saves anything. */
         const val MOST_ROUNDS = 3
+        const val FEW_ROUNDS = 2
 
         /** How many nets are looked at at the same time, whatever the number of threads. */
         const val BATCH = 16

@@ -59,6 +59,16 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     private var goalTop = 0
     private var goalRight = 0
     private var goalBottom = 0
+
+    /** For each layer whether the way can end there. On others it takes one more via at least. */
+    private val isGoalLayer = BooleanArray(layers)
+
+    // The area that the vias of the net itself are in, where it can change layers for nothing, and what is to be paid from there at least.
+    private var ownLeft = 0
+    private var ownTop = 0
+    private var ownRight = 0
+    private var ownBottom = 0
+    private var fromOwn = 0
     private lateinit var trackMaps: Array<ShortArray>
     private lateinit var trackUse: Array<ShortArray>
     private lateinit var viaMap: ShortArray
@@ -92,7 +102,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     /** The place where the way ends, [NONE], or [TOO_FAR] where more than [most] places would have to be looked at. */
     private fun search(errand: Errand, most: Int): Int {
         prepare(errand)
-        return if (markGoals(errand) && start(errand)) run(most) else NONE
+        if (!markGoals(errand)) return NONE
+        boundOwnVias(errand)
+        return if (start(errand)) run(most) else NONE
     }
 
     private fun prepare(errand: Errand) {
@@ -119,10 +131,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         net = errand.net.toShort()
         present = errand.pressure.present
         share = errand.pressure.share
-        ahead = if (errand.pressure.isThorough) {
-            Costs.STEP
-        } else {
-            maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AHEAD_SHARE / PERCENT, MOST_AHEAD))
+        ahead = when (errand.pressure.look) {
+            Pressure.Look.BEST -> Costs.STEP
+            else -> maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AHEAD_SHARE / PERCENT, MOST_AHEAD))
         }
         isHard = errand.pressure.isHard
         trackMaps = ground.tracks[errand.sizes.number]
@@ -211,9 +222,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         goalTop = Int.MAX_VALUE
         goalRight = -1
         goalBottom = -1
+        isGoalLayer.fill(false)
         forEachPlace(errand.ends.second) { layer, x, y ->
             if (isBlocked(layer, global(x, y), y * columns + x)) return@forEachPlace
             (layer * plane + y * columns + x).let { marks[it] = markOf(it) or GOAL }
+            isGoalLayer[layer] = true
             goalLeft = minOf(goalLeft, x)
             goalRight = maxOf(goalRight, x)
             goalTop = minOf(goalTop, y)
@@ -240,27 +253,44 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         return isAny
     }
 
-    /**
-     * What is still to be paid from here, more or less. Where that is more than the least it can be, the way found may not be the very
-     * cheapest, but far fewer places are looked at.
-     */
-    private fun rest(x: Int, y: Int): Int {
-        val dx = if (x < goalLeft) {
-            goalLeft - x
-        } else if (x > goalRight) {
-            x - goalRight
-        } else {
-            0
+    /** Notes where the vias of the net are, once it is known where the way may end. */
+    private fun boundOwnVias(errand: Errand) {
+        ownLeft = Int.MAX_VALUE
+        ownTop = Int.MAX_VALUE
+        ownRight = -1
+        ownBottom = -1
+        fromOwn = Int.MAX_VALUE
+        for (via in errand.own.vias) {
+            val x = via % lattice.width - left
+            val y = via / lattice.width - top
+            if (!isInside(x, y)) continue
+            ownLeft = minOf(ownLeft, x)
+            ownRight = maxOf(ownRight, x)
+            ownTop = minOf(ownTop, y)
+            ownBottom = maxOf(ownBottom, y)
+            fromOwn = minOf(fromOwn, along(x, y))
         }
-        val dy = if (y < goalTop) {
-            goalTop - y
-        } else if (y > goalBottom) {
-            y - goalBottom
-        } else {
-            0
-        }
-        return ahead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
     }
+
+    /** What is still to be paid from a place on [layer], more or less. */
+    private fun rest(layer: Int, x: Int, y: Int): Int {
+        val along = along(x, y)
+        if (isGoalLayer[layer]) return along
+        if (ownRight < 0) return along + costs.via
+        val toOwn = apart(off(x, ownLeft, ownRight), off(y, ownTop, ownBottom))
+        return minOf(along + costs.via, maxOf(along, toOwn + fromOwn))
+    }
+
+    /** How far [at] is from what is between [first] and [last]. */
+    private fun off(at: Int, first: Int, last: Int): Int = if (at < first) first - at else maxOf(at - last, 0)
+
+    private fun apart(dx: Int, dy: Int): Int = ahead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
+
+    /**
+     * What the steps that are left cost from here, more or less. Where that is more than the least it can be, the way found may not be the
+     * very cheapest, but far fewer places are looked at.
+     */
+    private fun along(x: Int, y: Int): Int = apart(off(x, goalLeft, goalRight), off(y, goalTop, goalBottom))
 
     private fun history(layer: Int, at: Int): Int = ground.history[layer][at].let {
         if (share ==
@@ -280,7 +310,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         // What was gone on from is settled.
         if ((now ushr ROUND_SHIFT).toInt() == round && (now.toInt() <= cost || byOf(now) >= DONE)) return
         states[at] = stateOf(cost, by)
-        queue.add(cost + rest(x, y), at, cost)
+        queue.add(cost + rest(at / plane, x, y), at, cost)
     }
 
     /** Whether a way through [at] was gone on from. */
@@ -349,7 +379,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         val whole = cost + minOf(step + price, Costs.MOST)
         if (price == CLOSED || best <= whole) return
         states[at] = stateOf(whole, way)
-        queue.add(whole + rest(nextX, nextY), at, whole)
+        queue.add(whole + rest(layer, nextX, nextY), at, whole)
     }
 
     /** What it costs that others are or were at a place on this layer, or [CLOSED]. */

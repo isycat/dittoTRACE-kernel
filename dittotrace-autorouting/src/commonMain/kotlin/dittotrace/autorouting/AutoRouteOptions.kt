@@ -72,6 +72,9 @@ class OpenJoint(val net: Int, val from: End, val to: End, val reason: Reason) {
         /** An end of it is out of the area that is to be routed. */
         OUT_OF_AREA,
 
+        /** One of the pieces is not on the board at all but beyond its edge. */
+        OUT_OF_BOARD,
+
         /** It would take more vias than are allowed. */
         TOO_MANY_VIAS,
 
@@ -101,5 +104,9 @@ class AutoRouteResult(
     val isComplete: Boolean get() = open.isEmpty() && faults.none { it.severity == Severity.ERROR }
 
     /** Whether it is certain that no other run with the same board and rules can be complete. */
-    val isKnownImpossible: Boolean get() = open.any { it.reason == OpenJoint.Reason.IMPOSSIBLE }
+    val isKnownImpossible: Boolean get() = open.any { it.reason in CERTAIN }
+
+    private companion object {
+        val CERTAIN = setOf(OpenJoint.Reason.IMPOSSIBLE, OpenJoint.Reason.OUT_OF_BOARD)
+    }
 }

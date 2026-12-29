@@ -104,9 +104,19 @@ internal class NetPlan(
         links.removeAll(gone)
         val numbers = links.mapTo(HashSet()) { parts.size + it.number }
         fun isThere(piece: Int) = piece < parts.size || piece in numbers
-        return news.filter { link ->
-            (isThere(link.from) && isThere(link.to)).also { if (it) numbers += parts.size + link.number }
-        }.also { links += it }
+        // One can hang on another that comes after it.
+        val held = ArrayList<Link>()
+        var left = news
+        while (true) {
+            val (ready, waiting) = left.partition { link ->
+                (isThere(link.from) && isThere(link.to)).also { if (it) numbers += parts.size + link.number }
+            }
+            held += ready
+            left = waiting
+            if (ready.isEmpty() || waiting.isEmpty()) break
+        }
+        links += held
+        return held
     }
 }
 

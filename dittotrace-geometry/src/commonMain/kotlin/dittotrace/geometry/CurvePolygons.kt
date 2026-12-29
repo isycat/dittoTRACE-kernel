@@ -78,6 +78,10 @@ fun PolygonSet.addArc(arc: Arc, error: Int, side: ErrorSide) {
     val mid = arc.mid
     val end = arc.end
     val width = arc.width
+    if (start == end && mid != start) {
+        addRing(start + (mid - start) / 2, (start.distanceTo(mid) / 2).rounded(), width, error, side)
+        return
+    }
     val height = Segment(start, end).distanceTo(mid)
     if (height <= 1) {
         addOval(start, end, width + height, error, side)
