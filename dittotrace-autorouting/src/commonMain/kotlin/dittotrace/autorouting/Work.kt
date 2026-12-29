@@ -21,8 +21,8 @@ internal class Work(
     private val stop: StopSign,
     private val random: Random,
     private val tell: (AutoRouteStatus.Stage, Standing) -> Unit,
-    /** Told how many joints have no way of their own yet while the first ways are looked for. */
-    private val hear: (Int) -> Unit = {},
+    /** Shown what is laid so far while the first ways are looked for. */
+    private val hear: ((Glimpse) -> Unit)? = null,
 ) {
     private val repairs = Repairs(scope, stop, random)
     private val lengths = Lengths(scope, stop, random)
