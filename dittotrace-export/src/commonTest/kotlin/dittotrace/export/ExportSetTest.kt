@@ -69,6 +69,8 @@ class ExportSetTest {
         assertEquals(files.size, files.map { it.name }.toSet().size)
         assertEquals(setOf("fabrication", "assembly", "drawings", "3d"), files.map { it.name.substringBefore('/') }.toSet())
         assertTrue(files.all { it.content.isNotEmpty() })
+        val drills = set.files.indexOfFirst { it.path.endsWith(".drl") }
+        assertTrue(files[drills].content.contentEquals(set.make(set.files[drills]).files.single().content))
         // The models are in a library that is not at hand.
         assertEquals(setOf(StepProblem.Kind.MODEL_MISSING), made.problems.map { it.kind }.toSet())
         for (path in listOf(
