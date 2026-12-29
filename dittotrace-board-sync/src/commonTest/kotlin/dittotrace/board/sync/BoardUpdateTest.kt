@@ -231,6 +231,13 @@ class BoardUpdateTest {
     }
 
     @Test
+    fun anEmptyFieldThatTheBoardLacksIsNoChange() {
+        val empty = netlist(component("R1", 1, extra = """(fields (field (name "Maker")))"""))
+        val notes = board("").updatedBy(netlist(component("R1", 1))).board.updatedBy(empty).notes
+        assertTrue(notes.none { "Maker" in it.text })
+    }
+
+    @Test
     fun twoPartsOfOneReferenceBothGetTheirNets() {
         val twins = netlist(component("R1", 1) + component("R1", 2), net("IN", "R1.1") + net("OUT", "R1.2"))
         val parts = board("").updatedBy(twins).board.let { now ->
