@@ -168,8 +168,8 @@ internal class Comfort(private val world: World) {
         }
 
         private const val SLIGHTLY_MORE = 1.01
-        private const val OBTUSE = 200_000.0
-        private const val RIGHT = 600_000.0
+        private const val OBTUSE = 500_000.0
+        private const val RIGHT = 1_000_000.0
         private const val SHARP = 5_000_000.0
     }
 }

@@ -39,6 +39,9 @@ internal class Task(
 
     val isMiddling: Boolean get() = scope.isMiddling
 
+    /** Whether tracks are to be straight and to have room, though that takes some. Boards with many joints would need more vias for it. */
+    val isGenerous: Boolean get() = pace == Pace.THRIFTY && !isMiddling
+
     /** Whether it is part of so much work that dear vias would take far too long. */
     val isLarge: Boolean get() = scope.isLarge
 
@@ -183,6 +186,7 @@ internal class Pass(
                 task.layers?.contains(layers[it]) ?: !board.layers.use(layers[it]).isPlane
             },
             stepAhead = if (task.effort.isHasty) Costs.HASTY_STEP else Costs.STEP,
+            isStraight = task.isGenerous,
         )
     }
 

@@ -95,10 +95,10 @@ internal class Thrift(
 
     private val NetPlan.isOpen: Boolean get() = groups(links).let { groups -> missing.any { groups.of(it.from) != groups.of(it.to) } }
 
-    /** The nets that may have more vias than they need, or narrower tracks. Those that cost little come first, as they give way easily. */
+    /** The nets that may do with less: on large boards only those with vias or narrower tracks, as there are too many. Those that cost little come first, as they give way easily. */
     private fun costly(): List<NetPlan> = plans.filter { plan ->
         plan in movable &&
-            (plan.parts.any { it.isHint } || plan.links.any { it.sizes !== plan.sizes || workers[0].viasOf(it).isNotEmpty() })
+            (!isLarge || plan.parts.any { it.isHint } || plan.links.any { it.sizes !== plan.sizes || workers[0].viasOf(it).isNotEmpty() })
     }.sortedBy { workers[0].costOf(it, it.links) }
 
     private fun saveAlone() {

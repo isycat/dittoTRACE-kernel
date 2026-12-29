@@ -71,7 +71,16 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
                         ground.history[layer][place % size].toLong()
                 }
             }
-            if (link.sizes === plan.sizes) length else length + length / NARROW_SHARE
+            turnsOf(link) + if (link.sizes === plan.sizes) length else length + length / NARROW_SHARE
+        }
+    }
+
+    private fun turnsOf(link: Link): Long {
+        val places = link.places
+        val size = ground.lattice.size
+        return (2 until places.size).sumOf { i ->
+            val isOnOne = places[i] / size == places[i - 1] / size && places[i - 1] / size == places[i - 2] / size
+            if (isOnOne) costs.turn(places[i - 1] - places[i - 2], places[i] - places[i - 1], ground.lattice.width).toLong() else 0L
         }
     }
 

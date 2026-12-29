@@ -46,6 +46,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     private val queue = BucketQueue()
 
+    /** What it costs to go on in a direction so many eighths of a turn from the last one. Sharper turns are not made. */
+    private val turnCosts = intArrayOf(0, costs.eighthTurn, costs.quarterTurn, -1, -1, -1, costs.quarterTurn, costs.eighthTurn)
+
     // The errand under way.
     private var left = 0
     private var top = 0
@@ -363,7 +366,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     private fun goAlong(by: Int) {
         for (way in 0 until WAYS) {
-            val turn = if (by < WAYS) TURN_COSTS[(way - by) and (WAYS - 1)] else 0
+            val turn = if (by < WAYS) turnCosts[(way - by) and (WAYS - 1)] else 0
             if (!isInside(x + STEP_X[way], y + STEP_Y[way])) {
                 isAtEdge = true
             } else if (turn >= 0) {
@@ -487,9 +490,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
         private val STEP_X = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
         private val STEP_Y = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
-
-        /** What it costs to go on in a direction so many eighths of a turn from the last one. Sharper turns are not made. */
-        private val TURN_COSTS = intArrayOf(0, Costs.EIGHTH_TURN, Costs.QUARTER_TURN, -1, -1, -1, Costs.QUARTER_TURN, Costs.EIGHTH_TURN)
     }
 }
 
