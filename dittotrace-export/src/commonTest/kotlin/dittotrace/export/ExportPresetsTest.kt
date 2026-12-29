@@ -45,6 +45,7 @@ class ExportPresetsTest {
 
     @Test
     fun theFilesForJlcpcbAreAsItsGuideHasThem() {
+        assertTrue(ExportPresets.JLCPCB.settings.gerbers.plot.keepsSilkOffOpenings)
         val files = files(ExportPresets.JLCPCB.settings)
         assertTrue(listOf("gtl", "gbl", "gts", "gto", "gm1").all { end -> files.keys.any { it.endsWith(".$end") } }, files.keys.toString())
         assertTrue(files.entries.single { it.key.endsWith(".gtl") }.value.contains("\n%TF.FileFunction,"))

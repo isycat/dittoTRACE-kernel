@@ -128,14 +128,17 @@ private class TestPoints(private val facts: BoardFacts, private val options: Tes
         if (side == null || (pad.net == Nets.NONE && !options.hasUnconnected)) return null
         val layer = if (footprint.isOnBack) Layer.BACK_COPPER else Layer.FRONT_COPPER
         val size = item.placed.size(layer)
+        val kind = when (pad.kind) {
+            Pad.Kind.PLATED_HOLE -> TestPoint.Kind.HOLE
+            Pad.Kind.HOLE -> TestPoint.Kind.BARE_HOLE
+            else -> TestPoint.Kind.SURFACE
+        }
+        // The copper of a surface pad may lie beside its place, where a probe could meet nothing or the hole of another pad.
+        val place = if (kind == TestPoint.Kind.SURFACE) item.placed.center(layer) else item.placed.at
         return TestPoint(
             TestOwner(board.nets.name(pad.net), footprint.reference, pad.number),
-            when (pad.kind) {
-                Pad.Kind.PLATED_HOLE -> TestPoint.Kind.HOLE
-                Pad.Kind.HOLE -> TestPoint.Kind.BARE_HOLE
-                else -> TestPoint.Kind.SURFACE
-            },
-            TestAccess(side, from(item.placed.at), Layer.FRONT_MASK !in pad.layers, Layer.BACK_MASK !in pad.layers),
+            kind,
+            TestAccess(side, from(place), Layer.FRONT_MASK !in pad.layers, Layer.BACK_MASK !in pad.layers),
             size = if (pad.stack.shape(layer).kind == PadShape.Kind.CIRCLE) Point(size.x, 0) else size,
             drill = item.placed.pad.stack.drill?.size?.let { minOf(it.x, it.y) } ?: 0,
             degrees = (-item.placed.angle).normalized().degrees.rounded() % FULL_TURN,

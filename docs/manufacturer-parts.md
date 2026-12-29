@@ -56,7 +56,7 @@ out of programs. What the two makers ask for, looked up on 28 December 2026:
 | Start point | The corner of the sheet | The page for KiCad 8 has the corner of the sheet for all files. The page for KiCad 9 has the drill and place origin for Gerber and placement files and leaves drill files at the corner, which do not fit together. The plug-in has the origin for all, and so has the preset |
 | Plated and bare holes | Two files | Two in the page for KiCad 8 and the plug-in, one in the page for KiCad 9. Its list of file endings has both files of KiCad. Here two: in one file only comments say which holes stay bare, and a reader that passes over them would plate all |
 | Slots | Drilled (`G85`) | Milled |
-| Print over mask openings | Not said | Cut off in the page for KiCad 8 and the plug-in |
+| Print over mask openings | Cut off in the page for KiCad 8, not said in the one for KiCad 9 | Cut off in the page for KiCad 8 and the plug-in |
 
 ## How parts are turned
 
