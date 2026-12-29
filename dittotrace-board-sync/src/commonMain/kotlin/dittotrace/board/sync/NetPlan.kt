@@ -21,7 +21,7 @@ internal class LinkedFootprint(val part: DesignPart, val isFirst: Boolean, val o
 
 /** Whether the copper of this is on a net that the board gives it and not a part. */
 internal fun isCopperOfNet(item: Any): Boolean = when (item) {
-    is Track, is Via, is BoardShape -> (item as NetItem).net != Nets.NONE
+    is Track, is Via, is BoardShape -> item.net != Nets.NONE
     is Zone -> item.isOnCopper && item.rule == null && item.net != Nets.NONE
     else -> false
 }
@@ -171,6 +171,9 @@ internal class NetPlan(
             else -> Way.Wait.also { held += name }
         }
     }
+
+    /** The nets of the board that stay as they are until a person says what becomes of them, by name. */
+    val open: List<String> get() = waiting.map(log.nets::name).sorted()
 
     /** The net that all on [net] is on now, by handle. */
     fun now(net: Int): Int = if (net in merged) fates.merged.getValue(net) else net

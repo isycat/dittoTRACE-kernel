@@ -90,7 +90,7 @@ internal class BoardUpdater(
         updated = CopperUpdate(board, plan, log, connectivity).updated(updated)
         plan.tellLeftovers(updated)
         updated = updated.withoutUnusedNets().withChains(log).let { it.copy(variants = variants(it)) }
-        return BoardUpdate(updated, log.notes, added.map { it.footprint.id })
+        return BoardUpdate(updated, log.notes, added.map { it.footprint.id }, plan.open)
     }
 
     /** The footprint of [slot] as the board has it, or null for a new one. */

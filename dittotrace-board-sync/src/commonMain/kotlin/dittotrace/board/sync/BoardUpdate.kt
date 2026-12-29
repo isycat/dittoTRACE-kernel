@@ -33,8 +33,11 @@ data class BoardUpdateOptions(
     val exchange: FootprintExchange = FootprintExchange(alignsPads = true, keepsFields = true),
 )
 
-/** A board after an update, what was done, and the ids of the footprints that are new. */
-class BoardUpdate(val board: Board, val notes: List<UpdateNote>, val added: List<Uuid>) {
+/**
+ * A board after an update, what was done, and the ids of the footprints that are new. The nets in [open] are left as they were, as
+ * only a person can say what becomes of their copper, so the board is not as its schematic says while there are any.
+ */
+class BoardUpdate(val board: Board, val notes: List<UpdateNote>, val added: List<Uuid>, val open: List<String> = emptyList()) {
     val errorCount: Int get() = notes.count { it.severity == Severity.ERROR }
     val warningCount: Int get() = notes.count { it.severity == Severity.WARNING }
 }
