@@ -34,16 +34,24 @@ internal class Thrift(
     /** Links of a net, and others that cost less. */
     private class Offer(val plan: NetPlan, val gone: List<Link>, val news: List<Link>)
 
-    /** Lays what is open still, and nets anew that can do with less, where [isPushing] also those that others have to make way for. */
-    fun run(isPushing: Boolean) {
+    /** Lays what is open still, and nets anew that can do with less where they are in nobody's way. Gives what all cost then. */
+    fun start(): Long {
         firstHistory.forEachIndexed { i, map -> map.copyInto(ground.history[i]) }
         for (share in PRICES) joinOpen(costs.via * share / Pressure.WHOLE)
         saveAlone()
+        return state()
+    }
+
+    /** Lays nets anew that can do with less where others have to make way for them, and if there [isTime] all that is in an area at once. */
+    fun push(isTime: Boolean) {
         // Where many of these find no room there is none to spare.
         val open = plans.count { it.isOpen }
-        if (!isPushing || open * FEW > plans.size) return
+        if (open * FEW > plans.size) return
         saveTogether(costly(), PRICES)
         saveMore()
+        if (!isTime) return
+        Shuffling(ground, costs, plans, workers[0], stop, glimpses).run()
+        saveAlone()
     }
 
     /**
