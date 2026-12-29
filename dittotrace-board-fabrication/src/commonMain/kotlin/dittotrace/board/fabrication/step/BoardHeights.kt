@@ -4,11 +4,14 @@ import dittotrace.board.Board
 import dittotrace.board.StackLayer
 import dittotrace.model.Layer
 
-/** How high the layers of a board are, in millimetres from the bottom of its body, which has the copper of the inner layers in it. */
-internal class BoardHeights(board: Board) {
+/**
+ * How high the layers of a board are, in millimetres from the bottom of its core. The body has the copper of the inner layers in it, and
+ * where it [isWhole] also that of the outer ones and the masks, for a file that does not show them on their own.
+ */
+internal class BoardHeights(board: Board, isWhole: Boolean = false) {
     private val copper = HashMap<Layer, ClosedFloatingPointRange<Double>>()
 
-    /** The body without the copper on its outsides. */
+    /** The body, without the copper on its outsides unless it is whole. */
     val body: ClosedFloatingPointRange<Double>
 
     /** Whether the board does not say how thick it is, so that it is taken to be of the usual thickness. */
@@ -32,17 +35,21 @@ internal class BoardHeights(board: Board) {
             }
         }
         isGuessed = millimetres(z) < THINNEST
-        body = 0.0..if (isGuessed) USUAL else millimetres(z)
+        val top = if (isGuessed) USUAL else millimetres(z)
+        val hasAll = isWhole && !isGuessed
+        fun mask(layer: Layer) = millimetres(stackup.layers.filter { hasAll && it.layer == layer }.sumOf { it.thickness.toLong() })
         val outer = copper[Layer.FRONT_COPPER]?.let { it.endInclusive - it.start } ?: 0.0
-        copper[Layer.FRONT_COPPER] = body.endInclusive..body.endInclusive + outer
-        copper.getOrPut(Layer.BACK_COPPER) { 0.0..0.0 }
+        copper[Layer.FRONT_COPPER] = top..top + outer + mask(Layer.FRONT_MASK)
+        copper[Layer.BACK_COPPER] = (copper[Layer.BACK_COPPER]?.start ?: 0.0) - mask(Layer.BACK_MASK)..0.0
+        body = if (hasAll) outside() else 0.0..top
     }
 
     fun copper(layer: Layer): ClosedFloatingPointRange<Double> = copper.getValue(layer)
 
     /** The outsides of the board with its copper. */
-    val outside: ClosedFloatingPointRange<Double> =
-        copper.getValue(Layer.BACK_COPPER).start..copper.getValue(Layer.FRONT_COPPER).endInclusive
+    val outside: ClosedFloatingPointRange<Double> = outside()
+
+    private fun outside() = copper.getValue(Layer.BACK_COPPER).start..copper.getValue(Layer.FRONT_COPPER).endInclusive
 
     /** Where the mask or the print of a side is. */
     fun sheet(layer: Layer): Double {

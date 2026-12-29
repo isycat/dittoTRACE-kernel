@@ -42,7 +42,7 @@ private class StepMaker(
     private val board = facts.board
     private val name = facts.view.texts.project.name
     private val assembly = StepAssembly(name)
-    private val heights = BoardHeights(board)
+    private val heights = BoardHeights(board, isWhole = !options.copper.isShown && !options.hasMask)
     private val space = Space(options.start.on(board))
     private val colors = StepColors(board, options.hasMask)
     private val problems = LinkedHashSet<StepProblem>()
