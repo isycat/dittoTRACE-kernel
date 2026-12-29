@@ -77,6 +77,35 @@ class CopperUpdateTest {
     }
 
     @Test
+    fun wiresThatAreDrawnAgainFindTheirOldCopper() {
+        val open = (1..2).map { "unconnected-(R$it-Pad1)" to "$it" }.toTypedArray()
+        val without = old.after(nets("CLM12" to "34", *open)).board
+        assertEquals(old.netsOfCopper(), without.netsOfCopper())
+        for (name in listOf("CLM9", "OTHER")) {
+            val again = without.after(nets("CLM12" to "34", name to "12"))
+            assertEquals(mapOf(101 to name, 102 to "CLM12", 103 to name, 104 to name), again.board.netsOfCopper())
+            assertEquals(emptyList(), again.warnings)
+        }
+    }
+
+    @Test
+    fun aTrackFromAnOpenPinGoesAlongWithIt() {
+        val open = "unconnected-(R1-Pad1)"
+        val stub = board(part(1, open) + part(2, "A") + part(3, "A") + track(10.0, 13.0, open, 101))
+        for (now in listOf(nets("A" to "123"), nets("B" to "12", "A" to "3"))) {
+            val update = stub.after(now)
+            assertEquals(mapOf(101 to update.board.netOf("R1", "1")), update.board.netsOfCopper())
+            assertEquals(emptyList(), update.warnings.filter { "R4" !in it })
+        }
+        // Once the part at the other end is gone, the net is no more than an open pin.
+        val pair = board(part(1, "Net-(R2-Pad1)") + part(2, "Net-(R2-Pad1)") + track(10.0, 20.0, "Net-(R2-Pad1)", 101))
+        val alone = netlist(component("R1", 1), net(open, "R1.1"))
+        val update = pair.updatedBy(alone, BoardUpdateOptions(removesUnusedFootprints = true))
+        assertEquals(mapOf(101 to open), update.board.netsOfCopper())
+        assertEquals(emptyList(), update.board.after(alone).notes.changes())
+    }
+
+    @Test
     fun copperStaysWithPinsThroughEveryRenaming() {
         for ((a, b) in listOf("CLM12" to "CLM9", "X" to "CLM9", "CLM12" to "Y", "X" to "Y", "CLM9" to "CLM12")) {
             val update = old.after(nets(a to "12", b to "34"))

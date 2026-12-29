@@ -72,8 +72,15 @@ internal class NetPlan(
     /** Names that a net is to have and cannot yet, as an old one has them. */
     private val held = LinkedHashSet<String>()
 
-    /** Nets of which a pin cannot go where it is to be. The others wait with it, as their being gone would tell another story next time. */
-    private val waiting = HashSet<Int>()
+    /**
+     * Nets whose pins stay for now: those of which only a person can say what becomes of their copper, and those of which one pin
+     * cannot go where it is to be. What is on a pin that was open goes along with it. The pins show which net it is, so that it is the same again when its wires are drawn again.
+     */
+    private val waiting: MutableSet<Int> = (
+        fates.left.filter {
+            it in copper && it !in fates.open.before
+        } + fates.doubts.map { it.net }
+        ).toHashSet()
 
     init {
         fun change(net: Int, name: String) = ChangeId(Kind.NET, board.nets.name(net), name)
@@ -172,7 +179,7 @@ internal class NetPlan(
     fun now(name: String): String = board.nets.find(name)?.let { log.nets.name(now(it)) } ?: name
 
     /** Whether being on [net] is being on none. */
-    fun isOpen(net: Int): Boolean = net == Nets.NONE || log.nets.name(net) in fates.open
+    fun isOpen(net: Int): Boolean = net == Nets.NONE || log.nets.name(net) in fates.open.now
 
     /** Whether the schematic still has [net]. */
     fun isKnown(net: Int): Boolean = net == Nets.NONE || net in fates.heirs || net in added.values || net in fates.merged.values
@@ -181,7 +188,7 @@ internal class NetPlan(
     fun tellLeftovers(updated: Board) {
         for (net in fates.left + fates.doubts.map { it.net }) {
             val left = updated.copperOn(net) ?: continue
-            log.warn("Net ${log.nets.name(net)} is no longer the same in the schematic. $left of it stay as they are.")
+            log.warn("Net ${log.nets.name(net)} is no longer the same in the schematic. $left stay as they are, and so do its pins.")
         }
         for (name in held) log.warn("The net to be called $name has to wait, as an old net still has that name.")
     }

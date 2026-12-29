@@ -53,9 +53,11 @@ internal class NetFates(
     val left: List<Int>,
     val doubts: List<NetDoubt>,
 
-    /** The nets of the schematic that only say of one pin that it is open. */
-    val open: Set<String>,
+    val open: OpenNets,
 )
+
+/** The nets that only say of one pin that it is open: those of the board by handle, and those of the schematic. */
+internal class OpenNets(val before: Set<Int>, val now: Set<String>)
 
 /**
  * What became of [nets], going by their pins. [taken] has the net that each pin was on when the board last matched, [wanted] the one
@@ -81,12 +83,14 @@ private class NetMatching(
     private val pinsBefore: Map<Int, List<PinKey>> = taken.keys.groupBy(taken::getValue)
     private val pinsNow: Map<String, List<PinKey>> = wanted.keys.filter { wanted[it] != null }.groupBy { wanted.getValue(it)!! }
 
-    /** The nets that only say of one pin that it is open. They count as none. */
-    private val openBefore: Set<Int> = nets.filter { isOpen(it.name, pinsBefore[it.handle]) }.mapTo(HashSet()) { it.handle }
-    private val openNow: Set<String> = pinsNow.keys.filterTo(HashSet()) { isOpen(it, pinsNow[it]) }
-
     /** The pins of a net that are there on both sides. */
     private val kept: Map<Int, List<PinKey>> = pinsBefore.mapValues { (_, pins) -> pins.filter { it in wanted } }
+
+    /** The nets that only say of one pin that it is open, or would if the parts that are gone had been taken off. They count as none. */
+    private val openBefore: Set<Int> = nets.filter { net ->
+        isOpen(net.name, kept[net.handle]?.ifEmpty { pinsBefore[net.handle] })
+    }.mapTo(HashSet()) { it.handle }
+    private val openNow: Set<String> = pinsNow.keys.filterTo(HashSet()) { isOpen(it, pinsNow[it]) }
 
     /** How many pins of a net are on each net of the schematic now. */
     private val shares: Map<Int, Map<String, Int>> = kept.filterKeys(::isMatched).mapValues { (_, pins) ->
@@ -127,7 +131,7 @@ private class NetMatching(
         }
         val doubtful = doubts.mapTo(HashSet()) { it.net }
         val left = nets.filter { !it.isOwn && it.handle !in heirs && it.handle !in doubtful }.map { it.handle }
-        return NetFates(heirs, handles, merged, left, doubts, openNow)
+        return NetFates(heirs, handles, merged, left, doubts, OpenNets(openBefore, openNow))
     }
 
     private fun heirOf(net: BoardNet): String? {
