@@ -67,11 +67,18 @@ internal class Negotiation(
     /** Whether there is so much to do that time matters more than the last few vias. */
     private val isLarge = plans.sumOf { it.missing.size } > LARGE
 
-    fun run() {
-        val thrift = Thrift(ground, costs, plans, workers, stop, isLarge, glimpses)
+    private val thrift = Thrift(ground, costs, plans, workers, stop, isLarge, glimpses)
+
+    /** Finds ways for all, and gives what they cost, where one that is open costs more than anything. */
+    fun start(): Long {
         negotiate(if (isLarge || pace == Pace.HASTY) QUICK_GROWTH else SLOW_GROWTH)
         round(Pressure(0, isHard = true))
-        if (pace != Pace.HASTY) thrift.run(isPushing = pace == Pace.THRIFTY && !isLarge)
+        return if (pace == Pace.HASTY) 0 else thrift.start()
+    }
+
+    /** Makes them better, if there is time for that. */
+    fun finish() {
+        if (pace == Pace.THRIFTY && !isLarge) thrift.push(isTime = costs.isStraight)
     }
 
     /** How many links are laid anew without any gain before it gives up. */
