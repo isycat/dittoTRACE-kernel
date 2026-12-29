@@ -40,6 +40,16 @@ class HandleDragTest {
     private fun assertNear(expected: Point, actual: Point) = assertTrue((expected - actual).length <= 5000, "$expected, $actual")
 
     @Test
+    fun aPlaceThatLeadsGoesAllTheWay() {
+        val line = bench.line(at(0, 0), at(0, 1000))
+        bench.constrain(Constraint.Kind.VERTICAL, Constraint.Member(line.id))
+        val drag = HandleDrag(bench.board, bench.handle(line), HandleId(1), leads = true)
+        val moved = figure(drag.dragTo(at(400, 1500)), line) as Figure.Segment
+        assertNear(at(400, 1500), moved.end)
+        assertNear(at(400, 0), moved.start)
+    }
+
+    @Test
     fun whatIsTiedToTheHandleComesAlong() {
         val line = bench.line(at(0, 0), at(1000, 0))
         val next = bench.line(at(1000, 0), at(1000, 1000))

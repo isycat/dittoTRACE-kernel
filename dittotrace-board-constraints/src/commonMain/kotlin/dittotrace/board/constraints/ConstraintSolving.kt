@@ -38,6 +38,8 @@ class DragOptions(
     val fixed: Set<Uuid> = emptySet(),
     /** Whether the dragged item only moves and keeps its shape. */
     val keepsShape: Boolean = false,
+    /** Whether the place goes all the way where it can, and the rest of its item gives way. Else they meet halfway, as in KiCad. */
+    val leads: Boolean = false,
 )
 
 /** This board with the place [dragged] on an item brought to [to], or as near to it as the constraints let it. */
@@ -48,7 +50,7 @@ private fun ConstraintGraph.dragged(dragged: Constraint.Member, to: Point, optio
     val cluster = cluster(dragged.id)
     if (cluster.items.isEmpty() || cluster.constraints.isEmpty()) return Solution(board)
     val model = ConstraintModel(cluster, options.fixed)
-    if (!options.run { model.drag(dragged, to, isSteady, edited, together, keepsShape) }) return Solution(board)
+    if (!options.run { model.drag(dragged, to, isSteady, edited, together, keepsShape, leads) }) return Solution(board)
     val changed = LinkedHashSet<Uuid>()
     val solved = board.with(model, changed)
     return Solution(solved, true, model.state(), changed)
