@@ -22,12 +22,13 @@ object ExportPresets : PresetKind<ExportSettings>() {
         setOf(ExportKind.GERBERS, ExportKind.DRILLS, ExportKind.TEST_NETLIST, ExportKind.PARTS_LIST, ExportKind.PLACEMENT)
 
     /**
-     * As JLCPCB's guides for KiCad 9 and for assembly ask. Slots are drilled there and not milled. It is called after the parts it fits, as
+     * As JLCPCB's guides for KiCad 9 and for assembly ask. Slots are drilled there and not milled, and
+     * print is kept off pads and holes. It is called after the parts it fits, as
      * JLCPCB does not let programs that use its API carry its name.
      */
     val JLCPCB: Preset<ExportSettings> = AssemblyHouse.JLCPCB.preset(
         ExportSettings(
-            gerbers = GerberOptions(hasOldExtensions = true),
+            gerbers = GerberOptions(hasOldExtensions = true, plot = PlotOptions(keepsSilkOffOpenings = true)),
             drills = DrillOptions(ExcellonFormat(millsSlots = false)),
         ),
         name = "LCSC parts",
