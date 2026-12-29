@@ -9,6 +9,7 @@ import dittotrace.board.project.exclusions
 import dittotrace.files.Json
 import dittotrace.files.LibraryTable
 import dittotrace.model.UuidPath
+import dittotrace.schematic.FieldKind
 import dittotrace.schematic.RuleArea
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.Sheet
@@ -16,6 +17,7 @@ import dittotrace.schematic.Symbol
 import dittotrace.schematic.files.FileProblem
 import dittotrace.schematic.files.checkSettings
 import dittotrace.schematic.files.loadSchematicProject
+import dittotrace.schematic.fixedFirst
 import dittotrace.schematic.mapItems
 import dittotrace.settings.format.BoardSettings
 import dittotrace.settings.format.ownOfBoard
@@ -106,7 +108,7 @@ private class KicadImport(private val from: KicadFiles) {
             }
         }
         replaced += loaded.schematic.files.keys
-        val schematic = loaded.schematic.withoutOtherProjects()
+        val schematic = loaded.schematic.withoutOtherProjects().withDescriptions()
         schematic.files.keys.sorted().forEach(::newPath)
         val hasPositions = schematic.files.keys.any { "in_pos_files" in from.files.getValue(it).decodeToString() }
         return schematic.withPaths(::newPath).let { if (hasPositions || board == null) it else it.withPositionsOf(board) }
@@ -146,6 +148,22 @@ private class KicadImport(private val from: KicadFiles) {
         )
     }
 
+    /**
+     * This where symbols say themselves what they are, which before KiCad 8 only their library symbols did.
+     * Without it, every part of the board would seem to lose its description.
+     */
+    private fun Schematic.withDescriptions(): Schematic = withFiles(
+        files.mapValues { (path, sheet) ->
+            if ("\"$DESCRIBED\"" in from.files.getValue(path).decodeToString()) return@mapValues sheet
+            sheet.mapItems { item ->
+                if (item !is Symbol) return@mapItems item
+                val field = sheet.librarySymbol(item)?.field(FieldKind.DESCRIPTION)?.takeIf { it.text.isNotEmpty() }
+                val own = field?.copy(at = item.at, isVisible = false) ?: return@mapItems item
+                item.copy(fields = (item.fields.filter { it.kind != own.kind } + own).fixedFirst())
+            }
+        },
+    )
+
     /** This where symbols are left out of the files for placement as their parts on the [board] are. Before version 11 only boards said so. */
     private fun Schematic.withPositionsOf(board: Board): Schematic {
         val leftOut = board.all<Footprint>().filter { Footprint.Attribute.NOT_IN_POSITION_FILES in it.attributes }
@@ -170,6 +188,9 @@ private class KicadImport(private val from: KicadFiles) {
         }
     }
 }
+
+/** What the field with a symbol's description is called, in files too. */
+private const val DESCRIBED = "Description"
 
 /** Whether all areas that are to be filled are. */
 private fun Board.isFilled(): Boolean = all<Zone>().all { it.isFilled || it.rule != null || !it.isOnCopper }

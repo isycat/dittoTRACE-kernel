@@ -6,6 +6,8 @@ import dittotrace.board.sync.BoardScope
 import dittotrace.model.UuidPath
 import dittotrace.packing.Zip
 import dittotrace.packing.ZipEntry
+import dittotrace.schematic.FieldKind
+import dittotrace.schematic.Symbol
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -299,5 +301,17 @@ class ProjectFilesTest {
 
     private companion object {
         const val SUM_BEFORE_NAME = 30
+    }
+
+    @Test
+    fun symbolsOfKicad7KeepWhatTheirLibrarySaysOfThem() {
+        val sheet = """(kicad_sch (version 20230121) (generator eeschema) (uuid ${id(1)}) (paper "A4")
+            (lib_symbols (symbol "Device:D" (property "Reference" "D" (at 0 0 0)) (property "Value" "D" (at 0 0 0))
+                (property "ki_description" "Diode" (at 0 0 0))))
+            (symbol (lib_id "Device:D") (at 50 50 0) (unit 1) (uuid ${id(2)})
+                (property "Reference" "D1" (at 50 48 0)) (property "Value" "D" (at 50 52 0))))"""
+        val imported = importKicadProject(directory("a.kicad_pro" to "{}", "a.kicad_sch" to sheet), "a.kicad_pro")
+        val symbol = checkNotNull(imported.project.loadSchematic()).files.values.single().items[0] as Symbol
+        assertEquals("Diode", symbol.field(FieldKind.DESCRIPTION)?.text)
     }
 }
