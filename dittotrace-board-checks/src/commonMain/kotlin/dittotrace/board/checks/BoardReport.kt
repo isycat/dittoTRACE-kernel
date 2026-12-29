@@ -312,6 +312,14 @@ class BoardReport private constructor(internal val scope: CheckScope, private va
         private const val COPPER = 4
         private const val BOARD = 5
         private val WEIGHTS = listOf(2, 9, 1, 2, 5, 1)
+        private val STAGES =
+            listOf(CheckStage.CONNECTIONS, CheckStage.ITEMS, CheckStage.NETS, CheckStage.COPPER, CheckStage.COPPER, CheckStage.BOARD)
+
+        /** What a check of the whole board looks at when its progress is [done], from 0 to 1. */
+        fun stageAt(done: Double): CheckStage {
+            val stage = WEIGHTS.runningReduce(Int::plus).indexOfFirst { done * WEIGHTS.sum() < it }
+            return STAGES.getOrElse(stage) { CheckStage.BOARD }
+        }
 
         private val ALL: List<Check> = listOf(
             CopperClearanceCheck,
