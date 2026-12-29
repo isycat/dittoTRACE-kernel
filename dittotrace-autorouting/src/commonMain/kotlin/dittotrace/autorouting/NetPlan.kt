@@ -30,6 +30,12 @@ internal class Missing(val from: Int, val to: Int, val box: Window) {
     /** How often the way for it was in the way of others. */
     var clashes: Int = 0
 
+    fun copy(): Missing = Missing(from, to, box).also {
+        it.margin = margin
+        it.isShut = isShut
+        it.clashes = clashes
+    }
+
     private companion object {
         const val LEAST_MARGIN = 20
         const val MARGIN_SHARE = 12
@@ -83,6 +89,19 @@ internal class NetPlan(
     var share: Int = Pressure.WHOLE
     val links = ArrayList<Link>()
     private var nextLink = 0
+
+    /** One that is changed on its own, but the same now. */
+    fun copy(): NetPlan = NetPlan(net, number, sizes, parts, missing.map { it.copy() }).also {
+        it.share = share
+        it.become(this)
+    }
+
+    /** Takes over the links of [other], which stands for the same net. */
+    fun become(other: NetPlan) {
+        links.clear()
+        links += other.links
+        nextLink = maxOf(nextLink, other.nextLink)
+    }
 
     /** The first of [count] numbers that no link has had yet. */
     fun newLinkNumbers(count: Int): Int = nextLink.also { nextLink += count }

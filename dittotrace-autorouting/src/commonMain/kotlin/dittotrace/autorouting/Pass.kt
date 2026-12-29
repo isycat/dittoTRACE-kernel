@@ -140,14 +140,45 @@ internal class Pass(
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         for (plan in plans) plan.share = task.shares[plan.net] ?: Pressure.WHOLE
         val distances = Distances(bench, sizes.all, lattice.layers, local)
-        val glimpses = hear?.let { Glimpses({ glimpse(bench, ground, plans) }, it) }
-        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.pace, glimpses)
-        if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
-        val weaver = weaver(bench, ground)
-        plans.forEach(weaver::lay)
+        val best = laid(Draft(ground, plans), bench, distances)
+        val weaver = weaver(bench, best.ground)
+        best.plans.forEach(weaver::lay)
         weaver.tidy(isEndsOnly = task.isBundled)
         if (weaver.branch.added.isEmpty()) return book
         return book.after(bench.boardWith(weaver.branch, random))
+    }
+
+    /** What the ways for all nets are looked for on. */
+    private class Draft(val ground: Ground, val plans: List<NetPlan>)
+
+    /** Finds ways for all nets of [first], which are on what it gives. */
+    private fun laid(first: Draft, bench: RoutingBench, distances: Distances): Draft {
+        val ground = first.ground
+        val isTwice = task.isGenerous && ground.lattice.layers > 1
+        val second = if (isTwice) {
+            Draft(
+                Ground(ground.lattice, ground.classes, ground.local, ground),
+                first.plans.map(NetPlan::copy),
+            )
+        } else {
+            first
+        }
+        val negotiation = negotiation(bench, first, distances, isTurned = false)
+        if (task.force != null) {
+            negotiation.force(Force.PRICE)
+            return first
+        }
+        val cost = negotiation.start()
+        // It matters much for the look and the vias which layer is for which direction, and that shows once all have found a way.
+        val other = if (isTwice && !stop.isUp()) negotiation(bench, second, distances, isTurned = true) else negotiation
+        val isBetter = other !== negotiation && other.start() < cost && !stop.isUp()
+        (if (isBetter) other else negotiation).finish()
+        return if (isBetter) second else first
+    }
+
+    private fun negotiation(bench: RoutingBench, draft: Draft, distances: Distances, isTurned: Boolean): Negotiation {
+        val glimpses = hear?.let { Glimpses({ glimpse(bench, draft.ground, draft.plans) }, it) }
+        return Negotiation(draft.ground, costs(draft.ground.lattice, isTurned), distances, draft.plans, stop, task.pace, glimpses)
     }
 
     private fun weaver(bench: RoutingBench, ground: Ground) = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
@@ -198,7 +229,7 @@ internal class Pass(
         this[key] = (this[key] ?: 0) + 1
     }
 
-    private fun costs(lattice: Lattice): Costs {
+    private fun costs(lattice: Lattice, isTurned: Boolean): Costs {
         val layers = BoardLayerNumbers(lattice.layers).let { numbers -> List(lattice.layers, numbers::layer) }
         val length = when (task.options.aim) {
             AutoRouteOptions.Aim.FEWER_VIAS -> SPARED_VIA
@@ -214,7 +245,7 @@ internal class Pass(
         val share = VIA_SHARES_OF[task.effort.care % VIA_SHARES_OF.size]
         return Costs(
             via = minOf(length / VIA_SHARES * share / lattice.pitch * (Costs.STEP + alone), DEAREST_VIA),
-            steps = steps(layers),
+            steps = steps(layers, isTurned),
             isOpen = BooleanArray(layers.size) {
                 task.layers?.contains(layers[it]) ?: !board.layers.use(layers[it]).isPlane
             },
@@ -224,9 +255,9 @@ internal class Pass(
         )
     }
 
-    /** What steps along and up cost on [layers]. Tracks have other directions from one layer to the next one that is used much. */
-    private fun steps(layers: List<Layer>): List<Pair<Int, Int>> {
-        var number = if (task.effort.isHasty) 0 else task.effort.care
+    /** What steps along and up cost on [layers], the other way round if it [isTurned]. Tracks have other directions from one layer to the next one that is used much. */
+    private fun steps(layers: List<Layer>, isTurned: Boolean): List<Pair<Int, Int>> {
+        var number = (if (task.effort.isHasty) 0 else task.effort.care) + if (isTurned) 1 else 0
         return layers.map { layer ->
             val step = Costs.STEP + if (layer in task.planes) ON_PLANE else 0
             val isUpright = (if (layer in task.planes) number else number++) % 2 == 1

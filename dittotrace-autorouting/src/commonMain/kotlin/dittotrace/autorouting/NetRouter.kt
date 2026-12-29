@@ -1,7 +1,7 @@
 package dittotrace.autorouting
 
 /** Finds ways for what a net misses. One thread uses it at a time. */
-internal class NetRouter(private val ground: Ground, private val costs: Costs, distances: Distances) {
+internal class NetRouter(private val ground: Ground, private val costs: Costs, private val distances: Distances) {
     private val company = Company(ground)
     val search = PathSearch(ground, costs, company)
     val stamps = Stamps(ground, distances)
@@ -9,6 +9,9 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
 
     /** How far apart areas are so that what is laid in one does not matter in the other. */
     val gap = (distances.largest / ground.lattice.pitch).toInt() + 2
+
+    /** Another one that does the same on [ground]. */
+    fun on(ground: Ground) = NetRouter(ground, costs, distances)
 
     /** The links of [plan] as a job sees them. */
     class State(val plan: NetPlan, val links: MutableList<Link>) {
@@ -46,7 +49,7 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
             if (missing.isShut || state.groups.of(missing.from) == state.groups.of(missing.to)) continue
             if (rest < 0) return null
             val link = route(state, missing, number + i, pressure, minOf(rest, Int.MAX_VALUE.toLong()).toInt()) ?: return null
-            if (most < Long.MAX_VALUE) rest -= costOf(plan, listOf(link))
+            if (most < Long.MAX_VALUE) rest -= priceOf(plan, listOf(link))
             news += link.also(state::add)
         }
         return news
@@ -59,9 +62,15 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
     fun costOf(plan: NetPlan, links: List<Link>): Long {
         val size = ground.lattice.size
         val idle = State(plan, links.toMutableList()).halfUsed(size).size * costs.via.toLong()
+        return idle + priceOf(plan, links)
+    }
+
+    /** The same without what vias that are of no use cost. */
+    fun priceOf(plan: NetPlan, links: List<Link>): Long {
+        val size = ground.lattice.size
         if (costs.alone > 0) company.leaveOut(plan.links)
         val vias = links.flatMap(::viasOf).distinct().sumOf { costs.via + ground.history.last()[it].toLong() }
-        return idle + vias + links.sumOf { link ->
+        return vias + links.sumOf { link ->
             val length = (1 until link.places.size).sumOf { i ->
                 val place = link.places[i]
                 val layer = place / size
