@@ -69,7 +69,7 @@ class SingleChangesTest {
         assertEquals("GND", net.getValue("R9").last(), "A part that stays without a symbol follows its net")
         assertEquals(old.state() - "R7" - "R9", net - "R7" - "R9")
         val added = old.after { it.kind == Kind.ADD_PART }.board.state()
-        assertEquals(listOf("1k", "TestLib:R_0603", "", "VIN", "GND"), added.getValue("R3"))
+        assertEquals(listOf("1k", "TestLib:R_0603", "", "VIN", "VSS"), added.getValue("R3"), "GND is still called VSS here")
         assertEquals(old.state(), added - "R3")
     }
 

@@ -58,14 +58,20 @@ internal class UpdateLog(board: Board, val design: Design, chosen: (ChangeId) ->
     var nets = board.nets
         private set
 
-    /** What became of the nets that pads were on. */
-    val renamed = RenamedNets(design)
-
-    /** The handle of the net called [name], which is made where the board does not have it. */
-    fun net(name: String): Int = nets.find(name) ?: run {
+    /** A new net called [name], which no net of the board may be. */
+    fun addNet(name: String): Int {
+        check(nets.find(name) == null) { "the board has a net $name" }
         did("Added net $name.")
         nets = nets.edited { named(name) }
-        checkNotNull(nets.find(name))
+        return checkNotNull(nets.find(name))
+    }
+
+    /** Takes [gone] off the board and calls others as [names] says. Nothing may be on those that go. */
+    fun changeNets(gone: Set<Int>, names: Map<Int, String>) {
+        nets = nets.edited {
+            gone.forEach(::remove)
+            rename(names)
+        }
     }
 
     /** The name of a net of the board as it was. */

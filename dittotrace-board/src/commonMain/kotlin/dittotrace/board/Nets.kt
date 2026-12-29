@@ -38,6 +38,15 @@ class Nets private constructor(val table: Table<Net>, private val byName: Map<St
             table[handle] = net
         }
 
+        /** Calls the nets under the handles in [names] as those say, all at once, so that they can take names from each other. */
+        fun rename(names: Map<Int, String>) {
+            for (handle in names.keys) byName.remove(table[handle].name)
+            for ((handle, name) in names) {
+                require(byName.put(name, handle) == null) { "another net is called $name" }
+                table[handle] = table[handle].copy(name = name)
+            }
+        }
+
         fun remove(handle: Int) {
             if (handle == NONE) return
             byName.remove(table[handle].name)

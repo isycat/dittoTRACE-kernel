@@ -36,8 +36,8 @@ internal val PinType.word: String get() = when (this) {
     else -> name.lowercase()
 }
 
-/** A part of the schematic as a board sees it. */
-internal class DesignPart(val part: NetlistPart, val pins: List<PartPin>) {
+/** A part of the schematic as a board sees it. All nets are in [design], by name. */
+internal class DesignPart(val part: NetlistPart, val pins: List<PartPin>, val design: Set<String>) {
     val reference: String get() = part.reference
     val footprint: LibraryId = LibraryId.parse(part.footprint) ?: LibraryId.NONE
 
@@ -105,7 +105,7 @@ internal class Design(val netlist: Netlist) {
                 list += PartPin(node.pad, net.name, node.function, type)
             }
         }
-        netlist.parts.mapIndexed { i, part -> DesignPart(part, own[i].orEmpty() + pins[part.reference].orEmpty()) }
+        netlist.parts.mapIndexed { i, part -> DesignPart(part, own[i].orEmpty() + pins[part.reference].orEmpty(), nets) }
     }
 
     private val byReference = HashMap<String, DesignPart>().also { map -> parts.forEach { map.getOrPut(it.reference) { it } } }

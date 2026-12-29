@@ -15,7 +15,7 @@ import dittotrace.model.Uuid
 import dittotrace.netlist.PartVariant
 
 /** Brings footprints up to date with the parts they are for, but for variants. */
-internal class FootprintUpdates(private val log: UpdateLog, private val options: BoardUpdateOptions) {
+internal class FootprintUpdates(private val log: UpdateLog, private val options: BoardUpdateOptions, private val nets: () -> NetPlan) {
     fun updated(footprint: Footprint, part: DesignPart): Footprint {
         // A footprint that only a variant asks for shows what that variant says.
         val variant = if (isSameFootprint(footprint.source, part.footprint)) {
@@ -130,50 +130,31 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
     }
 
     private fun connected(footprint: Footprint, part: DesignPart): Footprint {
-        val pads = footprint.pads.toTypedArray()
-        val open = HashSet<String>()
-        // In the order of their ids, so that pads of one pin that is left open get the same nets each time.
-        for (i in pads.indices.sortedBy { pads[it].id }) pads[i] = connected(footprint, pads[i], part.pin(pads[i].number), open)
-        return footprint.copy(pads = pads.toList())
+        val names = footprint.wantedNets(part)
+        return footprint.copy(pads = footprint.pads.mapIndexed { i, pad -> connected(footprint, pad, part.pin(pad.number), names[i]) })
     }
 
-    private fun connected(footprint: Footprint, pad: Pad, pin: PartPin?, open: MutableSet<String>): Pad {
-        val name = "${footprint.reference} pin ${pad.number}"
-        val old = log.nets.name(pad.net)
+    /** [pad] on the net that is to be called [name], or on none where that is null. */
+    private fun connected(footprint: Footprint, pad: Pad, pin: PartPin?, name: String?): Pad {
+        val title = "${footprint.reference} pin ${pad.number}"
+        val old = log.oldName(pad.net)
         val typed = pad.copy(pinName = pin?.function.orEmpty(), pinType = pin?.type.orEmpty())
-        val isOnCopper = pad.layers.copper.isNotEmpty()
-        if (pin == null || !isOnCopper) {
-            if (old.isNotEmpty()) {
-                val isDone = log.wants(footprint.change(Kind.NET, pad.number), "Disconnected $name.")
-                return if (isDone) typed.copy(net = Nets.NONE) else pad
-            }
-            if (isOnCopper && pad.number.isNotEmpty()) {
+        val change = footprint.change(Kind.NET, pad.number)
+        if (name == null) {
+            if (old.isNotEmpty()) return if (log.wants(change, "Disconnected $title.")) typed.copy(net = Nets.NONE) else pad
+            if (pad.layers.copper.isNotEmpty() && pad.number.isNotEmpty()) {
                 val symbol = "no pin ${pad.number} in symbol"
                 log.warn("No net found for component ${footprint.reference} pad ${pad.number} ($symbol).")
             }
             return typed.copy(net = Nets.NONE, pinName = "")
         }
-        val net = if (typed.isLeftOpen) openNet(pin.net, open) else pin.net
-        return if (net == old || !wantsNet(footprint, pad, old, net)) typed else typed.copy(net = log.net(net))
-    }
-
-    /** Whether [pad] is to go from the net called [old] to [new]. */
-    private fun wantsNet(footprint: Footprint, pad: Pad, old: String, new: String): Boolean {
-        // Where the whole net is called otherwise now, that is one change and not one for each pad.
-        val isRenamed = old.isNotEmpty() && old !in log.design.nets
-        val change = if (isRenamed) ChangeId(Kind.NET, old, new) else footprint.change(Kind.NET, pad.number)
-        val name = "${footprint.reference} pin ${pad.number}"
-        val isWanted = log.wants(change, if (old.isEmpty()) "Connected $name to $new." else "Reconnected $name from $old to $new.")
-        if (isWanted && old.isNotEmpty()) log.renamed.moved(old, new)
-        return isWanted
-    }
-
-    /** A net for one more pad of a pin that is left open, since such pads are not to be joined to each other. */
-    private fun openNet(net: String, taken: MutableSet<String>): String {
-        var name = net
-        var i = 1
-        while (!taken.add(name) || (name != net && name in log.design.nets)) name = "${net}_${i++}"
-        return name
+        val text = if (old.isEmpty()) "Connected $title to $name." else "Reconnected $title from $old to $name."
+        return when (val way = nets().way(pad.net, name)) {
+            is NetPlan.Way.Stay -> typed.also { if (way.change != null) log.within(way.change) { log.did(text) } }
+            is NetPlan.Way.Merge -> typed.copy(net = way.net).also { log.within(way.change) { log.did(text) } }
+            is NetPlan.Way.Go -> if (log.wants(change, text)) typed.copy(net = way.net()) else typed
+            NetPlan.Way.Wait -> if (log.nets.table.find(pad.net) == null) typed.copy(net = Nets.NONE) else typed
+        }
     }
 
     private fun withClasses(footprint: Footprint, part: DesignPart): Footprint {
