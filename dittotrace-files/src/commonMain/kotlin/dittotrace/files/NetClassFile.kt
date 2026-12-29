@@ -86,9 +86,12 @@ private fun netClass(entry: Json.Object): NetClass {
         onBoard("via_drill"),
         onBoard("microvia_diameter"),
         onBoard("microvia_drill"),
+        onBoard(BURIED_VIA),
+        onBoard(BURIED_VIA_DRILL),
         onBoard("diff_pair_width"),
         onBoard("diff_pair_gap"),
         onBoard("diff_pair_via_gap"),
+        (entry[NARROW] as? Json.Flag)?.value,
         onSheet("wire_width"),
         onSheet("bus_width"),
         entry.whole("line_style")?.let { LineStyle.entries.getOrNull(it + 1) },
@@ -131,6 +134,8 @@ private fun toJson(netClass: NetClass): Json.Object = with(netClass) {
         "via_drill" to viaDrill,
         "microvia_diameter" to microviaDiameter,
         "microvia_drill" to microviaDrill,
+        BURIED_VIA to buriedViaDiameter,
+        BURIED_VIA_DRILL to buriedViaDrill,
         "diff_pair_width" to pairWidth,
         "diff_pair_gap" to pairGap,
         "diff_pair_via_gap" to pairViaGap,
@@ -145,11 +150,17 @@ private fun toJson(netClass: NetClass): Json.Object = with(netClass) {
     for ((key, value) in onBoard) if (value != null) members[key] = decimal(value / NANOMETRES)
     wireWidth?.let { members["wire_width"] = Json.of((it.toDouble() / MIL).roundToInt()) }
     busWidth?.let { members["bus_width"] = Json.of((it.toDouble() / MIL).roundToInt()) }
+    narrowsAtPads?.let { members[NARROW] = Json.Flag(it) }
     lineStyle?.let { members["line_style"] = Json.of(it.ordinal - 1) }
     Json.Object(members)
 }
 
 private fun decimal(value: Double): Json.Number = Json.Number(formatNumber(value).let { if ('.' in it || 'e' in it) it else "$it.0" })
+
+// What net classes say here that KiCad has no place for, and passes over.
+private const val BURIED_VIA = "buried_via_diameter"
+private const val BURIED_VIA_DRILL = "buried_via_drill"
+private const val NARROW = "narrow_at_pads"
 
 private const val WITH_BRACED_OVERBARS = 1
 private const val WITH_PATTERNS = 3

@@ -322,7 +322,7 @@ is no layer. Rules keep KiCad's names, such as `F.Cu`, since they are written in
 | --- | --- |
 | `paper`, `title block`, `text variables` | See above |
 | `variants` | The variants that the board knows, and what each is for |
-| `layers`, `layer names`, `layer uses` | The layers there are, what the user calls them, and what copper is for where not signals: `power`, `mixed`, `jumper`, `auxiliary`, `front` or `back` |
+| `layers`, `layer names`, `layer uses` | The layers there are, what the user calls them, and what copper is for where not signals: `power`, `ground`, `mixed`, `jumper`, `auxiliary`, `front` or `back` |
 | `stack` | What the board is made of, see below |
 | `finish`, `edge connector`, `plated edges`, `fixed insulation` | The finish of the copper, whether there is a connector at the edge (`plain` or `bevelled`), whether edges are plated, and whether the insulation is held to |
 | `thickness` | How thick the board is |
@@ -480,7 +480,7 @@ as text`, and `description`.
 | `via sizes` | Sizes to choose from: `size [hole length]` |
 | `pair sizes` | The same for pairs: `width [gap length] [via-gap length]` |
 | `teardrops` | How new ones are, at `round`, `corners` and `track ends`: `[on …] [length number] [longest length] [width number] [widest length] [curves whole number] [up-to number] [over-two-tracks …] [on-pads-in-areas …]` |
-| `net classes` | `[clearance length] [track length] [via length] [hole length] [microvia length] [microvia-hole length] [pair length] [pair-gap length] [pair-via-gap length]`; with a tuning profile, a map of `line` and `tuning` |
+| `net classes` | `[clearance length] [track length] [via length] [hole length] [microvia length] [microvia-hole length] [buried-via length] [buried-via-hole length] [pair length] [pair-gap length] [pair-via-gap length] [narrow-at-pads true\|false]`; with a tuning profile, a map of `line` and `tuning` |
 | `tuning` | What nets are tuned to: `profile`, `line`: `[of single\|pair] [impedance number] [frequency number] [in-time …] [makes-rules …] [with-mask …] [via-delay whole number] [bridge-delay whole number]`, `layers`: `layer [width length] [gap length] [delay whole number] [above layer] [below layer]`, and `vias`: `from to [via-from layer] [via-to layer] [delay whole number]` |
 | `rules` | The design rules, see below |
 | `checks` | `ignore`, `warning` or `error` for each check that is not as usual |

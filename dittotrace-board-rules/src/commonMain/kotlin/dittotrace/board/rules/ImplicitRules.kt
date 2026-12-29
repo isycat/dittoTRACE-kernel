@@ -104,6 +104,13 @@ internal class ImplicitRules(private val facts: BoardFacts, private val settings
             rules += ofClass(sum, "", NetClass::viaDiameter, ConstraintKind.VIA_DIAMETER, Limits(least.viaDiameter, it), IS_NO_MICROVIA)
         }
         viaDrill?.let { rules += ofClass(sum, "", NetClass::viaDrill, ConstraintKind.HOLE_SIZE, Limits(least.hole, it), IS_NO_MICROVIA) }
+        buriedViaDiameter?.let {
+            val limits = Limits(least.viaDiameter, it)
+            rules += ofClass(sum, " buried via", NetClass::buriedViaDiameter, ConstraintKind.VIA_DIAMETER, limits, IS_BURIED)
+        }
+        buriedViaDrill?.let {
+            rules += ofClass(sum, " buried via", NetClass::buriedViaDrill, ConstraintKind.HOLE_SIZE, Limits(least.hole, it), IS_BURIED)
+        }
         microviaDiameter?.let {
             val limits = Limits(least.microviaDiameter, it)
             rules += ofClass(sum, " uvia", NetClass::microviaDiameter, ConstraintKind.VIA_DIAMETER, limits, IS_MICROVIA)
@@ -160,6 +167,7 @@ internal class ImplicitRules(private val facts: BoardFacts, private val settings
         const val IN_PAIR = "A.inDiffPair('*')"
         const val IS_COUPLED = "AB.isCoupledDiffPair()"
         const val IS_MICROVIA = "A.Via_Type == 'Micro'"
+        const val IS_BURIED = "A.isBuriedVia()"
         const val IS_NO_MICROVIA = "A.Via_Type != 'Micro'"
     }
 }

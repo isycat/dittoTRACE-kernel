@@ -8,6 +8,7 @@ import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleFile
 import dittotrace.board.rules.RuleFileFault
+import dittotrace.board.rules.drill
 import dittotrace.board.rules.layers
 import dittotrace.board.view.BoardProject
 import dittotrace.board.view.BoardTexts
@@ -73,7 +74,7 @@ private fun BoardFacts.drilledVias(): Board? {
         for (handle in bare) {
             val via = board.items[handle] as Via
             val values = netClass(via.net).values
-            val size = (if (via.kind == Via.Kind.MICRO) values.microviaDrill else values.viaDrill) ?: continue
+            val size = values.drill(via.kind) ?: continue
             set(handle, via.copy(stack = via.stack.copy(drill = Drill(Point(size, size), false, via.first, via.last))))
         }
     }

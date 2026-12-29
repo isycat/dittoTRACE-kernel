@@ -16,9 +16,14 @@ data class NetClass(
     val viaDrill: Int? = null,
     val microviaDiameter: Int? = null,
     val microviaDrill: Int? = null,
+    /** Those of vias between inner layers. Where they are null, such vias are like the others. */
+    val buriedViaDiameter: Int? = null,
+    val buriedViaDrill: Int? = null,
     val pairWidth: Int? = null,
     val pairGap: Int? = null,
     val pairViaGap: Int? = null,
+    /** Whether tracks are narrow where they leave pads that they are too wide for. Null leaves it to who routes. */
+    val narrowsAtPads: Boolean? = null,
     val wireWidth: Int? = null,
     val busWidth: Int? = null,
     val lineStyle: LineStyle? = null,
@@ -45,9 +50,12 @@ data class NetClass(
         viaDrill = viaDrill ?: other.viaDrill,
         microviaDiameter = microviaDiameter ?: other.microviaDiameter,
         microviaDrill = microviaDrill ?: other.microviaDrill,
+        buriedViaDiameter = buriedViaDiameter ?: other.buriedViaDiameter,
+        buriedViaDrill = buriedViaDrill ?: other.buriedViaDrill,
         pairWidth = pairWidth ?: other.pairWidth,
         pairGap = pairGap ?: other.pairGap,
         pairViaGap = pairViaGap ?: other.pairViaGap,
+        narrowsAtPads = narrowsAtPads ?: other.narrowsAtPads,
     )
 
     /** This with what the default class gives to nets that have others: the sizes, but not the looks. */

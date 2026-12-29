@@ -9,7 +9,22 @@ data class BoardLayers(
     val names: Map<Layer, String> = emptyMap(),
     val uses: Map<Layer, Use> = emptyMap(),
 ) {
-    enum class Use { SIGNAL, POWER, MIXED, JUMPER, AUXILIARY, FRONT, BACK }
+    enum class Use {
+        SIGNAL,
+        POWER,
+
+        /** For ground. KiCad knows it as a layer for power. */
+        GROUND,
+        MIXED,
+        JUMPER,
+        AUXILIARY,
+        FRONT,
+        BACK,
+        ;
+
+        /** Whether a layer is for copper areas, which tracks are to leave whole. */
+        val isPlane: Boolean get() = this == POWER || this == GROUND
+    }
 
     val copperCount: Int get() = enabled.copper.size
 

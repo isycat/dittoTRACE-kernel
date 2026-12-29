@@ -37,6 +37,13 @@ class NetClassFileTest {
     }
 
     @Test
+    fun whatKicadHasNoPlaceForIsKept() {
+        val group = NetClass("USB", buriedViaDiameter = 450_000, buriedViaDrill = 200_000, narrowsAtPads = false)
+        val classes = NetClasses(classes = mapOf("USB" to group))
+        assertEquals(classes, again(classes))
+    }
+
+    @Test
     fun oldFilesNameTheNetsOfAClass() {
         val entries = """{"name": "Default", "nets": ["A"]}, {"name": "P", "clearance": 0.3, "nets": ["~RST"]}"""
         val text = """{"classes": [$entries], "meta": {"version": 0}}"""

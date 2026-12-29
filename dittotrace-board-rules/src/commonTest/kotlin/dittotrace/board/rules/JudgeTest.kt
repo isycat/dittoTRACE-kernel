@@ -1,5 +1,6 @@
 package dittotrace.board.rules
 
+import dittotrace.board.Via
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
@@ -179,6 +180,25 @@ class JudgeTest {
                 assertEquals(expected[kind] != null, judge.verdict(kind, a, b, Layer.FRONT_COPPER).rule?.name == "near", "$kind of $order")
             }
         }
+    }
+
+    @Test
+    fun buriedViasCanHaveASizeOfTheirOwn() {
+        val buried = "(via buried (at 20 20) (size 0.45) (drill 0.2) (layers \"In1.Cu\" \"In2.Cu\") (net 1))"
+        val through = "(via (at 30 20) (size 0.6) (drill 0.3) (layers \"F.Cu\" \"B.Cu\") (net 1))"
+
+        fun wanted(group: NetClass): List<Int?> {
+            val asked = Asked(facts(board("(net 1 \"A\") $buried $through"), NetClasses(group)))
+            val judge = Judge(RuleBook(asked.facts))
+            return asked.items.filterIsInstance<ViaItem>().flatMap { via ->
+                listOf(ConstraintKind.VIA_DIAMETER, ConstraintKind.HOLE_SIZE).map { judge.verdict(it, via, null, Layer.IN_1).wanted }
+            }
+        }
+        val group = NetClass("Default", viaDiameter = 600_000, viaDrill = 300_000)
+        assertEquals(listOf(600_000, 300_000, 600_000, 300_000), wanted(group))
+        val own = group.copy(buriedViaDiameter = 450_000, buriedViaDrill = 200_000)
+        assertEquals(listOf(450_000, 200_000, 600_000, 300_000), wanted(own))
+        assertEquals(listOf(200_000, 300_000), listOf(Via.Kind.BURIED, Via.Kind.BLIND).map(own::drill))
     }
 
     @Test

@@ -72,7 +72,7 @@ open class SettingTable {
     fun whole(path: String, word: String, usual: Int? = null): Setting<Int> =
         added(Setting(path, word, ValueKind.COUNT, usual, ::whole, Json::of))
 
-    fun flag(path: String, word: String, usual: Boolean): Setting<Boolean> =
+    fun flag(path: String, word: String, usual: Boolean? = null): Setting<Boolean> =
         added(Setting(path, word, TRUE_FALSE, usual, { (it as? Json.Flag)?.value }, Json::Flag))
 
     /** One of [words], for which the project file has the number at the same place in the list, counted from [first]. */

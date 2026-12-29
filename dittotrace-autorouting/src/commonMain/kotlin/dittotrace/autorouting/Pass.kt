@@ -1,6 +1,5 @@
 package dittotrace.autorouting
 
-import dittotrace.board.BoardLayers
 import dittotrace.board.ItemKey
 import dittotrace.board.Pad
 import dittotrace.board.Via
@@ -142,7 +141,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
             via = minOf(length / VIA_SHARES * share / lattice.pitch * Costs.STEP, DEAREST_VIA),
             steps = steps(layers),
             isOpen = BooleanArray(layers.size) {
-                task.layers?.contains(layers[it]) ?: (board.layers.use(layers[it]) != BoardLayers.Use.POWER)
+                task.layers?.contains(layers[it]) ?: !board.layers.use(layers[it]).isPlane
             },
             stepAhead = if (task.effort.isHasty) Costs.HASTY_STEP else Costs.STEP,
         )
