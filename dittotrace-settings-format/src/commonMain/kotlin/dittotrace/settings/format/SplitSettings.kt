@@ -35,7 +35,7 @@ private fun Json.Object.classes(isKept: (String) -> Boolean): Json =
 
 /** What this `.kicad_pro` file says that is one board's own. */
 fun Json.Object.ownOfBoard(): Json.Object {
-    val newest = withNewestNets().withoutOldNames()
+    val newest = withNewestNets().withoutOldNames().withoutOldZoneNames()
     val own = newest.only { it in OF_BOARD }
     return if (newest[CLASSES] == null) own else own.with(CLASSES, newest.classes { it in SIZES })
 }
