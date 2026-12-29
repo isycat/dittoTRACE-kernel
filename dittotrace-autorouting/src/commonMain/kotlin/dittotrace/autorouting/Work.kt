@@ -46,7 +46,12 @@ internal class Work(
         val laid = clean(Pass(paired, task, stop, random, hear).run())
         val state = first.after(laid)
         tell(AutoRouteStatus.Stage.ROUTING, state)
-        return finished(if (limited.isEmpty()) restarted(first, paired, repaired(state, LONG_PATIENCE)) else matched(first, laid, limited))
+        if (limited.isNotEmpty()) return finished(matched(first, laid, limited))
+        val done = finished(restarted(first, paired, repaired(state, LONG_PATIENCE)))
+        if (done.isSound || done.gaps.isNotEmpty() || scope.isLarge) return done
+        // What is wrong in the end is so because of how zones are filled then, which other ways can change.
+        val nets = done.faults.flatMap { it.items }.mapNotNullTo(HashSet()) { done.book.facts.view[it]?.net }
+        return minOf(done, if (stop.isUp()) done else finished(relaid(first, paired, nets)), compareBy { it.gaps.size + it.errors })
     }
 
     /** What comes of [board], on which some things were laid by a work with stricter rules, with the rest laid too. */
@@ -60,7 +65,11 @@ internal class Work(
     private fun finished(state: Standing): Standing {
         tell(AutoRouteStatus.Stage.FINISHING, state)
         val stitched = Stitches(scope, stop, random, ::settled).laid(cleaned(sound(cleaned(state))))
-        return stitched.after(stitched.book, isWhole = true)
+        val last = stitched.after(stitched.book, isWhole = true)
+        if (last.isSound || stop.isUp()) return last
+        // A pad can have too few spokes now that pieces are gone which join nothing.
+        val mended = settled(last).let { it.after(it.book, isWhole = true) }
+        return minOf(last, mended, compareBy({ it.gaps.size + it.errors }, { it.misses }))
     }
 
     /**
@@ -117,11 +126,16 @@ internal class Work(
         var left = MOST_RESTARTS
         while (left-- > 0 && mayGetBetter(best) && !stop.isUp()) {
             best.gaps.mapTo(stuck) { it.from.node.net }
-            val task = scope.task().sharing(stuck.associateWith { FAVOURED_SHARE }, Pace.STEADY)
-            val now = repaired(before.after(clean(Pass(bare, task, stop, random).run())), LONG_PATIENCE)
+            val now = relaid(before, bare, stuck)
             if (compareValuesBy(now, best, { it.gaps.size + it.errors }, { it.score }) < 0) best = now
         }
         return best
+    }
+
+    /** What comes of [bare], which came from [before], with all laid in favour of [nets]. */
+    private fun relaid(before: Standing, bare: RuleBook, nets: Set<Int>): Standing {
+        val task = scope.task().sharing(nets.associateWith { FAVOURED_SHARE }, Pace.STEADY)
+        return repaired(before.after(clean(Pass(bare, task, stop, random).run())), LONG_PATIENCE)
     }
 
     /** Whether something is open in [state] only because of others that were laid before, or breaks a rule. */

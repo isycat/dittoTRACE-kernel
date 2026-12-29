@@ -37,6 +37,8 @@ internal class Task(
 ) {
     val options: AutoRouteOptions get() = scope.options
 
+    val isMiddling: Boolean get() = scope.isMiddling
+
     /** Whether it is part of so much work that dear vias would take far too long. */
     val isLarge: Boolean get() = scope.isLarge
 
@@ -166,6 +168,7 @@ internal class Pass(
             AutoRouteOptions.Aim.BALANCED -> when {
                 task.options.mostVias != null -> SPARED_VIA
                 task.isLarge -> VIA_ON_LARGE
+                task.pace == Pace.THRIFTY -> if (task.isMiddling) VIA_ON_MIDDLING else FIRST_VIA
                 else -> USUAL_VIA
             }
             AutoRouteOptions.Aim.SHORTER_TRACKS -> CHEAP_VIA
@@ -202,14 +205,22 @@ internal class Pass(
         const val VIA_SHARES = 10
         val VIA_SHARES_OF = intArrayOf(5, 10, 15, 10)
 
-        /** How much longer a track may be to save a via, in nanometres. */
+        /**
+         * How much longer a track may be to save a via, in nanometres, where all is laid at once. That it may be much longer does not make
+         * tracks longer on the whole, as it brings nets to go one way on one side of the board and the other way on the other one.
+         */
+        const val FIRST_VIA = 24_000_000
+
+        const val VIA_ON_MIDDLING = 10_000_000
+
+        /** The same where little is laid beside much else, which takes long if vias are dear. */
         const val USUAL_VIA = 6_000_000
 
         /** The same on large boards, where dear vias leave many tracks without room, which takes long to set right. */
         const val VIA_ON_LARGE = 2_000_000
 
-        const val DEAREST_VIA = Costs.MOST / 4
-        const val SPARED_VIA = 8_000_000
+        const val DEAREST_VIA = Costs.MOST / 2
+        const val SPARED_VIA = 32_000_000
         const val CHEAP_VIA = 700_000
 
         /** What a step costs on top that goes across the direction of most tracks on its layer. */

@@ -76,7 +76,13 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     var shut: Map<ItemKey, OpenJoint.Reason> = emptyMap()
 
     /** Whether there is so much to route that dear vias would take far too long. */
-    val isLarge: Boolean by lazy { book.facts.connectivity.value.let { all -> nets.sumOf { all.wiring(it).gaps.size } } > LARGE }
+    val isLarge: Boolean get() = joints > LARGE
+
+    /** Whether there is so much that vias are to be cheaper than on small boards, as ways are looked for longer the dearer they are. */
+    val isMiddling: Boolean get() = joints > MIDDLING
+
+    /** How many joints there are to route. */
+    private val joints: Int by lazy { book.facts.connectivity.value.let { all -> nets.sumOf { all.wiring(it).gaps.size } } }
 
     /** The gaps of [wiring] that there may be a way for. What can never be joined is left out, and the pieces around it are joined past it. */
     fun gapsOf(wiring: NetWiring): List<Gap> {
@@ -169,6 +175,7 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     companion object {
         /** So many joints are very many. */
         private const val LARGE = 2_500
+        private const val MIDDLING = 500
 
         /** What can only be set right by making whole nets longer or shorter. */
         private val LENGTHS = setOf(
