@@ -357,6 +357,17 @@ class AutoRouterTest {
     }
 
     @Test
+    fun theListenerSeesTracksAsTheyAreFound() {
+        val heard = ArrayList<AutoRouteStatus>()
+        val result = AutoRouter(crossing, random = Random(1), listener = { heard += it }).run()
+        val laying = heard.filter { it.stage == AutoRouteStatus.Stage.ROUTING && it.board.all<Track>().any() }
+        // One while the ways are looked for, and one once they are found.
+        assertTrue(laying.size > 1)
+        crossing.assertSound(laying.first().board, gaps = laying.first().open)
+        assertEquals(crossing.route().board.all<Track>().size, result.board.all<Track>().size)
+    }
+
+    @Test
     fun theListenerHearsHowFarItIs() {
         val heard = ArrayList<AutoRouteStatus>()
         AutoRouter(crossing, random = Random(1), listener = { heard += it }).run()

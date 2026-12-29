@@ -18,6 +18,7 @@ internal class Thrift(
     private val stop: StopSign,
     /** Whether there is so much to look at that good ways have to do where the best ones would take long. */
     private val isLarge: Boolean,
+    private val glimpses: Glimpses? = null,
 ) {
     private val look = if (isLarge) Pressure.Look.BETTER else Pressure.Look.BEST
     private val hard = Pressure(0, isHard = true, look = look)
@@ -133,6 +134,7 @@ internal class Thrift(
                 listOfNotNull(worker.cheaper(batch[i], numbers[i], pressure))
             }
             offers.flatten().forEach(action)
+            glimpses?.showIfDue()
         }
     }
 

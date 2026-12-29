@@ -36,7 +36,12 @@ internal class Weaver(
     private val lines = ArrayList<Line>()
     private val vias = ArrayList<RoutedVia>()
 
-    fun lay(plan: NetPlan) {
+    /** How many vias were laid. */
+    val viaCount: Int get() = vias.size
+
+    /** Lays the links of [plan] that have room, and says how many those are. */
+    fun lay(plan: NetPlan): Int {
+        var count = 0
         val junctions = plan.links.flatMapTo(HashSet()) { listOf(it.places.first(), it.places.last()) }
         val vias = HashSet<Int>()
         for (link in plan.links) {
@@ -50,7 +55,9 @@ internal class Weaver(
                 branch.add(track)
                 lines += track
             }
+            count++
         }
+        return count
     }
 
     /** Whether nothing is in the way of [items], or only what can be pushed out, which is done then. */
@@ -80,7 +87,11 @@ internal class Weaver(
             val layer = places[from] / lattice.size
             val path = Polyline()
             if (from == 0) path.add(link.leads.first ?: leadFrom(places[0], net, link.sizes))
-            for (i in from..to) path.add(lattice.at(places[i] % lattice.size))
+            for (i in from..to) {
+                // Only where it turns, as most places lie on the way between two others.
+                val isBetween = i > from && i < to && places[i] - places[i - 1] == places[i + 1] - places[i]
+                if (!isBetween) path.add(lattice.at(places[i] % lattice.size))
+            }
             if (to == places.lastIndex) path.add((link.leads.second ?: leadFrom(places[to], net, link.sizes)).reversed())
             path.simplify(0)
             if (path.segmentCount > 0) tracks += Line(path, link.sizes.widths[layer], LayerRange.of(layer), net)

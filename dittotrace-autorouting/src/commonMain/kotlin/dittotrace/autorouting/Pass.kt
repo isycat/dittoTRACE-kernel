@@ -90,8 +90,8 @@ internal class Pass(
     private val task: Task,
     private val stop: StopSign,
     private val random: Random,
-    /** Told now and then how many joints have no way of their own yet. */
-    private val hear: (Int) -> Unit = {},
+    /** Shown now and then what is laid so far. */
+    private val hear: ((Glimpse) -> Unit)? = null,
 ) {
     private val board = book.facts.board
 
@@ -115,13 +115,23 @@ internal class Pass(
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         for (plan in plans) plan.share = task.shares[plan.net] ?: Pressure.WHOLE
         val distances = Distances(bench, sizes.all, lattice.layers, local)
-        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.pace, hear)
+        val glimpses = hear?.let { Glimpses({ glimpse(bench, ground, plans) }, it) }
+        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.pace, glimpses)
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
-        val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
+        val weaver = weaver(bench, ground)
         plans.forEach(weaver::lay)
         weaver.tidy()
         if (weaver.branch.added.isEmpty()) return book
         return book.after(bench.boardWith(weaver.branch, random))
+    }
+
+    private fun weaver(bench: RoutingBench, ground: Ground) = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
+
+    /** What there is of [plans] now. Leaves them as they are, and takes nothing from [random], so that what comes of the pass stays the same. */
+    private fun glimpse(bench: RoutingBench, ground: Ground, plans: List<NetPlan>): Glimpse {
+        val weaver = weaver(bench, ground)
+        val open = plans.sumOf { it.missing.size - weaver.lay(it) }
+        return Glimpse(bench.boardWith(weaver.branch, Random.Default), open, weaver.viaCount)
     }
 
     private fun lattice(sizes: SizeClasses, bench: RoutingBench, local: LocalRules?): Lattice {
