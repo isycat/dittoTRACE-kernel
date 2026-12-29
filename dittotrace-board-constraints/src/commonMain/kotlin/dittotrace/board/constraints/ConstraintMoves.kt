@@ -55,10 +55,7 @@ internal fun ConstraintModel.drag(
         if (second != null) wish(anchor(second.first)!!, second.second)
         if (isSteady) {
             wishSizesToStay(RelationSystem.WISH)
-            if (keepsShape && body.held.item is BoardShape && !body.held.isLocked) {
-                wishToGoTogether(body.points)
-                body.radius?.let { wish(it) }
-            }
+            if (keepsShape) wishToKeepShape(body)
         } else {
             val free = second?.first?.let(::anchor)
             val weight = if (leads) Wishes.STAY else 1.0
@@ -69,6 +66,12 @@ internal fun ConstraintModel.drag(
         wishOthersToStay(changed)
         wishCornersToStay(if (isSteady) changed else changed - dragged.id)
     }
+}
+
+private fun Wishes.wishToKeepShape(body: Body) {
+    if (body.held.item !is BoardShape || body.held.isLocked) return
+    wishToGoTogether(body.points)
+    body.radius?.let { wish(it) }
 }
 
 /** The point nearest to [to] that the end of an arc or of a line of fixed length can get to by itself. */
