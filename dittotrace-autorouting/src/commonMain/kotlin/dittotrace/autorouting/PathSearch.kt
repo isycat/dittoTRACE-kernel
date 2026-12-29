@@ -15,9 +15,11 @@ internal class Errand(
     val pressure: Pressure,
     /** Where it is best to start, for each layer. All other places to start at cost as much as a via. */
     val best: List<Runs>? = null,
+    /** What the way may cost. One that is dearer is of no use, so it is not looked for. */
+    val most: Int = Int.MAX_VALUE,
 ) {
     /** The same from the other end. */
-    fun turned(): Errand = Errand(net, sizes, window, ends.second to ends.first, own, pressure)
+    fun turned(): Errand = Errand(net, sizes, window, ends.second to ends.first, own, pressure, most = most)
 }
 
 /** What a net has got already: its vias, and those of its links that are on the maps, which are in nobody's way here. */
@@ -85,6 +87,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     var isAtEdge: Boolean = false
         private set
 
+    /** Whether the last search left out ways that are dearer than its errand allows. */
+    var isCutShort: Boolean = false
+        private set
+    private var most = Int.MAX_VALUE
+
     /** How many places the search has looked at. */
     private var visited = 0
 
@@ -128,6 +135,8 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         if (++round == MOST_ROUNDS) startOver()
         visited = 0
         isAtEdge = false
+        isCutShort = false
+        most = errand.most
         net = errand.net.toShort()
         present = errand.pressure.present
         share = errand.pressure.share
@@ -309,9 +318,14 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         val now = states[at]
         // What was gone on from is settled.
         if ((now ushr ROUND_SHIFT).toInt() == round && (now.toInt() <= cost || byOf(now) >= DONE)) return
+        val all = cost + rest(at / plane, x, y)
+        if (isTooDear(all)) return
         states[at] = stateOf(cost, by)
-        queue.add(cost + rest(at / plane, x, y), at, cost)
+        queue.add(all, at, cost)
     }
+
+    /** Whether a way that costs [all] is out of the question, which is noted then. */
+    private fun isTooDear(all: Int): Boolean = (all > most).also { if (it) isCutShort = true }
 
     /** Whether a way through [at] was gone on from. */
     private fun isDone(at: Int): Boolean = states[at].let { (it ushr ROUND_SHIFT).toInt() == round && byOf(it) >= DONE }
@@ -378,8 +392,10 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         val price = placePrice(global(nextX, nextY), local)
         val whole = cost + minOf(step + price, Costs.MOST)
         if (price == CLOSED || best <= whole) return
+        val all = whole + rest(layer, nextX, nextY)
+        if (isTooDear(all)) return
         states[at] = stateOf(whole, way)
-        queue.add(whole + rest(layer, nextX, nextY), at, whole)
+        queue.add(all, at, whole)
     }
 
     /** What it costs that others are or were at a place on this layer, or [CLOSED]. */

@@ -202,6 +202,25 @@ class AutoRouterTest {
     }
 
     @Test
+    fun theNumbersOfNetsDoNotMatter() {
+        // As after a design is saved and opened again, the nets have other numbers, but nothing else is different.
+        val pads = (0 until 6).map { "N$it" to pad("N$it", 5, 5 + 3 * it) + pad("N$it", 35, 20 - 3 * it) }
+        val (first, second) = listOf(pads, pads.reversed()).map { all ->
+            val book =
+                book(
+                    all.withIndex().joinToString("") { (i, net) ->
+                        "(net ${i + 1} \"${net.first}\")"
+                    } + pads.joinToString("") { it.second },
+                )
+            book to book.route().board
+        }
+        assertNotEquals(first.first.net("N0"), second.first.net("N0"))
+        fun tracks(of: Pair<RuleBook, Board>) =
+            of.second.all<TrackSegment>().mapTo(HashSet()) { Triple(of.second.nets.name(it.net), it.layer, setOf(it.start, it.end)) }
+        assertEquals(tracks(first), tracks(second))
+    }
+
+    @Test
     fun aStoppedRunSaysWhatIsOpen() {
         val result = crossing.route(stop = StopSign { true })
         assertEquals(List(6) { OpenJoint.Reason.STOPPED }, result.open.map { it.reason })

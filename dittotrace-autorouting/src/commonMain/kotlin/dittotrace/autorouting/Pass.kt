@@ -100,7 +100,9 @@ internal class Pass(
         val connectivity = book.facts.connectivity.value
         val starved = task.starved.keys.flatMapTo(HashSet()) { key -> connectivity.nodes(key).map { it.net } }
         val nets = task.nets.toSet() + starved
-        val wirings = nets.map(connectivity::wiring).filter { task.gapsOf(it).isNotEmpty() || it.net in starved }.sortedBy { it.net }
+        // Nets have other numbers once a board was saved and opened again. What comes of it is not to depend on that.
+        val wirings = nets.map(connectivity::wiring).filter { task.gapsOf(it).isNotEmpty() || it.net in starved }
+            .sortedBy { board.nets.name(it.net) }
         if (wirings.isEmpty() || stop.isUp()) return book
         val bench = RoutingBench(book, task.area.takeIf { !it.isEmpty })
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
