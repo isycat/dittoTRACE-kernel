@@ -20,6 +20,7 @@ internal class Negotiation(
     private val stop: StopSign,
     /** Whether time is taken to save vias and length where nets have to change places for that. */
     private val isThrifty: Boolean = false,
+    private val hear: (Int) -> Unit = {},
 ) {
     /** What came of a round. */
     private class Round(val clashes: Int, val open: Int)
@@ -83,6 +84,7 @@ internal class Negotiation(
             if (number > 0 && round.clashes < best) {
                 best = round.clashes
                 lastGain = number
+                hear(round.clashes + round.open)
             }
             // Rounds are quick where little is left to do, so there can be many of them. But a few that are left on a large board are
             // quicker to repair later.

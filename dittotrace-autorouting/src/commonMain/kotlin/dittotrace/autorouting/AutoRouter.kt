@@ -20,7 +20,10 @@ class AutoRouter(
     fun run(): AutoRouteResult {
         // Nothing may be laid across the edge, also where no rule says how far from it things have to be.
         val asked = maxOf(book.settings.least.edgeClearance, 0)
-        val careful = work(maxOf(asked, options.edge))
+        val careful = work(maxOf(asked, options.edge)) { open ->
+            // Nothing is laid yet, but this is where most of the time goes.
+            listener(AutoRouteStatus(AutoRouteStatus.Stage.ROUTING, wanted, minOf(open, wanted), 0, 0, book.facts.board))
+        }
         val first = careful.first()
         wanted = first.gaps.size
         tell(AutoRouteStatus.Stage.ROUTING, first)
@@ -36,9 +39,9 @@ class AutoRouter(
     }
 
     /** The work with things so far from the [edge] of the board at least, but where rules for some of them ask for something else. */
-    private fun work(edge: Int): Work {
+    private fun work(edge: Int, hear: (Int) -> Unit = {}): Work {
         val settings = book.settings.let { it.copy(least = it.least.copy(edgeClearance = edge)) }
-        return Work(Scope(RuleBook(book.facts, settings, book.userRules), options), stop, random, ::tell)
+        return Work(Scope(RuleBook(book.facts, settings, book.userRules), options), stop, random, ::tell, hear)
     }
 
     private fun tell(stage: AutoRouteStatus.Stage, state: Standing) =
