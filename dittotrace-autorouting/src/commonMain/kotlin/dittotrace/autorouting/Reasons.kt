@@ -6,9 +6,10 @@ import dittotrace.work.StopSign
 import kotlin.random.Random
 
 /** Finds out why nets are open still. */
-internal class Reasons(private val scope: Scope, private val options: AutoRouteOptions, private val stop: StopSign) {
+internal class Reasons(private val scope: Scope, private val stop: StopSign) {
     fun of(state: Standing): List<OpenJoint> {
         if (state.gaps.isEmpty()) return emptyList()
+        val options = scope.options
         val area = options.area
         val free = if (stop.isUp()) emptySet() else routableAlone(state)
         val proof = Proof(scope, state, stop)
