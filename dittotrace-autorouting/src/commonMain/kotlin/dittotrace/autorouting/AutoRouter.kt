@@ -38,6 +38,7 @@ class AutoRouter(
         val paired = Pairs(scope, stop, random).laid(state.book)
         val limited = scope.withLengths.filter(scope::has).sorted()
         val laid = clean(Pass(paired, scope.task().sharing(limited.associateWith { LIMITED_SHARE }), stop, random).run())
+        tell(AutoRouteStatus.Stage.ROUTING, state.after(laid))
         state =
             if (limited.isEmpty()) restarted(state, paired, repaired(state.after(laid), LONG_PATIENCE)) else matched(state, laid, limited)
         tell(AutoRouteStatus.Stage.FINISHING, state)
@@ -51,7 +52,7 @@ class AutoRouter(
     }
 
     private fun tell(stage: AutoRouteStatus.Stage, state: Standing) =
-        listener(AutoRouteStatus(stage, wanted, state.gaps.size, state.vias, state.faults.size))
+        listener(AutoRouteStatus(stage, wanted, state.gaps.size, state.vias, state.faults.size, state.book.facts.board))
 
     /**
      * What becomes of [before] with the routes of [book] when the tracks of the nets [limited] are made as long as rules want them. That

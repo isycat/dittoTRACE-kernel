@@ -36,6 +36,8 @@ class AutoRouteStatus(
     val vias: Int,
     /** How many faults the routes so far have made that are still to be repaired. */
     val faults: Int,
+    /** The board with the routes as they are now, of which some may still be moved or taken out again. */
+    val board: Board,
 ) {
     enum class Stage { ROUTING, REPAIRING, FINISHING }
 }
