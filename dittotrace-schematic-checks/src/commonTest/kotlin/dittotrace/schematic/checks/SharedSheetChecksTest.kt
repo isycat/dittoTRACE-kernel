@@ -30,6 +30,7 @@ import kotlin.test.assertTrue
 class SharedSheetChecksTest {
     private class TestLibraries(
         val symbols: Map<LibraryId, LibrarySymbol> = emptyMap(),
+        override val isWhole: Boolean = true,
         val pads: (LibraryId) -> Lookup<Set<String>> = { Lookup.NoLibrary },
     ) : Libraries {
         override fun symbol(id: LibraryId): Lookup<LibrarySymbol> = when {
@@ -480,6 +481,37 @@ class SharedSheetChecksTest {
         assertEquals(texts, found.associate { it.sheet to it.text })
         project.settings = project.settings.copy(exclusions = found.map { it.toExclusion().copy(itemSheets = emptyList()) })
         assertTrue(project.find().all { it.isExcluded })
+    }
+
+    @Test
+    fun nothingIsSaidOfALibraryThatIsNotHereWhereNotAllAre() {
+        val external = external()
+        for ((library, count) in listOf("Nowhere" to 0, external.id.library to 1)) {
+            for ((isWhole, all) in listOf(true to 1, false to count)) {
+                val away = LibraryId(library, "Gone")
+                val libraries = TestLibraries(mapOf(external.id to external), isWhole) {
+                    if (it.library == external.id.library) Lookup.NoItem else Lookup.NoLibrary
+                }
+                val project = kicadProject("issue23840/BusAndVectors", libraries)
+                val place = project.places("LEDs.kicad_sch")[0]
+                val symbol = project.items<Symbol>(place)[0]
+                project.edit(place, symbol.id) {
+                    symbol.copy(
+                        source = away,
+                        localName = null,
+                        fields = symbol.fields.filter { it.kind != FieldKind.FOOTPRINT } +
+                            field("Footprint", away.toString()).copy(kind = FieldKind.FOOTPRINT),
+                        instances = symbol.instances.map {
+                            it.copy(variants = mapOf("v" to Variant(symbol = LibraryId(library, "Other"))))
+                        },
+                    )
+                }
+                project.set(place) { it.copy(symbols = it.symbols + (away.toString() to external)) }
+                for (check in listOf(Check.LIBRARY_SYMBOL_MISSING, Check.FOOTPRINT_MISSING, Check.VARIANT_SYMBOL_MISSING)) {
+                    assertEquals(all, project.find(check).about(symbol.id).count { it.sheet == place.path }, "$check $library $isWhole")
+                }
+            }
+        }
     }
 
     @Test
