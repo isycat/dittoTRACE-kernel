@@ -184,10 +184,14 @@ class BoardView private constructor(
         crossinline boxOf: (PlacedItem) -> Box?,
     ): Lazy<BoxTree> {
         if (!isInitialized()) return treeOf(placed) { boxOf(it) }
+        // Filling copper changes most pads and vias, but not where they are.
+        val moved = items.mapValues { (_, change) -> change.first?.let(boxOf) to change.second?.let(boxOf) }
+            .filterValues { (before, after) -> before != after }
+        if (moved.size > value.size / MOVED_AT_ONCE) return treeOf(placed) { boxOf(it) }
         var tree = value
-        for ((handle, change) in items) {
-            change.first?.let(boxOf)?.let { tree = tree.without(handle, it) }
-            change.second?.let(boxOf)?.let { tree = tree.with(handle, it) }
+        for ((handle, boxes) in moved) {
+            boxes.first?.let { tree = tree.without(handle, it) }
+            boxes.second?.let { tree = tree.with(handle, it) }
         }
         return lazyOf(tree)
     }
@@ -195,6 +199,9 @@ class BoardView private constructor(
     private companion object {
         /** Zones are found from this far off their outline. */
         const val ZONE_REACH = 200_000
+
+        /** Where more than one in so many boxes changed, all are sorted anew, which is faster then. */
+        const val MOVED_AT_ONCE = 8
 
         fun placedItems(texts: BoardTexts): Table<PlacedItem> = Table<PlacedItem>().edited {
             texts.board.items.forEach { handle, item -> texts.place(ItemKey(handle), item)?.let { put(handle, it) } }
