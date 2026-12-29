@@ -10,6 +10,8 @@ internal class Part(
     val narrowPlaces: List<Runs>?,
     /** The ways from pads to places outside of them, or off their middle, by the place. */
     val leads: Map<Int, Polyline>,
+    /** Whether it is but a via that somebody has put there, for tracks to change layers at. */
+    val isHint: Boolean = false,
 ) {
     /** How many places there are. */
     val count: Int = places.sumOf { it.count }

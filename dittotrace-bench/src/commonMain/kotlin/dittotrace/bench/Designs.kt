@@ -28,12 +28,13 @@ import dittotrace.schematic.files.saveSchematic
 import dittotrace.testkit.kicadFile
 import dittotrace.schematic.connectivity.Connectivity as SchematicConnectivity
 
-/** A design of KiCad's, from a small one to the largest there are. */
+/** A design of KiCad's, from a small one to the largest there are, or one of anybody's where [path] begins with a `/`. */
 internal class Design(val name: String, private val path: String) {
     private val files = HashMap<String, ByteArray?>()
 
     /** The bytes of a file, kept, so that no reading of files is timed. */
-    fun file(path: String): ByteArray? = files.getOrPut(path) { runCatching { kicadFile(path) }.getOrNull() }
+    fun file(path: String): ByteArray? =
+        files.getOrPut(path) { if (path.startsWith("/")) readWhole(path) else runCatching { kicadFile(path) }.getOrNull() }
 
     val boardPath: String get() = "$path.kicad_pcb"
     val schematicPath: String get() = "$path.kicad_sch"

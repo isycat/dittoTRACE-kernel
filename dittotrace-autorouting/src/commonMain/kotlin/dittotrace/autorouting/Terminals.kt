@@ -67,7 +67,7 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
         for (node in nodes) {
             for (layer in 0 until lattice.layers) if (bench.rules.numbers.layer(layer) in node.layers) draft.add(node, layer)
         }
-        return draft.part()
+        return draft.part(isHint = nodes.singleOrNull() is Node.ViaNode)
     }
 
     /** A part of the net that maps call [number], as far as it is known. */
@@ -83,8 +83,8 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
             if (!isFound) sizes.narrow?.let { Leads(node, layer, number, it).addTo(narrow[layer], leads) }
         }
 
-        fun part(): Part {
-            if (narrow.all { it.isEmpty }) return Part(places, null, leads)
+        fun part(isHint: Boolean): Part {
+            if (narrow.all { it.isEmpty }) return Part(places, null, leads, isHint)
             for (layer in 0 until lattice.layers) places[layer].forEach { y, from, to -> narrow[layer].add(y, from, to) }
             return Part(places, narrow, leads)
         }

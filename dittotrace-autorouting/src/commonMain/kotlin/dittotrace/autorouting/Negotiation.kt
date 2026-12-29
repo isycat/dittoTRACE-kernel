@@ -18,11 +18,11 @@ internal class Negotiation(
     private val distances: Distances,
     private val plans: List<NetPlan>,
     private val stop: StopSign,
+    /** Whether time is taken to save vias and length where nets have to change places for that. */
+    private val isThrifty: Boolean = false,
 ) {
     /** What came of a round. */
     private class Round(val clashes: Int, val open: Int)
-
-    private class Worker(val search: PathSearch, val stamps: Stamps)
 
     /** What was found for a job: the links that go, those that come, and where others were in the way of the ones that go. */
     private class Result(
@@ -56,18 +56,25 @@ internal class Negotiation(
 
     private val whole = ground.lattice.whole
 
-    /** How far apart areas are so that what is laid in one does not matter in the other. */
-    private val gap = (distances.largest / ground.lattice.pitch).toInt() + 2
     private val stamps = Stamps(ground, distances)
 
     /** For each plan whether nothing was to be done for it in the last round, and where something changed since that was found out. */
     private val isDone = BooleanArray(plans.size)
     private val changed = ArrayList<Window>()
-    private val workers = List(threadCount) { Worker(PathSearch(ground, costs), Stamps(ground, distances)) }
+    private val workers = List(threadCount) { NetRouter(ground, costs, distances) }
+    private val gap get() = workers[0].gap
 
     fun run() {
+        val thrift = Thrift(ground, costs, plans, workers, stop)
+        val isLarge = plans.sumOf { it.missing.size } > LARGE
+        negotiate(if (isLarge) QUICK_GROWTH else SLOW_GROWTH)
+        round(Pressure(0, isHard = true))
+        thrift.run(isThrifty && !isLarge)
+    }
+
+    /** Goes on until no two are in each other's way or it gets no better, where that costs more by a factor of [growth] each time. */
+    private fun negotiate(growth: Double) {
         var best = Int.MAX_VALUE
-        var work = 0
         var lastGain = 0
         var present = FIRST_PRESSURE
         for (number in 0 until MOST_ROUNDS) {
@@ -75,19 +82,15 @@ internal class Negotiation(
             if (round.clashes == 0 && round.open == 0 && number > 0) break
             if (number > 0 && round.clashes < best) {
                 best = round.clashes
-                work = 0
                 lastGain = number
-            } else {
-                // Rounds are quick where little is left to do, so there can be many of them.
-                work += round.clashes + round.open
             }
-            // A few that are left on a large board are quicker to repair later.
+            // Rounds are quick where little is left to do, so there can be many of them. But a few that are left on a large board are
+            // quicker to repair later.
             val patience = if (best * LEFT_OVER < plans.size) SHORT_PATIENCE else LONG_PATIENCE
-            if (work > PATIENCE + plans.size / 2 || number - lastGain > patience || stop.isUp()) break
-            present = minOf(present * GROWTH, MOST_PRESSURE)
+            if (number - lastGain > patience || stop.isUp()) break
+            present = minOf(present * growth, MOST_PRESSURE)
             if (number >= FAVOURED_ROUNDS) shareMore()
         }
-        round(Pressure(0, isHard = true))
     }
 
     /** In the end those that pay little have to settle it with each other. */
@@ -211,7 +214,7 @@ internal class Negotiation(
     }
 
     /** Lays pieces of a link anew. The rest stays, and is what the new pieces start and end on. */
-    private fun Worker.mended(job: Job, pressure: Pressure): Result {
+    private fun NetRouter.mended(job: Job, pressure: Pressure): Result {
         val link = job.bad.first()
         val clashes = ArrayList<Pair<Int, Int>>()
         val indices = ArrayList<Int>()
@@ -235,7 +238,7 @@ internal class Negotiation(
     }
 
     /** [places] with another way instead of [piece], which leaves them after [start], or null where there is none. */
-    private fun Worker.mended(job: Job, places: IntArray, start: Int, piece: IntRange, pressure: Pressure): IntArray? {
+    private fun NetRouter.mended(job: Job, places: IntArray, start: Int, piece: IntRange, pressure: Pressure): IntArray? {
         val link = job.bad.first()
         val before = places.copyOfRange(start, piece.first)
         val after = places.copyOfRange(piece.last + 1, minOf(piece.last + 1 + PIECE_END, places.size))
@@ -247,20 +250,8 @@ internal class Negotiation(
         return places.copyOfRange(0, start + before.indexOf(way.first())) + way + rest
     }
 
-    private fun workIn(window: Window, links: List<Link>, vias: List<Int>) = OwnWork(vias, links.filter { it.bounds.meets(window, gap) })
-
-    private fun placesOf(places: IntArray): List<Runs> {
-        val all = List(ground.lattice.layers) { Runs() }
-        for (place in places) {
-            val at = place % ground.lattice.size
-            val x = at % ground.lattice.width
-            all[place / ground.lattice.size].add(at / ground.lattice.width, x, x)
-        }
-        return all
-    }
-
     /** Looks for new ways for a net where others are in the way of it still. Changes nothing that others see. */
-    private fun Worker.renewed(job: Job, pressure: Pressure): Result {
+    private fun NetRouter.renewed(job: Job, pressure: Pressure): Result {
         if (job.pieces.isNotEmpty()) return mended(job, pressure)
         val plan = job.plan
         val clashes = ArrayList<Pair<Int, Int>>()
@@ -271,7 +262,7 @@ internal class Negotiation(
         }
         for (link in bad) link.missing.clashes++
         val gone = plan.hangingOn(bad)
-        val state = State(plan, plan.links.filterTo(ArrayList()) { it !in gone })
+        val state = NetRouter.State(plan, plan.links.filterTo(ArrayList()) { it !in gone })
         val news = ArrayList<Link>()
         var failed = 0
         for ((i, missing) in job.missing.withIndex()) {
@@ -280,18 +271,6 @@ internal class Negotiation(
             if (link == null) failed++ else news += link.also(state::add)
         }
         return Result(plan, gone, news, clashes, bad.size, failed)
-    }
-
-    /** The links of [plan] as a job sees them. */
-    private class State(val plan: NetPlan, val links: MutableList<Link>) {
-        val groups = plan.groups(links)
-
-        fun linksOf(group: Int): List<Link> = links.filter { groups.of(plan.parts.size + it.number) == group }
-
-        fun add(link: Link) {
-            links += link
-            groups.add(link)
-        }
     }
 
     /** Puts what was found on the maps. */
@@ -308,77 +287,6 @@ internal class Negotiation(
         }
     }
 
-    private fun Worker.route(state: State, missing: Missing, number: Int, pressure: Pressure): Link? {
-        val plan = state.plan
-        val groups = state.groups
-        val window = missing.box.inflated(missing.margin, whole)
-        // From the smaller side, as all places of a side are looked at.
-        val ends = listOf(missing.from, missing.to).map(groups::of).sortedBy { countOf(state, it) }
-        val work = workIn(window, plan.links, state.links.filter { it.bounds.meets(window, gap) }.flatMap { viasOf(it) })
-        var sizes: SizeClass? = plan.sizes.narrow?.takeIf { missing.clashes >= WIDE_TRIES } ?: plan.sizes
-        var isAtEdge = false
-        while (sizes != null) {
-            val isNarrow = sizes !== plan.sizes
-            val places = placesOf(state, ends[0], isNarrow) to placesOf(state, ends[1], isNarrow)
-            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure.shared(plan.share)))
-            if (way != null) {
-                val from = pieceAt(state, ends[0], way.first(), isNarrow)
-                val to = pieceAt(state, ends[1], way.last(), isNarrow)
-                val leads = plan.parts.getOrNull(from)?.leads?.get(way.first()) to plan.parts.getOrNull(to)?.leads?.get(way.last())
-                return Link(number, sizes, way, Ends(from, to, leads), missing, ground.lattice).also {
-                    it.stamp = stamps.of(way, sizes, leads)
-                }
-            }
-            isAtEdge = isAtEdge || search.isAtEdge
-            sizes = sizes.narrow
-        }
-        val isWhole = !isAtEdge || (window.width == whole.width && window.height == whole.height)
-        if (isWhole) missing.isShut = !pressure.isHard else missing.margin *= 2
-        return null
-    }
-
-    private fun countOf(state: State, group: Int): Int =
-        state.plan.parts.indices.sumOf { if (state.groups.of(it) == group) state.plan.parts[it].count else 0 } +
-            state.linksOf(group).sumOf { it.places.size }
-
-    private fun placesOf(state: State, group: Int, isNarrow: Boolean): List<Runs> {
-        val parts = state.plan.parts.filterIndexed { i, _ -> state.groups.of(i) == group }
-        val links = state.linksOf(group)
-        if (parts.size == 1 && links.isEmpty()) return parts[0].placesFor(isNarrow)
-        val all = List(ground.lattice.layers) { Runs() }
-        for (part in parts) {
-            part.placesFor(isNarrow).forEachIndexed { layer, runs ->
-                runs.forEach { y, from, to -> all[layer].add(y, from, to) }
-            }
-        }
-        for (link in links) {
-            for (place in link.places) {
-                val at = place % ground.lattice.size
-                val x = at % ground.lattice.width
-                all[place / ground.lattice.size].add(at / ground.lattice.width, x, x)
-            }
-        }
-        return all
-    }
-
-    /** The piece of [group] that the place is on: a link where there is one, or else a part. */
-    private fun pieceAt(state: State, group: Int, place: Int, isNarrow: Boolean): Int {
-        val layer = place / ground.lattice.size
-        val at = place % ground.lattice.size
-        val x = at % ground.lattice.width
-        val y = at / ground.lattice.width
-        state.plan.parts.forEachIndexed { i, part ->
-            if (state.groups.of(i) != group) return@forEachIndexed
-            part.placesFor(isNarrow)[layer].forEach { row, from, to -> if (row == y && x in from..to) return i }
-        }
-        val link = state.linksOf(group).first { place in it.places }
-        return state.plan.parts.size + link.number
-    }
-
-    private fun viasOf(link: Link): List<Int> = (1 until link.places.size)
-        .filter { link.places[it] / ground.lattice.size != link.places[it - 1] / ground.lattice.size }
-        .map { link.places[it] % ground.lattice.size }
-
     private companion object {
         /** Where more changed than so many places all is looked at, as that is as quick. */
         const val FEW = 200
@@ -387,9 +295,6 @@ internal class Negotiation(
         const val BATCH = 16
         const val MOST_ROUNDS = 200
 
-        /** How many links are laid anew in vain before it gives up, and half as many as there are nets on top. */
-        const val PATIENCE = 200
-
         /** For how many rounds things may get no better, however quick they are. */
         const val LONG_PATIENCE = 40
         const val SHORT_PATIENCE = 8
@@ -397,7 +302,13 @@ internal class Negotiation(
         /** It is less patient where only one of so many nets is in the way of others. */
         const val LEFT_OVER = 100
         const val FIRST_PRESSURE = 6.0
-        const val GROWTH = 1.5
+
+        /** How much dearer it gets in each round to be in the way of others. The slower, the better ways nets find, but it takes longer. */
+        const val SLOW_GROWTH = 1.15
+        const val QUICK_GROWTH = 1.5
+
+        /** More missing joints than this make a large board. */
+        const val LARGE = 500
 
         /** After so many rounds nets that pay only a share of what places cost pay more each time, by so many percent. */
         const val FAVOURED_ROUNDS = 12
@@ -405,9 +316,6 @@ internal class Negotiation(
         const val MOST_PRESSURE = 600.0
         const val HISTORY_STEP = 50
         const val MOST_HISTORY = 4000
-
-        /** After so many clashes a net makes do with narrow tracks. */
-        const val WIDE_TRIES = 4
 
         /** Of so many times that a link is in the way of others, all of it is laid anew once, and else only a piece of it. */
         const val WHOLE_CYCLE = 3

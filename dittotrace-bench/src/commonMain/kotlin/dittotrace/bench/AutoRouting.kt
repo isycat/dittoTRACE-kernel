@@ -10,10 +10,12 @@ import dittotrace.board.Via
 import dittotrace.board.checks.BoardReport
 import dittotrace.board.checks.BoardSurroundings
 import dittotrace.board.checks.Violation
+import dittotrace.board.files.writeBoard
 import dittotrace.board.length
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.zones.ZoneFiller
+import dittotrace.files.KicadFormat
 import dittotrace.files.usualDrawingSheet
 import kotlin.random.Random
 import kotlin.time.measureTimedValue
@@ -21,13 +23,27 @@ import kotlin.time.measureTimedValue
 private const val NANOMETRES_PER_MILLIMETRE = 1_000_000
 private val surroundings = BoardSurroundings(usualDrawingSheet())
 
-/** Takes all tracks and vias off boards, routes them again, and says what came of it. */
-fun routeAgain(names: List<String>) = names.forEach { name ->
-    val design = BOARDS.find { it.name == name } ?: Design(name.substringAfterLast('/'), name)
+/**
+ * Takes all tracks and vias off boards, routes them again, and says what came of it. Among the names of boards `vias` leaves the vias of
+ * those after it where they are, and `to=<folder>` writes there what each of them is like then.
+ */
+fun routeAgain(names: List<String>) {
+    var keepsVias = false
+    var folder: String? = null
+    for (name in names) {
+        when {
+            name == "vias" -> keepsVias = true
+            name.startsWith("to=") -> folder = name.substringAfter("=")
+            else -> routeAgain(BOARDS.find { it.name == name } ?: Design(name.substringAfterLast('/'), name), keepsVias, folder)
+        }
+    }
+}
+
+private fun routeAgain(design: Design, keepsVias: Boolean, folder: String?) {
     val opened = design.openedBoard().rules
     val routed = opened.facts.board
     val bare = routed.edited {
-        routed.items.forEach { handle, item -> if (item.isLaid) remove(handle) }
+        routed.items.forEach { handle, item -> if (item.isLaid && !(keepsVias && item is Via)) remove(handle) }
     }
     val filled = opened.after(ZoneFiller(opened.after(bare)).fill().board)
     val (result, time) = measureTimedValue { AutoRouter(filled, random = Random(1)).run() }
@@ -37,6 +53,7 @@ fun routeAgain(names: List<String>) = names.forEach { name ->
     result.open.forEach { println("  open: ${routed.nets.name(it.net)} from ${it.from.at} to ${it.to.at}, ${it.reason}") }
     result.faults.forEach { println("  known: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
     newFaults(filled, result).forEach { println("  new: ${it.check} ${it.severity} ${it.text} at ${it.at}") }
+    if (folder != null) writeWhole("$folder/${design.name}.kicad_pcb", writeBoard(result.board, KicadFormat.KICAD_10))
 }
 
 private val BoardItem.isLaid: Boolean get() = this is Track || this is Via || this is Generator
