@@ -23,6 +23,8 @@ internal object LibraryCheck : ItemCheck() {
 
     override fun isNeeded(scope: CheckScope): Boolean = scope.surroundings.libraries != null
 
+    override fun isOutdated(scope: CheckScope, older: CheckScope): Boolean = scope.surroundings.libraries !== older.surroundings.libraries
+
     override fun check(item: PlacedItem, desk: Desk) {
         if (item !is FootprintItem || item.item.source.library.isEmpty()) return
         val (library, name) = item.item.source
