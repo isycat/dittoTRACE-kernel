@@ -146,24 +146,22 @@ internal class Thrift(
 
     /** What was changed, so that it can be taken back. */
     private inner class Changes {
-        private val before = LinkedHashMap<NetPlan, List<Link>>()
+        private val before = LinkedHashMap<NetPlan, Pair<List<Link>, Long>>()
 
         /** How much more all of it costs than before. */
-        val cost: Long get() = before.entries.sumOf { (plan, links) ->
-            workers[0].costOf(plan, plan.links) - workers[0].costOf(plan, links)
-        }
+        val cost: Long get() = before.entries.sumOf { (plan, old) -> workers[0].costOf(plan, plan.links) - old.second }
 
         operator fun contains(plan: NetPlan): Boolean = plan in before
 
         fun make(plan: NetPlan, gone: Collection<Link>, news: List<Link>) {
-            before.getOrPut(plan) { plan.links.toList() }
+            before.getOrPut(plan) { plan.links.toList() to workers[0].costOf(plan, plan.links) }
             stamps.change(gone.toList(), plan.replace(gone.toSet(), news))
         }
 
         fun takeBack() {
-            for ((plan, links) in before) {
+            for ((plan, old) in before) {
                 val gone = plan.links.toList()
-                stamps.change(gone, plan.replace(gone.toSet(), links))
+                stamps.change(gone, plan.replace(gone.toSet(), old.first))
             }
         }
 

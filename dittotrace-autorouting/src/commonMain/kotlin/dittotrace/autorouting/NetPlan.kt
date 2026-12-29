@@ -51,6 +51,9 @@ internal class Link(val number: Int, val sizes: SizeClass, val places: IntArray,
     /** The places it keeps other nets from, for each class: those for tracks on each layer, then those for vias. */
     var stamp: List<Runs> = emptyList()
 
+    /** The places right beside it, each with the way it goes there, as [Company] has them. */
+    var company: IntArray = IntArray(0)
+
     /** The least area that all of its places are in. */
     val bounds: Window = boundsOf(places.indices, lattice)
 

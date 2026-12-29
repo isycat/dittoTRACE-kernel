@@ -92,7 +92,7 @@ internal class Painter(private val lattice: Lattice) {
             disc(ax, ay)
             if (length > 0) {
                 disc(bx, by)
-                if (reach > 0) {
+                if (isInReach(y, ay, by, reach)) {
                     side(ax + nx, ay + ny, bx + nx, by + ny)
                     side(bx + nx, by + ny, bx - nx, by - ny)
                     side(bx - nx, by - ny, ax - nx, ay - ny)
@@ -103,6 +103,10 @@ internal class Painter(private val lattice: Lattice) {
             if (to > from) runs.add(row, lattice.columnFrom(from + TOUCH), lattice.columnTo(to - TOUCH))
         }
     }
+
+    /** Whether a row at [y] can be nearer than [reach] to the line from [ay] to [by]. One that is just as far off a level line is free. */
+    private fun isInReach(y: Double, ay: Double, by: Double, reach: Double): Boolean =
+        reach > 0 && (abs(by - ay) >= FLAT || abs(y - ay) <= reach - TOUCH)
 
     /** The places within [contours], by whether an odd number of their sides is left of them. */
     private fun fill(contours: List<Polyline>, runs: Runs) {

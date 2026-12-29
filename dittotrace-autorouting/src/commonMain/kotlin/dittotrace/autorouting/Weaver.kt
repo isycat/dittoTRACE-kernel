@@ -131,6 +131,6 @@ internal class Weaver(
         else -> null
     }
 
-    /** Makes all tracks shorter and simpler where there is room for that. */
-    fun tidy() = Tidying(bench.rules.book, branch, lines, vias).run()
+    /** Makes all tracks shorter and simpler where there is room for that, or only their ends at pads. */
+    fun tidy(isEndsOnly: Boolean) = Tidying(bench.rules.book, branch, lines, vias, isEndsOnly).run()
 }

@@ -2,7 +2,8 @@ package dittotrace.autorouting
 
 /** Finds ways for what a net misses. One thread uses it at a time. */
 internal class NetRouter(private val ground: Ground, private val costs: Costs, distances: Distances) {
-    val search = PathSearch(ground, costs)
+    private val company = Company(ground)
+    val search = PathSearch(ground, costs, company)
     val stamps = Stamps(ground, distances)
     private val whole = ground.lattice.whole
 
@@ -58,6 +59,7 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
     fun costOf(plan: NetPlan, links: List<Link>): Long {
         val size = ground.lattice.size
         val idle = State(plan, links.toMutableList()).halfUsed(size).size * costs.via.toLong()
+        if (costs.alone > 0) company.leaveOut(plan.links)
         val vias = links.flatMap(::viasOf).distinct().sumOf { costs.via + ground.history.last()[it].toLong() }
         return idle + vias + links.sumOf { link ->
             val length = (1 until link.places.size).sumOf { i ->
@@ -68,11 +70,17 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
                     0L
                 } else {
                     costs.along(layer, place - link.places[i - 1], ground.lattice.width) +
-                        ground.history[layer][place % size].toLong()
+                        ground.history[layer][place % size].toLong() + aloneAt(layer, place % size, place - link.places[i - 1])
                 }
             }
             turnsOf(link) + if (link.sizes === plan.sizes) length else length + length / NARROW_SHARE
         }
+    }
+
+    /** What it costs that a step by [by] to the place [at] has no other track beside it. */
+    private fun aloneAt(layer: Int, at: Int, by: Int): Int {
+        val isAlone = costs.alone > 0 && !company.isAt(layer, at, Company.axisOf(by, ground.lattice.width))
+        return if (isAlone) costs.alone else 0
     }
 
     private fun turnsOf(link: Link): Long {
@@ -124,6 +132,7 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
                 val leads = plan.parts.getOrNull(from)?.leads?.get(way.first()) to plan.parts.getOrNull(to)?.leads?.get(way.last())
                 return Link(number, sizes, way, Ends(from, to, leads), missing, ground.lattice).also {
                     it.stamp = stamps.of(way, sizes, leads)
+                    if (costs.alone > 0) it.company = stamps.companyOf(it)
                 }
             }
             isAtEdge = isAtEdge || search.isAtEdge
