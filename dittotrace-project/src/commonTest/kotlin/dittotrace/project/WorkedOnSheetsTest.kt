@@ -130,4 +130,32 @@ class WorkedOnSheetsTest {
         assertEquals(1, symbols.single().instances.size)
         assertNotEquals(0, project.nets().size)
     }
+
+    @Test
+    fun aPartOfASheetThatIsShownTwiceKeepsBothNames() {
+        val inside = "inside.kicad_sch"
+        fun box(number: Int) = """(sheet (at $number 10) (size 20 20) (uuid "${id(number)}") (property "Sheetname" "In$number" (at 0 0 0))
+            (property "Sheetfile" "$inside" (at 0 0 0)) (instances (project "amp" (path "/${id(900)}" (page "$number")))))"""
+        val first = "/${id(900)}/${id(800)}"
+        val part = resistor(5, "R5", 100, sheet = first)
+            .replace("(path ", """(path "/${id(900)}/${id(850)}" (reference "R6") (unit 1)) (path """)
+        val files = directory(
+            "amp.kicad_pro" to SETTINGS,
+            "amp.kicad_sch" to sheet(900, box(800) + box(850)),
+            inside to sheet(901, part),
+            "amp.kicad_pcb" to EMPTY_BOARD,
+        )
+        val project = importKicadProject(files, "amp.kicad_pro").project.updated()
+        val schematic = checkNotNull(project.loadSchematic())
+        val places = schematic.hierarchy.places.filter { it.sheet != null }
+        assertEquals(listOf("R5", "R6"), project.content.all<Footprint>().map { it.reference }.sorted().toList())
+        for (place in places) {
+            val file = checkNotNull(place.file)
+            val handle = schematic.files.getValue(file).items.handles.first()
+            val piece = schematic.copied(place, setOf(handle))
+            val pasted = schematic.after(DeleteItems(file, setOf(handle), Uuid.random()))
+                .after(PasteItems(file, piece, Point.ZERO, Uuid.random(), keepsLost = true))
+            assertEquals(emptyList(), project.with(pasted).second)
+        }
+    }
 }

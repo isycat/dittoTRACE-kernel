@@ -41,6 +41,7 @@ class NoOrphansTest {
         val old = board(parts("A", "B").joinToString("") { (i, net) -> resistor("R$i", "1" to net, symbol = i) } + area("A"))
         val all = (1..4).joinToString("") { component("R$it", it) }
         assertEquals("B", old.after(netlist(all, net("B", "R1.1", "R2.1") + net("A", "R3.1", "R4.1"))).areaNet)
+        assertEquals("C", old.after(netlist(all, net("C", "R1.1", "R2.1") + net("A", "R3.1", "R4.1"))).areaNet)
         // One pin that goes elsewhere takes no area with it.
         assertEquals("A", old.after(netlist(all, net("A", "R1.1") + net("B", "R2.1", "R3.1", "R4.1"))).areaNet)
     }

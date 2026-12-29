@@ -17,8 +17,8 @@ internal class RenamedNets(private val design: Design) {
     }
 
     /**
-     * Looks for nets that the schematic still has, but with none of the pads they had, as those are now all on one other net that had
-     * others: two nets that took each other's names. [pads] gives the footprints that there are before and after.
+     * Looks for nets that the schematic still has, but with none of the pads they had, as those are now all on one other net that has
+     * no more than them: another net took the name, as where two change theirs. [pads] gives the footprints that there are before and after.
      */
     fun compare(before: Nets, after: Nets, pads: List<Pair<Footprint, Footprint>>) {
         if (moves.isEmpty()) return
@@ -34,7 +34,7 @@ internal class RenamedNets(private val design: Design) {
         }
         for ((name, its) in old) {
             val target = moves[name]?.keys?.singleOrNull()
-            if (name !in design.nets || target !in old || its.size < 2) continue
+            if (name !in design.nets || its.size < 2) continue
             if (target != null && new[target] == its) exact[name] = target
         }
     }

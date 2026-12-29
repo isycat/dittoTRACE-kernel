@@ -129,11 +129,12 @@ private class Paster(private val before: Schematic, private val path: String, fi
         val sheets = fragment.items.filterIsInstance<Sheet>()
         sheets.find { showsItself(it, path, fragment.path, HashSet()) }
             ?.let { return Outcome.Refused("The sheet ${it.name} would show the sheet it is on") }
-        val ids = command.newIds(random) + lost().associateWith { it }
+        val lost = lost()
+        val ids = command.newIds(random) + lost.associateWith { it }
         val groups = target.items.items.filterIsInstance<Group>().mapTo(HashSet()) { it.name }
         val items = fragment.items.filter { it !is Sheet }.map { item ->
             when (val moved = item.moved(command.by).renamed(ids.getValue(item.id), isLocked = false)) {
-                is Symbol -> symbol(moved)
+                is Symbol -> symbol(moved, isBack = moved.id in lost)
                 is RuleArea -> moved.copy(instances = instances(moved))
                 is Group -> moved.copy(
                     name = if (moved.name.isEmpty()) "" else freeName(moved.name, groups).also(groups::add),
@@ -165,7 +166,8 @@ private class Paster(private val before: Schematic, private val path: String, fi
         return fileOf(file, sourceFile)?.items?.items.orEmpty().any { it is Sheet && showsItself(it, file, sourceFile, seen) }
     }
 
-    private fun symbol(symbol: Symbol): Symbol {
+    /** The pasted [symbol]. One that [isBack] is what it was wherever its sheet is shown. */
+    private fun symbol(symbol: Symbol, isBack: Boolean): Symbol {
         var libraryName = symbol.libraryName
         (fragment.symbols[libraryName] ?: target.symbols[libraryName])?.let { library ->
             val (kept, name) = target.keeping(library, libraryName)
@@ -177,7 +179,7 @@ private class Paster(private val before: Schematic, private val path: String, fi
         }
         val own = symbol.instanceOf(fragment.from)
         for (place in places) pasted += place.path to symbol.id
-        val instances = places.map { own.at(it.path) }
+        val instances = places.map { place -> if (isBack) symbol.instanceOf(place.path, fragment.from) else own.at(place.path) }
         return symbol.copy(
             localName = libraryName.takeIf { it != symbol.source.toString() },
             unit = own.unit,
@@ -192,6 +194,9 @@ private class Paster(private val before: Schematic, private val path: String, fi
         (instance(path) ?: SymbolInstance(path, fields.find(FieldKind.REFERENCE)?.text.orEmpty(), unit)).let {
             if (command.numbers == PastedNumbers.REMOVE) it.copy(reference = withoutNumber(it.reference)) else it
         }
+
+    /** What the symbol was where [path] leads to, or else what it was at [other], for that path. */
+    private fun Symbol.instanceOf(path: UuidPath, other: UuidPath) = instanceOf(if (instance(path) != null) path else other).at(path)
 
     private fun SymbolInstance.at(path: UuidPath) = copy(path = path, project = this@Paster.project)
 
@@ -242,7 +247,7 @@ private class Paster(private val before: Schematic, private val path: String, fi
             when (item) {
                 is Symbol -> {
                     pasted += to to item.id
-                    item.copy(instances = item.instances.unless(isNew).filter { it.path != to } + item.instanceOf(from).at(to))
+                    item.copy(instances = item.instances.unless(isNew).filter { it.path != to } + item.instanceOf(to, from))
                 }
                 is Sheet -> {
                     nested += item
