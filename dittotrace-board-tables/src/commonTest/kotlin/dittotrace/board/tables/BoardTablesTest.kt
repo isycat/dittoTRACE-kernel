@@ -217,6 +217,42 @@ class BoardTablesTest {
         assertEquals(made.table.body.cells.map { it.box.id }, thick.body.cells.map { it.box.id })
     }
 
+    private fun columns(source: GeneratedTable.Source, vararg words: String) =
+        words.map { word -> TableColumn(source.kinds.first { it.word == word }) }
+
+    @Test
+    fun aPlainTableSaysHolesInWords() {
+        val pad = "(pad \"1\" thru_hole oval (at 0 0) (size 1.2 2.4) (drill oval 0.6 1.8) (layers \"*.Cu\"))"
+        val board = board("$holes (footprint \"\" (layer \"F.Cu\") (at 50 0) $pad)")
+        val source = GeneratedTable.Holes(hasTotals = false)
+        val columns = columns(source, "symbol", "drill_diameter", "operation_count", "plating")
+        val made = assertNotNull(board.facts().withNewTable(source, Layer.USER_1, Point.ZERO, columns, isPlain = true)).reloaded()
+        val rows = made.table.texts().drop(1).map { it.drop(1) }
+        assertEquals(listOf("0.3 mm", "2", "Plated"), rows.first())
+        assertEquals(setOf("0.6 mm", "0.6 \u00d7 1.8 mm", "3.2 mm"), rows.drop(1).map { it[0] }.toSet())
+        assertEquals("Bare", rows.first { it[0] == "3.2 mm" }[2])
+        val inch = assertNotNull(made.facts().withTableChanged(made.tableHandle) { it.copy(unit = TableUnit.INCH) }).table
+        assertEquals("0.0118 inch", inch.texts()[1][1])
+    }
+
+    @Test
+    fun aPlainTableListsWhatTheBoardIsMadeOf() {
+        val source = GeneratedTable.Stack
+        val columns = columns(source, "layer", "material", "thickness")
+        val made = assertNotNull(board("").facts().withNewTable(source, Layer.USER_1, Point.ZERO, columns, isPlain = true))
+        val texts = made.table.texts()
+        assertEquals(listOf("Front copper", "Copper", "0.035 mm"), texts[1])
+        assertEquals(listOf("Core", "FR4", "0.278 mm"), texts[2])
+        assertEquals("Inner 1", texts[3][0])
+        assertEquals("Back copper", texts.last()[0])
+        assertSame(made, made.facts().withTablesUpdated())
+        val large = assertNotNull(made.facts().withTableText(made.tableHandle, 2_000_000)).table
+        assertEquals(2_000_000, large.body.cell(1, 1).box.content.format.size.y)
+        assertTrue(large.body.rowHeights.first() > made.table.body.rowHeights.first())
+        val again = assertNotNull(made.edited { set(made.tableHandle, large) }.facts().withTableText(made.tableHandle, 1_000_000)).table
+        assertEquals(made.table.body.rowHeights, again.body.rowHeights)
+    }
+
     @Test
     fun aMapMarksEveryHoleWithoutAChart() {
         val board = board(holes)

@@ -44,6 +44,12 @@ data class GeneratedTable(
     override val properties: Map<String, String> = emptyMap(),
 ) : LayerItem,
     BoardDrawing {
+    /**
+     * Whether it says what it has in plain words, as "Front copper" and "0.6 × 1.8 mm", with the most frequent holes first and without
+     * the layers that lie on the outer copper. It is written as a note, as no other program knows of it.
+     */
+    val isPlain: Boolean get() = PLAIN in properties
+
     /** What a table is made from. */
     sealed interface Source {
         val kinds: List<ColumnKind>
@@ -66,6 +72,9 @@ data class GeneratedTable(
 
     companion object {
         const val DEFAULT_PRECISION: Int = 3
+
+        /** The note on a table that is in plain words. */
+        const val PLAIN: String = "dittotrace.plain"
 
         val DRILL_COLUMNS: List<ColumnKind> = listOf(
             ColumnKind("symbol", "SYM", HorizontalAlign.CENTER, true, "Symbol"),
