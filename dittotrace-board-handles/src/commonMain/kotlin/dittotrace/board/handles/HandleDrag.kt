@@ -17,7 +17,8 @@ import dittotrace.handles.HandleId
 
 /**
  * A drag of the handle [id] of the item [handle] on [board]. What constraints tie to it comes along. Each step begins from the board as
- * it was, so where the item ends up does not depend on the way there. [form] and [hold] are as for the handles themselves.
+ * it was, so where the item ends up does not depend on the way there. [form] and [hold] are as for the handles themselves, and
+ * [leads] as in [DragOptions].
  */
 class HandleDrag(
     private val board: Board,
@@ -25,6 +26,7 @@ class HandleDrag(
     private val id: HandleId,
     form: Form? = null,
     hold: ArcHold = ArcHold.CENTER,
+    private val leads: Boolean = false,
 ) {
     private val item = board.items[handle]
     private val handles = requireNotNull(item.handles(form, hold)) { "an item without handles" }
@@ -50,7 +52,7 @@ class HandleDrag(
             place != null -> {
                 val next = if (id.isSide && shape.figure is Figure.Polygon) shape.nextCorner(place) else null
                 val drag = AnchorDrag.of(this@HandleDrag.board, place.of(shape))
-                val options = DragOptions(together = next?.let { it.of(shape) to it.at })
+                val options = DragOptions(together = next?.let { it.of(shape) to it.at }, leads = leads)
                 drag?.dragTo(place.at, options)?.board ?: this
             }
             shape.figure is Figure.Rectangle || shape.figure is Figure.Polygon -> withShapesMet(listOf(shape.id)).board

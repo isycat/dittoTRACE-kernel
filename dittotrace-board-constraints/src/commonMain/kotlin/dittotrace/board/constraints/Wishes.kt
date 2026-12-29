@@ -109,9 +109,9 @@ internal class Wishes(private val bodies: Map<Uuid, Body>, private val numbers: 
         body.radius?.let { radius -> wish(radius, weight = if (own.any { it in told }) 1.0 else STAY) }
     }
 
-    private companion object {
+    companion object {
         /** How much smaller the wish is that what nobody touched stays where it is. */
         const val STAY = 1e-4
-        const val SNAP_LINE = 1_000_000.0
+        private const val SNAP_LINE = 1_000_000.0
     }
 }
