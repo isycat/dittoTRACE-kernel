@@ -87,11 +87,7 @@ internal class Weaver(
             val layer = places[from] / lattice.size
             val path = Polyline()
             if (from == 0) path.add(link.leads.first ?: leadFrom(places[0], net, link.sizes))
-            for (i in from..to) {
-                // Only where it turns, as most places lie on the way between two others.
-                val isBetween = i > from && i < to && places[i] - places[i - 1] == places[i + 1] - places[i]
-                if (!isBetween) path.add(lattice.at(places[i] % lattice.size))
-            }
+            for (i in turns(places, from, to)) path.add(lattice.at(places[i] % lattice.size))
             if (to == places.lastIndex) path.add((link.leads.second ?: leadFrom(places[to], net, link.sizes)).reversed())
             path.simplify(0)
             if (path.segmentCount > 0) tracks += Line(path, link.sizes.widths[layer], LayerRange.of(layer), net)
@@ -110,6 +106,10 @@ internal class Weaver(
         finish(start, places.lastIndex)
         return tracks to vias
     }
+
+    /** The indices of the first and last of [places] in between, and of those where a track turns, as most lie on the way between two others. */
+    private fun turns(places: IntArray, from: Int, to: Int): List<Int> =
+        (from..to).filter { it == from || it == to || places[it] - places[it - 1] != places[it + 1] - places[it] }
 
     /** The way from the middle of the pad, via or track at [place] to there, or nothing where neither is there. */
     private fun leadFrom(place: Int, net: Int, sizes: SizeClass): Polyline {
