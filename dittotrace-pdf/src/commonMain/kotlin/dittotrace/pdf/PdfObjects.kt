@@ -46,7 +46,7 @@ internal class PdfObjects {
     fun file(catalog: Int, info: Int): ByteArray {
         val start = sink.size
         sink.ascii("xref\n0 ${places.size}\n0000000000 65535 f \n")
-        for (place in places.drop(1)) sink.ascii("${place.toString().padStart(PLACE_DIGITS, '0')} 00000 n \n")
+        for (place in places.drop(1)) sink.ascii(placeOfObject(place))
         sink.ascii("trailer\n<< /Size ${places.size} /Root $catalog 0 R /Info $info 0 R >>\nstartxref\n$start\n%%EOF\n")
         return sink.toByteArray()
     }
@@ -54,9 +54,13 @@ internal class PdfObjects {
     private companion object {
         const val MARKS = 4
         const val MARK = 0xE2
-        const val PLACE_DIGITS = 10
     }
 }
+
+/** The line that says at which byte an object begins. */
+internal fun placeOfObject(place: Int): String = "${place.toString().padStart(PLACE_DIGITS, '0')} 00000 n \n"
+
+internal const val PLACE_DIGITS = 10
 
 /** [value] with [places] decimals at most, and never with an exponent, which PDF does not know. */
 internal fun pdfNumber(value: Double, places: Int = 4): String {

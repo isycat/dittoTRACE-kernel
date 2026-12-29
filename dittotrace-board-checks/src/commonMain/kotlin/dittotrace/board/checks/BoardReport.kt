@@ -44,6 +44,12 @@ class BoardReport private constructor(internal val scope: CheckScope, private va
         return BoardReport(later, all, run.work).also { stages.end() }
     }
 
+    /** Whether [after] works from what is known for a state with [book], and does not have to look at the whole board anew. */
+    fun isKnownFor(book: RuleBook): Boolean = book.hasRulesOf(this.book)
+
+    /** This as text, for [read] elsewhere. */
+    fun toText(): String = ReportText(book).write(found, work)
+
     private class Run(private val scope: CheckScope, private val stop: StopSign, private val stages: Stages) {
         private val needed = ALL.indices.filter { i ->
             ALL[i].finds.any { scope.settings.severity(it) != Severity.IGNORED } && ALL[i].isNeeded(scope)
@@ -373,6 +379,15 @@ class BoardReport private constructor(internal val scope: CheckScope, private va
         private fun <T : Comparable<T>> compareLists(a: List<T>, b: List<T>): Int {
             for (i in 0 until minOf(a.size, b.size)) a[i].compareTo(b[i]).let { if (it != 0) return it }
             return a.size.compareTo(b.size)
+        }
+
+        /**
+         * The report that [text] was made of by [toText], for a [book] with the same board and rules in this program. What it knew of the
+         * board beside the faults is worked out again when it is needed.
+         */
+        fun read(book: RuleBook, text: String, surroundings: BoardSurroundings = BoardSurroundings()): BoardReport {
+            val (found, work) = ReportText(book).read(text)
+            return BoardReport(CheckScope(book, surroundings), found, work)
         }
 
         /** Checks the whole board of [book]. The zones are taken as they are filled. */

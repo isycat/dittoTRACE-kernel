@@ -136,11 +136,7 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
         this.older = null
     }
 
-    fun hasSameRules(other: CheckScope): Boolean = book.userRules === other.book.userRules && settings.copy(
-        exclusions = emptyList(),
-    ) == other.settings.copy(exclusions = emptyList()) &&
-        facts.netClasses === other.facts.netClasses && board.nets === other.board.nets && board.layers == other.board.layers &&
-        board.setup == other.board.setup
+    fun hasSameRules(other: CheckScope): Boolean = book.hasRulesOf(other.book)
 
     /** The copper of [zone] on [layer], for asking what is near it. */
     fun fill(zone: ZoneItem, layer: Layer): AreaIndex? = zone.item.fills[layer]?.let(fills::getValue)?.value
@@ -236,6 +232,15 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
         /** What items can ask for by themselves. */
         val OWN_KINDS = setOf(ConstraintKind.CLEARANCE, ConstraintKind.HOLE_CLEARANCE)
     }
+}
+
+/** Whether an item is judged alike by this and by [other], so that only what differs on their boards is to be looked at. */
+internal fun RuleBook.hasRulesOf(other: RuleBook): Boolean {
+    val board = facts.board
+    val before = other.facts.board
+    return userRules === other.userRules && settings.copy(exclusions = emptyList()) == other.settings.copy(exclusions = emptyList()) &&
+        facts.netClasses === other.facts.netClasses && board.nets === before.nets && board.layers == before.layers &&
+        board.setup == before.setup
 }
 
 /** Whether the hole leaves no copper of the pad on [layer]. */
