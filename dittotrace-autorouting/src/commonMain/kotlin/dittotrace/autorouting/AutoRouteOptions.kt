@@ -38,7 +38,7 @@ data class AutoRouteOptions(
 /** How far the work is. */
 class AutoRouteStatus(
     val stage: Stage,
-    /** How many joints were missing before, and are still missing. */
+    /** How many joints were missing before, and are still missing or have no way beside the others yet. */
     val wanted: Int,
     val open: Int,
     /** How many vias were put in so far. */

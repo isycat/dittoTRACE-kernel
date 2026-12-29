@@ -21,6 +21,8 @@ internal class Work(
     private val stop: StopSign,
     private val random: Random,
     private val tell: (AutoRouteStatus.Stage, Standing) -> Unit,
+    /** Told how many joints have no way of their own yet while the first ways are looked for. */
+    private val hear: (Int) -> Unit = {},
 ) {
     private val repairs = Repairs(scope, stop, random)
     private val lengths = Lengths(scope, stop, random)
@@ -33,7 +35,7 @@ internal class Work(
     fun all(first: Standing): Standing {
         val paired = Pairs(scope, stop, random).laid(first.book)
         val limited = scope.withLengths.filter(scope::has).sorted()
-        val laid = clean(Pass(paired, scope.task().sharing(limited.associateWith { LIMITED_SHARE }), stop, random).run())
+        val laid = clean(Pass(paired, scope.task().sharing(limited.associateWith { LIMITED_SHARE }), stop, random, hear).run())
         val state = first.after(laid)
         tell(AutoRouteStatus.Stage.ROUTING, state)
         return finished(if (limited.isEmpty()) restarted(first, paired, repaired(state, LONG_PATIENCE)) else matched(first, laid, limited))

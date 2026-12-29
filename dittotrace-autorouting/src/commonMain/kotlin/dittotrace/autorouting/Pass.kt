@@ -66,7 +66,14 @@ internal class Effort(
 }
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
-internal class Pass(private val book: RuleBook, private val task: Task, private val stop: StopSign, private val random: Random) {
+internal class Pass(
+    private val book: RuleBook,
+    private val task: Task,
+    private val stop: StopSign,
+    private val random: Random,
+    /** Told now and then how many joints have no way of their own yet. */
+    private val hear: (Int) -> Unit = {},
+) {
     private val board = book.facts.board
 
     /** The rules with the board as it is then. */
@@ -87,7 +94,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         for (plan in plans) plan.share = task.shares[plan.net] ?: Pressure.WHOLE
         val distances = Distances(bench, sizes.all, lattice.layers, local)
-        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.isThrifty)
+        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.isThrifty, hear)
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
         val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
         plans.forEach(weaver::lay)
