@@ -36,6 +36,9 @@ data class FootprintExchange(
     val takesOverrides: Boolean = true,
     val takesModels: Boolean = true,
     val takesScale: Boolean = false,
+
+    /** Whether fields still say what they did, and those that the new footprint does not have stay: they are about the part. */
+    val keepsFields: Boolean = false,
 )
 
 /**
@@ -152,7 +155,7 @@ private class Exchanger(
                 FootprintField.REFERENCE -> false
                 // A value that only repeats the name of the footprint is not one of the part.
                 FootprintField.VALUE -> old.value == old.source.name
-                else -> options.takesTexts
+                else -> options.takesTexts && !options.keepsFields
             }
             FootprintField(
                 field.name,
@@ -160,7 +163,7 @@ private class Exchanger(
                 isVisible = if (options.takesTextLayers) field.isVisible else before.isVisible,
             )
         }
-        return if (options.dropsExtraTexts) fields else fields + old.fields.filter { it.name !in kept }
+        return if (options.dropsExtraTexts && !options.keepsFields) fields else fields + old.fields.filter { it.name !in kept }
     }
 
     private fun drawings(): List<BoardDrawing> {

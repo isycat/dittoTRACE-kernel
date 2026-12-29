@@ -75,6 +75,9 @@ data class PasteItems(
     val by: Point,
     val seed: Uuid,
     val numbers: PastedNumbers = PastedNumbers.UNIQUE,
+
+    /** Whether what is not in the design any more is still itself, as after a cut, so that boards know its parts again. */
+    val keepsLost: Boolean = false,
 ) : Command<Schematic> {
     override val name get() = "Paste"
 
@@ -126,7 +129,7 @@ private class Paster(private val before: Schematic, private val path: String, fi
         val sheets = fragment.items.filterIsInstance<Sheet>()
         sheets.find { showsItself(it, path, fragment.path, HashSet()) }
             ?.let { return Outcome.Refused("The sheet ${it.name} would show the sheet it is on") }
-        val ids = command.newIds(random)
+        val ids = command.newIds(random) + lost().associateWith { it }
         val groups = target.items.items.filterIsInstance<Group>().mapTo(HashSet()) { it.name }
         val items = fragment.items.filter { it !is Sheet }.map { item ->
             when (val moved = item.moved(command.by).renamed(ids.getValue(item.id), isLocked = false)) {
@@ -143,6 +146,14 @@ private class Paster(private val before: Schematic, private val path: String, fi
         val handles = items.map(draft::add)
         draft.settle(handles)
         return Outcome.Done(numbered(before.withFiles(before.files + files + (path to draft.done()))))
+    }
+
+    /** The ids of the items that nothing in the design has. */
+    private fun lost(): Set<Uuid> {
+        if (!command.keepsLost) return emptySet()
+        val ids = fragment.items.mapTo(HashSet()) { it.id }
+        for (file in before.files.values) file.items.forEach { _, item -> ids -= item.id }
+        return ids
     }
 
     /** Whether [sheet] in the file at [path], which was at [source], leads back to where it is pasted. */
@@ -231,15 +242,15 @@ private class Paster(private val before: Schematic, private val path: String, fi
             when (item) {
                 is Symbol -> {
                     pasted += to to item.id
-                    item.copy(instances = item.instances.unless(isNew) + item.instanceOf(from).at(to))
+                    item.copy(instances = item.instances.unless(isNew).filter { it.path != to } + item.instanceOf(from).at(to))
                 }
                 is Sheet -> {
                     nested += item
-                    item.copy(instances = item.instances.unless(isNew) + page(item, from, to))
+                    item.copy(instances = item.instances.unless(isNew).filter { it.path != to } + page(item, from, to))
                 }
                 is RuleArea -> {
                     val own = item.instances.find { it.path == from }?.let { AreaInstance(to, project, it.variants) }
-                    item.copy(instances = item.instances.unless(isNew) + listOfNotNull(own))
+                    item.copy(instances = item.instances.unless(isNew).filter { it.path != to } + listOfNotNull(own))
                 }
                 else -> item
             }

@@ -14,6 +14,7 @@ import dittotrace.board.checks.FootprintLibraries
 import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.connectivity.Node
 import dittotrace.board.editing.exchangedFor
+import dittotrace.board.editing.withoutAll
 import dittotrace.board.find
 import dittotrace.board.renewed
 import dittotrace.board.sync.ChangeId.Kind
@@ -45,6 +46,8 @@ internal class BoardUpdater(
     }
     private val byReference: Map<String, List<Slot>> = slots.groupBy { it.footprint.reference.uppercase() }
     private val byPath: Map<UuidPath, List<Slot>> = slots.groupBy { it.footprint.origin.path }
+    private val byId: Map<Uuid, List<Slot>> = slots.groupBy { it.footprint.id }
+    private val moved = MovedParts(slots.map { it.footprint }, design)
     private val used = HashSet<Slot>()
     private val added = ArrayList<Slot>()
     private val updates = FootprintUpdates(log, options)
@@ -57,6 +60,8 @@ internal class BoardUpdater(
             if (part.part.attributes.isExcludedFromBoard) continue
             update(part)?.let { placed += part to it }
         }
+        val before = slots.filter { it.handle != null }.map { board.items[checkNotNull(it.handle)] as Footprint to it }
+        log.renamed.compare(board.nets, log.nets, before.map { (was, slot) -> was to slot.footprint })
         val removed = unused()
         val others = connected()
         if (options.updatesGroups) groups.nest()
@@ -65,7 +70,7 @@ internal class BoardUpdater(
             for (slot in slots) {
                 when {
                     slot.handle == null -> add(slot.footprint)
-                    slot in removed -> remove(slot.handle)
+                    slot in removed -> Unit
                     slot.footprint !== board.items[slot.handle] -> set(slot.handle, slot.footprint)
                 }
             }
@@ -78,6 +83,8 @@ internal class BoardUpdater(
                 }
             }
         }
+        // Groups and the like are not to hold what is gone.
+        updated = updated.withoutAll(removed.mapNotNullTo(HashSet()) { it.handle })
         updated = connectivity.after(updated).settled().board
         updated = updated.withoutUnusedNets().withChains(log).let { it.copy(variants = variants(it)) }
         return BoardUpdate(updated, log.notes, added.map { it.footprint.id })
@@ -123,7 +130,8 @@ internal class BoardUpdater(
 
     private fun candidates(part: DesignPart): List<Slot> {
         val named = if (options.matchesBySymbol) {
-            part.paths.flatMap { byPath[it].orEmpty() }.distinct().sortedBy { it.handle }
+            part.paths.flatMap { byPath[it].orEmpty() }.distinct().ifEmpty { moved.footprintsOf(part).flatMap { byId[it.id].orEmpty() } }
+                .sortedBy { it.handle }
         } else {
             byReference[part.reference.uppercase()].orEmpty()
         }
@@ -217,7 +225,10 @@ internal class BoardUpdater(
     private fun partOf(footprint: Footprint) =
         if (options.matchesBySymbol) design.part(footprint.origin.path) else design.part(footprint.reference)
 
-    /** The footprints that no part needs and that go away. The path of those that stay leads to nothing, so they lose it. */
+    /**
+     * The footprints that no part needs and that go away. Those that stay still say which symbol they were for, so that they are its
+     * again when it comes back.
+     */
     private fun unused(): Set<Slot> {
         val removed = HashSet<Slot>()
         for (slot in slots.filter { it !in used }) {
@@ -227,13 +238,28 @@ internal class BoardUpdater(
             val hasVariants = part?.part?.variants.orEmpty().isNotEmpty() || footprint.variants.isNotEmpty()
             val isStale = part != null && options.exchangesFootprints && hasVariants
             if (part != null && !isStale) continue
-            if (isRemovable(footprint, isStale)) {
-                if (log.wants(footprint.change(Kind.REMOVE_PART), "Removed unused footprint ${footprint.reference}.")) removed += slot
-            } else if (footprint.origin.path.steps.isNotEmpty()) {
-                slot.footprint = footprint.copy(origin = footprint.origin.copy(path = UuidPath()))
+            if (isRemovable(footprint, isStale) &&
+                log.wants(footprint.change(Kind.REMOVE_PART), "Removed unused footprint ${footprint.reference}.")
+            ) {
+                removed += slot
+            } else {
+                slot.footprint = withNetsRenamed(footprint)
             }
         }
         return removed
+    }
+
+    /** A footprint that no part is for, with its pads on the nets that theirs are called now. */
+    private fun withNetsRenamed(footprint: Footprint): Footprint {
+        var isChanged = false
+        val pads = footprint.pads.map { pad ->
+            val name = board.nets.name(pad.net)
+            val new = log.renamed.now(name)?.takeIf { pad.net != Nets.NONE } ?: return@map pad
+            log.did("Reconnected ${footprint.reference} pin ${pad.number} from $name to $new.")
+            isChanged = true
+            pad.copy(net = log.net(new))
+        }
+        return if (isChanged) footprint.copy(pads = pads) else footprint
     }
 
     /**
@@ -256,10 +282,9 @@ internal class BoardUpdater(
 
     private fun via(via: Via): Via? {
         val name = board.nets.name(via.net)
-        if (name in design.nets) return null
-        val new = log.renamed[name].orEmpty()
-        if (new.isEmpty()) {
-            log.warn("Via connected to unknown net ($name).")
+        val new = log.renamed.now(name)
+        if (new == null) {
+            if (name !in design.nets) log.warn("Via connected to unknown net ($name).")
             return null
         }
         log.did("Reconnected via from $name to $new.")
@@ -267,16 +292,17 @@ internal class BoardUpdater(
     }
 
     private fun generator(generator: Generator): Generator = generator.withNets { name ->
-        val new = if (name in design.nets) name else log.renamed[name] ?: name
+        val new = log.renamed.now(name) ?: name
         if (new != name) log.did("Reconnected ${generator.name} from $name to $new.")
         new
     }
 
     private fun zone(handle: Int, zone: Zone): Zone? {
         val name = board.nets.name(zone.net)
-        if (name in design.nets || design.nets.any(name::startsWith)) return null
+        val renamed = log.renamed.now(name)
+        if (renamed == null && isStillThere(name)) return null
         val title = if (zone.name.isEmpty()) "copper zone" else "copper zone '${zone.name}'"
-        val new = netOfPads(handle, name) ?: log.renamed[name].orEmpty()
+        val new = renamed.takeIf { name in design.nets } ?: netOfPads(handle, name) ?: renamed.orEmpty()
         if (new.isNotEmpty()) {
             log.did("Reconnected $title from $name to $new.")
             return zone.copy(net = log.net(new))
@@ -293,6 +319,14 @@ internal class BoardUpdater(
         )
         return null
     }
+
+    /** Whether the net called [name] is one of the schematic, or one of several that the pads of a pin that is left open are on. */
+    private fun isStillThere(name: String): Boolean {
+        if (name in design.nets) return true
+        return name.substringBeforeLast('_') in design.nets && log.nets.find(name) in padNets
+    }
+
+    private val padNets: Set<Int> by lazy { slots.flatMapTo(HashSet()) { slot -> slot.footprint.pads.map { it.net } } }
 
     /** The net that the pads in the zone under [handle] are on now, if that is another than [name]. */
     private fun netOfPads(handle: Int, name: String): String? {

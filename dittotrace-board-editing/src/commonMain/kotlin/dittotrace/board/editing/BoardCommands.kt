@@ -86,7 +86,7 @@ data class DeleteItems(val items: Set<Int>) : Command<Board> {
 }
 
 /** This board without the items [handles], and without the groups that had nothing else in them. */
-internal fun Board.withoutAll(handles: Set<Int>): Board {
+fun Board.withoutAll(handles: Set<Int>): Board {
     if (handles.isEmpty()) return this
     val gone = handles.toMutableSet()
     val holders = ArrayList<Pair<Int, BoardItem>>()

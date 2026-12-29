@@ -45,7 +45,7 @@ internal class DesignPart(val part: NetlistPart, val pins: List<PartPin>) {
     val path: UuidPath get() = part.sheet + part.id
 
     /** The paths to the symbols of all its units. */
-    val paths: List<UuidPath> get() = (part.otherIds + part.id).map { part.sheet + it }
+    val paths: List<UuidPath> get() = part.paths
 
     private val byNumber: Map<String, PartPin> = HashMap<String, PartPin>().also { map ->
         for (pin in pins) {
@@ -79,6 +79,9 @@ internal class DesignPart(val part: NetlistPart, val pins: List<PartPin>) {
     }
 }
 
+/** The paths to the symbols of all units of this. */
+internal val NetlistPart.paths: List<UuidPath> get() = (otherIds + id).map { sheet + it }
+
 internal fun PartVariant.text(field: String): String? = fields.find { it.name == field }?.text
 
 /** The footprint that takes the place of the part's own in this variant. Null where none does. */
@@ -89,14 +92,20 @@ internal class Design(val netlist: Netlist) {
     val nets: Set<String> = netlist.nets.mapTo(HashSet()) { it.name }
 
     val parts: List<DesignPart> = run {
+        // Parts can share a reference, so a pin goes to the part that its symbol stands for. Units on other sheets have only the reference.
+        val byPath = HashMap<UuidPath, Int>()
+        netlist.parts.forEachIndexed { i, part -> part.paths.forEach { byPath.getOrPut(it) { i } } }
+        val own = HashMap<Int, MutableList<PartPin>>()
         val pins = HashMap<String, MutableList<PartPin>>()
         for (net in netlist.nets) {
             for (node in net.nodes) {
                 val type = node.type.word + if (node.isUnconnected) "+no_connect" else ""
-                pins.getOrPut(node.reference) { ArrayList() } += PartPin(node.pad, net.name, node.function, type)
+                val part = node.symbol?.let(byPath::get)
+                val list = if (part == null) pins.getOrPut(node.reference) { ArrayList() } else own.getOrPut(part) { ArrayList() }
+                list += PartPin(node.pad, net.name, node.function, type)
             }
         }
-        netlist.parts.map { DesignPart(it, pins[it.reference].orEmpty()) }
+        netlist.parts.mapIndexed { i, part -> DesignPart(part, own[i].orEmpty() + pins[part.reference].orEmpty()) }
     }
 
     private val byReference = HashMap<String, DesignPart>().also { map -> parts.forEach { map.getOrPut(it.reference) { it } } }

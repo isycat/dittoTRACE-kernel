@@ -78,8 +78,18 @@ data class LibraryPart(
     val pins: List<LibraryPartPin>,
 )
 
-/** A pad that a net reaches. [function] is the name of its pin, and empty where the pin has none. */
-data class NetNode(val reference: String, val pad: String, val function: String, val type: PinType, val isUnconnected: Boolean)
+/**
+ * A pad that a net reaches. [function] is the name of its pin, and empty where the pin has none. In a netlist for a board [symbol]
+ * is the path to the symbol of the pin, as several parts can have one reference while a schematic is worked on.
+ */
+data class NetNode(
+    val reference: String,
+    val pad: String,
+    val function: String,
+    val type: PinType,
+    val isUnconnected: Boolean,
+    val symbol: UuidPath? = null,
+)
 
 /** A net between parts. Its [code] tells it from the others of one netlist. */
 data class NetlistNet(val code: Int, val name: String, val netClass: String, val nodes: List<NetNode>)
