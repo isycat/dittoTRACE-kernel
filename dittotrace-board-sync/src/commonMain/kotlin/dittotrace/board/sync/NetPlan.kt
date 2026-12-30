@@ -242,7 +242,7 @@ internal class NetPlan(
     /** What a person has to say of the nets of the board, which stay as they are until then. */
     fun questions(): List<Question> {
         val left = fates.left.filter { it in copper && it !in fates.open.before }.map { net ->
-            Question.CopperLeft(board.nets.name(net), board.copperOn(net), padsOf(net))
+            Question.CopperLeft(board.nets.name(net), board.copperOn(net), padsOf(net), board.nets.name(net) in names)
         }
         return left.sortedBy { it.net } + fates.doubts.map { doubt ->
             val copper = board.copperOn(doubt.net)

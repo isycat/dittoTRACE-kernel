@@ -118,27 +118,37 @@ internal class CopperUpdate(
     /** What becomes of the copper between [joined] pads, of which some have left the net of the others: null for what is to go. */
     private fun taken(board: Board, joined: List<Node.PadNode>, pads: PadMoves, now: Connectivity): Map<Int, BoardItem?> {
         val gone = joined.filter { pads.before(it) != it.net }
-        val piece = gone.flatMap { now.branch(it) }.distinct()
-        fun name(pad: Node.PadNode) = "${(board.items[pad.key.handle] as Footprint).id}/${pad.pad.pad.number}"
-        val id = QuestionId(QuestionId.Kind.JOINED, gone.map(::name).distinct().sorted().joinToString(" "))
         pads.mark(gone)
-        when (given.answers[id]) {
-            Answer.Remove -> {
-                log.did("Removed ${piece.size} tracks and vias between pins that are apart now.")
-                return piece.associate { it.key.handle to null }
+        val all = joined.map { it.ofNet(board) }.distinct()
+        val removed = HashSet<Int>()
+        for ((pin, ofPin) in gone.groupBy { it.ofNet(board) }) {
+            val piece = ofPin.flatMap { now.branch(it) }.distinct()
+            // Pads that touch each other are for the board check, as there is nothing between them to take off.
+            if (piece.isEmpty()) continue
+            val id = QuestionId(QuestionId.Kind.JOINED, "${pin.footprint}/${pin.pad}")
+            when (given.answers[id]) {
+                Answer.Remove -> {
+                    log.did("Removed ${piece.size} tracks and vias to ${pin.reference} pin ${pin.pad}, which is apart from the others now.")
+                    piece.mapTo(removed) { it.key.handle }
+                }
+                is Answer.Keep -> Unit
+                else -> {
+                    val net = log.nets.name(pads.before(ofPin.first()))
+                    questions += Question.Joined(id, pin, net, piece.map { board.items[it.key.handle].id }.distinct(), all)
+                }
             }
-            is Answer.Keep -> Unit
-            else -> questions += Question.Joined(id, piece.map { board.items[it.key.handle].id }, joined.map { it.ofNet(board) }.distinct())
         }
-        tellJoined(joined.map { it.ofNet(board) })
-        return emptyMap()
+        if (removed.isEmpty()) tellJoined(all)
+        return removed.associateWith { null }
     }
 
     private fun Node.PadNode.ofNet(board: Board): PadOfNet =
         (board.items[key.handle] as Footprint).let { PadOfNet(it.id, it.reference, pad.pad.number, log.nets.name(net)) }
 
-    /** The tracks and vias from [pad] on, as far as they go on in one way only. */
-    private fun Connectivity.branch(pad: Node.PadNode): List<Node> {
+    /** The tracks and vias from [pad] on, as far as they go on in one way only, or else those that touch it. */
+    private fun Connectivity.branch(pad: Node.PadNode): List<Node> = lonelyBranch(pad).ifEmpty { neighbours(pad).filter { it.followsNet } }
+
+    private fun Connectivity.lonelyBranch(pad: Node.PadNode): List<Node> {
         val branch = ArrayList<Node>()
         for (start in neighbours(pad)) {
             val seen = hashSetOf<Node>(pad)
@@ -196,7 +206,12 @@ internal class CopperUpdate(
         val name = area.name.ifEmpty { "on ${area.layers.joinToString { old.layers.name(it) }}" }
         val answer = given.answers[QuestionId(QuestionId.Kind.AREA, area.id.toString())]
         val net = nets.singleOrNull() ?: (answer as? Answer.IsNet)?.let { plan.netCalled(it.net) }?.takeIf { it in nets }
-        if (net == null) return leftArea(handle, area, nets, name, answer)
+        if (net == null) {
+            val padsOfNets = reached.mapNotNull { pad ->
+                board.netOf(pad)?.takeIf { it in nets }?.let { pad.ofNet(board).copy(net = log.nets.name(it)) }
+            }
+            return leftArea(handle, area, nets, padsOfNets.distinct(), name, answer)
+        }
         log.did("Moved area $name from ${log.nets.name(area.net)} to ${log.nets.name(net)} with its pads.")
         val vias = joined.filterIsInstance<Node.ViaNode>().filter { via ->
             via.followsNet && before.value.neighbours(via).all { it.key.handle == handle }
@@ -205,13 +220,20 @@ internal class CopperUpdate(
     }
 
     /** What becomes of an [area] that reaches pads on several [nets], where the [answer] is none of these. */
-    private fun leftArea(handle: Int, area: Zone, nets: List<Int>, name: String, answer: Answer?): Map<Int, BoardItem?> {
+    private fun leftArea(
+        handle: Int,
+        area: Zone,
+        nets: List<Int>,
+        pads: List<PadOfNet>,
+        name: String,
+        answer: Answer?,
+    ): Map<Int, BoardItem?> {
         if (answer == Answer.Remove) {
             log.did("Removed area $name.")
             return mapOf(handle to null)
         }
         if (answer !is Answer.Keep) {
-            questions += Question.AreaOnSeveral(area.id, log.nets.name(area.net), nets.map(log.nets::name).sorted())
+            questions += Question.AreaOnSeveral(area.id, log.nets.name(area.net), nets.map(log.nets::name).sorted(), pads)
         }
         log.warn("Area $name reaches pads of ${nets.joinToString { log.nets.name(it) }} and stays on ${log.nets.name(area.net)}.")
         return emptyMap()

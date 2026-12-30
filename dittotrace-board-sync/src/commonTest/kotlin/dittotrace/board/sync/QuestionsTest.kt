@@ -111,9 +111,11 @@ class QuestionsTest {
     @Test
     fun leftCopperIsHandedToANet() {
         val netlist = nets(4, "CLM12" to "34", "unconnected-(R1-Pad1)" to "1", "unconnected-(R2-Pad1)" to "2")
-        val asked = old.after(netlist, left to Answer.IsNet("CLM12")).open.single() as Question.Joined
-        assertEquals(listOf(uuid(101)), asked.piece)
-        val update = old.after(netlist, left to Answer.IsNet("CLM12"), asked.id to Answer.Keep())
+        val asked = old.after(netlist, left to Answer.IsNet("CLM12")).open.map { it as Question.Joined }
+        assertEquals(setOf("R1", "R2"), asked.map { it.pin.reference }.toSet())
+        for (question in asked) assertEquals(listOf(uuid(101)), question.piece)
+        val kept = asked.map { it.id to Answer.Keep() }.toTypedArray()
+        val update = old.after(netlist, left to Answer.IsNet("CLM12"), *kept)
         assertEquals(setOf("CLM12"), update.board.netsOfCopper().values.toSet())
         assertDone(update, netlist)
         // A net that the schematic does not have is no answer.
@@ -140,8 +142,51 @@ class QuestionsTest {
         assertEquals(setOf("BUS"), board.after(netlist, same to Answer.IsNet("BUS")).board.netsOfCopper().values.toSet())
         val another = board.after(netlist, same to Answer.IsAnother)
         assertEquals(listOf(QuestionId.Kind.COPPER_LEFT), another.open.map { it.id.kind })
-        val gone = board.after(netlist, same to Answer.IsAnother, QuestionId(QuestionId.Kind.COPPER_LEFT, "BUS") to Answer.Remove)
+        assertEquals("BUS_1", another.board.netsOfCopper()[101])
+        assertEquals("BUS", another.board.netOf("R1", "1"))
+        assertEquals(another.open, another.board.after(netlist).open, "it is asked about again under its free name")
+        val gone = board.after(netlist, same to Answer.IsAnother, QuestionId(QuestionId.Kind.COPPER_LEFT, "BUS_1") to Answer.Remove)
         assertEquals(emptyMap(), gone.board.netsOfCopper())
+    }
+
+    @Test
+    fun leftCopperMakesRoomForTheNetThatHasItsName() {
+        assertTrue((old.after(reused).open.single() as Question.CopperLeft).isNameUsed)
+        val update = old.after(reused, left to Answer.IsAnother)
+        assertEquals("CLM9_1", update.board.netsOfCopper()[101])
+        assertEquals("CLM9", update.board.netOf("R3", "1"))
+        val question = update.board.after(reused).open.single() as Question.CopperLeft
+        assertEquals("CLM9_1" to false, question.net to question.isNameUsed)
+    }
+
+    /** R1 to R2 and R3 to R4, each joined by a track. */
+    private val pairs = board(
+        (1..4).joinToString("") { part(it, if (it < 3) "A" else "B") } + track(10.0, 20.0, "A", 101) + track(30.0, 40.0, "B", 102),
+    )
+
+    @Test
+    fun eachPinThatLeftIsAskedAboutAndHeld() {
+        val swapped = nets(4, "A" to "14", "B" to "32")
+        val open = pairs.after(swapped).open
+        assertEquals(2, open.size)
+        val pins = open.map { (it as Question.Joined).pin.reference }.toSet()
+        // What is held back stays as it was, so that the same is asked the next time.
+        val held = open.flatMap { it.holds }.toSet()
+        val left = pairs.after(swapped) { it !in held }.board
+        assertEquals(pairs.netsOfCopper(), left.netsOfCopper())
+        assertEquals(open.map { it.id }, left.after(swapped).open.map { it.id })
+        val first = open.first() as Question.Joined
+        val one = pairs.after(swapped, first.id to Answer.Remove) { it !in held - first.holds }
+        assertEquals(1, one.board.netsOfCopper().size)
+        assertEquals(pins - first.pin.reference, one.board.after(swapped).open.map { (it as Question.Joined).pin.reference }.toSet())
+    }
+
+    /** A swap at both ends takes the tracks along, so nothing is asked. */
+    @Test
+    fun tracksWhosePadsAreStillTogetherAreNotAskedAbout() {
+        val update = pairs.after(nets(4, "A" to "34", "B" to "12"))
+        assertEquals(emptyList(), update.open)
+        for (i in 0..1) assertEquals(update.board.netOf("R${1 + 2 * i}", "1"), update.board.netsOfCopper()[101 + i])
     }
 
     /** R1 to R2 to R3 along one line, with a joint between the last two, from which it goes on to R4. */

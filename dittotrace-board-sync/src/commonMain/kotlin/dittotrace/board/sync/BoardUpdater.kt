@@ -62,7 +62,7 @@ internal class BoardUpdater(
     private val leftReferences: Set<String> = if (options.overridesBoard) {
         emptySet()
     } else {
-        moved.unlinked.filter { isAsked(it) }.mapTo(HashSet()) { it.reference.uppercase() }
+        moved.unlinked.filter { isAsked(it) && !isAnother(it) }.mapTo(HashSet()) { it.reference.uppercase() }
     }
     private val used = HashSet<Slot>()
     private val added = ArrayList<Slot>()
@@ -321,8 +321,12 @@ internal class BoardUpdater(
     private fun isAsked(footprint: Footprint): Boolean = Footprint.Attribute.BOARD_ONLY !in footprint &&
         (!options.removesUnusedFootprints || (footprint.isLocked && !options.changesLockedFootprints))
 
+    /** Whether a person has said that [footprint] is not that of a part like it. */
+    private fun isAnother(footprint: Footprint) =
+        given.answers[QuestionId(QuestionId.Kind.PART_GONE, footprint.id.toString())] == Answer.IsAnother
+
     private fun partGone(footprint: Footprint, lacking: List<DesignPart>): Question {
-        val like = lacking.map { part ->
+        val like = lacking.filter { !isAnother(footprint) }.map { part ->
             LikePart(
                 part.path,
                 part.reference,
