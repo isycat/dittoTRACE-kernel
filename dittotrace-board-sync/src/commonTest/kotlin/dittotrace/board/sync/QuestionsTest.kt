@@ -149,6 +149,10 @@ class QuestionsTest {
         val update = old.after(netlist, left to Answer.IsNet("CLM12"), *kept)
         assertEquals(setOf("CLM12"), update.board.netsOfCopper().values.toSet())
         assertDone(update, netlist)
+        // Pins that are not to leave yet stay with the copper.
+        val waits = old.after(netlist, left to Answer.IsNet("CLM12"), chosen = { false })
+        assertEquals("CLM12", waits.board.netOf("R1", "1"))
+        assertEquals(asked.map { it.id }, waits.board.after(netlist).open.map { it.id })
         // A net that the schematic does not have is no answer.
         assertEquals(listOf(left), old.after(netlist, left to Answer.IsNet("NOPE")).open.map { it.id })
     }
