@@ -19,7 +19,7 @@ internal class Negotiation(
     private val plans: List<NetPlan>,
     private val stop: StopSign,
     private val pace: Pace = Pace.HASTY,
-    private val glimpses: Glimpses? = null,
+    val glimpses: Glimpses? = null,
 ) {
     /** What came of a round. */
     private class Round(val clashes: Int, val open: Int)

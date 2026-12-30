@@ -20,6 +20,8 @@ internal class Ground(
     val local: LocalRules.Map? = null,
     /** What stands on the board is the same as there, and the routes are at first. */
     like: Ground? = null,
+    /** Whether it is counted which tracks run beside each other. */
+    hasCompany: Boolean = like != null && like.company.isNotEmpty(),
 ) {
     /** Whose copper is near each place, for tracks: [FREE], the number of the one net that may be there, or [BLOCKED]. */
     val tracks: Array<Array<ShortArray>> = like?.tracks ?: Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
@@ -34,12 +36,9 @@ internal class Ground(
     /** How much more a place costs because routes were in each other's way there before. */
     val history: Array<ShortArray> = Array(lattice.layers + 1) { like?.history[it]?.copyOf() ?: ShortArray(lattice.size) }
 
-    /** For each layer and place how many tracks are right beside it, as [Company] counts them. */
-    val company: List<IntArray> get() = companyThen ?: companyNow
-
-    /** Copied at once, as it changes there later. */
-    private val companyThen: List<IntArray>? = like?.company?.map { it.copyOf() }
-    private val companyNow by lazy { List(lattice.layers) { IntArray(lattice.size) } }
+    /** For each layer and place how many tracks are right beside it, as [Company] counts them. Empty where nothing asks for that. */
+    val company: List<IntArray> =
+        like?.company?.map { it.copyOf() } ?: List(if (hasCompany) lattice.layers else 0) { IntArray(lattice.size) }
 
     /** The vias that [sizes] has at the place [at]. */
     fun viaAt(at: Int, sizes: SizeClass) = sizes.localVia?.takeIf { local != null && at in local } ?: sizes.via

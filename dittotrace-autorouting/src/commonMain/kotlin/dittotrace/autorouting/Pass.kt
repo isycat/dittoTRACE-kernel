@@ -16,6 +16,7 @@ import dittotrace.routing.BoardLayerNumbers
 import dittotrace.routing.NoNet
 import dittotrace.routing.RoutingBench
 import dittotrace.work.StopSign
+import dittotrace.work.mapInParallel
 import kotlin.random.Random
 
 /** What one pass is to do. */
@@ -133,7 +134,7 @@ internal class Pass(
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
         val local = LocalRules.of(bench, sizes.all)
         val lattice = lattice(sizes, bench, local)
-        val ground = Ground(lattice, sizes.all, local?.Map(lattice))
+        val ground = Ground(lattice, sizes.all, local?.Map(lattice), hasCompany = task.isBundled)
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
         Surveyor(bench, ground, task, local) { numbers[it] ?: 0 }.survey()
         val terminals = Terminals(bench, ground, task)
@@ -168,12 +169,19 @@ internal class Pass(
             negotiation.force(Force.PRICE)
             return first
         }
-        val cost = negotiation.start()
+        if (!isTwice) {
+            negotiation.start()
+            negotiation.finish()
+            return first
+        }
         // It matters much for the look and the vias which layer is for which direction, and that shows once all have found a way.
-        val other = if (isTwice && !stop.isUp()) negotiation(bench, second, distances, isTurned = true) else negotiation
-        val isBetter = other !== negotiation && other.start() < cost && !stop.isUp()
-        (if (isBetter) other else negotiation).finish()
-        return if (isBetter) second else first
+        val both = listOf(negotiation, negotiation(bench, second, distances, isTurned = true))
+        both[1].glimpses?.isOn = false
+        val costs = mapInParallel(both.size) { both[it].start() }
+        val best = if (costs[1] < costs[0]) 1 else 0
+        both.forEachIndexed { i, one -> one.glimpses?.isOn = i == best }
+        both[best].finish()
+        return if (best == 1) second else first
     }
 
     private fun negotiation(bench: RoutingBench, draft: Draft, distances: Distances, isTurned: Boolean): Negotiation {

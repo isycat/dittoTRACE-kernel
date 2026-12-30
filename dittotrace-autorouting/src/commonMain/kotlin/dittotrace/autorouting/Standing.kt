@@ -88,12 +88,21 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     fun gapsOf(wiring: NetWiring): List<Gap> {
         val area = options.area
         val gaps = if (area == null) wiring.gaps else wiring.gaps.filter { it.from.at in area && it.to.at in area }
-        if (shut.isEmpty() || gaps.isEmpty()) return gaps
-        return wiring.clusters.filter { whyShut(it) != null }.fold(gaps) { all, cluster ->
+        if (gaps.isEmpty()) return gaps
+        val closed = if (shut.isEmpty()) emptyList() else wiring.clusters.filter { whyShut(it) != null }
+        val left = closed.fold(gaps) { all, cluster ->
             val nodes = cluster.nodes.toSet()
             val (here, others) = all.partition { it.from.node in nodes || it.to.node in nodes }
             others + here.map { if (it.from.node in nodes) it.to else it.from }.zipWithNext(::Gap)
         }
+        return sides?.gapsWithin(wiring, left) ?: left
+    }
+
+    /** Which pieces of nets are out of each other's reach as there can be no vias, or null where there can be some. */
+    val sides: Sides? by lazy {
+        var hasOwn = false
+        book.facts.view.forEach { if (it is ViaItem && isOurs(it)) hasOwn = true }
+        if (options.mostVias == 0 && !hasOwn) Sides(book, options.layers) else null
     }
 
     /** Why [cluster] can never be joined to anything, or null where that is not known. */

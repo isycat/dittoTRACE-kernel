@@ -114,6 +114,28 @@ class AutoRouterTest {
     }
 
     @Test
+    fun nothingIsTriedForWhatTakesAViaWhereThereCanBeNone() {
+        // The pads of A are on the back, where no tracks may be. One of B is there too, and the other two are joined past it.
+        val pads = backPad("A", 5, 10) + backPad("A", 35, 10) + pad("B", 5, 15) + backPad("B", 15, 15) + pad("B", 35, 15)
+        val book = book(pads + pad("C", 5, 20) + pad("C", 35, 20))
+        val front = book.triedOnce(AutoRouteOptions(layers = LayerSet.of(Layer.FRONT_COPPER), mostVias = 0))
+        assertEquals(listOf("A", "B").map { book.net(it) }, front.open.map { it.net })
+        val both = book.triedOnce(AutoRouteOptions(mostVias = 0))
+        assertEquals(listOf(book.net("B")), both.open.map { it.net })
+        assertTrue((front.open + both.open).all { it.reason == OpenJoint.Reason.TOO_MANY_VIAS })
+        assertTrue(!front.isComplete && !both.isComplete)
+        assertTrue(book.route().isComplete)
+    }
+
+    /** What comes of a run in which nothing may be repaired. */
+    private fun RuleBook.triedOnce(options: AutoRouteOptions): AutoRouteResult {
+        val stages = ArrayList<AutoRouteStatus.Stage>()
+        val result = AutoRouter(this, options, random = Random(1)) { stages += it.stage }.run()
+        assertTrue(stages.count { it == AutoRouteStatus.Stage.REPAIRING } <= 1, "$stages")
+        return result
+    }
+
+    @Test
     fun whatOnlyFindsNoWayIsNotCalledImpossible() {
         // There is room for one of the three on each layer, whichever it is.
         val names = listOf("A", "B", "C")
@@ -430,6 +452,8 @@ class AutoRouterTest {
 
     private fun pad(net: String, x: Int, y: Int, size: Double = 1.0): String = "(footprint \"P\" (layer \"F.Cu\") (at $x $y) (attr smd) " +
         "(pad \"1\" smd rect (at 0 0) (size $size $size) (layers \"F.Cu\" \"F.Mask\") (net \"$net\")))"
+
+    private fun backPad(net: String, x: Int, y: Int): String = pad(net, x, y).replace("F.", "B.")
 
     /** Locked tracks from top to bottom of both layers, but for an [opening] in the middle of so many millimetres. */
     private fun wall(opening: Double): String = listOf("F.Cu", "B.Cu").joinToString("") { layer ->
