@@ -204,8 +204,13 @@ internal class FootprintUpdates(
         val old = log.oldName(pad.net)
         val typed = pad.copy(pinName = pin?.function.orEmpty(), pinType = pin?.type.orEmpty())
         val change = footprint.change(Kind.NET, pad.number)
+        // The net of a pad that stays can be one with another.
+        val stay = nets().now(pad.net)
         if (name == null) {
-            if (old.isNotEmpty()) return if (log.wants(change, "Disconnected $title.")) typed.copy(net = Nets.NONE) else pad
+            if (old.isNotEmpty()) {
+                val isLetGo = log.wants(change, "Disconnected $title.")
+                return if (isLetGo) typed.copy(net = Nets.NONE) else pad.copy(net = stay)
+            }
             if (pad.layers.copper.isNotEmpty() && pad.number.isNotEmpty()) {
                 val symbol = "no pin ${pad.number} in symbol"
                 log.warn("No net found for component ${footprint.reference} pad ${pad.number} ($symbol).")
@@ -219,8 +224,8 @@ internal class FootprintUpdates(
                 log.within(way.change) { log.did(text) }
                 if (way.hasCopper) log.mark(way.change, ChangeEffect.MOVES_COPPER)
             }
-            is NetPlan.Way.Go -> if (log.wants(change, text)) typed.copy(net = way.net()) else typed
-            NetPlan.Way.Wait -> if (log.nets.table.find(pad.net) == null) typed.copy(net = Nets.NONE) else typed
+            is NetPlan.Way.Go -> typed.copy(net = if (log.wants(change, text)) way.net() else stay)
+            NetPlan.Way.Wait -> typed.copy(net = if (log.nets.table.find(stay) == null) Nets.NONE else stay)
         }
     }
 
