@@ -76,7 +76,7 @@ fun Project.entriesOfReusedNames(updates: Map<ProjectBoard, BoardUpdate>): List<
         EntryOfNet(
             old,
             new,
-            classes.patterns.filter { it.isLiteral && it.pattern == old }.map { it.className },
+            classes.patterns.filter { it.net == old }.map { it.className },
             old in classes.netColors,
             schematic.netChains.find { old in it.nets }?.name,
         )
