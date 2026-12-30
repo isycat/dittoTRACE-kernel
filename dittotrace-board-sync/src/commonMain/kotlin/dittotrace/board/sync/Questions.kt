@@ -35,8 +35,11 @@ sealed interface Question {
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.COPPER_LEFT, net)
     }
 
-    /** [net] was split into the [successors], and there is something on it that goes by which of these it is. */
-    data class Split(val net: String, val successors: List<String>, val copper: CopperCount) : Question {
+    /**
+     * [net] was split into the [successors], and what is [loose] on it goes by which of these it is. The first has most of
+     * its pins. All on it is [copper].
+     */
+    data class Split(val net: String, val successors: List<String>, val copper: CopperCount, val loose: List<Uuid>) : Question {
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.SPLIT, net)
     }
 

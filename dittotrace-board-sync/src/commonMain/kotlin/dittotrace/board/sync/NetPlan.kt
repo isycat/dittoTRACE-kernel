@@ -14,6 +14,7 @@ import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.connectivity.Node
 import dittotrace.board.connectivity.pieces
 import dittotrace.board.sync.ChangeId.Kind
+import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 
 /** A footprint of a part: the one that the board has, if it is not new, and what it is to be now. Only the first says where the pins are. */
@@ -66,6 +67,15 @@ internal class NetPlan(
 
     /** The names of the nets that pins of a net of the board go to. */
     private val goals = HashMap<Int, MutableSet<String>>()
+    private val loose = HashMap<Int, List<Uuid>>()
+
+    /** The net that the schematic has for the pads of a footprint of one number. */
+    private val goalsOfPads: Map<Pair<Uuid, String>, String> by lazy(LazyThreadSafetyMode.NONE) {
+        linked.filter { it.old != null }.flatMap { footprint ->
+            val pads = footprint.new.pads
+            footprint.new.wantedNets(footprint.part).mapIndexedNotNull { at, name -> name?.let { (footprint.new.id to pads[at].number) to it } }
+        }.toMap()
+    }
     private val fates: NetFates = run {
         val taken = HashMap<PinKey, Int?>()
         val wanted = HashMap<PinKey, String?>()
@@ -99,7 +109,7 @@ internal class NetPlan(
         val nets = board.nets.table.handles.filter { it != Nets.NONE }.map { net ->
             val isOwn = (board.nets[net].isOwn && !isEmpty(net)) ||
                 (net in onlyByHand && net !in known)
-            BoardNet(net, board.nets.name(net), isOwn, copperCount = copper[net] ?: 0) { hasLoose(net) }
+            BoardNet(net, board.nets.name(net), isOwn, copperCount = copper[net] ?: 0) { looseOn(net).isNotEmpty() }
         }
         for ((pin, net) in taken) if (net != null) wanted[pin]?.let { goals.getOrPut(net) { LinkedHashSet() } += it }
         netFates(nets, taken.filterValues { it != null }.mapValues { checkNotNull(it.value) }, wanted, names, known)
@@ -188,20 +198,33 @@ internal class NetPlan(
         return isEmpty
     }
 
-    /** Whether something is on [net] that no pad holds, and that goes by which net it is. */
-    private fun hasLoose(net: Int): Boolean {
+    /**
+     * What is on [net] that goes by which net it is: tracks and vias that no pad holds, areas that do not reach pads of just one net of the
+     * schematic, and what is drawn by the name of its net.
+     */
+    private fun looseOn(net: Int): List<Uuid> = loose.getOrPut(net) {
         val name = board.nets.name(net)
         val tracks = ArrayList<Int>()
-        var isLoose = false
+        val found = ArrayList<Uuid>()
         board.items.forEach { handle, item ->
             when {
-                item is Generator -> item.withNets { it.also { if (it == name) isLoose = true } }
+                item is Generator -> item.withNets { it.also { if (it == name) found += item.id } }
                 !isCopperOfNet(item) || (item as NetItem).net != net -> Unit
-                item is Zone -> isLoose = true
+                item is Zone -> if (goalsOfPadsIn(handle, net).size != 1) found += item.id
                 else -> tracks += handle
             }
         }
-        return isLoose || connectivity.value.pieces(tracks).any { piece -> piece.none { it is Node.PadNode } }
+        val free = connectivity.value.pieces(tracks).filter { piece -> piece.none { it is Node.PadNode } }
+        free.flatMapTo(found) { piece -> piece.filter { it.net == net }.map { board.items[it.key.handle].id } }
+        found.distinct()
+    }
+
+    /** The nets that the schematic has for the pads that the area under [handle] reaches on its [net]. */
+    private fun goalsOfPadsIn(handle: Int, net: Int): Set<String> {
+        val joined = connectivity.value
+        val islands = joined.nodesOfItem(handle).filterNot { (it as Node.Island).isThieving }
+        return islands.flatMap(joined::neighbours).filterIsInstance<Node.PadNode>().filter { it.net == net }
+            .mapNotNullTo(HashSet()) { goalsOfPads[(board.items[it.key.handle] as Footprint).id to it.pad.pad.number] }
     }
 
     /** What the plan says for a pad. */
@@ -248,7 +271,7 @@ internal class NetPlan(
             val copper = board.copperOn(doubt.net)
             val name = board.nets.name(doubt.net)
             when (doubt) {
-                is NetDoubt.Split -> Question.Split(name, doubt.successors, copper)
+                is NetDoubt.Split -> Question.Split(name, doubt.successors, copper, looseOn(doubt.net))
                 is NetDoubt.SameName -> Question.SameName(name, copper)
                 is NetDoubt.OwnName -> Question.OwnName(name, copper)
             }

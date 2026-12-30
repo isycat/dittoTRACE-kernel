@@ -159,9 +159,21 @@ class QuestionsTest {
         val halves = nets(4, "A" to "12", "B" to "34")
         val split = QuestionId(QuestionId.Kind.SPLIT, "BUS")
         assertEquals(listOf(split), whole.after(halves).open.map { it.id })
+        assertEquals(listOf(id(102)), (whole.after(halves).open.single() as Question.Split).loose.map { "$it" })
         val update = whole.after(halves, split to Answer.IsNet("B"))
         assertEquals(mapOf(101 to "A", 102 to "B"), update.board.netsOfCopper())
         assertDone(update, halves)
+    }
+
+    @Test
+    fun anAreaOfASplitNetIsAskedAboutWhereItReachesPadsOfBoth() {
+        val pads = (1..4).joinToString("") { part(it, "BUS") }
+        val halves = nets(4, "A" to "12", "B" to "34")
+        val apart = board(pads + area(5, 25, "BUS", 101) + area(25, 45, "BUS", 102)).after(halves)
+        assertEquals(emptyList(), apart.open)
+        assertEquals(mapOf(101 to "A", 102 to "B"), apart.board.netsOfCopper())
+        val over = board(pads + area(5, 45, "BUS", 101)).after(halves).open.single() as Question.Split
+        assertEquals(listOf(id(101)), over.loose.map { "$it" })
     }
 
     @Test
