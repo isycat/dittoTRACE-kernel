@@ -7,7 +7,7 @@ internal class NetRouter(
     private val distances: Distances,
     private val memory: SearchMemory = SearchMemory(),
 ) {
-    private val company = Company(ground)
+    private val company = Company(ground, memory.company)
     val search = PathSearch(ground, costs, company, memory)
     val stamps = Stamps(ground, distances)
     private val whole = ground.lattice.whole

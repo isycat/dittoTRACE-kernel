@@ -49,6 +49,9 @@ internal class SearchMemory {
         private set
     private var round = 0
 
+    /** What the net itself has beside each place. */
+    val company = OwnCompany()
+
     /** The number of a new round, for a window with so many places in the [plane] of each of its [layers]. */
     fun nextRound(plane: Int, layers: Int): Int {
         if (plane * layers > states.size) {

@@ -26,7 +26,7 @@ internal class Lane(val ground: Ground, val plans: List<NetPlan>, val router: Ne
  */
 internal class Lanes(val main: Lane, workers: List<NetRouter>) {
     private val all: List<Lane> = listOf(main) + workers.drop(1).map { worker ->
-        val copy = Ground(main.ground.lattice, main.ground.classes, main.ground.local, main.ground)
+        val copy = Ground(main.ground.lattice, main.ground.classes, main.ground.local, main.ground, hasSameHistory = true)
         Lane(copy, main.plans.map(NetPlan::copy), worker.on(copy))
     }
 

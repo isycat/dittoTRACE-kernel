@@ -22,6 +22,8 @@ internal class Ground(
     like: Ground? = null,
     /** Whether it is counted which tracks run beside each other. */
     hasCompany: Boolean = like != null && like.company.isNotEmpty(),
+    /** Whether [history] is that of [like], which neither of them changes any more. */
+    hasSameHistory: Boolean = false,
 ) {
     /** Whose copper is near each place, for tracks: [FREE], the number of the one net that may be there, or [BLOCKED]. */
     val tracks: Array<Array<ShortArray>> = like?.tracks ?: Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
@@ -34,7 +36,8 @@ internal class Ground(
     val viaUse: Array<ShortArray> = Array(classes.size) { like?.viaUse[it]?.copyOf() ?: ShortArray(lattice.size) }
 
     /** How much more a place costs because routes were in each other's way there before. */
-    val history: Array<ShortArray> = Array(lattice.layers + 1) { like?.history[it]?.copyOf() ?: ShortArray(lattice.size) }
+    val history: Array<ShortArray> = like?.history?.takeIf { hasSameHistory }
+        ?: Array(lattice.layers + 1) { like?.history[it]?.copyOf() ?: ShortArray(lattice.size) }
 
     /** For each layer and place how many tracks are right beside it, as [Company] counts them. Empty where nothing asks for that. */
     val company: List<IntArray> =
