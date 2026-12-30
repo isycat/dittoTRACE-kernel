@@ -81,8 +81,9 @@ internal class Negotiation(
         if (pace != Pace.THRIFTY || isLarge) return
         thrift.push()
         if (!costs.isStraight) return
+        thrift.shuffle()
         // Now that there are few vias it matters more that ways are straight.
-        val straighter = costs.withDearBends(DEARER_BENDS)
+        val straighter = costs.straighter()
         Thrift(ground, straighter, plans, workers.map { it.with(straighter) }, stop, isLarge, glimpses).shuffle()
     }
 
@@ -311,9 +312,6 @@ internal class Negotiation(
     }
 
     private companion object {
-        /** How many times as much bends cost in the end. With more than that there are more vias again. */
-        const val DEARER_BENDS = 3
-
         /** Where more changed than so many places all is looked at, as that is as quick. */
         const val FEW = 200
 

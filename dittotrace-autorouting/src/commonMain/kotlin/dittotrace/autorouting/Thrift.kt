@@ -48,7 +48,8 @@ internal class Thrift(
         if (open * FEW > plans.size) return
         lanes = Lanes(main)
         saveTogether(costly(), PRICES)
-        saveMore()
+        // Where all is shuffled after this that comes to as little without it, and sooner.
+        if (!costs.isStraight) saveMore()
     }
 
     /** Lays all anew that is in an area at once, in many places. */

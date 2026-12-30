@@ -115,7 +115,7 @@ internal class Shuffling(
 
         /** How many places are tried before what came of them is put on the board, whatever the number of threads. */
         const val BATCH = 8
-        const val TRIES = 240
+        const val TRIES = 160
 
         /** How far around a via nets are looked for, in places of the lattice, and how many are taken at most. */
         val REACHES = intArrayOf(25, 50, 100, 200, 400)

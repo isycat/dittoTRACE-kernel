@@ -19,8 +19,8 @@ internal class Costs(
     /** How many times as much bends cost as usual. */
     private val bends: Int = 1,
 ) {
-    /** The same with bends that cost so much [dearer]. */
-    fun withDearBends(dearer: Int): Costs = Costs(via, steps, isOpen, stepAhead, isStraight, alone, dearer)
+    /** The same with bends that cost several times as much. Vias are dearer too, or there would be more of them again. */
+    fun straighter(): Costs = Costs(minOf(via * DEARER_VIA, MOST / 2), steps, isOpen, stepAhead, isStraight, alone, DEARER_BENDS)
 
     /** What a bend by an eighth of a turn costs, and one by a quarter. */
     val eighthTurn = bends * if (isStraight) DEAR_EIGHTH_TURN else EIGHTH_TURN
@@ -69,6 +69,9 @@ internal class Costs(
         private const val QUARTER_TURN = 14
         private const val DEAR_EIGHTH_TURN = 20
         private const val DEAR_QUARTER_TURN = 60
+
+        private const val DEARER_BENDS = 3
+        private const val DEARER_VIA = 2
 
         /** No single step costs more than this. */
         const val MOST = 16_000
