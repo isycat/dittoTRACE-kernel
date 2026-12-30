@@ -22,7 +22,7 @@ internal expect var atWorkOn: Any?
 internal expect fun rest(microseconds: Long)
 
 /** How long a thread rests before it looks for work again: longer each time, so that those at work are not held up. */
-private class Patience {
+internal class Patience {
     private var rests = 0
 
     fun rest() {
@@ -49,9 +49,14 @@ private class Team {
     /** What a thread in the middle of its work lets others help with. There is room for one at a time. */
     val offered = AtomicReference<Offer?>(null)
 
-    /** How many of the other threads are at work, and whether more may begin. */
+    /** How many of the other threads are at work. */
     val others = AtomicInt(0)
-    val isOpen = AtomicInt(1)
+
+    /**
+     * What more of them may begin with. It is taken away once it is done, as a thread that is busy elsewhere has this team waiting for it
+     * until then, and with it all that the work holds.
+     */
+    val work = AtomicReference<(() -> Unit)?>(null)
 }
 
 /**
@@ -61,13 +66,14 @@ private class Team {
 @OptIn(ExperimentalAtomicApi::class)
 private fun onThreads(work: () -> Unit) {
     val team = Team()
+    team.work.store(work)
     startOnThreads(threadCount - 1) {
         team.others.incrementAndFetch()
-        if (team.isOpen.load() == 1) team.runs(work)
+        team.work.load()?.let(team::runs)
         team.others.decrementAndFetch()
     }
     team.runs(work)
-    team.isOpen.store(0)
+    team.work.store(null)
     val patience = Patience()
     while (team.others.load() > 0) patience.rest()
 }
@@ -93,7 +99,7 @@ private fun share(team: Team, work: () -> Unit) {
 
 /** Helps with what another thread of the team offers, or lets this one rest where none does. */
 @OptIn(ExperimentalAtomicApi::class)
-private fun help(patience: Patience) {
+internal fun help(patience: Patience) {
     val offered = (atWorkOn as? Team)?.offered
     val offer = offered?.load() ?: return patience.rest()
     patience.renew()
