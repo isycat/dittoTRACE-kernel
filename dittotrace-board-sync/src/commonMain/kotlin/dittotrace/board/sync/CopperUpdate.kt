@@ -203,14 +203,14 @@ internal class CopperUpdate(
         val nets = reached.mapNotNullTo(LinkedHashSet()) { board.netOf(it) }.filterNot(plan::isOpen)
         if (nets.isEmpty() || area.net in nets) return emptyMap()
         for (pad in reached) pads.mark(pad.key.handle, pad.pad.pad.number)
-        val name = area.name.ifEmpty { "on ${area.layers.joinToString { old.layers.name(it) }}" }
+        val name = nameOf(area)
         val answer = given.answers[QuestionId(QuestionId.Kind.AREA, area.id.toString())]
         val net = nets.singleOrNull() ?: (answer as? Answer.IsNet)?.let { plan.netCalled(it.net) }?.takeIf { it in nets }
         if (net == null) {
             val padsOfNets = reached.mapNotNull { pad ->
                 board.netOf(pad)?.takeIf { it in nets }?.let { pad.ofNet(board).copy(net = log.nets.name(it)) }
             }
-            return leftArea(handle, area, nets, padsOfNets.distinct(), name, answer)
+            return leftArea(handle, area, nets, padsOfNets.distinct(), answer)
         }
         log.did("Moved area $name from ${log.nets.name(area.net)} to ${log.nets.name(net)} with its pads.")
         val vias = joined.filterIsInstance<Node.ViaNode>().filter { via ->
@@ -219,15 +219,11 @@ internal class CopperUpdate(
         return vias.associate { it.key.handle to it.via.copy(net = net) } + (handle to area.copy(net = net))
     }
 
+    private fun nameOf(area: Zone): String = area.name.ifEmpty { "on ${area.layers.joinToString { old.layers.name(it) }}" }
+
     /** What becomes of an [area] that reaches pads on several [nets], where the [answer] is none of these. */
-    private fun leftArea(
-        handle: Int,
-        area: Zone,
-        nets: List<Int>,
-        pads: List<PadOfNet>,
-        name: String,
-        answer: Answer?,
-    ): Map<Int, BoardItem?> {
+    private fun leftArea(handle: Int, area: Zone, nets: List<Int>, pads: List<PadOfNet>, answer: Answer?): Map<Int, BoardItem?> {
+        val name = nameOf(area)
         if (answer == Answer.Remove) {
             log.did("Removed area $name.")
             return mapOf(handle to null)

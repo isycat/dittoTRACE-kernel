@@ -54,13 +54,8 @@ sealed interface Question {
      * The tracks and vias in [piece] join the [pin], which has left their net [net], to others. All [pads] that hang together are given.
      * There is one for each pin, however many leave their nets at once.
      */
-    data class Joined(
-        override val id: QuestionId,
-        val pin: PadOfNet,
-        val net: String,
-        val piece: List<Uuid>,
-        val pads: List<PadOfNet>,
-    ) : Question {
+    data class Joined(override val id: QuestionId, val pin: PadOfNet, val net: String, val piece: List<Uuid>, val pads: List<PadOfNet>) :
+        Question {
         override val holds: Set<ChangeId> get() = setOf(changeOf(pin.footprint, pin.pad))
     }
 
