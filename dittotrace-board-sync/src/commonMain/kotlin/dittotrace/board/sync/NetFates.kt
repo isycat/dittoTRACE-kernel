@@ -155,7 +155,8 @@ private class NetMatching(
             byPins != null && byName == null -> byPins
             byPins == null && named != null -> byName
             net.hasLoose -> {
-                doubts += NetDoubt.Split(net.handle, successors.keys.sortedWith(compareBy({ -successors.getValue(it) }, { it != net.name }, { it })))
+                val mostPinsFirst = compareBy<String>({ -successors.getValue(it) }, { it != net.name }, { it })
+                doubts += NetDoubt.Split(net.handle, successors.keys.sortedWith(mostPinsFirst))
                 null
             }
             else -> successors.entries.minWith(compareBy({ -it.value }, { it.key })).key

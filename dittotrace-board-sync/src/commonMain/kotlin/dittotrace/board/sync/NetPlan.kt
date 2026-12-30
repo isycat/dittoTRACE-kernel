@@ -73,7 +73,9 @@ internal class NetPlan(
     private val goalsOfPads: Map<Pair<Uuid, String>, String> by lazy(LazyThreadSafetyMode.NONE) {
         linked.filter { it.old != null }.flatMap { footprint ->
             val pads = footprint.new.pads
-            footprint.new.wantedNets(footprint.part).mapIndexedNotNull { at, name -> name?.let { (footprint.new.id to pads[at].number) to it } }
+            footprint.new.wantedNets(footprint.part).mapIndexedNotNull { at, name ->
+                name?.let { (footprint.new.id to pads[at].number) to it }
+            }
         }.toMap()
     }
     private val fates: NetFates = run {
