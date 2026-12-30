@@ -100,9 +100,8 @@ data class Constraint(
     /** Whether this holds a gap to a whole line, circle or arc, and not how far two places are apart. */
     val isGap: Boolean get() = kind == Kind.FIXED_LENGTH && members.size == 2 && members.any { it.anchor == Anchor.WHOLE }
 
-    /** Whether KiCad has something like it: neither gaps, nor distances along one axis, nor anything about the [ORIGIN]. */
-    val isInKicad: Boolean
-        get() = !isGap && kind != Kind.HORIZONTAL_DISTANCE && kind != Kind.VERTICAL_DISTANCE && members.none { it.id == ORIGIN }
+    /** Whether KiCad has something like it: neither gaps, nor distances along one axis, nor offsets, nor anything about the [ORIGIN]. */
+    val isInKicad: Boolean get() = !isGap && kind !in UNKNOWN_TO_KICAD && members.none { it.id == ORIGIN }
 
     enum class Kind(val hasLength: Boolean = false, val hasAngle: Boolean = false) {
         COINCIDENT,
@@ -129,6 +128,9 @@ data class Constraint(
 
         /** How far two places are apart up and down. */
         VERTICAL_DISTANCE(hasLength = true),
+
+        /** How far the first line, circle or arc, a copy, is off the second, along it or round the same centre. */
+        OFFSET(hasLength = true),
     }
 
     /** The part of an item that a constraint is about. */
@@ -140,6 +142,7 @@ data class Constraint(
     companion object {
         /** What a constraint names for the point that a board counts from. It is no item, has only a [Anchor.CENTER], and stays. */
         val ORIGIN: Uuid = Uuid(0, 1)
+        private val UNKNOWN_TO_KICAD = setOf(Kind.HORIZONTAL_DISTANCE, Kind.VERTICAL_DISTANCE, Kind.OFFSET)
     }
 }
 
