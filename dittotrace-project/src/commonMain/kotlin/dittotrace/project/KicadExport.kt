@@ -94,6 +94,7 @@ private class KicadExport(
 
     private fun board(board: ProjectBoard): ByteArray {
         val content = project.readBoard(board).withSheets()
+        if (content.nets.table.items.any { it.isOwn }) notCarried += NotCarried(board.file, "Which nets are the board's own is not said")
         content.limitedTo(format).lost.mapTo(notCarried) { NotCarried(board.file, it.text) }
         return writeBoard(content, format)
     }
