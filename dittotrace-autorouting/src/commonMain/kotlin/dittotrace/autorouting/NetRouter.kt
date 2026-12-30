@@ -1,20 +1,25 @@
 package dittotrace.autorouting
 
 /** Finds ways for what a net misses. One thread uses it at a time. */
-internal class NetRouter(private val ground: Ground, private val costs: Costs, private val distances: Distances) {
+internal class NetRouter(
+    private val ground: Ground,
+    private val costs: Costs,
+    private val distances: Distances,
+    private val memory: SearchMemory = SearchMemory(),
+) {
     private val company = Company(ground)
-    val search = PathSearch(ground, costs, company)
+    val search = PathSearch(ground, costs, company, memory)
     val stamps = Stamps(ground, distances)
     private val whole = ground.lattice.whole
 
     /** How far apart areas are so that what is laid in one does not matter in the other. */
     val gap = (distances.largest / ground.lattice.pitch).toInt() + 2
 
-    /** Another one that does the same on [ground]. */
-    fun on(ground: Ground) = NetRouter(ground, costs, distances)
+    /** Another one that does the same on [ground]. It has the same memory, so only one of the two is to be used at a time. */
+    fun on(ground: Ground) = NetRouter(ground, costs, distances, memory)
 
-    /** Another one on the same ground that goes by other [costs]. */
-    fun with(costs: Costs) = NetRouter(ground, costs, distances)
+    /** Another one on the same ground that goes by other [costs], with the same memory too. */
+    fun with(costs: Costs) = NetRouter(ground, costs, distances, memory)
 
     /** The links of [plan] as a job sees them. */
     class State(val plan: NetPlan, val links: MutableList<Link>) {

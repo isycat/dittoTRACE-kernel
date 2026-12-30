@@ -3,8 +3,6 @@ package dittotrace.autorouting
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
 import dittotrace.work.threadCount
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
 
 /**
@@ -61,7 +59,7 @@ internal class Negotiation(
     /** For each plan whether nothing was to be done for it in the last round, and where something changed since that was found out. */
     private val isDone = BooleanArray(plans.size)
     private val changed = ArrayList<Window>()
-    private val workers = List(threadCount) { NetRouter(ground, costs, distances) }
+    private val workers = List(minOf(threadCount, MOST_WORKERS)) { NetRouter(ground, costs, distances) }
     private val gap get() = workers[0].gap
 
     /** Whether there is so much to do that time matters more than the last few vias. */
@@ -130,7 +128,6 @@ internal class Negotiation(
     private fun isAsBefore(number: Int, near: List<Window>): Boolean =
         isDone[number] && near.size <= FEW && plans[number].links.none { link -> near.any { it.meets(link.bounds, gap) } }
 
-    @OptIn(ExperimentalAtomicApi::class)
     private fun round(pressure: Pressure): Round {
         val near = changed.toList()
         val found = mapInParallel(plans.size) { i -> if (isAsBefore(i, near)) emptyList() else jobsFor(plans[i]) }
@@ -143,8 +140,7 @@ internal class Negotiation(
         for (batch in batches(jobs)) {
             if (stop.isUp()) break
             // All of them see the maps as they are now, so that it does not matter which one is done first.
-            val next = AtomicInt(0)
-            val results = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i ->
+            val results = mapInParallel(batch.size, workers) { worker, i ->
                 worker.renewed(batch[i], pressure)
             }
             settle(results)
@@ -317,6 +313,9 @@ internal class Negotiation(
 
         /** How many nets look for their ways at the same time, whatever the number of threads. */
         const val BATCH = 16
+
+        /** Each of them has memory of its own for the whole board, so more of them take more than they are worth. */
+        const val MOST_WORKERS = 8
         const val MOST_ROUNDS = 200
 
         /** For how many rounds things may get no better, however quick they are. */

@@ -155,6 +155,24 @@ fun <S, T : Any> mapInParallel(count: Int, state: () -> S, change: (S, Int) -> T
     return results.requireNoNulls()
 }
 
+/**
+ * What [change] gives for each number below [count], in their order, on as many threads as there are [desks] at most. Each thread has one of
+ * them for itself until then: they are for what takes much memory, which would else grow with the number of threads.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+fun <S, T : Any> mapInParallel(count: Int, desks: List<S>, change: (S, Int) -> T): List<T> {
+    val results = MutableList<T?>(count) { null }
+    val next = AtomicInt(0)
+    forEachInParallel(minOf(count, desks.size)) { desk ->
+        while (true) {
+            val i = next.fetchAndIncrement()
+            if (i >= count) break
+            results[i] = change(desks[desk], i)
+        }
+    }
+    return results.requireNoNulls()
+}
+
 fun <T : Any> mapInParallel(count: Int, change: (Int) -> T): List<T> = mapInParallel(count, {}) { _, i -> change(i) }
 
 /**

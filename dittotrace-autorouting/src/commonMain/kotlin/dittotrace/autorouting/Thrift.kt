@@ -46,17 +46,18 @@ internal class Thrift(
         // Where many of these find no room there is none to spare.
         val open = plans.count { it.isOpen }
         if (open * FEW > plans.size) return
-        lanes = Lanes(main)
+        lanes = Lanes(main, workers)
         saveTogether(costly(), PRICES)
         // Where all is shuffled after this that comes to as little without it, and sooner.
         if (!costs.isStraight) saveMore()
+        lanes = null
     }
 
     /** Lays all anew that is in an area at once, in many places. */
     fun shuffle() {
         if (plans.count { it.isOpen } * FEW > plans.size) return
         saveAlone()
-        Shuffling(Lanes(main), costs, stop, glimpses).run()
+        Shuffling(Lanes(main, workers), costs, stop, glimpses).run()
         saveAlone()
     }
 
@@ -150,9 +151,8 @@ internal class Thrift(
     private fun forEachOffer(all: List<NetPlan>, pressure: Pressure, action: (List<Offer>) -> Unit) {
         for (batch in inBatches(all)) {
             if (stop.isUp()) return
-            val next = AtomicInt(0)
             val numbers = batch.map { it.newLinkNumbers(it.missing.size) }
-            val offers = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i ->
+            val offers = mapInParallel(batch.size, workers) { worker, i ->
                 listOfNotNull(worker.cheaper(batch[i], plans.indexOf(batch[i]), numbers[i], pressure))
             }
             action(offers.flatten())
@@ -179,7 +179,7 @@ internal class Thrift(
             val number = tried.indexOfFirst { it != null }
             if (number < 0) break
             val change = checkNotNull(tried[number])
-            change.links.forEach(main::change)
+            for ((changed, links) in change.links) main.change(changed, links)
             change.looks.forEach { (i, looks) -> plans[i].lookAsFarAs(looks) }
             lanes.follow(change.links.keys)
             lanes.followMargins()

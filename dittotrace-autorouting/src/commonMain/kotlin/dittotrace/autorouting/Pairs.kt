@@ -18,8 +18,6 @@ import dittotrace.routing.firstObstacle
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
 import dittotrace.work.threadCount
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlin.random.Random
 
@@ -52,7 +50,6 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
     }
 
     /** The rules of [book] with the board with the pairs. */
-    @OptIn(ExperimentalAtomicApi::class)
     fun laid(book: RuleBook): RuleBook {
         val errands = scope.nets.filter { book.facts.isPositive(it) }.flatMap { errandsFor(it, book) }.sortedBy { it.length }
         if (errands.isEmpty()) return book
@@ -60,8 +57,7 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
         val first = workers.first()
         for (batch in errands.chunked(BATCH)) {
             if (stop.isUp()) break
-            val next = AtomicInt(0)
-            val found = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i -> worker.itemsFor(batch[i]) }
+            val found = mapInParallel(batch.size, workers) { worker, i -> worker.itemsFor(batch[i]) }
             for ((errand, items) in batch.zip(found)) {
                 // Those of a batch do not know of each other, so one that is in the way of an earlier one is laid again.
                 val isFree = items.all { first.world.firstObstacle(it) == null }

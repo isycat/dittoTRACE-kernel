@@ -163,34 +163,35 @@ internal class Pass(
 
     /** Finds ways for all nets of [first], which are on what it gives. */
     private fun laid(first: Draft, bench: RoutingBench, distances: Distances): Draft {
-        val ground = first.ground
-        val isTwice = task.isGenerous && ground.lattice.layers > 1
-        val second = if (isTwice) {
-            Draft(
-                Ground(ground.lattice, ground.classes, ground.local, ground),
-                first.plans.map(NetPlan::copy),
-            )
-        } else {
-            first
+        val isTwice = task.isGenerous && first.ground.lattice.layers > 1
+        if (isTwice && task.force == null) {
+            val (draft, negotiation) = better(first, bench, distances)
+            negotiation.finish()
+            return draft
         }
         val negotiation = negotiation(bench, first, distances, isTurned = false)
         if (task.force != null) {
             negotiation.force(Force.PRICE)
-            return first
-        }
-        if (!isTwice) {
+        } else {
             negotiation.start()
             negotiation.finish()
-            return first
         }
-        // It matters much for the look and the vias which layer is for which direction, and that shows once all have found a way.
-        val both = listOf(negotiation, negotiation(bench, second, distances, isTurned = true))
+        return first
+    }
+
+    /**
+     * What comes of [first] with one direction of tracks on each layer or with the other, whichever is better. It matters much for the look
+     * and the vias, and shows once all have found a way. The other one is let go of here, as it takes much memory.
+     */
+    private fun better(first: Draft, bench: RoutingBench, distances: Distances): Pair<Draft, Negotiation> {
+        val copy = Ground(first.ground.lattice, first.ground.classes, first.ground.local, first.ground)
+        val drafts = listOf(first, Draft(copy, first.plans.map(NetPlan::copy)))
+        val both = drafts.mapIndexed { i, draft -> negotiation(bench, draft, distances, isTurned = i == 1) }
         both[1].glimpses?.isOn = false
         val costs = mapInParallel(both.size) { both[it].start() }
         val best = if (costs[1] < costs[0]) 1 else 0
         both.forEachIndexed { i, one -> one.glimpses?.isOn = i == best }
-        both[best].finish()
-        return if (best == 1) second else first
+        return drafts[best] to both[best]
     }
 
     private fun negotiation(bench: RoutingBench, draft: Draft, distances: Distances, isTurned: Boolean): Negotiation {

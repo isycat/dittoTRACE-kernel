@@ -25,23 +25,78 @@ internal class Errand(
 /** What a net has got already: its vias, and those of its links that are on the maps, which are in nobody's way here. */
 internal class OwnWork(val vias: List<Int>, val links: List<Link>)
 
-/** Finds the cheapest way from one part of a net to another. One thread uses it at a time, and it keeps its memory for the next one. */
-internal class PathSearch(private val ground: Ground, private val costs: Costs, private val company: Company) {
-    private val lattice = ground.lattice
-    private val layers = lattice.layers
-
+/**
+ * What searches note for each place. That is far more than all else takes, so searches of which only one is under way at a time share it. It
+ * is kept from one to the next.
+ */
+internal class SearchMemory {
     // The state of each place in the window: the round it is of, how it was come to, and what that has cost. All is in one number, as
     // most of the time goes into waiting for memory.
-    private var states = LongArray(0)
-    private var viaRounds = IntArray(0)
-    private var viaIsThere = BooleanArray(0)
+    var states = LongArray(0)
+        private set
+    var viaRounds = IntArray(0)
+        private set
+    var viaIsThere = BooleanArray(0)
+        private set
 
     // The round in which a via was tried at each place. The first one leads to all layers, so no later one can be cheaper.
-    private var triedRounds = IntArray(0)
+    var triedRounds = IntArray(0)
+        private set
 
     // The round, whether the way may end at the place, and how often links of the net itself are on the maps there; those for vias come
     // after the last layer.
-    private var marks = IntArray(0)
+    var marks = IntArray(0)
+        private set
+    private var round = 0
+
+    /** The number of a new round, for a window with so many places in the [plane] of each of its [layers]. */
+    fun nextRound(plane: Int, layers: Int): Int {
+        if (plane * layers > states.size) {
+            // The old ones are let go of first, so that there is never room for both.
+            states = LongArray(0)
+            marks = IntArray(0)
+            states = LongArray(plane * layers)
+            marks = IntArray(plane * (layers + 1))
+            viaRounds = IntArray(plane)
+            viaIsThere = BooleanArray(plane)
+            triedRounds = IntArray(plane)
+            round = 0
+        }
+        if (++round == MOST_ROUNDS) startOver()
+        return round
+    }
+
+    /** Forgets all rounds before, as their numbers will be used again. */
+    private fun startOver() {
+        states.fill(0)
+        marks.fill(0)
+        viaRounds.fill(0)
+        triedRounds.fill(0)
+        round = 1
+    }
+
+    private companion object {
+        /** As many rounds as there is room for in marks. */
+        const val MOST_ROUNDS = 1 shl (Int.SIZE_BITS - PathSearch.MARK_BITS)
+    }
+}
+
+/** Finds the cheapest way from one part of a net to another. One thread uses it at a time. */
+internal class PathSearch(
+    private val ground: Ground,
+    private val costs: Costs,
+    private val company: Company,
+    private val memory: SearchMemory,
+) {
+    private val lattice = ground.lattice
+    private val layers = lattice.layers
+
+    // Those of the memory, for the errand under way.
+    private var states = NOTHING.states
+    private var viaRounds = NOTHING.viaRounds
+    private var viaIsThere = NOTHING.viaIsThere
+    private var triedRounds = NOTHING.triedRounds
+    private var marks = NOTHING.marks
     private var round = 0
 
     private val queue = BucketQueue()
@@ -106,7 +161,16 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
             end = search(errand.turned(), LOOK_BACK)
             if (end != NONE) end = search(errand, Int.MAX_VALUE)
         }
-        return if (end < 0) null else trace(end)
+        return (if (end < 0) null else trace(end)).also { letGo() }
+    }
+
+    /** Another search may make the memory anew, and the old one is not to be kept by this one then. */
+    private fun letGo() {
+        states = NOTHING.states
+        viaRounds = NOTHING.viaRounds
+        viaIsThere = NOTHING.viaIsThere
+        triedRounds = NOTHING.triedRounds
+        marks = NOTHING.marks
     }
 
     /** The place where the way ends, [NONE], or [TOO_FAR] where more than [most] places would have to be looked at. */
@@ -124,18 +188,12 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
         columns = window.width
         rows = window.height
         plane = columns * rows
-        if (plane * layers > states.size) {
-            val size = plane * layers
-            states = LongArray(size)
-            marks = IntArray(size + size / layers)
-            round = 0
-        }
-        if (plane > viaRounds.size) {
-            viaRounds = IntArray(plane)
-            viaIsThere = BooleanArray(plane)
-            triedRounds = IntArray(plane)
-        }
-        if (++round == MOST_ROUNDS) startOver()
+        round = memory.nextRound(plane, layers)
+        states = memory.states
+        viaRounds = memory.viaRounds
+        viaIsThere = memory.viaIsThere
+        triedRounds = memory.triedRounds
+        marks = memory.marks
         visited = 0
         isAtEdge = false
         isCutShort = false
@@ -156,15 +214,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
         if (costs.alone > 0) company.leaveOut(errand.own.links)
         for (link in errand.own.links) markOwn(link, errand.sizes, window)
         queue.clear()
-    }
-
-    /** Forgets all rounds before, as their numbers will be used again. */
-    private fun startOver() {
-        states.fill(0)
-        marks.fill(0)
-        viaRounds.fill(0)
-        triedRounds.fill(0)
-        round = 1
     }
 
     private fun markOwn(link: Link, sizes: SizeClass, window: Window) {
@@ -454,6 +503,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
     }
 
     companion object {
+        private val NOTHING = SearchMemory()
         private const val NONE = -1
         private const val TOO_FAR = -2
 
@@ -482,10 +532,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
         private const val OWN_BITS = 11
         private const val OWN_MASK = (1 shl OWN_BITS) - 1
         private const val GOAL = 1 shl OWN_BITS
-        private const val MARK_BITS = OWN_BITS + 1
-
-        /** As many rounds as there is room for in marks. */
-        private const val MOST_ROUNDS = 1 shl (Int.SIZE_BITS - MARK_BITS)
+        const val MARK_BITS = OWN_BITS + 1
 
         /** Vias take up more room than a piece of track, so they give way first. */
         private const val VIA_PRESSURE = 3
