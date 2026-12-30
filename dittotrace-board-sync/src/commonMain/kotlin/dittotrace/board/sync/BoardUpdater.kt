@@ -124,6 +124,7 @@ internal class BoardUpdater(
             open,
             authors.ofBoard.values.toList(),
             leavesOut,
+            plan.renames(),
         )
     }
 

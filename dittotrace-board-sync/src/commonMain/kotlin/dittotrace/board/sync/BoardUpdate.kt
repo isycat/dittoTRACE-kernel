@@ -55,6 +55,9 @@ class BoardUpdate(
 
     /** The parts that a person has said the board is to be without, which its scope has to say from now on. */
     val leavesOut: Set<UuidPath> = emptySet(),
+
+    /** The nets that are called otherwise since. */
+    val renamed: List<NetRename> = emptyList(),
 ) {
     val errorCount: Int get() = notes.count { it.severity == Severity.ERROR }
     val warningCount: Int get() = notes.count { it.severity == Severity.WARNING }

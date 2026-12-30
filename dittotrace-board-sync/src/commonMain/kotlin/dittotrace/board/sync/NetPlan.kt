@@ -239,6 +239,10 @@ internal class NetPlan(
         }
     }
 
+    /** The nets that are called otherwise from now on. */
+    fun renames(): List<NetRename> =
+        renamed.keys.map { board.nets.name(it).let { old -> NetRename(old, log.nets.name(it), isNameUsed = old in names) } }
+
     /** What a person has to say of the nets of the board, which stay as they are until then. */
     fun questions(): List<Question> {
         val left = fates.left.filter { it in copper && it !in fates.open.before }.map { net ->

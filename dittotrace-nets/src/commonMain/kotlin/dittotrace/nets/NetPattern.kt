@@ -3,7 +3,7 @@ package dittotrace.nets
 /** Puts nets in the class [className] by a [pattern] for their names: a name with `*` and `?`, or a regular expression. */
 data class NetPattern(val pattern: String, val className: String) {
     /** Whether only a net of just this name fits. */
-    internal val isLiteral: Boolean get() = pattern.isNotEmpty() && pattern.none { it in SPECIAL }
+    val isLiteral: Boolean get() = pattern.isNotEmpty() && pattern.none { it in SPECIAL }
 
     /** What every name that fits starts with, whichever way the pattern is read. */
     private val start: String = when {

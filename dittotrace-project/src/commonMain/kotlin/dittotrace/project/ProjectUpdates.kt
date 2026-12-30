@@ -7,13 +7,16 @@ import dittotrace.board.sync.BoardScope
 import dittotrace.board.sync.BoardUpdate
 import dittotrace.board.sync.BoardUpdateOptions
 import dittotrace.board.sync.ChangeId
+import dittotrace.board.sync.EntryOfNet
 import dittotrace.board.sync.QuestionId
 import dittotrace.board.sync.boardNetlist
 import dittotrace.board.sync.differences
 import dittotrace.board.sync.isAsIn
 import dittotrace.board.sync.matched
+import dittotrace.board.sync.namedNets
 import dittotrace.board.sync.neverMatched
 import dittotrace.board.sync.updated
+import dittotrace.board.sync.withNetsRenamed
 import dittotrace.expressions.Surroundings
 import dittotrace.netlist.Netlist
 import dittotrace.netlist.NetlistSource
@@ -62,14 +65,38 @@ fun Project.updated(
 }
 
 /**
- * This with what [updates] made of its boards, and with those leaving out the parts that a person has said to leave out. Copper that was
- * filled before is not up to date then.
+ * What the design says of single nets by names that are those of others after [updates]. [withUpdates] takes the old names of those for
+ * which it is to go with the net.
  */
-fun Project.withUpdates(updates: Map<ProjectBoard, BoardUpdate>): Project {
+fun Project.entriesOfReusedNames(updates: Map<ProjectBoard, BoardUpdate>): List<EntryOfNet> {
+    val schematic = loadSchematic() ?: return emptyList()
+    val said = schematic.namedNets()
+    val classes = schematic.settings.netClasses
+    return updates.values.flatMap { it.renamed }.distinct().filter { it.isNameUsed && it.old in said }.map { (old, new) ->
+        EntryOfNet(
+            old,
+            new,
+            classes.patterns.filter { it.isLiteral && it.pattern == old }.map { it.className },
+            old in classes.netColors,
+            schematic.netChains.find { old in it.nets }?.name,
+        )
+    }
+}
+
+/**
+ * This with what [updates] made of its boards, and with those leaving out the parts that a person has said to leave out. What the design
+ * says of single nets goes with those that are called otherwise, unless another has the name now and is not one of [moved]. Copper that
+ * was filled before is not up to date then.
+ */
+fun Project.withUpdates(updates: Map<ProjectBoard, BoardUpdate>, moved: Set<String> = emptySet()): Project {
     val scoped = updates.entries.filter { it.value.leavesOut.isNotEmpty() }
         .map { (board, update) -> board.copy(scope = board.scope.copy(leftOut = board.scope.leftOut + update.leavesOut)) }
     val saved = withBoards(updates.mapValues { it.value.board }, filled = false)
-    return scoped.fold(saved, Project::withChanged)
+    val named = scoped.fold(saved, Project::withChanged)
+    val renamed = updates.values.flatMap { it.renamed }.filter { !it.isNameUsed || it.old in moved }.associate { it.old to it.new }
+    val before = if (renamed.isEmpty()) null else named.loadSchematic()
+    val after = before?.withNetsRenamed(renamed)
+    return if (after == null || after === before) named else named.withSchematic(after)
 }
 
 /**

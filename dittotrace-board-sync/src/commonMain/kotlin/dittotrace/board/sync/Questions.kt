@@ -80,6 +80,12 @@ sealed interface Question {
     }
 }
 
+/**
+ * The design says something of the net [net] by its name, and that is called [now] while another net has its old name. What is said can
+ * go with the net or stay with the name. This is about a design and not one board, so it is no [Question] of an update.
+ */
+data class EntryOfNet(val net: String, val now: String, val classes: List<String>, val hasColor: Boolean, val chain: String?)
+
 /** A part whose symbol is at [path] and which has no footprint, and in what it is like one that lost its part. */
 data class LikePart(
     val path: UuidPath,
