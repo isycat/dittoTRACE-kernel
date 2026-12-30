@@ -208,15 +208,8 @@ internal class FootprintUpdates(
         val stay = nets().now(pad.net)
         if (name == null) {
             if (old.isNotEmpty()) {
-                return if (log.wants(
-                        change,
-                        "Disconnected $title.",
-                    )
-                ) {
-                    typed.copy(net = Nets.NONE)
-                } else {
-                    pad.copy(net = stay)
-                }
+                val isLetGo = log.wants(change, "Disconnected $title.")
+                return if (isLetGo) typed.copy(net = Nets.NONE) else pad.copy(net = stay)
             }
             if (pad.layers.copper.isNotEmpty() && pad.number.isNotEmpty()) {
                 val symbol = "no pin ${pad.number} in symbol"
