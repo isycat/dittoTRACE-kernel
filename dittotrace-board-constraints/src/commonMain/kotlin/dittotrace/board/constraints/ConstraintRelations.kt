@@ -36,6 +36,14 @@ internal class Contacts(constraints: List<Constraint>) {
     fun between(a: Uuid, b: Uuid): Constraint.Member? =
         ends[setOf(a, b)]?.flatMap { it.members }?.find { it.anchor == Constraint.Anchor.START || it.anchor == Constraint.Anchor.END }
 
+    private val touching = constraints.filter { it.isDriving && it.members.size == 2 && it.kind == Constraint.Kind.TANGENT }
+        .mapTo(HashSet()) { constraint -> constraint.members.mapTo(HashSet()) { it.id } }
+
+    /** The ends at which the arc [id] runs smoothly on into something that it touches there, with what that is. */
+    fun smoothEnds(id: Uuid): Map<Constraint.Anchor, Uuid> = ends.filterKeys { id in it && it in touching }.flatMap { (pair, joints) ->
+        joints.flatMap { it.members }.filter { it.id == id }.map { it.anchor to pair.first { other -> other != id } }
+    }.toMap()
+
     private companion object {
         val JOINING = setOf(Constraint.Kind.COINCIDENT, Constraint.Kind.POINT_ON_LINE)
     }
@@ -69,6 +77,7 @@ internal class ConstraintRelations(
             Constraint.Kind.HORIZONTAL_DISTANCE -> anchors(members)?.let { (a, b) -> along(a.x, b.x, constraint.value) }
             Constraint.Kind.VERTICAL_DISTANCE -> anchors(members)?.let { (a, b) -> along(a.y, b.y, constraint.value) }
             Constraint.Kind.SYMMETRIC -> symmetric(members)
+            Constraint.Kind.OFFSET -> if (members.size == 2) offset(members, numbers.length(constraint.value ?: return null)) else null
             else -> if (members.size == 2) between(constraint, first, members[1]) else null
         }
     }
@@ -95,6 +104,30 @@ internal class ConstraintRelations(
             }
             else -> whole(first)?.let { a -> whole(second)?.let { b -> round(constraint.kind, a, b) } }
         }
+    }
+
+    /** The first of [members] so [far] off the second, on the side where it is now. */
+    private fun offset(members: List<Constraint.Member>, far: Double): List<Relation>? {
+        val (copy, from) = members.map { whole(it) ?: return null }
+        if (copy.line != null && from.line != null) return gaps.of(from, copy, far)
+        val (round, source) = (copy.circle ?: return null) to (from.circle ?: return null)
+        val smooth = if (copy is ArcBody && from is ArcBody) contacts.smoothEnds(from.held.id) else emptyMap()
+        // Beside a line, its end is as far out already.
+        val isLed = smooth.values.any { bodies[it]?.line != null }
+        val by = if (system[round.radius] >= system[source.radius]) far else -far
+        val wider = if (isLed) emptyList() else listOf(Apart(source.radius, round.radius, constant(by)))
+        return same(round.center, source.center) + wider + smooth.keys.map { sameWay(it, copy as ArcBody, from as ArcBody) }
+    }
+
+    /**
+     * Where [from] runs smoothly on at its [end], its [copy] ends the same way out from their centre. That the end is on both copies there
+     * says the same, but hardly changes where it is moved along them, so that nothing leads to the solution.
+     */
+    private fun sameWay(end: Constraint.Anchor, copy: ArcBody, from: ArcBody): Relation {
+        val angle = if (end == Constraint.Anchor.START) from.startAngle else from.endAngle
+        fun off(other: Int) = (system[other] - system[angle]).turned()
+        val own = listOf(copy.startAngle, copy.endAngle).minBy { abs(off(it)) }
+        return Apart(angle, own, constant(system[own] - system[angle] - off(own)))
     }
 
     private fun corner(constraint: Constraint, a: LineAt, b: LineAt): List<Relation>? =
