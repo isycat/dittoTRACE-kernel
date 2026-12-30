@@ -125,7 +125,7 @@ A **net** of a board is known by its name within the file. From one file to anot
 | `text variables` | Texts by name, for `${NAME}` in texts |
 | `net classes` | A line for each class, see below |
 | `nets in classes` | A list of `pattern: class`. The first class of a net that says something about a value counts |
-| `classes by labels` | The classes that labels gave to nets |
+| `classes by labels` | The classes that labels of the schematic give to nets. They are worked out anew when the project is opened or the schematic changes |
 | `net colors` | Colours by net |
 | `chain classes`, `chain net classes` | The class of each chain of nets, and the net class for each such class |
 | `component classes` | A list of `class` and its `parts`, each by one of `reference`, `footprint`, `side`, `turned`, `field` (with `is`), `sheet` or `condition`; `needs all: true` where all must hold. An item `by sheet: true` makes a class of each sheet |
