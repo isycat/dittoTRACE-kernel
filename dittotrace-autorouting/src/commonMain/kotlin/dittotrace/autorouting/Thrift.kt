@@ -56,9 +56,7 @@ internal class Thrift(
     /** Lays all anew that is in an area at once, in many places. */
     fun shuffle() {
         if (plans.count { it.isOpen } * FEW > plans.size) return
-        saveAlone()
         Shuffling(Lanes(main, workers), costs, stop, glimpses).run()
-        saveAlone()
     }
 
     /**
@@ -119,7 +117,8 @@ internal class Thrift(
             (!isLarge || plan.parts.any { it.isHint } || plan.links.any { it.sizes !== plan.sizes || workers[0].viasOf(it).isNotEmpty() })
     }.sortedBy { workers[0].costOf(it, it.links) }
 
-    private fun saveAlone() {
+    /** Lays nets anew that can do with less, one after another, where they are in nobody's way. */
+    fun saveAlone() {
         for (round in 0 until if (isLarge) FEW_ROUNDS else MOST_ROUNDS) {
             var isAny = false
             val all = costly().let { if (round % 2 == 1) it.reversed() else it }

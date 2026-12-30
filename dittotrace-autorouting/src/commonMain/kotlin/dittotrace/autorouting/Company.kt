@@ -14,6 +14,9 @@ internal class Company(private val ground: Ground) {
     private val own by lazy(LazyThreadSafetyMode.NONE) { IntArray(lattice.size * lattice.layers) }
     private var loaded: List<Link> = emptyList()
 
+    private val maps = ground.company.toTypedArray()
+    private val size = lattice.size
+
     /** Leaves out the [links], which are of the net that is asked about from now on and are on the maps. */
     fun leaveOut(links: List<Link>) {
         for (link in loaded) link.company.forEach { own[it / AXES] = 0 }
@@ -23,8 +26,8 @@ internal class Company(private val ground: Ground) {
 
     /** Whether a track through [at] on [layer] along the [axis] has one of another net beside it. */
     fun isAt(layer: Int, at: Int, axis: Int): Boolean {
-        val all = ground.company[layer][at]
-        return all != 0 && ((all - own[layer * lattice.size + at]) ushr (axis * BITS)) and MASK != 0
+        val all = maps[layer][at]
+        return all != 0 && ((all - own[layer * size + at]) ushr (axis * BITS)) and MASK != 0
     }
 
     companion object {

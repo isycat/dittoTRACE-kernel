@@ -101,6 +101,10 @@ internal class PathSearch(
 
     private val queue = BucketQueue()
 
+    // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
+    private val stepX = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
+    private val stepY = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
+
     /** What it costs to go on in a direction so many eighths of a turn from the last one. Sharper turns are not made. */
     private val turnCosts = intArrayOf(0, costs.eighthTurn, costs.quarterTurn, -1, -1, -1, costs.quarterTurn, costs.eighthTurn)
 
@@ -414,50 +418,55 @@ internal class PathSearch(
         if (!isTried) goThrough()
     }
 
+    /**
+     * Goes on to the places around. Most of the time of a whole auto trace goes by in here, so all that is the same for each of them is looked
+     * up once, and what rules out the most is looked at first.
+     */
     private fun goAlong(by: Int) {
+        val states = states
+        val stepCosts = costs.step[layer]
+        val tracks = trackMaps[layer]
+        val first = layer * plane
+        val here = global(x, y)
+        val width = lattice.width
         for (way in 0 until WAYS) {
-            val turn = if (by < WAYS) turnCosts[(way - by) and (WAYS - 1)] else 0
-            if (!isInside(x + STEP_X[way], y + STEP_Y[way])) {
+            val nextX = x + stepX[way]
+            val nextY = y + stepY[way]
+            if (!isInside(nextX, nextY)) {
                 isAtEdge = true
-            } else if (turn >= 0) {
-                step(way, turn)
+                continue
             }
+            val turn = if (by < WAYS) turnCosts[(way - by) and (WAYS - 1)] else 0
+            val at = first + nextY * columns + nextX
+            val step = cost + stepCosts[way] + turn
+            // Most places around have been gone on from already, so that is looked at first.
+            if (turn < 0 || bestAt(states[at]) <= step) continue
+            val global = here + stepY[way] * width + stepX[way]
+            if (isOpenTo(tracks[global])) step(at, global, way, step)
         }
     }
 
-    /** Goes on to the next place in the direction [way], where the [turn] into it has a cost too. */
-    private fun step(way: Int, turn: Int) {
-        val nextX = x + STEP_X[way]
-        val nextY = y + STEP_Y[way]
-        val local = nextY * columns + nextX
-        val at = layer * plane + local
-        // Most places around have been gone on from already, so that is looked at first.
-        val state = states[at]
-        val best = if ((state ushr ROUND_SHIFT).toInt() != round) {
-            Int.MAX_VALUE
-        } else if (byOf(state) >= DONE) {
-            0
-        } else {
-            state.toInt()
-        }
-        val step = costs.step[layer][way] + turn
-        if (best <= cost + step) return
-        val global = global(nextX, nextY)
-        val price = placePrice(global, local)
-        val isAlone = costs.alone > 0 && price != CLOSED && !company.isAt(layer, global, way % Company.AXES)
-        val whole = cost + minOf(step + price + if (isAlone) costs.alone else 0, Costs.MOST)
-        if (price == CLOSED || best <= whole) return
-        val all = whole + rest(layer, nextX, nextY)
-        if (isTooDear(all)) return
-        states[at] = stateOf(whole, way)
-        queue.add(all, at, whole)
+    /** What the best way so far to a place with this [state] costs, or 0 where it was gone on from, as there is none better. */
+    private fun bestAt(state: Long): Int {
+        if ((state ushr ROUND_SHIFT).toInt() != round) return Int.MAX_VALUE
+        return if (byOf(state) >= DONE) 0 else state.toInt()
     }
 
-    /** What it costs that others are or were at a place on this layer, or [CLOSED]. */
-    private fun placePrice(global: Int, local: Int): Int {
-        if (!isOpenTo(trackMaps[layer][global])) return CLOSED
-        val isUsed = isUsed(layer, global, local)
-        return if (isUsed && isHard) CLOSED else history(layer, global) + if (isUsed) present else 0
+    /** Goes on in the direction [way] to the place [at], which is [global] on the lattice, where it costs [soFar] without what is there. */
+    private fun step(at: Int, global: Int, way: Int, soFar: Int) {
+        val use = trackUse[layer][global].toInt()
+        val isUsed = use > 0 && use > ownUse(at)
+        val price = soFar - cost + history(layer, global) + if (isUsed) present else 0
+        val best = bestAt(states[at])
+        if ((isUsed && isHard) || best <= cost + minOf(price, Costs.MOST)) return
+        val isAlone = costs.alone > 0 && !company.isAt(layer, global, way % Company.AXES)
+        val whole = cost + minOf(price + if (isAlone) costs.alone else 0, Costs.MOST)
+        if (best <= whole) return
+        val all = whole + rest(layer, x + stepX[way], y + stepY[way])
+        if (!isTooDear(all)) {
+            states[at] = stateOf(whole, way)
+            queue.add(all, at, whole)
+        }
     }
 
     private fun goThrough() {
@@ -495,7 +504,7 @@ internal class PathSearch(
             at = when {
                 by == START -> break
                 by >= VIA -> (by - VIA) * plane + inPlane
-                else -> at - STEP_Y[by] * columns - STEP_X[by]
+                else -> at - stepY[by] * columns - stepX[by]
             }
         }
         way.reverse()
@@ -536,10 +545,6 @@ internal class PathSearch(
 
         /** Vias take up more room than a piece of track, so they give way first. */
         private const val VIA_PRESSURE = 3
-
-        // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
-        private val STEP_X = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
-        private val STEP_Y = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
     }
 }
 

@@ -82,7 +82,11 @@ internal class Negotiation(
         thrift.shuffle()
         // Now that there are few vias it matters more that ways are straight.
         val straighter = costs.straighter()
-        Thrift(ground, straighter, plans, workers.map { it.with(straighter) }, stop, isLarge, glimpses).shuffle()
+        Thrift(ground, straighter, plans, workers.map { it.with(straighter) }, stop, isLarge, glimpses).run {
+            saveAlone()
+            shuffle()
+            saveAlone()
+        }
     }
 
     /** How many links are laid anew without any gain before it gives up. */
