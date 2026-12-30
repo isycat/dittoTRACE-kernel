@@ -61,7 +61,7 @@ private fun dropEmpty(kept: HashMap<Int, BoardItem>) {
         val gone = kept.filter { (_, item) ->
             when (item) {
                 is Group -> item.members.none(ids::contains)
-                is Constraint -> item.members.any { it.id !in ids }
+                is Constraint -> item.members.any { it.id != Constraint.ORIGIN && it.id !in ids }
                 else -> false
             }
         }
