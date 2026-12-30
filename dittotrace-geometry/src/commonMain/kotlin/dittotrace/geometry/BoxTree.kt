@@ -114,7 +114,7 @@ class BoxTree private constructor(@PublishedApi internal val root: Node?, val si
             }
             for (i in 0 until count) {
                 val rest = (if (meets(i, box)) children[i].without(id, box, orphans) else null) ?: continue
-                val isKept = rest.count >= LEAST || count == 1
+                val isKept = rest.count >= LEAST || (count == 1 && rest.count > 0)
                 if (!isKept && rest.count > 0) orphans.add(rest)
                 return replaced(i, if (isKept) listOf(rest) else emptyList())
             }

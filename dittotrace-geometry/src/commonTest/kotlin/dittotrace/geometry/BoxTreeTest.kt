@@ -31,6 +31,21 @@ class BoxTreeTest {
     }
 
     @Test
+    fun theOnlyThingUnderANodeCanBeTakenOut() {
+        // Built at once, the last of so many is alone in its leaf, and that in the node over it.
+        for (count in listOf(1, 17, 257, 4097)) {
+            val boxes = List(count) { Box(it * 10, 0, it * 10 + 5, 5) }
+            for (id in setOf(0, count - 1)) {
+                val left = ArrayList<Int>()
+                BoxTree.of(boxes).without(id, boxes[id]).forEach(left::add)
+                assertEquals((0 until count) - id, left.sorted())
+            }
+            val none = boxes.indices.fold(BoxTree.of(boxes)) { tree, id -> tree.without(id, boxes[id]) }
+            assertEquals(0, none.size)
+        }
+    }
+
+    @Test
     fun emptyTree() {
         assertEquals(0, empty.size)
         assertEquals(emptyList(), empty.search(Box(0, 0, 100, 100)))
