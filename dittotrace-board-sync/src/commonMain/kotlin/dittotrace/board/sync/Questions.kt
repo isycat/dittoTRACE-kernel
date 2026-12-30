@@ -6,7 +6,7 @@ import dittotrace.model.UuidPath
 
 /** Names a question, the same each time that the same board and schematic are compared. [of] is a net or the ids of what it is about. */
 data class QuestionId(val kind: Kind, val of: String) {
-    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA, BOTH, FOOTPRINT, PART_GONE, TAKEN_OFF }
+    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA, BOTH, FOOTPRINT, PART_GONE, TAKEN_OFF, MERGED }
 }
 
 /** How much copper is on a net, but for that of its parts. */
@@ -51,6 +51,15 @@ sealed interface Question {
     /** [net] is the board's own, and the schematic has a net of that name. */
     data class OwnName(val net: String, val copper: CopperCount) : Question {
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.OWN_NAME, net)
+    }
+
+    /**
+     * [net] and [into] are one net in the schematic now, and there is [copper] on [net], which goes to the other by [change] where that is
+     * chosen.
+     */
+    data class Merged(val change: ChangeId, val net: String, val into: String, val copper: CopperCount) : Question {
+        override val holds: Set<ChangeId> get() = setOf(change)
+        override val id: QuestionId get() = QuestionId(QuestionId.Kind.MERGED, net)
     }
 
     /**

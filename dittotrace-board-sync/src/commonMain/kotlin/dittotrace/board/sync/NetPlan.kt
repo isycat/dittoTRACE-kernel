@@ -138,8 +138,8 @@ internal class NetPlan(
     init {
         fun change(net: Int, name: String) = ChangeId(Kind.NET, board.nets.name(net), name)
         val (merging, going) = fates.heirs.entries.partition { it.key in fates.merged }
-        merged =
-            merging.map { (net, name) -> net to change(net, name) }.filter { it.first in given.nets || log.isChosen(it.second) }.toMap()
+        merged = merging.map { (net, name) -> net to change(net, name) }
+            .filter { (net, change) -> isSaidToBe(net, change.detail) || log.isChosen(change) }.toMap()
         val names = HashMap<Int, String>()
         for ((net, name) in going) {
             if (board.nets.name(net) == name) continue
@@ -232,8 +232,8 @@ internal class NetPlan(
         /** It stays on its net. That goes on under another name where there is a [change]. */
         class Stay(val change: ChangeId?) : Way
 
-        /** All of its net goes to [net] with it. */
-        class Merge(val net: Int, val change: ChangeId) : Way
+        /** All of its net goes to [net] with it, which [hasCopper] or only pads. */
+        class Merge(val net: Int, val change: ChangeId, val hasCopper: Boolean) : Way
 
         /** It leaves its net for another, which can be new. */
         class Go(val net: () -> Int) : Way
@@ -247,7 +247,7 @@ internal class NetPlan(
         val known = fates.handles[name]
         if (old != Nets.NONE && fates.heirs[old] == name) {
             val change = merged[old]
-            return if (known != null && change != null) Way.Merge(known, change) else Way.Stay(renamed[old])
+            return if (known != null && change != null) Way.Merge(known, change, old in copper) else Way.Stay(renamed[old])
         }
         val net = known ?: added[name]
         return when {
@@ -262,12 +262,20 @@ internal class NetPlan(
     fun renames(): List<NetRename> =
         renamed.keys.map { board.nets.name(it).let { old -> NetRename(old, log.nets.name(it), isNameUsed = old in names) } }
 
+    /** Whether [net] is one with the net called [name] by what a person has said, of itself or of the other one. */
+    private fun isSaidToBe(net: Int, name: String): Boolean = net in given.nets || name in given.nets.values
+
     /** What a person has to say of the nets of the board, which stay as they are until then. */
     fun questions(): List<Question> {
         val left = fates.left.filter { it in copper && it !in fates.open.before }.map { net ->
             Question.CopperLeft(board.nets.name(net), board.copperOn(net), padsOf(net), board.nets.name(net) in names)
         }
-        return left.sortedBy { it.net } + fates.doubts.map { doubt ->
+        val joined = fates.merged.keys.filter { it in copper && !isSaidToBe(it, fates.heirs.getValue(it)) }.map { net ->
+            val name = board.nets.name(net)
+            val into = fates.heirs.getValue(net)
+            Question.Merged(ChangeId(Kind.NET, name, into), name, into, board.copperOn(net))
+        }.filter { given.answers[it.id] != Answer.Schematic }
+        return left.sortedBy { it.net } + joined.sortedBy { it.net } + fates.doubts.map { doubt ->
             val copper = board.copperOn(doubt.net)
             val name = board.nets.name(doubt.net)
             when (doubt) {

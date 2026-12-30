@@ -118,7 +118,7 @@ internal class BoardUpdater(
     /** The update that made the board [updated] and has left [open] what only a person can say, with how the board matches now. */
     @OptIn(ChangesWhatWasTaken::class)
     private fun done(updated: Board, open: List<Question>): BoardUpdate {
-        val isKnown = board.taken.isKnown || (!log.hasLeft && open.all { it is Question.OtherFootprint })
+        val isKnown = board.taken.isKnown || (!log.hasLeft && open.all { it is Question.OtherFootprint || it is Question.Merged })
         val stillOff = takenOff.filterKeys { path -> path !in leavesOut && design.part(path) != null }
         val taken = authors.takenOf(updated, stillOff, isKnown, plan::now)
         val notes = if (board.taken.isKnown) log.notes else log.notes.map { if (it.change == null) it else it.withoutAuthor() }

@@ -177,6 +177,24 @@ class QuestionsTest {
     }
 
     @Test
+    fun netsThatAreJoinedAreAskedAboutWhereCopperGoesToAnother() {
+        val two = board((1..4).joinToString("") { part(it, if (it < 3) "A" else "B") } + track(10.0, 20.0, "A", 101))
+        val one = nets(4, "B" to "1234")
+        val question = two.after(one).open.single() as Question.Merged
+        assertEquals(listOf("A", "B"), listOf(question.net, question.into))
+        assertEquals(CopperCount(tracks = 1, vias = 0, areas = 0), question.copper)
+        val kept = two.after(one) { it !in question.holds }
+        assertEquals(mapOf(101 to "A"), kept.board.netsOfCopper())
+        assertEquals("A", kept.board.netOf("R1", "1"))
+        val joined = two.after(one, question.id to Answer.Schematic)
+        assertEquals(mapOf(101 to "B"), joined.board.netsOfCopper())
+        assertDone(joined, one)
+        // Without copper nothing is to be said, as with a mere new name.
+        assertEquals(emptyList(), board((1..4).joinToString("") { part(it, if (it < 3) "A" else "B") }).after(one).open)
+        assertEquals(emptyList(), two.after(nets(4, "C" to "12", "B" to "34")).open)
+    }
+
+    @Test
     fun aNetWithoutPartsIsTheOneOfItsNameOrNot() {
         val board = board(track(10.0, 20.0, "BUS", 101))
         val netlist = nets(1, "BUS" to "1")
