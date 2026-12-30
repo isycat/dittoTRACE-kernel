@@ -31,11 +31,12 @@ internal fun isCopperOfNet(item: Any): Boolean = when (item) {
  * are looked at only to call a net by what the schematic has for it, and none is given away while another net still has it.
  */
 internal class NetPlan(
-    private val board: Board,
+    private val given: AnsweredBoard,
     private val log: UpdateLog,
-    linked: List<LinkedFootprint>,
+    private val linked: List<LinkedFootprint>,
     private val connectivity: Lazy<Connectivity>,
 ) {
+    private val board = given.board
     private val copper: Map<Int, Int> = HashMap<Int, Int>().also { map ->
         board.items.forEach { _, item -> if (isCopperOfNet(item)) (item as NetItem).net.let { map[it] = (map[it] ?: 0) + 1 } }
     }
@@ -57,11 +58,12 @@ internal class NetPlan(
             if (item is Footprint && item.id !in ofParts && Footprint.Attribute.BOARD_ONLY !in item) take(UuidPath(listOf(item.id)), item)
         }
         val nets = board.nets.table.handles.filter { it != Nets.NONE }.map { net ->
-            BoardNet(net, board.nets.name(net), copperCount = copper[net] ?: 0) { hasLoose(net) }
+            val isOwn = board.nets[net].isOwn && !isEmpty(net)
+            BoardNet(net, board.nets.name(net), isOwn, copperCount = copper[net] ?: 0) { hasLoose(net) }
         }
         val names = log.design.nets + wanted.values.filterNotNull()
         for ((pin, net) in taken) if (net != null) wanted[pin]?.let { goals.getOrPut(net) { LinkedHashSet() } += it }
-        netFates(nets, taken.filterValues { it != null }.mapValues { checkNotNull(it.value) }, wanted, names)
+        netFates(nets, taken.filterValues { it != null }.mapValues { checkNotNull(it.value) }, wanted, names, given.nets)
     }
 
     /** The nets that go on under another name, and those that are one with another from now on, by the change that says so. */
@@ -79,15 +81,18 @@ internal class NetPlan(
     private val waiting: MutableSet<Int> = (
         fates.left.filter {
             it in copper && it !in fates.open.before
-        } + fates.doubts.map { it.net }
+        } + fates.doubts.filter { it !is NetDoubt.OwnName }.map { it.net }
         ).toHashSet()
 
     init {
         fun change(net: Int, name: String) = ChangeId(Kind.NET, board.nets.name(net), name)
         val (merging, going) = fates.heirs.entries.partition { it.key in fates.merged }
-        merged = merging.map { (net, name) -> net to change(net, name) }.filter { log.isChosen(it.second) }.toMap()
+        merged =
+            merging.map { (net, name) -> net to change(net, name) }.filter { it.first in given.nets || log.isChosen(it.second) }.toMap()
         val names = HashMap<Int, String>()
-        for ((net, name) in going) if (board.nets.name(net) != name && log.isChosen(change(net, name))) names[net] = name
+        for ((net, name) in going) {
+            if (board.nets.name(net) != name && (net in given.nets || log.isChosen(change(net, name)))) names[net] = name
+        }
         val emptied = emptied(linked)
         do {
             // Whoever keeps a name has it, and one that has to wait keeps its own.
@@ -97,7 +102,7 @@ internal class NetPlan(
             names -= late.keys
             held += late.values
             val stuck = goals.filter { (net, goals) ->
-                net !in waiting && goals.any { it != fates.heirs[net] && it !in fates.handles && it in taken }
+                net !in waiting && !board.nets[net].isOwn && goals.any { it != fates.heirs[net] && it !in fates.handles && it in taken }
             }
             waiting += stuck.keys
             stuck.values.forEach { goals -> goals.filterTo(held) { it !in fates.handles && it in taken } }
@@ -123,6 +128,21 @@ internal class NetPlan(
             for (pad in footprint.new.pads) if (!log.isChosen(footprint.new.change(Kind.NET, pad.number))) used += pad.net
         }
         return fates.left.filterTo(HashSet()) { it !in used }
+    }
+
+    /** Whether nothing at all is on [net]. */
+    private fun isEmpty(net: Int): Boolean {
+        if (net in copper) return false
+        val name = board.nets.name(net)
+        var isEmpty = true
+        board.items.forEach { _, item ->
+            when (item) {
+                is Footprint -> if (item.pads.any { it.net == net }) isEmpty = false
+                is Generator -> item.withNets { it.also { if (it == name) isEmpty = false } }
+                else -> Unit
+            }
+        }
+        return isEmpty
     }
 
     /** Whether something is on [net] that no pad holds, and that goes by which net it is. */
@@ -172,8 +192,33 @@ internal class NetPlan(
         }
     }
 
-    /** The nets of the board that stay as they are until a person says what becomes of them, by name. */
-    val open: List<String> get() = waiting.map(log.nets::name).sorted()
+    /** What a person has to say of the nets of the board, which stay as they are until then. */
+    fun questions(): List<Question> {
+        val left = fates.left.filter { it in copper && it !in fates.open.before }.map { net ->
+            Question.CopperLeft(board.nets.name(net), board.copperOn(net), padsOf(net))
+        }
+        return left.sortedBy { it.net } + fates.doubts.map { doubt ->
+            val copper = board.copperOn(doubt.net)
+            val name = board.nets.name(doubt.net)
+            when (doubt) {
+                is NetDoubt.Split -> Question.Split(name, doubt.successors, copper)
+                is NetDoubt.SameName -> Question.SameName(name, copper)
+                is NetDoubt.OwnName -> Question.OwnName(name, copper)
+            }
+        }.sortedBy { "${it.id}" }
+    }
+
+    /** The pads that are on [net] of the board, with the nets that the schematic has them on. */
+    private fun padsOf(net: Int): List<PadOfNet> = linked.flatMap { footprint ->
+        val names = footprint.new.wantedNets(footprint.part)
+        footprint.old?.pads.orEmpty().filter { it.net == net }.map { pad ->
+            val now = footprint.new.pads.indexOfFirst { it.number == pad.number }
+            PadOfNet(footprint.new.id, footprint.part.reference, pad.number, names.getOrNull(now).orEmpty())
+        }
+    }.distinct()
+
+    /** The net that is to be called [name], or null where the board does not have it. */
+    fun netCalled(name: String): Int? = log.nets.find(name)?.takeIf(::isKnown)
 
     /** The net that all on [net] is on now, by handle. */
     fun now(net: Int): Int = if (net in merged) fates.merged.getValue(net) else net
@@ -190,15 +235,17 @@ internal class NetPlan(
     /** Says what is left of old nets on [updated], and what waits for it. */
     fun tellLeftovers(updated: Board) {
         for (net in fates.left + fates.doubts.map { it.net }) {
-            val left = updated.copperOn(net) ?: continue
-            log.warn("Net ${log.nets.name(net)} is no longer the same in the schematic. $left stay as they are, and so do its pins.")
+            val left = updated.copperOn(net)
+            if (left.isEmpty) continue
+            val copper = "Tracks: ${left.tracks}, vias: ${left.vias}, areas: ${left.areas}"
+            log.warn("Net ${log.nets.name(net)} is no longer the same in the schematic. $copper stay as they are, and so do its pins.")
         }
         for (name in held) log.warn("The net to be called $name has to wait, as an old net still has that name.")
     }
 }
 
-/** The copper on [net] in words, or null where there is none. */
-private fun Board.copperOn(net: Int): String? {
+/** The copper on [net], without that of parts. */
+internal fun Board.copperOn(net: Int): CopperCount {
     var tracks = 0
     var vias = 0
     var areas = 0
@@ -210,7 +257,7 @@ private fun Board.copperOn(net: Int): String? {
             else -> tracks++
         }
     }
-    return if (tracks + vias + areas == 0) null else "Tracks: $tracks, vias: $vias, areas: $areas"
+    return CopperCount(tracks, vias, areas)
 }
 
 /** Notes the pins of [footprint], of the part at [path], with what each of its pads is on by [nets]. */

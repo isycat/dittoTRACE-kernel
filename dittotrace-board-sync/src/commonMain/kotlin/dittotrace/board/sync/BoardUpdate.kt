@@ -34,10 +34,10 @@ data class BoardUpdateOptions(
 )
 
 /**
- * A board after an update, what was done, and the ids of the footprints that are new. The nets in [open] are left as they were, as
- * only a person can say what becomes of their copper, so the board is not as its schematic says while there are any.
+ * A board after an update, what was done, and the ids of the footprints that are new. What hangs on the questions that are [open] is
+ * left as it was, as only a person can answer them, so the board is not as its schematic says while there are any.
  */
-class BoardUpdate(val board: Board, val notes: List<UpdateNote>, val added: List<Uuid>, val open: List<String> = emptyList()) {
+class BoardUpdate(val board: Board, val notes: List<UpdateNote>, val added: List<Uuid>, val open: List<Question> = emptyList()) {
     val errorCount: Int get() = notes.count { it.severity == Severity.ERROR }
     val warningCount: Int get() = notes.count { it.severity == Severity.WARNING }
 }
@@ -45,15 +45,26 @@ class BoardUpdate(val board: Board, val notes: List<UpdateNote>, val added: List
 /**
  * This board as [netlist], that of its schematic, says it is to be: with a footprint for each part, joined to the nets of its pins.
  * Footprints come from [libraries]. The board itself stays as it is, so the result can be looked at first and be left. Only what is
- * [chosen] of the [changes] is done, with what follows from it.
+ * [chosen] of the [changes] is done, with what follows from it. The [answers] are to questions that the same update has left open without
+ * them, or that come up with the answers to others.
  */
 fun Board.updated(
     netlist: Netlist,
     libraries: FootprintLibraries,
     options: BoardUpdateOptions = BoardUpdateOptions(),
     random: Random = Random.Default,
+    answers: Map<QuestionId, Answer> = emptyMap(),
     chosen: (ChangeId) -> Boolean = { true },
-): BoardUpdate = BoardUpdater(this, UpdateLog(this, Design(netlist), chosen), libraries, options, random).run()
+): BoardUpdate {
+    val design = Design(netlist)
+    var given = AnsweredBoard(this, answers, design.nets)
+    while (true) {
+        val log = UpdateLog(given.board, design, chosen)
+        given.texts.forEach(log::did)
+        val update = BoardUpdater(given, log, libraries, options, random).run()
+        given = given.with(update.open) ?: return update
+    }
+}
 
 /** What the parts of an update share: the notes, and the nets of the board under change. */
 internal class UpdateLog(board: Board, val design: Design, chosen: (ChangeId) -> Boolean) : UpdateNotes(chosen) {

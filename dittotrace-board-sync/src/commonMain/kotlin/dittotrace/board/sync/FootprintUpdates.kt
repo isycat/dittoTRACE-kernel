@@ -151,7 +151,10 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         val text = if (old.isEmpty()) "Connected $title to $name." else "Reconnected $title from $old to $name."
         return when (val way = nets().way(pad.net, name)) {
             is NetPlan.Way.Stay -> typed.also { if (way.change != null) log.within(way.change) { log.did(text) } }
-            is NetPlan.Way.Merge -> typed.copy(net = way.net).also { log.within(way.change) { log.did(text) } }
+            is NetPlan.Way.Merge -> typed.copy(net = way.net).also {
+                log.within(way.change) { log.did(text) }
+                log.mark(way.change, ChangeEffect.MOVES_COPPER)
+            }
             is NetPlan.Way.Go -> if (log.wants(change, text)) typed.copy(net = way.net()) else typed
             NetPlan.Way.Wait -> if (log.nets.table.find(pad.net) == null) typed.copy(net = Nets.NONE) else typed
         }

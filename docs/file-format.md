@@ -96,7 +96,8 @@ that don't use them. A file of a version that is not known is refused, and is ne
 
 | Version | Adds |
 | --- | --- |
-| 1 | All that is written here |
+| 1 | All that is written here, but for what the next one adds |
+| 2 | `own nets` in a board |
 
 Words are never given another meaning. Something new takes the next number, and a row in this table.
 
@@ -109,6 +110,8 @@ end of a chain. All others get theirs from what they are and where, by a rule th
   or if something names it.
 - **Symbols and sheets** always have an id, as the paths to them are made of these.
 - What is **in a part** is named `<id of the part>/<id of the item>`.
+
+A **net** of a board is known by its name within the file. From one file to another it is known by the pins that it joins, and never by its name.
 
 ## The project
 
@@ -337,6 +340,7 @@ is no layer. Rules keep KiCad's names, such as `F.Cu`, since they are written in
 | `kicad plotting` | How KiCad plots the board. It goes back into the files for KiCad |
 | Settings | `least`, `track widths` and more, see below |
 | `frozen` | For a locked board: `text variables`, `net classes`, `nets in classes` and the rest of what boards share, as it was |
+| `own nets` | Nets that a person has kept as the board's own, which its schematic does not have, in one line |
 | `sheets` | The sheets that parts are on: `sheet`, `path`, and `file` where that is no sheet of the project |
 | `parts`, `tracks`, `areas`, `drawings` | See below |
 | `grids` | Grids for a part of the board, see below |

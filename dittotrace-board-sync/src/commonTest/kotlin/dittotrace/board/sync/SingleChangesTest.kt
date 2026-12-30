@@ -23,7 +23,7 @@ class SingleChangesTest {
     private val options = BoardUpdateOptions(removesUnusedFootprints = true)
 
     private fun Board.after(chosen: (ChangeId) -> Boolean = { true }): BoardUpdate =
-        updated(design, DEFAULT_LIBRARY, options, Random(1), chosen)
+        updated(design, DEFAULT_LIBRARY, options, Random(1), chosen = chosen)
 
     private fun Board.state(): Map<String, List<String>> = all<Footprint>().associate { footprint ->
         footprint.reference to listOf(footprint.value, "${footprint.source}", footprint.field("MPN")?.value.orEmpty()) +

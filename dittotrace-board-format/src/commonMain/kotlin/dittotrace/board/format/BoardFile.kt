@@ -58,11 +58,13 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     val board = contents.board
     val shelf = shelves.footprints
     val writer = YamlWriter(PLACES)
-    FileHead.write(writer, "board")
+    val own = board.nets.table.items.filter { it.isOwn }.map { it.name }.sorted()
+    FileHead.write(writer, "board", if (own.isEmpty()) 1 else OWN_NETS_VERSION)
     val names = ItemNames(board, shelf, name, contents.accepted.flatMapTo(HashSet()) { it.items })
     HeadWriter(board, shelves.files).write(writer)
     SETTINGS.write(writer, contents.settings)
     contents.frozen?.let(writer::frozen)
+    writer.texts(OWN_NETS, own)
     val parts = PartWriter(board, shelves, name, names.named).also { it.write(writer) }
     val conductors = ConductorWriter(board, names.named).also { it.write(writer) }
     val areas = AreaWriter(board, names.named).also { it.write(writer) }
@@ -118,6 +120,10 @@ fun readBoardFiles(
 }
 
 private const val FROZEN = "frozen"
+private const val OWN_NETS = "own nets"
+
+/** The version of the format that has nets which are the board's own. */
+private const val OWN_NETS_VERSION = 2L
 
 /** Writes what a locked board has kept. An empty list says that this is nothing but usual values, as the board is locked all the same. */
 private fun YamlWriter.frozen(settings: Json.Object) {
@@ -153,6 +159,7 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
             "drawings" -> drawingReader.read(entry)
             "grids" -> drawingReader.readGrids(entry)
             "groups", "generated", "constraints", "chains", ACCEPTED -> aboutOthers[key] = entry
+            OWN_NETS -> for (name in entry.texts()) nets.named(name).let { nets[it] = nets[it].copy(isOwn = true) }
             FROZEN -> frozen = if (entry.isList) Json.Object(emptyMap()) else entry.frozenSettings()
             else -> if (!head.read(key, entry) && !settings.read(key, entry)) entry.unknown(key)
         }

@@ -4,7 +4,14 @@ import dittotrace.model.Table
 import dittotrace.model.Uuid
 
 /** A net, with the net [chain] it is part of and the pads that chain ends at, where the design says so. */
-data class Net(val name: String, val chain: String = "", val firstEnd: Uuid? = null, val lastEnd: Uuid? = null) {
+data class Net(
+    val name: String,
+    val chain: String = "",
+    val firstEnd: Uuid? = null,
+    val lastEnd: Uuid? = null,
+    /** Whether a person has said that it is the board's own, which its schematic does not have. */
+    val isOwn: Boolean = false,
+) {
     val isInChain: Boolean get() = chain.isNotEmpty() || firstEnd != null || lastEnd != null
 }
 

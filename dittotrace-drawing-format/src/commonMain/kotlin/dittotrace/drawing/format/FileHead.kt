@@ -8,14 +8,15 @@ object FileHead {
     private const val FORMAT = "dittotrace"
 
     /** The newest version of the format that there is. A file gets the lowest one that can hold what it says. */
-    private const val VERSION = 1L
+    private const val VERSION = 2L
 
     /** What a project's file starts with, which tells it from one that a whole project is packed in. */
     const val START: String = "format: $FORMAT"
 
-    fun write(yaml: YamlWriter, kind: String) {
+    /** Starts a file of the [kind] with the [version] that it needs. */
+    fun write(yaml: YamlWriter, kind: String, version: Long = 1) {
         yaml.text("format", FORMAT)
-        yaml.line("version") { whole(1) }
+        yaml.line("version") { whole(version) }
         yaml.text("kind", kind)
     }
 

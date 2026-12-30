@@ -33,12 +33,13 @@ internal fun isSameFootprint(board: LibraryId, wanted: LibraryId): Boolean =
     if (wanted.isLegacy) board.name == wanted.name else board == wanted
 
 internal class BoardUpdater(
-    private val board: Board,
+    private val given: AnsweredBoard,
     private val log: UpdateLog,
     private val libraries: FootprintLibraries,
     private val options: BoardUpdateOptions,
     private val random: Random,
 ) {
+    private val board = given.board
     private val design = log.design
     private val connectivity = lazy { Connectivity.of(board) }
     private lateinit var plan: NetPlan
@@ -58,7 +59,7 @@ internal class BoardUpdater(
     fun run(): BoardUpdate {
         val placed = design.parts.filter { !it.part.attributes.isExcludedFromBoard }.map { it to slotsOf(it) }
         plan = NetPlan(
-            board,
+            given,
             log,
             placed.flatMap { (part, slots) ->
                 slots.all.mapIndexed { i, slot -> LinkedFootprint(part, isFirst = i == 0, wasOf(slot), slot.footprint) }
@@ -87,10 +88,11 @@ internal class BoardUpdater(
         }
         // Groups and the like are not to hold what is gone.
         updated = updated.withoutAll(removed.mapNotNullTo(HashSet()) { it.handle })
-        updated = CopperUpdate(board, plan, log, connectivity).updated(updated)
+        val copper = CopperUpdate(given, plan, log, connectivity)
+        updated = copper.updated(updated)
         plan.tellLeftovers(updated)
         updated = updated.withoutUnusedNets().withChains(log).let { it.copy(variants = variants(it)) }
-        return BoardUpdate(updated, log.notes, added.map { it.footprint.id }, plan.open)
+        return BoardUpdate(updated, log.notes, added.map { it.footprint.id }, plan.questions() + copper.questions)
     }
 
     /** The footprint of [slot] as the board has it, or null for a new one. */
@@ -197,6 +199,7 @@ internal class BoardUpdater(
         val isKept = footprint.isLocked && !options.changesLockedFootprints
         if (isKept) log.warn("Could not change $change (footprint is locked).")
         if (isKept || !log.wants(footprint.change(Kind.FOOTPRINT), "Changed $change.")) return
+        log.mark(footprint.change(Kind.FOOTPRINT), ChangeEffect.TAKES_OFF)
         slot.footprint = footprint.exchangedFor(new.onBoard(), options.exchange, board.layers.enabled.copper.size, random)
         added += slot
     }
@@ -246,6 +249,7 @@ internal class BoardUpdater(
                 log.wants(footprint.change(Kind.REMOVE_PART), "Removed unused footprint ${footprint.reference}.")
             ) {
                 removed += slot
+                log.mark(footprint.change(Kind.REMOVE_PART), ChangeEffect.TAKES_OFF)
             } else {
                 slot.footprint = withWholeNets(footprint)
             }

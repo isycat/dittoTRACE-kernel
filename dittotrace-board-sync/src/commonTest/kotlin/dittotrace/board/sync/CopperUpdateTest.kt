@@ -63,7 +63,7 @@ class CopperUpdateTest {
         val open = arrayOf("unconnected-(R1-Pad1)" to "1", "unconnected-(R2-Pad1)" to "2")
         val once = old.after(nets("CLM9" to "34", *open))
         assertEquals(mapOf(101 to "CLM9", 102 to "CLM12", 103 to "CLM9", 104 to "CLM9"), once.board.netsOfCopper())
-        assertEquals(listOf("CLM9"), once.open)
+        assertEquals(listOf(QuestionId(QuestionId.Kind.COPPER_LEFT, "CLM9")), once.open.map { it.id })
         assertEquals("CLM12", once.board.netOf("R3", "1"), "The name is not free while the old copper is there")
         assertTrue(once.warnings.any { "CLM9" in it && "Tracks: 1, vias: 1, areas: 1" in it }, "${once.warnings}")
         assertTrue(once.warnings.any { "called CLM9 has to wait" in it }, "${once.warnings}")

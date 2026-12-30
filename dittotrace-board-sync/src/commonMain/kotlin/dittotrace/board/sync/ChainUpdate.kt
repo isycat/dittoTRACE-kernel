@@ -50,7 +50,7 @@ internal fun Board.withChains(log: UpdateLog): Board {
                 }
                 fun end(isFirst: Boolean, old: Uuid?): Uuid? =
                     ends[handle to isFirst] ?: old.takeIf { chain == net.chain && (chain to isFirst) !in chainsWithEnd }
-                val new = Net(net.name, chain, end(true, net.firstEnd), end(false, net.lastEnd))
+                val new = net.copy(chain = chain, firstEnd = end(true, net.firstEnd), lastEnd = end(false, net.lastEnd))
                 if (new != net) set(handle, new)
             }
         },
