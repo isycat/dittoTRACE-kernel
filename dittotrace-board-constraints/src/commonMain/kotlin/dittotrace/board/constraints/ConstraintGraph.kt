@@ -2,8 +2,12 @@ package dittotrace.board.constraints
 
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
+import dittotrace.board.BoardShape
 import dittotrace.board.Constraint
 import dittotrace.board.Footprint
+import dittotrace.drawing.Figure
+import dittotrace.drawing.Graphic
+import dittotrace.model.Layer
 import dittotrace.model.Uuid
 
 /**
@@ -14,6 +18,12 @@ class HeldItem(val item: BoardItem, val handle: Int, val footprint: Footprint? =
     val id: Uuid get() = item.id
     val isLocked: Boolean get() = item.isLocked || footprint?.isLocked == true
 }
+
+/** The point that this board counts from as something for constraints to name, a circle of no size that stays. */
+internal val Board.originItem: HeldItem
+    get() = HeldItem(BoardShape(Constraint.ORIGIN, Graphic(Figure.Circle(setup.origin, 0)), Layer.COMMENTS, isLocked = true), NO_HANDLE)
+
+private const val NO_HANDLE = -1
 
 /** Items and the constraints between them that can only be met together. */
 internal class Cluster(val items: List<HeldItem>, val constraints: List<Constraint>)
@@ -32,7 +42,7 @@ internal class ConstraintGraph(val board: Board) {
     private val siblings: Map<Int, List<Uuid>> =
         items.values.filter { it.footprint != null }.groupBy({ it.handle }, { it.id })
 
-    val ids: Set<Uuid> get() = byItem.keys
+    val ids: Set<Uuid> get() = byItem.keys - Constraint.ORIGIN
 
     operator fun contains(id: Uuid): Boolean = id in byItem
 
@@ -40,6 +50,7 @@ internal class ConstraintGraph(val board: Board) {
 
     private fun named(): Map<Uuid, HeldItem> {
         val found = HashMap<Uuid, HeldItem>()
+        if (Constraint.ORIGIN in byItem) found[Constraint.ORIGIN] = board.originItem
         board.items.forEach { handle, item ->
             if (item is Footprint) {
                 item.drawings.forEachIndexed { i, drawing ->
@@ -67,7 +78,8 @@ internal class ConstraintGraph(val board: Board) {
             val inSameFootprint = items[id]?.takeIf { it.footprint != null }?.let { siblings[it.handle] }.orEmpty()
             val own = byItem[id].orEmpty().filter(used::add)
             for (other in inSameFootprint + own.flatMap { constraint -> constraint.members.map { it.id } }) {
-                if (names.add(other)) open += other
+                // Nothing moves the origin, so what is held to it by itself does not hang together.
+                if (names.add(other) && other != Constraint.ORIGIN) open += other
             }
         }
         visited += names

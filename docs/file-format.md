@@ -354,7 +354,8 @@ is no layer. Rules keep KiCad's names, such as `F.Cu`, since they are written in
 
 Constraints are `coincident`, `horizontal`, `vertical`, `parallel`, `perpendicular`, `collinear`, `symmetric`, `equal-length`,
 `equal-radius`, `point-on-line`, `midpoint`, `fixed-position`, `fixed-length`, `concentric`, `fixed-radius`, `angular-dimension`,
-`tangent` and `arc-angle`.
+`tangent`, `arc-angle`, `horizontal-distance` and `vertical-distance`. The last two are how far two places are apart along one axis. A member
+`00000000-0000-0000-0000-000000000001 at center` is no item but the point that the board counts from.
 
 ### Parts
 

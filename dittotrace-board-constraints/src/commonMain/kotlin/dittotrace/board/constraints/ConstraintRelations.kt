@@ -51,11 +51,15 @@ internal class ConstraintRelations(
                 constraint.value?.let { listOf(Same(radius, constant(numbers.length(it)))) }
             }
             Constraint.Kind.ARC_ANGLE -> arcAngle(constraint)
-            Constraint.Kind.SYMMETRIC -> anchors(members.dropLast(1))?.let { (a, b) ->
-                whole(members.last())?.line?.let { axis -> listOf(Perpendicular(LineAt(a, b), axis), MiddleOnLine(a, b, axis)) }
-            }
+            Constraint.Kind.HORIZONTAL_DISTANCE -> anchors(members)?.let { (a, b) -> along(a.x, b.x, constraint.value) }
+            Constraint.Kind.VERTICAL_DISTANCE -> anchors(members)?.let { (a, b) -> along(a.y, b.y, constraint.value) }
+            Constraint.Kind.SYMMETRIC -> symmetric(members)
             else -> if (members.size == 2) between(constraint, first, members[1]) else null
         }
+    }
+
+    private fun symmetric(members: List<Constraint.Member>): List<Relation>? = anchors(members.dropLast(1))?.let { (a, b) ->
+        whole(members.last())?.line?.let { axis -> listOf(Perpendicular(LineAt(a, b), axis), MiddleOnLine(a, b, axis)) }
     }
 
     private fun anchors(members: List<Constraint.Member>): Pair<PointAt, PointAt>? {
@@ -142,7 +146,12 @@ internal class ConstraintRelations(
         val (a, b) = anchors(constraint.members) ?: return null
         val straight = orthogonal(constraint.members) ?: return listOf(Distance(a, b, constant(value)))
         val (first, second) = if (straight.isVertical) a.y to b.y else a.x to b.x
-        return listOf(Apart(first, second, constant(if (system[second] >= system[first]) value else -value)))
+        return along(first, second, constraint.value)
+    }
+
+    /** [second] by the length [value] after [first], or before it where it is so now. */
+    private fun along(first: Int, second: Int, value: Double?): List<Relation>? = value?.let(numbers::length)?.let { long ->
+        listOf(Apart(first, second, constant(if (system[second] >= system[first]) long else -long)))
     }
 
     private fun gap(members: List<Constraint.Member>, value: Double): List<Relation>? {

@@ -241,8 +241,8 @@ internal fun SyntaxWriter.group(group: Group, isKnown: (dittotrace.model.Uuid) -
 }
 
 internal fun SyntaxWriter.constraint(constraint: Constraint) {
-    // KiCad knows no gap to a whole line or circle: they stay where they are there, without it.
-    if (constraint.members.isEmpty() || constraint.isGap) return
+    // What KiCad doesn't know is left out: things stay where they are there, without it.
+    if (constraint.members.isEmpty() || !constraint.isInKicad) return
     list("constraint") {
         word("type", constraint.kind.name.lowercase())
         id(constraint.id)

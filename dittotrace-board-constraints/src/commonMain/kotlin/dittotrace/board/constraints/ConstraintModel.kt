@@ -235,6 +235,8 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
                 else -> null
             }
             Constraint.Kind.ANGULAR_DIMENSION -> cornerAngle(line(members[0]), line(members[1]))
+            Constraint.Kind.HORIZONTAL_DISTANCE -> abs((positionOf(members[1])!! - positionOf(members[0])!!).x).toDouble()
+            Constraint.Kind.VERTICAL_DISTANCE -> abs((positionOf(members[1])!! - positionOf(members[0])!!).y).toDouble()
             Constraint.Kind.ARC_ANGLE -> (figure(members[0]) as Figure.Arc).sweep.degrees
             else -> null
         }
