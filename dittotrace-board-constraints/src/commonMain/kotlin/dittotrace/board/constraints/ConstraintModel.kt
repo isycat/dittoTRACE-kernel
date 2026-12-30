@@ -61,7 +61,7 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
     /** The constraints that do not fit the items that they name. */
     val unmet = ArrayList<Uuid>()
     val wishes = Wishes(bodies, numbers, turned)
-    private val relations = ConstraintRelations(bodies, numbers, constants)
+    private val relations = ConstraintRelations(bodies, numbers, constants, Contacts(cluster.constraints))
 
     /** The tag of relations that must hold for one solution only. */
     val held = cluster.constraints.size + 1

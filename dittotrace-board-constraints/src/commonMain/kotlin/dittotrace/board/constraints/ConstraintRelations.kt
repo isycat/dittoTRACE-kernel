@@ -27,11 +27,26 @@ import dittotrace.solver.Turned
 import kotlin.math.PI
 import kotlin.math.abs
 
+/** Where the ends of lines and arcs lie on others by [constraints]. */
+internal class Contacts(constraints: List<Constraint>) {
+    private val ends = constraints.filter { it.isDriving && it.members.size == 2 && it.kind in JOINING }
+        .groupBy { constraint -> constraint.members.mapTo(HashSet()) { it.id } }
+
+    /** An end that both of the two items share. */
+    fun between(a: Uuid, b: Uuid): Constraint.Member? =
+        ends[setOf(a, b)]?.flatMap { it.members }?.find { it.anchor == Constraint.Anchor.START || it.anchor == Constraint.Anchor.END }
+
+    private companion object {
+        val JOINING = setOf(Constraint.Kind.COINCIDENT, Constraint.Kind.POINT_ON_LINE)
+    }
+}
+
 /** Puts constraints on [bodies] into relations between their [numbers]. The numbers that no solution changes go to [constants]. */
 internal class ConstraintRelations(
     private val bodies: Map<Uuid, Body>,
     private val numbers: Numbers,
     private val constants: MutableSet<Int>,
+    private val contacts: Contacts,
 ) {
     private val system = numbers.system
     private val gaps = GapRelations(numbers, ::constant)
@@ -111,6 +126,7 @@ internal class ConstraintRelations(
     private val LineAt.isPoint get() = numbers.distance(start, end) < NOTHING
 
     private fun tangent(first: Body, second: Body): Relation? {
+        touchingAtEnd(first, second)?.let { return it }
         val line = first.line ?: second.line
         val other = if (first.line != null) second else first
         val circle = other.circle
@@ -118,6 +134,19 @@ internal class ConstraintRelations(
             line == null -> first.circle?.let { a -> second.circle?.let { circlesTouch(a, it) } }
             circle == null -> other.ellipse?.let { LineTouchesEllipse(line, it) }
             else -> lineTouches(line, circle)
+        }
+    }
+
+    /**
+     * Two that touch at an end that they share do so where their directions are one there. That they come no nearer to each other than this
+     * says the same, but hardly changes where the end is moved along, so that nothing leads to the solution.
+     */
+    private fun touchingAtEnd(first: Body, second: Body): Relation? {
+        val at = contacts.between(first.held.id, second.held.id)?.let(::anchor) ?: return null
+        val (a, b) = first.circle?.center to second.circle?.center
+        return when {
+            a != null && b != null -> if (numbers.distance(a, b) < NOTHING) null else OnLine(at, LineAt(a, b))
+            else -> (first.line ?: second.line)?.let { line -> (a ?: b)?.let { Perpendicular(line, LineAt(it, at)) } }
         }
     }
 
