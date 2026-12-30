@@ -86,13 +86,22 @@ internal class Company(private val ground: Ground, private val own: OwnCompany =
  */
 internal class OwnCompany {
     private var parts: Array<IntArray> = emptyArray()
-    private var loaded: List<Link> = emptyList()
+
+    /** Parts with nothing in them any more, for the next links, so that there are only as many as the largest net takes. */
+    private val spare = ArrayList<IntArray>()
+    private var loaded: List<IntArray> = emptyList()
 
     operator fun get(place: Int): Int = parts[place ushr PART_BITS][place and IN_PART]
 
     /** Has the counts of the [links] and of no others, on a board with so many [places] on all its layers. */
     fun load(links: List<Link>, places: Int) {
-        for (link in loaded) link.company.forEach { set(it / Company.AXES, 0) }
+        for (all in loaded) {
+            for (one in all) {
+                val place = one / Company.AXES
+                parts[place ushr PART_BITS][place and IN_PART] = 0
+            }
+        }
+        for (all in loaded) for (one in all) release(one / Company.AXES ushr PART_BITS)
         val count = (places + IN_PART) ushr PART_BITS
         if (parts.size != count) parts = Array(count) { NOTHING }
         for (link in links) {
@@ -101,12 +110,18 @@ internal class OwnCompany {
                 set(place, get(place) + (1 shl (it % Company.AXES * Company.BITS)))
             }
         }
-        loaded = links.toList()
+        loaded = links.map(Link::company)
+    }
+
+    private fun release(number: Int) {
+        if (parts[number] === NOTHING) return
+        spare += parts[number]
+        parts[number] = NOTHING
     }
 
     private fun set(place: Int, count: Int) {
         val number = place ushr PART_BITS
-        if (parts[number] === NOTHING) parts[number] = IntArray(IN_PART + 1)
+        if (parts[number] === NOTHING) parts[number] = spare.removeLastOrNull() ?: IntArray(IN_PART + 1)
         parts[number][place and IN_PART] = count
     }
 
