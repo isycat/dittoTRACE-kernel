@@ -97,7 +97,7 @@ that don't use them. A file of a version that is not known is refused, and is ne
 | Version | Adds |
 | --- | --- |
 | 1 | All that is written here, but for what the next one adds |
-| 2 | `own nets` in a board |
+| 2 | `was` in a part of a board; `own nets`, `removed here` and `never matched` in a board |
 
 Words are never given another meaning. Something new takes the next number, and a row in this table.
 
@@ -341,6 +341,8 @@ is no layer. Rules keep KiCad's names, such as `F.Cu`, since they are written in
 | Settings | `least`, `track widths` and more, see below |
 | `frozen` | For a locked board: `text variables`, `net classes`, `nets in classes` and the rest of what boards share, as it was |
 | `own nets` | Nets that a person has kept as the board's own, which its schematic does not have, in one line |
+| `removed here` | Parts of the schematic that a person has taken off this board: `symbol`, and `part` for people to read |
+| `never matched` | `true` for a board that has never matched its schematic, such as one from KiCad that is not as its schematic says |
 | `sheets` | The sheets that parts are on: `sheet`, `path`, and `file` where that is no sheet of the project |
 | `parts`, `tracks`, `areas`, `drawings` | See below |
 | `grids` | Grids for a part of the board, see below |
@@ -373,6 +375,7 @@ Constraints are `coincident`, `horizontal`, `vertical`, `parallel`, `perpendicul
 | `variants` | By variant, what differs: `not fitted`, `not in parts list`, `not in simulation`, `not in placement`, `fields` |
 | `pads` | By number, the net of the pad. A map of `net`, `pin` and `type` for one whose pin has a name or is not `passive`, and a list where pads of one number differ |
 | `copper` | The nets of copper in the footprint that is no pad, in the order of its file |
+| `was` | What the schematic said of the part when the two last matched, where a person has changed it on the board since: `part`, `footprint` (its name in the libraries), `fields`, `not fitted`, `leaves out` and `pads`, and only what differs |
 
 A part says nothing else. A part with other pads, models or courtyards than others has a footprint file of its own.
 
@@ -555,7 +558,9 @@ These cases are tested with Git itself (`GitMergeTest`):
 | Lay tracks that cross | Both tracks, and the design check finds them |
 | Change a footprint for different parts | A footprint file for each |
 | Change the same footprint file | A conflict in it |
-| Rename a net, and lay a track on it | The track follows the new name if the net keeps its place in the order of names. If not, a conflict; with both sides kept, there is a warning about a net that has tracks and no pad |
+| Rename a net, and lay a track on it | The track follows the new name if the net keeps its place in the order of names. If not, a conflict; with both sides kept, the track follows the pads that it touches at the next update of the board, and one that touches none is asked about |
+| Change a value in the schematic, and the same one on the board | Both changes, and the next update of the board asks which it is to be |
+| Update the board from the same change of the schematic | One change |
 
 A net that is under `tracks` twice after a merge is joined, with a warning. A file with the marks of a conflict is not opened.
 

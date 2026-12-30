@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.files.readBoard
 import dittotrace.board.rules.BoardCheck
+import dittotrace.board.sync.Answer
 import dittotrace.board.sync.BoardScope
 import dittotrace.board.sync.BoardUpdateOptions
 import dittotrace.board.sync.SchematicUpdateOptions
@@ -155,6 +156,31 @@ class ProjectBoardsTest {
         (group "copper" (uuid "${id(54)}") (members "${id(51)}"))
         (group "outer" (uuid "${id(55)}") (members "${id(54)}")))
     """.trimIndent()
+
+    @Test
+    fun whatAPersonLeavesOutOfABoardStaysOut() {
+        val whole = amp().updated()
+        val board = whole.head.boards.single()
+        val content = whole.readBoard(board)
+        val gone = content.handles.getValue(content.all<Footprint>().first { it.reference == "R3" }.id)
+        val less = whole.withBoard(board, content.edited { remove(gone) })
+        val asked = less.updated(less.source(), FOOTPRINTS).getValue(board).open.single()
+        val answers = mapOf(board to mapOf(asked.id to Answer.LeaveOut))
+        val left = less.withUpdates(less.updated(less.source(), FOOTPRINTS, answers = answers))
+        assertEquals(1, left.head.boards.single().scope.leftOut.size)
+        val again = left.updated(left.source(), FOOTPRINTS).values.single()
+        assertEquals(listOf(0, 0, 3), listOf(again.open.size, again.ofBoard.size, again.board.all<Footprint>().size))
+    }
+
+    @Test
+    fun aBoardThatIsNotAsItsSchematicSaysIsMarkedOnce() {
+        val whole = amp().updated()
+        assertEquals(whole.head to true, whole.withUnmatchedMarked(whole.source()).let { it.head to (it === whole) })
+        val marked = amp().let { it.withUnmatchedMarked(it.source()) }
+        assertEquals(false, marked.readBoard(marked.head.boards.single()).taken.isKnown)
+        val matched = marked.updated()
+        assertEquals(true, matched.readBoard(matched.head.boards.single()).taken.isKnown)
+    }
 
     @Test
     fun aCopyStartsWithWhatIsChosen() {

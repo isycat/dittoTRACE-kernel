@@ -22,6 +22,9 @@ data class UpdateNote(
     val effect: ChangeEffect = ChangeEffect.FLOWS,
 )
 
+/** This for a board that has never matched. What it says else of its effect is more to the point. */
+internal fun UpdateNote.withoutAuthor(): UpdateNote = copy(effect = maxOf(effect, ChangeEffect.NO_AUTHOR))
+
 /** The changes that these are about, each once. What only follows from others is not among them. */
 fun List<UpdateNote>.changes(): List<SingleChange> = filter { it.change != null }.groupBy { checkNotNull(it.change) }.map { (id, notes) ->
     SingleChange(id, notes.map { it.text }, notes.maxOf { it.effect })
@@ -30,6 +33,9 @@ fun List<UpdateNote>.changes(): List<SingleChange> = filter { it.change != null 
 /** Notes what an update does, and says whether something [isChosen] at all. */
 internal open class UpdateNotes(private val chosen: (ChangeId) -> Boolean) {
     val notes = ArrayList<UpdateNote>()
+
+    /** Whether something was left as it was because it was not chosen. */
+    var hasLeft = false
 
     /** The change that all that is done now is a part of. */
     private var whole: ChangeId? = null
@@ -56,7 +62,10 @@ internal open class UpdateNotes(private val chosen: (ChangeId) -> Boolean) {
 
     /** Whether the change [id] is to be made. It is noted as made then. */
     fun wants(id: ChangeId, text: String): Boolean {
-        if (!isChosen(id)) return false
+        if (!isChosen(id)) {
+            hasLeft = true
+            return false
+        }
         notes += UpdateNote(Severity.IGNORED, text, whole ?: id)
         return true
     }

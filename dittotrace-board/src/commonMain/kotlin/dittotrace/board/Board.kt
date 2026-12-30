@@ -22,6 +22,10 @@ class Board(
     /** Whether teardrops are only in the zones that were made for them, as in files from before pads could ask for them. */
     val hasOldTeardrops: Boolean = false,
 ) {
+    /** How the board was when it last matched its schematic. */
+    var taken: Taken = Taken.AS_IT_IS
+        private set
+
     /** The handles of the items by id. Those in footprints are not among them. */
     val handles: Map<Uuid, Int> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         HashMap<Uuid, Int>().also { map -> items.forEach { handle, item -> map[item.id] = handle } }
@@ -44,6 +48,11 @@ class Board(
         variants: Map<String, String> = this.variants,
         embedded: EmbeddedFiles = this.embedded,
     ): Board = Board(items, nets, layers, setup, paper, titleBlock, variables, variants, embedded, hasOldTeardrops)
+        .also { it.taken = taken }
+
+    /** This board, which last matched its schematic as [taken] says. */
+    @ChangesWhatWasTaken
+    fun withTaken(taken: Taken): Board = copy().also { it.taken = taken }
 
     inline fun edited(change: Table.Editor<BoardItem>.() -> Unit): Board = copy(items = items.edited(change))
 }

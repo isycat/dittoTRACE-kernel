@@ -6,11 +6,14 @@ import dittotrace.board.TrackSegment
 import dittotrace.board.checks.BoardReport
 import dittotrace.board.checks.BoardSurroundings
 import dittotrace.board.rules.BoardCheck
+import dittotrace.board.sync.Question
+import dittotrace.board.sync.changes
 import dittotrace.files.usualDrawingSheet
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
+import dittotrace.schematic.Label
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.mapItems
 import java.io.File
@@ -119,6 +122,16 @@ class GitMergeTest {
         return withSchematic(schematic.withFile(path, sheet))
     }
 
+    /** This with the labels called [old] in the schematic called [new]. */
+    private fun Project.withLabels(old: String, new: String): Project {
+        val schematic = checkNotNull(loadSchematic())
+        val path = schematic.files.keys.single()
+        val sheet = schematic.files.getValue(path).mapItems { item ->
+            if (item is Label && item.text == old) item.copy(content = item.content.copy(text = new)) else item
+        }
+        return withSchematic(schematic.withFile(path, sheet))
+    }
+
     private fun Board.places() = all<Footprint>().associate { it.reference to it.transform.offset }
 
     private fun Board.trackCount(net: String) = all<TrackSegment>().count { nets.name(it.net) == net }
@@ -205,10 +218,7 @@ class GitMergeTest {
     @Test
     fun aTrackOnANetThatWasRenamedFollowsOrIsReported() {
         val base = start()
-        fun renamed(name: String) = base.edited { board ->
-            val net = checkNotNull(board.nets.find("OUT"))
-            board.copy(nets = board.nets.edited { set(net, get(net).copy(name = name)) })
-        }
+        fun renamed(name: String) = base.withLabels("OUT", name).updated()
         val theirs = base.withTrack("OUT", 60, 3)
         val inPlace = merge(base, renamed("PHONES"), theirs)
         assertEquals(emptyList(), inPlace.conflict)
@@ -217,6 +227,46 @@ class GitMergeTest {
         val board = project.head.boards.single()
         assertEquals(1, project.readBoard(board).trackCount("AUX"))
         assertTrue(project.warnings(board).any { "OUT" in it }, "${project.warnings(board)}")
+        // The track that nothing leads to is asked about, and not lost.
+        val update = project.updated(project.source(), FOOTPRINTS).getValue(board)
+        assertEquals(listOf("OUT"), update.open.map { (it as Question.CopperLeft).net })
+        assertEquals(2, update.board.trackCount("OUT"))
+    }
+
+    @Test
+    fun aValueThatOneSideGaveTheBoardAndOneTheSchematicIsAsked() {
+        val base = start()
+        val onBoard = base.withParts("R1") { part ->
+            part.copy(
+                fields = part.fields.map {
+                    if (it.name ==
+                        "Value"
+                    ) {
+                        it.withValue("5k")
+                    } else {
+                        it
+                    }
+                },
+            )
+        }
+        val merged = merge(base, onBoard, base.withValue("7k"))
+        assertEquals(emptyList(), merged.conflict)
+        val project = merged.opened()
+        val update = project.updated(project.source(), FOOTPRINTS).values.single()
+        val question = update.open.single() as Question.BothChanged
+        assertEquals(listOf("1k", "7k", "5k"), listOf(question.before, question.schematic, question.board))
+    }
+
+    @Test
+    fun bothSidesCanHaveUpdatedTheBoard() {
+        val base = start()
+        val changed = base.withValue("7k").updated()
+        val merged = merge(base, changed.withTrack("IN", 60, 1), changed.withTrack("GND", 60, 9))
+        assertEquals(emptyList(), merged.conflict)
+        val project = merged.opened()
+        val update = project.updated(project.source(), FOOTPRINTS).values.single()
+        assertEquals(emptyList(), update.open)
+        assertEquals(emptyList(), update.notes.changes())
     }
 
     private fun path(x: Int) = UuidPath(listOf(Uuid(6, x.toLong())))

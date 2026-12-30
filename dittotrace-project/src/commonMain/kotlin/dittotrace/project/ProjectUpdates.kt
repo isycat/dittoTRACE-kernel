@@ -10,6 +10,9 @@ import dittotrace.board.sync.ChangeId
 import dittotrace.board.sync.QuestionId
 import dittotrace.board.sync.boardNetlist
 import dittotrace.board.sync.differences
+import dittotrace.board.sync.isAsIn
+import dittotrace.board.sync.matched
+import dittotrace.board.sync.neverMatched
 import dittotrace.board.sync.updated
 import dittotrace.expressions.Surroundings
 import dittotrace.netlist.Netlist
@@ -56,6 +59,37 @@ fun Project.updated(
         updates[board] = readBoard(board).updated(design, libraries, options, answers = answers[board].orEmpty()) { chosen(board, it) }
     }
     return updates
+}
+
+/**
+ * This with what [updates] made of its boards, and with those leaving out the parts that a person has said to leave out. Copper that was
+ * filled before is not up to date then.
+ */
+fun Project.withUpdates(updates: Map<ProjectBoard, BoardUpdate>): Project {
+    val scoped = updates.entries.filter { it.value.leavesOut.isNotEmpty() }
+        .map { (board, update) -> board.copy(scope = board.scope.copy(leftOut = board.scope.leftOut + update.leavesOut)) }
+    val saved = withBoards(updates.mapValues { it.value.board }, filled = false)
+    return scoped.fold(saved, Project::withChanged)
+}
+
+/**
+ * This where boards that are not as the schematic of [source] says are marked as never matched, as after they came from another program:
+ * nobody knows then which of the two is right.
+ */
+fun Project.withUnmatchedMarked(source: NetlistSource): Project {
+    val netlists = Netlists(source)
+    val other = head.boards.filter { !it.isLocked }.associateWith { readBoard(it) }
+        .filter { (board, content) -> !content.isAsIn(netlists.of(scopeOf(board))) }
+    return if (other.isEmpty()) this else withBoards(other.mapValues { it.value.neverMatched() }, other.keys.all(::hasCopper))
+}
+
+/** The boards of this as ones that have matched the schematic of [source], which has just taken something from them. */
+fun Project.withMatched(source: NetlistSource, boards: List<ProjectBoard> = head.boards): Project {
+    val netlists = Netlists(source)
+    val matched = boards.filter { !it.isLocked }.associateWith { board ->
+        readBoard(board).let { it to it.matched(netlists.of(scopeOf(board))) }
+    }.filterValues { (before, after) -> before.taken.isOtherwiseOn(before) || after.taken.isOtherwiseOn(after) }
+    return if (matched.isEmpty()) this else withBoards(matched.mapValues { it.value.second }, matched.keys.all(::hasCopper))
 }
 
 /** The netlists for boards, of which most have the same scope. */

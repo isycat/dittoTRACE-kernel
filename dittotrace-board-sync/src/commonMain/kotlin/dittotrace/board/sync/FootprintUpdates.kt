@@ -15,8 +15,22 @@ import dittotrace.model.Uuid
 import dittotrace.netlist.PartVariant
 
 /** Brings footprints up to date with the parts they are for, but for variants. */
-internal class FootprintUpdates(private val log: UpdateLog, private val options: BoardUpdateOptions, private val nets: () -> NetPlan) {
-    fun updated(footprint: Footprint, part: DesignPart): Footprint {
+internal class FootprintUpdates(
+    private val log: UpdateLog,
+    private val authors: Authors,
+    private val options: BoardUpdateOptions,
+    private val nets: () -> NetPlan,
+) {
+    /** Whether [fact] of [footprint] is to be [wanted] from now on, and not [now]. */
+    private fun <T> takes(footprint: Footprint, fact: Fact<T>, now: T, wanted: T, text: String): Boolean {
+        val isWanted = now != wanted && authors.isForSchematic(footprint, fact, wanted) &&
+            log.wants(footprint.change(fact.kind, fact.detail), text)
+        if (isWanted || now == wanted) authors.settle(footprint, fact)
+        return isWanted
+    }
+
+    /** [footprint] as [part] says. [old] is what the board had for it, if anything. */
+    fun updated(footprint: Footprint, old: Footprint?, part: DesignPart): Footprint {
         // A footprint that only a variant asks for shows what that variant says.
         val variant = if (isSameFootprint(footprint.source, part.footprint)) {
             null
@@ -27,7 +41,7 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         updated = withFields(updated, part, variant)
         updated = updated.copy(origin = origin(updated, part))
         updated = withAttributes(updated, part, variant)
-        updated = connected(updated, part)
+        updated = connected(updated, old, part)
         updated = withClasses(updated, part)
         return if (updated == footprint) footprint else updated
     }
@@ -35,13 +49,12 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
     private fun named(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         var updated = footprint
         val value = part.value(variant)
-        fun wants(kind: Kind, text: String) = log.wants(footprint.change(kind), text)
-        if (footprint.reference != part.reference &&
-            wants(Kind.REFERENCE, "Changed ${footprint.reference} reference designator to ${part.reference}.")
-        ) {
+        val text = "Changed ${footprint.reference} reference designator to ${part.reference}."
+        if (takes(footprint, Fact.REFERENCE, footprint.reference, part.reference, text)) {
             updated = updated.withField(FootprintField.REFERENCE, part.reference)
         }
-        if (footprint.value != value && wants(Kind.VALUE, "Changed ${part.reference} value from ${footprint.value} to $value.")) {
+        val ofValue = "Changed ${part.reference} value from ${footprint.value} to $value."
+        if (takes(footprint, Fact.field(FootprintField.VALUE), footprint.value, value, ofValue)) {
             updated = updated.withField(FootprintField.VALUE, value)
         }
         return updated
@@ -64,16 +77,19 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         var updated = footprint
         if (options.updatesFields) {
             for ((name, value) in wanted) {
-                val old = own[name]
                 // A field with nothing in it says no more than none does.
-                if (old.orEmpty() == value) continue
-                val text = "Changed ${footprint.reference} field '$name' from '${old.orEmpty()}' to '$value'."
-                if (wants(name, text)) updated = updated.withField(name, value)
+                val old = own[name].orEmpty()
+                val text = "Changed ${footprint.reference} field '$name' from '$old' to '$value'."
+                if (takes(footprint, Fact.field(name), old, value, text)) updated = updated.withField(name, value)
             }
         }
         val extra = own.keys.filter { it !in wanted && it != FootprintField.DATASHEET && it != FootprintField.DESCRIPTION }
+        val (ofBoard, ofSchematic) = extra.partition { name ->
+            options.updatesFields && own[name].orEmpty().isNotEmpty() && authors.isOfBoard(footprint, Fact.field(name)) &&
+                !authors.isForSchematic(footprint, Fact.field(name), "")
+        }
         if (options.removesExtraFields) {
-            val gone = extra.filter { wants(it, "Removed ${footprint.reference} field '$it', which its symbol does not have.") }
+            val gone = ofSchematic.filter { wants(it, "Removed ${footprint.reference} field '$it', which its symbol does not have.") }
             if (gone.isNotEmpty()) updated = updated.copy(fields = updated.fields.filter { it.name !in gone })
         }
         return updated
@@ -101,6 +117,18 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         )
     }
 
+    private fun wantedAttributes(part: DesignPart, variant: PartVariant?): Set<Footprint.Attribute> {
+        val wanted = part.attributes(variant)
+        // One that only a variant asks for is not fitted in the design itself.
+        val isOnlyForVariant = variant != null && !part.footprint.isEmpty
+        return buildSet {
+            if (wanted.isExcludedFromParts) add(Footprint.Attribute.NOT_IN_BOM)
+            if (wanted.isExcludedFromSimulation) add(Footprint.Attribute.NOT_IN_SIMULATION)
+            if (wanted.isNotFitted || isOnlyForVariant) add(Footprint.Attribute.NOT_FITTED)
+            if (wanted.isExcludedFromPositions) add(Footprint.Attribute.NOT_IN_POSITION_FILES)
+        }
+    }
+
     private fun withAttributes(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         if (!options.updatesFields) return footprint
         val attributes = footprint.attributes.toMutableSet()
@@ -110,15 +138,12 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
             return wants(name, "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute.") == isWanted
         }
         fun update(isWanted: Boolean, attribute: Footprint.Attribute, name: String) {
-            if (updated(isWanted, attribute in attributes, name)) attributes += attribute else attributes -= attribute
+            val text = "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute."
+            if (!takes(footprint, Fact.attribute(attribute, name), attribute in attributes, isWanted, text)) return
+            if (isWanted) attributes += attribute else attributes -= attribute
         }
-        val wanted = part.attributes(variant)
-        update(wanted.isExcludedFromParts, Footprint.Attribute.NOT_IN_BOM, "exclude from BOM")
-        update(wanted.isExcludedFromSimulation, Footprint.Attribute.NOT_IN_SIMULATION, "exclude from simulation")
-        // One that only a variant asks for is not fitted in the design itself.
-        val isOnlyForVariant = variant != null && !part.footprint.isEmpty
-        update(wanted.isNotFitted || isOnlyForVariant, Footprint.Attribute.NOT_FITTED, "Do not place")
-        update(wanted.isExcludedFromPositions, Footprint.Attribute.NOT_IN_POSITION_FILES, "exclude from position files")
+        val wanted = wantedAttributes(part, variant)
+        for ((attribute, name) in LINKED_NAMES) update(attribute in wanted, attribute, name)
         val hasOtherJumpers = footprint.jumpers.toSet() != part.part.joinedPins.toSet()
         val getsJumpers = hasOtherJumpers && wants("jumpers", "Updated ${footprint.reference} jumper pad groups")
         return footprint.copy(
@@ -129,9 +154,39 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         )
     }
 
-    private fun connected(footprint: Footprint, part: DesignPart): Footprint {
+    private fun connected(footprint: Footprint, old: Footprint?, part: DesignPart): Footprint {
         val names = footprint.wantedNets(part)
-        return footprint.copy(pads = footprint.pads.mapIndexed { i, pad -> connected(footprint, pad, part.pin(pad.number), names[i]) })
+        val kept = if (old == null) emptySet() else keptPads(footprint, old, names)
+        return footprint.copy(
+            pads = footprint.pads.mapIndexed { i, pad ->
+                val pin = part.pin(pad.number)
+                if (pad.number in kept) {
+                    pad.copy(net = nets().nowByHand(pad.net), pinName = pin?.function.orEmpty(), pinType = pin?.type.orEmpty())
+                } else {
+                    connected(footprint, pad, pin, names[i])
+                }
+            },
+        )
+    }
+
+    /** The numbers of the pads of [footprint] that were put on their nets on the board, and stay there for all that the schematic says. */
+    private fun keptPads(footprint: Footprint, old: Footprint, names: List<String?>): Set<String> {
+        val kept = HashSet<String>()
+        for ((number, places) in footprint.pads.indices.groupBy { footprint.pads[it].number }) {
+            val fact = Fact.pads(number)
+            if (number.isEmpty() || !authors.isOfBoard(old, fact)) continue
+            val wanted = places.sortedBy { footprint.pads[it].id }.mapTo(LinkedHashSet()) { names[it].orEmpty() }.toList()
+            val now = places.sortedBy { footprint.pads[it].id }.mapTo(LinkedHashSet()) { nets().calls.successor(footprint.pads[it].net) }
+            val isSame = now.toList() == wanted.map(nets().calls::plain)
+            if (isSame) {
+                authors.settle(old, fact)
+            } else if (!authors.isForSchematic(old, fact, wanted, { nets().calls.isSame(it, wanted) }) { it.joinToString() }) {
+                kept += number
+            } else if (log.isChosen(footprint.change(Kind.NET, number))) {
+                authors.settle(old, fact)
+            }
+        }
+        return kept
     }
 
     /** [pad] on the net that is to be called [name], or on none where that is null. */
