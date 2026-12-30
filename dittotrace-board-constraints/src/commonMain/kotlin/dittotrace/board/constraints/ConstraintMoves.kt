@@ -212,3 +212,17 @@ internal fun ConstraintModel.bringDimensions() {
 /** The weight of the wish to stay near the point that is snapped from. */
 private const val SNAPPED_FROM = 1e-2
 private const val NOTHING = 1e-9
+
+/** Moves the items [ids] and the [places] by [way], or as near to there as the constraints let them, with the rest following. */
+internal fun ConstraintModel.moveTowards(ids: Set<Uuid>, places: Set<Constraint.Member>, way: Point): Boolean {
+    val points = (pointsOf(ids) + places.mapNotNull(::anchor)).distinct()
+    val led = points.flatMap { listOf(it.x to numbers.length(way.x.toDouble()), it.y to numbers.length(way.y.toDouble())) }
+        .filter { (number, _) -> number !in constants && number !in grounded }
+    for ((number, by) in led) system[number] += by
+    if (isFreeWith(ids)) return true
+    val told = led.mapTo(HashSet()) { it.first }
+    return solve {
+        told.forEach { wish(it) }
+        for (body in bodies.values) if (!body.held.isLocked) wishUntoldToStay(body, told)
+    } && isMetWhenRounded()
+}
