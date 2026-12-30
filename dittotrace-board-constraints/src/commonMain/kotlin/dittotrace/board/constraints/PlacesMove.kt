@@ -25,7 +25,13 @@ class PlacesMove private constructor(private val state: DragState, private val i
         /** Begins to move the items [ids] and the [places]; null where no constraint is about any of them. */
         fun of(board: Board, ids: Set<Uuid>, places: Set<Constraint.Member>): PlacesMove? {
             val state = DragState.of(board, ids + places.map { it.id }) ?: return null
-            return PlacesMove(state, ids.filterTo(LinkedHashSet()) { it in state.model }, places.filterTo(LinkedHashSet()) { it.id !in ids })
+            return PlacesMove(
+                state,
+                ids.filterTo(LinkedHashSet()) {
+                    it in state.model
+                },
+                places.filterTo(LinkedHashSet()) { it.id !in ids },
+            )
         }
     }
 }
