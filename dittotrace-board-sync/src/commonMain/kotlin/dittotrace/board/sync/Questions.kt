@@ -6,7 +6,7 @@ import dittotrace.model.UuidPath
 
 /** Names a question, the same each time that the same board and schematic are compared. [of] is a net or the ids of what it is about. */
 data class QuestionId(val kind: Kind, val of: String) {
-    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA, BOTH, PART_GONE, TAKEN_OFF }
+    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA, BOTH, FOOTPRINT, PART_GONE, TAKEN_OFF }
 }
 
 /** How much copper is on a net, but for that of its parts. */
@@ -21,8 +21,17 @@ data class PadOfNet(val footprint: Uuid, val reference: String, val pad: String,
 sealed interface Question {
     val id: QuestionId
 
-    /** The schematic no longer has [net], and there is [copper] on it. [pads] were on it, and say where the schematic has them now. */
-    data class CopperLeft(val net: String, val copper: CopperCount, val pads: List<PadOfNet>) : Question {
+    /**
+     * The changes that are not to be made while this is left open, as nothing would tell of it any more after them. Those that wait for
+     * the answer anyway are not among them.
+     */
+    val holds: Set<ChangeId> get() = emptySet()
+
+    /**
+     * The schematic no longer has [net], and there is [copper] on it. [pads] were on it, and say where the schematic has them now. If it
+     * [isNameUsed], another net of the schematic is called that and has to wait.
+     */
+    data class CopperLeft(val net: String, val copper: CopperCount, val pads: List<PadOfNet>, val isNameUsed: Boolean = false) : Question {
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.COPPER_LEFT, net)
     }
 
@@ -41,11 +50,18 @@ sealed interface Question {
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.OWN_NAME, net)
     }
 
-    /** The tracks and vias in [piece] join a pad that has left their net to others. All [pads] that hang together are given. */
-    data class Joined(override val id: QuestionId, val piece: List<Uuid>, val pads: List<PadOfNet>) : Question
+    /**
+     * The tracks and vias in [piece] join the [pin], which has left their net [net], to others. All [pads] that hang together are given.
+     * There is one for each pin, however many leave their nets at once.
+     */
+    data class Joined(override val id: QuestionId, val pin: PadOfNet, val net: String, val piece: List<Uuid>, val pads: List<PadOfNet>) :
+        Question {
+        override val holds: Set<ChangeId> get() = setOf(changeOf(pin.footprint, pin.pad))
+    }
 
-    /** The [area] reaches only pads that are on others than its own net now, which are the [nets]. */
-    data class AreaOnSeveral(val area: Uuid, val net: String, val nets: List<String>) : Question {
+    /** The [area] reaches only pads that are on others than its own net now, which are the [nets]. The [pads] are those that it reaches. */
+    data class AreaOnSeveral(val area: Uuid, val net: String, val nets: List<String>, val pads: List<PadOfNet>) : Question {
+        override val holds: Set<ChangeId> get() = pads.mapTo(LinkedHashSet()) { changeOf(it.footprint, it.pad) }
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.AREA, area.toString())
     }
 
@@ -61,6 +77,23 @@ sealed interface Question {
         val schematic: String,
         val board: String,
     ) : Question
+
+    /**
+     * The schematic asks for another footprint for the part [reference], [now] in the place of [was], and that doesn't suit the tracks and
+     * vias around it: so many would be [missing] the pad of their net, and so many [touching] one of another. It is made by [change] where
+     * that is chosen, and never moves or removes any of them.
+     */
+    data class OtherFootprint(
+        val change: ChangeId,
+        val reference: String,
+        val was: String,
+        val now: String,
+        val missing: Int,
+        val touching: Int,
+    ) : Question {
+        override val holds: Set<ChangeId> get() = setOf(change)
+        override val id: QuestionId get() = QuestionId(QuestionId.Kind.FOOTPRINT, change.of)
+    }
 
     /** The part of [footprint] is not in the schematic. It can be one of the parts [like] it that have no footprint. */
     data class PartGone(
@@ -79,6 +112,9 @@ sealed interface Question {
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.TAKEN_OFF, part.toString())
     }
 }
+
+/** The change that puts the pads called [number] of [footprint] on another net. */
+fun changeOf(footprint: Uuid, number: String): ChangeId = ChangeId(ChangeId.Kind.NET, footprint.toString(), number)
 
 /**
  * The design says something of the net [net] by its name, and that is called [now] while another net has its old name. What is said can
@@ -107,7 +143,10 @@ sealed interface Answer {
     /** The net or the area is the one that the schematic calls [net]. */
     data class IsNet(val net: String) : Answer
 
-    /** The net has nothing to do with the one of the same name. What is left on it is another question. */
+    /**
+     * The net has nothing to do with the one of the same name, and gets a free name so that the other can have its own. The footprint is
+     * not that of any part like it, which then gets one of its own. What is left is another question in both cases.
+     */
     data object IsAnother : Answer
 
     /** It is to be as the schematic has it. */

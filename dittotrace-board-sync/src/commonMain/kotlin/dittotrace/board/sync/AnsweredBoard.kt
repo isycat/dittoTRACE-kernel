@@ -54,12 +54,13 @@ internal class AnsweredBoard private constructor(
                 Answer.Remove -> withoutCopper(id, net)
                 is Answer.Keep -> asOwn(id, net, answer.name)
                 is Answer.IsNet -> isNet(id, net, answer.net)
+                Answer.IsAnother -> if (question.isNameUsed) asAnother(id, net) else null
                 else -> null
             }
             is Question.Split -> (answer as? Answer.IsNet)?.takeIf { it.net in question.successors }?.let { isNet(id, net, it.net) }
             is Question.SameName -> when {
                 answer is Answer.IsNet && answer.net == name -> isNet(id, net, name)
-                answer == Answer.IsAnother -> after(id, nets = nets + (net to null))
+                answer == Answer.IsAnother -> asAnother(id, net)
                 else -> null
             }
             is Question.OwnName -> when {
@@ -99,12 +100,24 @@ internal class AnsweredBoard private constructor(
     private fun asOwn(id: QuestionId, net: Int, name: String): AnsweredBoard? {
         val old = board.nets.name(net)
         if (name.isEmpty() || name == old) return after(id, board.withOwn(net, true), nets - net, "Kept net $old as the board's own.")
-        if (board.nets.find(name) != null || name in names) return null
+        if (!isFree(name)) return null
+        return after(id, called(net, name).withOwn(net, true), nets - net, "Kept net $old as the board's own, called $name.")
+    }
+
+    /** The net is none of the schematic, which calls another so. */
+    private fun asAnother(id: QuestionId, net: Int): AnsweredBoard {
+        val old = board.nets.name(net)
+        val name = generateSequence(1) { it + 1 }.map { "${old}_$it" }.first(::isFree)
+        return after(id, called(net, name), nets + (net to null), "Renamed net $old to $name.")
+    }
+
+    private fun isFree(name: String) = board.nets.find(name) == null && name !in names
+
+    private fun called(net: Int, name: String): Board {
         val renamed = board.copy(nets = board.nets.edited { rename(mapOf(net to name)) })
 
         @OptIn(ChangesWhatWasTaken::class)
-        val taken = renamed.withTaken(renamed.taken.withNetsRenamed(mapOf(old to name)))
-        return after(id, taken.withOwn(net, true), nets - net, "Kept net $old as the board's own, called $name.")
+        return renamed.withTaken(renamed.taken.withNetsRenamed(mapOf(board.nets.name(net) to name)))
     }
 
     private fun Board.withOwn(net: Int, isOwn: Boolean) = copy(nets = nets.edited { this[net] = this[net].copy(isOwn = isOwn) })
