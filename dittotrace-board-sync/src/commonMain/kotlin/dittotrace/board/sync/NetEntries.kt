@@ -9,7 +9,7 @@ data class NetRename(val old: String, val new: String, val isNameUsed: Boolean)
 
 /** The names of single nets that a design says something of: the class that they are in, their colour, or the chain that has them. */
 fun Schematic.namedNets(): Set<String> =
-    settings.netClasses.run { patterns.filter { it.isLiteral }.map { it.pattern } + netColors.keys }.toSet() + netChains.flatMap { it.nets }
+    settings.netClasses.run { patterns.mapNotNull { it.net } + netColors.keys }.toSet() + netChains.flatMap { it.nets }
 
 /**
  * This with what it says of single nets said of the names that these have now. What it says of the new name already is left, and so is

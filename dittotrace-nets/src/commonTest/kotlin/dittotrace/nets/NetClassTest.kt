@@ -108,4 +108,17 @@ class NetClassTest {
         assertFalse(fits("A?C", "ABD") || fits("CLK", "CLK_A") || fits("CLK_*", "XCLK_A") || fits("D[0-9", "D1"))
         assertTrue(fits("D[0-9", "D[0-9") && fits("a(b", "a(b"))
     }
+
+    @Test
+    fun aPatternWithoutWildcardsNamesOneNet() {
+        fun net(pattern: String) = NetPattern(pattern, "Power").net
+        assertEquals(
+            listOf("/SPI/SD0", "Net-(D1-A)", "+3.3V", "A*", null),
+            listOf("/SPI/SD0", "Net-(D1-A)", "+3.3V", "A\\*", "A*").map(::net),
+        )
+        val names = mapOf("/A" to "/B?", "/C.1" to "/D")
+        val moved = NetClasses(patterns = listOf("/A", "/C\\.1", "/A*").map { NetPattern(it, "Power") }).withRenamedNets(names)
+        assertEquals(listOf("/B\\?", "/D", "/A*"), moved.patterns.map { it.pattern })
+        assertEquals(listOf(true, false), listOf("/B?", "/BX").map(moved.patterns.first()::matches))
+    }
 }

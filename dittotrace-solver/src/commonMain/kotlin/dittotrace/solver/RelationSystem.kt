@@ -170,7 +170,7 @@ class RelationSystem {
         val slots = IntArray(size) { -1 }
         numbers.forEachIndexed { slot, number -> slots[number] = slot }
         val part = Part(hard, slots, unknowns, values)
-        val parts = QrParts(part.slopes().transposed())
+        val parts = QrParts(part.slopes().transposed().withoutGaps())
         val rank = parts.rank(INDEPENDENT)
         if (hard.size == rank) return Known(Diagnosis(unknowns - rank), emptySet())
         val groups = parts.dependentColumns(rank).map { group -> group.map { hard[it] } }
@@ -225,6 +225,9 @@ class RelationSystem {
         private const val SMALL = 1e-10
     }
 }
+
+/** What has shrunk to nothing runs in no direction, and says nothing about where it could go. */
+private fun Matrix.withoutGaps(): Matrix = apply { for (i in data.indices) if (!data[i].isFinite()) data[i] = 0.0 }
 
 fun RelationSystem.addPoint(x: Double, y: Double) = PointAt(add(x), add(y))
 

@@ -125,7 +125,7 @@ A **net** of a board is known by its name within the file. From one file to anot
 | `text variables` | Texts by name, for `${NAME}` in texts |
 | `net classes` | A line for each class, see below |
 | `nets in classes` | A list of `pattern: class`. The first class of a net that says something about a value counts |
-| `classes by labels` | The classes that labels gave to nets |
+| `classes by labels` | The classes that labels of the schematic give to nets. They are worked out anew when the project is opened or the schematic changes |
 | `net colors` | Colours by net |
 | `chain classes`, `chain net classes` | The class of each chain of nets, and the net class for each such class |
 | `component classes` | A list of `class` and its `parts`, each by one of `reference`, `footprint`, `side`, `turned`, `field` (with `is`), `sheet` or `condition`; `needs all: true` where all must hold. An item `by sheet: true` makes a class of each sheet |
@@ -354,7 +354,8 @@ is no layer. Rules keep KiCad's names, such as `F.Cu`, since they are written in
 
 Constraints are `coincident`, `horizontal`, `vertical`, `parallel`, `perpendicular`, `collinear`, `symmetric`, `equal-length`,
 `equal-radius`, `point-on-line`, `midpoint`, `fixed-position`, `fixed-length`, `concentric`, `fixed-radius`, `angular-dimension`,
-`tangent` and `arc-angle`.
+`tangent`, `arc-angle`, `horizontal-distance` and `vertical-distance`. The last two are how far two places are apart along one axis. A member
+`00000000-0000-0000-0000-000000000001 at center` is no item but the point that the board counts from.
 
 ### Parts
 

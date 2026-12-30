@@ -110,4 +110,5 @@ internal fun Random.answerTo(question: Question, names: List<String>): Answer = 
     is Question.BothChanged -> listOf(Answer.Schematic, Answer.Board).random(this)
     is Question.PartGone -> listOf(Answer.Remove, Answer.Keep()).random(this)
     is Question.TakenOff -> listOf(Answer.PutBack, Answer.LeaveOut).random(this)
+    is Question.OtherFootprint, is Question.Merged -> Answer.Schematic
 }

@@ -27,11 +27,34 @@ import dittotrace.solver.Turned
 import kotlin.math.PI
 import kotlin.math.abs
 
+/** Where the ends of lines and arcs lie on others by [constraints]. */
+internal class Contacts(constraints: List<Constraint>) {
+    private val ends = constraints.filter { it.isDriving && it.members.size == 2 && it.kind in JOINING }
+        .groupBy { constraint -> constraint.members.mapTo(HashSet()) { it.id } }
+
+    /** An end that both of the two items share. */
+    fun between(a: Uuid, b: Uuid): Constraint.Member? =
+        ends[setOf(a, b)]?.flatMap { it.members }?.find { it.anchor == Constraint.Anchor.START || it.anchor == Constraint.Anchor.END }
+
+    private val touching = constraints.filter { it.isDriving && it.members.size == 2 && it.kind == Constraint.Kind.TANGENT }
+        .mapTo(HashSet()) { constraint -> constraint.members.mapTo(HashSet()) { it.id } }
+
+    /** The ends at which the arc [id] runs smoothly on into something that it touches there, with what that is. */
+    fun smoothEnds(id: Uuid): Map<Constraint.Anchor, Uuid> = ends.filterKeys { id in it && it in touching }.flatMap { (pair, joints) ->
+        joints.flatMap { it.members }.filter { it.id == id }.map { it.anchor to pair.first { other -> other != id } }
+    }.toMap()
+
+    private companion object {
+        val JOINING = setOf(Constraint.Kind.COINCIDENT, Constraint.Kind.POINT_ON_LINE)
+    }
+}
+
 /** Puts constraints on [bodies] into relations between their [numbers]. The numbers that no solution changes go to [constants]. */
 internal class ConstraintRelations(
     private val bodies: Map<Uuid, Body>,
     private val numbers: Numbers,
     private val constants: MutableSet<Int>,
+    private val contacts: Contacts,
 ) {
     private val system = numbers.system
     private val gaps = GapRelations(numbers, ::constant)
@@ -51,11 +74,16 @@ internal class ConstraintRelations(
                 constraint.value?.let { listOf(Same(radius, constant(numbers.length(it)))) }
             }
             Constraint.Kind.ARC_ANGLE -> arcAngle(constraint)
-            Constraint.Kind.SYMMETRIC -> anchors(members.dropLast(1))?.let { (a, b) ->
-                whole(members.last())?.line?.let { axis -> listOf(Perpendicular(LineAt(a, b), axis), MiddleOnLine(a, b, axis)) }
-            }
+            Constraint.Kind.HORIZONTAL_DISTANCE -> anchors(members)?.let { (a, b) -> along(a.x, b.x, constraint.value) }
+            Constraint.Kind.VERTICAL_DISTANCE -> anchors(members)?.let { (a, b) -> along(a.y, b.y, constraint.value) }
+            Constraint.Kind.SYMMETRIC -> symmetric(members)
+            Constraint.Kind.OFFSET -> if (members.size == 2) offset(members, numbers.length(constraint.value ?: return null)) else null
             else -> if (members.size == 2) between(constraint, first, members[1]) else null
         }
+    }
+
+    private fun symmetric(members: List<Constraint.Member>): List<Relation>? = anchors(members.dropLast(1))?.let { (a, b) ->
+        whole(members.last())?.line?.let { axis -> listOf(Perpendicular(LineAt(a, b), axis), MiddleOnLine(a, b, axis)) }
     }
 
     private fun anchors(members: List<Constraint.Member>): Pair<PointAt, PointAt>? {
@@ -76,6 +104,30 @@ internal class ConstraintRelations(
             }
             else -> whole(first)?.let { a -> whole(second)?.let { b -> round(constraint.kind, a, b) } }
         }
+    }
+
+    /** The first of [members] so [far] off the second, on the side where it is now. */
+    private fun offset(members: List<Constraint.Member>, far: Double): List<Relation>? {
+        val (copy, from) = members.map { whole(it) ?: return null }
+        if (copy.line != null && from.line != null) return gaps.of(from, copy, far)
+        val (round, source) = (copy.circle ?: return null) to (from.circle ?: return null)
+        val smooth = if (copy is ArcBody && from is ArcBody) contacts.smoothEnds(from.held.id) else emptyMap()
+        // Beside a line, its end is as far out already.
+        val isLed = smooth.values.any { bodies[it]?.line != null }
+        val by = if (system[round.radius] >= system[source.radius]) far else -far
+        val wider = if (isLed) emptyList() else listOf(Apart(source.radius, round.radius, constant(by)))
+        return same(round.center, source.center) + wider + smooth.keys.map { sameWay(it, copy as ArcBody, from as ArcBody) }
+    }
+
+    /**
+     * Where [from] runs smoothly on at its [end], its [copy] ends the same way out from their centre. That the end is on both copies there
+     * says the same, but hardly changes where it is moved along them, so that nothing leads to the solution.
+     */
+    private fun sameWay(end: Constraint.Anchor, copy: ArcBody, from: ArcBody): Relation {
+        val angle = if (end == Constraint.Anchor.START) from.startAngle else from.endAngle
+        fun off(other: Int) = (system[other] - system[angle]).turned()
+        val own = listOf(copy.startAngle, copy.endAngle).minBy { abs(off(it)) }
+        return Apart(angle, own, constant(system[own] - system[angle] - off(own)))
     }
 
     private fun corner(constraint: Constraint, a: LineAt, b: LineAt): List<Relation>? =
@@ -107,6 +159,7 @@ internal class ConstraintRelations(
     private val LineAt.isPoint get() = numbers.distance(start, end) < NOTHING
 
     private fun tangent(first: Body, second: Body): Relation? {
+        touchingAtEnd(first, second)?.let { return it }
         val line = first.line ?: second.line
         val other = if (first.line != null) second else first
         val circle = other.circle
@@ -114,6 +167,19 @@ internal class ConstraintRelations(
             line == null -> first.circle?.let { a -> second.circle?.let { circlesTouch(a, it) } }
             circle == null -> other.ellipse?.let { LineTouchesEllipse(line, it) }
             else -> lineTouches(line, circle)
+        }
+    }
+
+    /**
+     * Two that touch at an end that they share do so where their directions are one there. That they come no nearer to each other than this
+     * says the same, but hardly changes where the end is moved along, so that nothing leads to the solution.
+     */
+    private fun touchingAtEnd(first: Body, second: Body): Relation? {
+        val at = contacts.between(first.held.id, second.held.id)?.let(::anchor) ?: return null
+        val (a, b) = first.circle?.center to second.circle?.center
+        return when {
+            a != null && b != null -> if (numbers.distance(a, b) < NOTHING) null else OnLine(at, LineAt(a, b))
+            else -> (first.line ?: second.line)?.let { line -> (a ?: b)?.let { Perpendicular(line, LineAt(it, at)) } }
         }
     }
 
@@ -142,7 +208,12 @@ internal class ConstraintRelations(
         val (a, b) = anchors(constraint.members) ?: return null
         val straight = orthogonal(constraint.members) ?: return listOf(Distance(a, b, constant(value)))
         val (first, second) = if (straight.isVertical) a.y to b.y else a.x to b.x
-        return listOf(Apart(first, second, constant(if (system[second] >= system[first]) value else -value)))
+        return along(first, second, constraint.value)
+    }
+
+    /** [second] by the length [value] after [first], or before it where it is so now. */
+    private fun along(first: Int, second: Int, value: Double?): List<Relation>? = value?.let(numbers::length)?.let { long ->
+        listOf(Apart(first, second, constant(if (system[second] >= system[first]) long else -long)))
     }
 
     private fun gap(members: List<Constraint.Member>, value: Double): List<Relation>? {

@@ -178,6 +178,12 @@ class OwnChangesTest {
         val linked = start.after(parts("5k"), question.id to Answer.IsPart(question.like.single().path)).board
         assertEquals(listOf(start.footprint("R4").id.toString(), "5k"), linked.footprint("R4").let { listOf("${it.id}", it.value) })
         assertInStep(linked.saved(), parts("5k"))
+        // The new part gets a footprint of its own, and what becomes of the old one is asked without it from then on.
+        val beside = start.after(parts("5k"), question.id to Answer.IsAnother)
+        assertEquals(5, beside.board.all<Footprint>().size)
+        for (update in listOf(beside, beside.board.saved().after(parts("5k")))) {
+            assertEquals(emptyList(), (update.open.single() as Question.PartGone).like)
+        }
     }
 
     @Test

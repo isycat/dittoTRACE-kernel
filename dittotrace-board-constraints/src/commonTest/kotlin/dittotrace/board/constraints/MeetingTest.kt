@@ -277,6 +277,19 @@ class MeetingTest {
     }
 
     @Test
+    fun aRoundedCornerTakesAnotherRadius() {
+        val (along, up) = bench.line(at(0, 0), at(35, 0)) to bench.line(at(40, 5), at(40, 20))
+        val arc = bench.shape(Figure.Arc.about(at(35, 5), at(35, 0), at(40, 5)))
+        bench.must(Constraint.Kind.COINCIDENT, along.end, arc.start)
+        bench.must(Constraint.Kind.COINCIDENT, up.start, arc.end)
+        for (line in listOf(along, up)) bench.must(Constraint.Kind.TANGENT, line.whole, arc.whole)
+        meet(Constraint.Kind.FIXED_RADIUS, arc.whole, value = 8)
+        val round = bench.arcOf(arc)
+        assertNear(8.0 * MM, round.radius, 5000)
+        assertNear(8.0 * MM, Segment(bench.lineOf(along).start, bench.lineOf(along).end).lineDistance(round.center), 5000)
+    }
+
+    @Test
     fun aFlippedOrTurnedShapeIsBroughtBack() {
         val line = bench.line(at(0, 0), at(20, 0))
         val circle = bench.circle(at(10, 5), 5)

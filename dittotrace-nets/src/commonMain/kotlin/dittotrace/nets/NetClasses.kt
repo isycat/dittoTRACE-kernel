@@ -36,7 +36,9 @@ data class NetClasses(
     fun withRenamedNets(names: Map<String, String>): NetClasses = if (names.isEmpty()) this else renamed { names[it] ?: it }
 
     private fun renamed(name: (String) -> String): NetClasses = copy(
-        patterns = patterns.map { it.copy(pattern = name(it.pattern)) },
+        patterns = patterns.map { pattern ->
+            pattern.net?.let { pattern.naming(name(it)) } ?: pattern.copy(pattern = name(pattern.pattern))
+        },
         netColors = netColors.entries.associate {
             name(it.key) to
                 it.value

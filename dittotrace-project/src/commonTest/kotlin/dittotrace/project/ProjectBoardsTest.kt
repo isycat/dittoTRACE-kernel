@@ -13,6 +13,7 @@ import dittotrace.board.sync.updatedFrom
 import dittotrace.board.sync.withNetEntriesKeptFrom
 import dittotrace.files.Json
 import dittotrace.model.UuidPath
+import dittotrace.nets.NetPattern
 import dittotrace.schematic.Label
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.mapItems
@@ -202,6 +203,16 @@ class ProjectBoardsTest {
         // Where a sheet is edited, and where only the update of a board can tell.
         val renamed = drawn.withLabels(mapOf("OUT" to "AUX"))
         assertEquals(setOf("GND", "AUX"), renamed.withNetEntriesKeptFrom(drawn) { source(it).boardNetlist() }.powered())
+        // The names of most nets have something in them that a pattern gives a meaning to.
+        fun moved(from: String, pattern: String, to: String): Set<String> {
+            val classes = drawn.settings.netClasses.copy(patterns = listOf(NetPattern(pattern, "Power")))
+            val before = drawn.withLabels(mapOf("OUT" to from)).run { withSettings(settings.copy(netClasses = classes)) }
+            return before.withLabels(mapOf(from to to)).withNetEntriesKeptFrom(before) { source(it).boardNetlist() }.powered()
+        }
+        assertEquals(setOf("QSPI{slash}SD(0)"), moved("SPI/SD0", "SPI{slash}SD0", "QSPI/SD(0)"))
+        assertEquals(setOf("""Q\*1"""), moved("Q", "Q", "Q*1"))
+        assertEquals(setOf("Q1"), moved("Q*1", """Q\*1""", "Q1"))
+        assertEquals(setOf("SPI*"), moved("SPI/SD0", "SPI*", "QSPI"))
         val project = whole.withSchematic(renamed)
         val updates = project.updated(project.source(), FOOTPRINTS)
         assertEquals(setOf("GND", "AUX"), checkNotNull(project.withUpdates(updates).loadSchematic()).powered())

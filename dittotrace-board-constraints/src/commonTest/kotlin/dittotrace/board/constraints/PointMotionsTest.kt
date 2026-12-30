@@ -29,6 +29,7 @@ class PointMotionsTest {
         assertEquals(setOf(line.start, line.end, circle.center), found.points.keys)
         assertTrue(found.points.values.all { it.size == 2 })
         assertEquals(setOf(circle), found.rounds)
+        assertEquals(7, found.freedom)
     }
 
     @Test
