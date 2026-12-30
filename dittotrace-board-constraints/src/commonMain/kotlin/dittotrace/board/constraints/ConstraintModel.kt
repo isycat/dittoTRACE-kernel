@@ -206,7 +206,7 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
 
     /** The constraints that only measure whose value is no longer the one of the items, with that. */
     fun measured(): List<Constraint> = measuring.mapNotNull { constraint ->
-        val value = measure(constraint) ?: return@mapNotNull null
+        val value = constraint.takeUnless { it.isGap }?.let(::measure) ?: return@mapNotNull null
         val accuracy = if (constraint.kind.hasAngle) NEAR_ANGLE else 1.0
         if (abs(value - constraint.value!!) <= accuracy) null else constraint.copy(value = value)
     }
