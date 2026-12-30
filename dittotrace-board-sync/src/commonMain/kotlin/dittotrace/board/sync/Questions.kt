@@ -6,7 +6,7 @@ import dittotrace.model.UuidPath
 
 /** Names a question, the same each time that the same board and schematic are compared. [of] is a net or the ids of what it is about. */
 data class QuestionId(val kind: Kind, val of: String) {
-    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA, BOTH, PART_GONE, TAKEN_OFF }
+    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA, BOTH, FOOTPRINT, PART_GONE, TAKEN_OFF }
 }
 
 /** How much copper is on a net, but for that of its parts. */
@@ -77,6 +77,23 @@ sealed interface Question {
         val schematic: String,
         val board: String,
     ) : Question
+
+    /**
+     * The schematic asks for another footprint for the part [reference], [now] in the place of [was], and that doesn't suit the tracks and
+     * vias around it: so many would be [missing] the pad of their net, and so many [touching] one of another. It is made by [change] where
+     * that is chosen, and never moves or removes any of them.
+     */
+    data class OtherFootprint(
+        val change: ChangeId,
+        val reference: String,
+        val was: String,
+        val now: String,
+        val missing: Int,
+        val touching: Int,
+    ) : Question {
+        override val holds: Set<ChangeId> get() = setOf(change)
+        override val id: QuestionId get() = QuestionId(QuestionId.Kind.FOOTPRINT, change.of)
+    }
 
     /** The part of [footprint] is not in the schematic. It can be one of the parts [like] it that have no footprint. */
     data class PartGone(

@@ -58,6 +58,9 @@ internal class BoardUpdater(
     private val leavesOut = HashSet<UuidPath>()
     private val questions = LinkedHashSet<Question>()
 
+    /** The places on the board of the footprints that gave way to others. */
+    private val exchanged = ArrayList<Int>()
+
     /** The references of footprints whose part is gone and of which a person has to say what becomes of them. */
     private val leftReferences: Set<String> = if (options.overridesBoard) {
         emptySet()
@@ -106,6 +109,8 @@ internal class BoardUpdater(
         val copper = CopperUpdate(given, plan, log, connectivity)
         updated = copper.updated(updated)
         plan.tellLeftovers(updated)
+        val fit = ExchangeFit(board, updated, connectivity)
+        exchanged.mapNotNullTo(questions, fit::question)
         updated = updated.withoutUnusedNets().withChains(log).let { it.copy(variants = variants(it)) }
         return done(updated, plan.questions() + copper.questions + questions + authors.questions.values)
     }
@@ -113,7 +118,7 @@ internal class BoardUpdater(
     /** The update that made the board [updated] and has left [open] what only a person can say, with how the board matches now. */
     @OptIn(ChangesWhatWasTaken::class)
     private fun done(updated: Board, open: List<Question>): BoardUpdate {
-        val isKnown = board.taken.isKnown || (!log.hasLeft && open.isEmpty())
+        val isKnown = board.taken.isKnown || (!log.hasLeft && open.all { it is Question.OtherFootprint })
         val stillOff = takenOff.filterKeys { path -> path !in leavesOut && design.part(path) != null }
         val taken = authors.takenOf(updated, stillOff, isKnown, plan::now)
         val notes = if (board.taken.isKnown) log.notes else log.notes.map { if (it.change == null) it else it.withoutAuthor() }
@@ -259,6 +264,7 @@ internal class BoardUpdater(
         if (isKept || !log.wants(footprint.change(Kind.FOOTPRINT), "Changed $change.")) return
         log.mark(footprint.change(Kind.FOOTPRINT), ChangeEffect.TAKES_OFF)
         authors.settle(footprint, Fact.FOOTPRINT)
+        slot.handle?.let(exchanged::add)
         slot.footprint = footprint.exchangedFor(new.onBoard(), options.exchange, board.layers.enabled.copper.size, random)
         added += slot
     }

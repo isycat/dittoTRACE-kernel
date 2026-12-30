@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.board.Zone
+import dittotrace.board.editing.FootprintExchange
 import dittotrace.board.format.BoardContents
 import dittotrace.board.format.BoardShelves
 import dittotrace.board.format.readBoardFiles
@@ -61,6 +62,36 @@ class QuestionsTest {
         assertEquals(emptyList(), again.notes.changes(), "a second update has nothing to do")
         assertEquals(emptyList(), again.open)
         assertEquals(update.board.netsOfCopper(), again.board.netsOfCopper())
+    }
+
+    /** Another footprint is held only where copper around it comes apart by it, and never changes that copper. */
+    @Test
+    fun anotherFootprintIsAskedAboutWhereTracksMissIt() {
+        val (near, wide) = listOf("Near" to 2, "Wide" to 4).map { (name, at) ->
+            resistor("REF**", "1" to "", "2" to "", source = "TestLib:$name").replace("(at 2 0)", "(at $at 0)")
+        }
+        val libraries = libraries(near, wide)
+        val pins = net("A", "R1.1") + net("B", "R1.2")
+        val part = resistor("R1", "1" to "A", "2" to "B", symbol = 1).replace("(at 100 100)", "(at 10 0)")
+        val bare = board(part)
+        val board = board(part + track(12.0, 12.4, "B", 101) + track(13.9, 14.0, "A", 102))
+        fun Board.changed(name: String, chosen: (ChangeId) -> Boolean = { true }) = updated(
+            netlist(component("R1", 1, footprint = "TestLib:$name"), pins),
+            libraries,
+            BoardUpdateOptions(exchange = FootprintExchange(alignsPads = false, keepsFields = true)),
+            Random(1),
+            chosen = chosen,
+        )
+        assertEquals(emptyList(), bare.changed("Wide").open)
+        assertEquals(emptyList(), board.changed("Near").open)
+        val update = board.changed("Wide")
+        val question = update.open.single() as Question.OtherFootprint
+        assertEquals(listOf("R1", "Wide", 1, 1), question.run { listOf(reference, now, missing, touching) })
+        assertEquals(board.all<TrackSegment>().toList(), update.board.all<TrackSegment>().toList())
+        val held = board.changed("Wide") { it !in question.holds }
+        assertEquals("R_0603", held.board.footprint("R1").source.name)
+        assertEquals(listOf(question), held.board.changed("Wide").open)
+        assertEquals(emptyList(), update.board.changed("Wide").open, "it was made, and the rest is for the board check")
     }
 
     @Test
