@@ -1,10 +1,12 @@
 package dittotrace.board.sync
 
+import dittotrace.model.LibraryId
 import dittotrace.model.Uuid
+import dittotrace.model.UuidPath
 
 /** Names a question, the same each time that the same board and schematic are compared. [of] is a net or the ids of what it is about. */
 data class QuestionId(val kind: Kind, val of: String) {
-    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA }
+    enum class Kind { COPPER_LEFT, SPLIT, SAME_NAME, OWN_NAME, JOINED, AREA, BOTH, PART_GONE, TAKEN_OFF }
 }
 
 /** How much copper is on a net, but for that of its parts. */
@@ -46,14 +48,60 @@ sealed interface Question {
     data class AreaOnSeveral(val area: Uuid, val net: String, val nets: List<String>) : Question {
         override val id: QuestionId get() = QuestionId(QuestionId.Kind.AREA, area.toString())
     }
+
+    /**
+     * Something of the part [reference] is [board] on the board and [schematic] in the schematic, and was [before] when the two last
+     * matched. [change] is what an update would do about it.
+     */
+    data class BothChanged(
+        override val id: QuestionId,
+        val change: ChangeId,
+        val reference: String,
+        val before: String,
+        val schematic: String,
+        val board: String,
+    ) : Question
+
+    /** The part of [footprint] is not in the schematic. It can be one of the parts [like] it that have no footprint. */
+    data class PartGone(
+        val footprint: Uuid,
+        val reference: String,
+        val value: String,
+        val source: LibraryId,
+        val isLocked: Boolean,
+        val like: List<LikePart>,
+    ) : Question {
+        override val id: QuestionId get() = QuestionId(QuestionId.Kind.PART_GONE, footprint.toString())
+    }
+
+    /** The part [reference] was taken off the board by hand, and the schematic has it still. */
+    data class TakenOff(val part: UuidPath, val reference: String) : Question {
+        override val id: QuestionId get() = QuestionId(QuestionId.Kind.TAKEN_OFF, part.toString())
+    }
 }
+
+/**
+ * The design says something of the net [net] by its name, and that is called [now] while another net has its old name. What is said can
+ * go with the net or stay with the name. This is about a design and not one board, so it is no [Question] of an update.
+ */
+data class EntryOfNet(val net: String, val now: String, val classes: List<String>, val hasColor: Boolean, val chain: String?)
+
+/** A part whose symbol is at [path] and which has no footprint, and in what it is like one that lost its part. */
+data class LikePart(
+    val path: UuidPath,
+    val reference: String,
+    val sameReference: Boolean,
+    val sameValue: Boolean,
+    val sameFootprint: Boolean,
+)
 
 /** What a person says to a [Question]. One that does not suit it leaves it open. */
 sealed interface Answer {
-    /** The copper goes away: that on the net, the piece or the area. */
+    /** The copper goes away: that on the net, the piece or the area. Or the footprint does. */
     data object Remove : Answer
 
-    /** The copper stays as it is. That of a net which is left is the board's own then, under another [name] where one is given. */
+    /** The copper stays as it is. That of a net which is left is the board's own then, under another [name] where one is given. A
+     * footprint is not in the schematic from now on. */
     data class Keep(val name: String = "") : Answer
 
     /** The net or the area is the one that the schematic calls [net]. */
@@ -61,12 +109,30 @@ sealed interface Answer {
 
     /** The net has nothing to do with the one of the same name. What is left on it is another question. */
     data object IsAnother : Answer
+
+    /** It is to be as the schematic has it. */
+    data object Schematic : Answer
+
+    /** It is to be as the board has it, which the schematic can take then. */
+    data object Board : Answer
+
+    /** The footprint is that of the part whose symbol is at [path]. */
+    data class IsPart(val path: UuidPath) : Answer
+
+    /** The part comes onto the board again. */
+    data object PutBack : Answer
+
+    /** The board is without the part on purpose. */
+    data object LeaveOut : Answer
 }
 
 /** What a change does beside what it says, which tells whether it can be made without asking. */
 enum class ChangeEffect {
     /** It follows the schematic, takes nothing off, and the opposite change takes it back. */
     FLOWS,
+
+    /** The board has never matched the schematic, so that nobody knows which of the two is right. */
+    NO_AUTHOR,
 
     /** It puts copper on another net, or leaves copper that joins pads which are apart now. */
     MOVES_COPPER,

@@ -28,6 +28,7 @@ internal class PartWriter(
     private val shelves: BoardShelves,
     private val boardName: String,
     private val named: Set<Uuid>,
+    private val changes: OwnChanges,
 ) {
     private val shelf = shelves.footprints
     private val place = LineValues(PlaceForm)
@@ -82,6 +83,7 @@ internal class PartWriter(
         section("variants") { for (key in part.variants.keys.sorted()) section(key) { variant(part.variants.getValue(key)) } }
         pads(seen, file)
         copper(seen)
+        changes.parts[part.id]?.let { (then, now) -> was(then, now) }
         notes(part.properties)
     }
 

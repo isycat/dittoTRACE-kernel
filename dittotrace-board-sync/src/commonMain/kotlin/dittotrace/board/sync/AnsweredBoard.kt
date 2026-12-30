@@ -1,6 +1,8 @@
 package dittotrace.board.sync
 
 import dittotrace.board.Board
+import dittotrace.board.ChangesWhatWasTaken
+import dittotrace.board.Footprint
 import dittotrace.board.Generator
 import dittotrace.board.NetItem
 import dittotrace.board.editing.withoutAll
@@ -33,13 +35,17 @@ internal class AnsweredBoard private constructor(
         return result.takeIf { it !== this }
     }
 
-    private fun with(question: Question, answer: Answer): AnsweredBoard? {
+    private fun with(question: Question, answer: Answer): AnsweredBoard? =
+        if (question is Question.PartGone) ofPart(question, answer) else ofNet(question, answer)
+
+    /** What becomes of a net that no longer is the one it was. */
+    private fun ofNet(question: Question, answer: Answer): AnsweredBoard? {
         val name = when (question) {
             is Question.CopperLeft -> question.net
             is Question.Split -> question.net
             is Question.SameName -> question.net
             is Question.OwnName -> question.net
-            is Question.Joined, is Question.AreaOnSeveral -> return null
+            else -> return null
         }
         val net = board.nets.find(name) ?: return null
         val id = question.id
@@ -48,7 +54,7 @@ internal class AnsweredBoard private constructor(
                 Answer.Remove -> withoutCopper(id, net)
                 is Answer.Keep -> asOwn(id, net, answer.name)
                 is Answer.IsNet -> isNet(id, net, answer.net)
-                Answer.IsAnother -> null
+                else -> null
             }
             is Question.Split -> (answer as? Answer.IsNet)?.takeIf { it.net in question.successors }?.let { isNet(id, net, it.net) }
             is Question.SameName -> when {
@@ -64,6 +70,26 @@ internal class AnsweredBoard private constructor(
         }
     }
 
+    /** What becomes of a footprint whose part is gone. */
+    private fun ofPart(question: Question.PartGone, answer: Answer): AnsweredBoard? {
+        val handle = board.handles[question.footprint] ?: return null
+        val footprint = board.items[handle] as Footprint
+        return when (answer) {
+            Answer.Remove -> after(question.id, board.withoutAll(setOf(handle)), text = "Removed footprint ${footprint.reference}.")
+            is Answer.Keep -> {
+                val own = footprint.copy(attributes = footprint.attributes + Footprint.Attribute.BOARD_ONLY)
+                after(question.id, board.edited { set(handle, own) }, text = "Kept footprint ${footprint.reference} as the board's own.")
+            }
+            is Answer.IsPart -> {
+                if (question.like.none { it.path == answer.path }) return null
+                if (board.all<Footprint>().any { it.origin.path == answer.path }) return null
+                val linked = footprint.copy(origin = footprint.origin.copy(path = answer.path))
+                after(question.id, board.edited { set(handle, linked) }, text = "Linked footprint ${footprint.reference} to its new part.")
+            }
+            else -> null
+        }
+    }
+
     private fun after(id: QuestionId, board: Board = this.board, nets: Map<Int, String?> = this.nets, text: String? = null) =
         AnsweredBoard(board, answers, names, nets, texts + listOfNotNull(text), used + id)
 
@@ -75,7 +101,10 @@ internal class AnsweredBoard private constructor(
         if (name.isEmpty() || name == old) return after(id, board.withOwn(net, true), nets - net, "Kept net $old as the board's own.")
         if (board.nets.find(name) != null || name in names) return null
         val renamed = board.copy(nets = board.nets.edited { rename(mapOf(net to name)) })
-        return after(id, renamed.withOwn(net, true), nets - net, "Kept net $old as the board's own, called $name.")
+
+        @OptIn(ChangesWhatWasTaken::class)
+        val taken = renamed.withTaken(renamed.taken.withNetsRenamed(mapOf(old to name)))
+        return after(id, taken.withOwn(net, true), nets - net, "Kept net $old as the board's own, called $name.")
     }
 
     private fun Board.withOwn(net: Int, isOwn: Boolean) = copy(nets = nets.edited { this[net] = this[net].copy(isOwn = isOwn) })

@@ -3,9 +3,12 @@ package dittotrace.board.format
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.board.BoardPicture
+import dittotrace.board.ChangesWhatWasTaken
 import dittotrace.board.Conductor
 import dittotrace.board.Footprint
 import dittotrace.board.Nets
+import dittotrace.board.Taken
+import dittotrace.board.TakenPart
 import dittotrace.board.Via
 import dittotrace.board.Zone
 import dittotrace.board.rules.Exclusion
@@ -59,13 +62,15 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     val shelf = shelves.footprints
     val writer = YamlWriter(PLACES)
     val own = board.nets.table.items.filter { it.isOwn }.map { it.name }.sorted()
-    FileHead.write(writer, "board", if (own.isEmpty()) 1 else OWN_NETS_VERSION)
+    val changes = OwnChanges(board)
+    FileHead.write(writer, "board", if (own.isEmpty() && changes.isEmpty) 1 else OWN_NETS_VERSION)
     val names = ItemNames(board, shelf, name, contents.accepted.flatMapTo(HashSet()) { it.items })
     HeadWriter(board, shelves.files).write(writer)
     SETTINGS.write(writer, contents.settings)
     contents.frozen?.let(writer::frozen)
     writer.texts(OWN_NETS, own)
-    val parts = PartWriter(board, shelves, name, names.named).also { it.write(writer) }
+    changes.write(writer)
+    val parts = PartWriter(board, shelves, name, names.named, changes).also { it.write(writer) }
     val conductors = ConductorWriter(board, names.named).also { it.write(writer) }
     val areas = AreaWriter(board, names.named).also { it.write(writer) }
     val drawings = DrawingWriter(board, names.named, shelves.files).also { it.write(writer) }
@@ -122,7 +127,7 @@ fun readBoardFiles(
 private const val FROZEN = "frozen"
 private const val OWN_NETS = "own nets"
 
-/** The version of the format that has nets which are the board's own. */
+/** The version of the format that has nets which are the board's own, and says what was changed on the board. */
 private const val OWN_NETS_VERSION = 2L
 
 /** Writes what a locked board has kept. An empty list says that this is nothing but usual values, as the board is locked all the same. */
@@ -147,6 +152,8 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
     private var filled: CopperItems? = null
     private val aboutOthers = LinkedHashMap<String, YamlNode>()
     private val groups = ArrayList<BoardItem>()
+    private var removed = emptyMap<UuidPath, String>()
+    private var isKnown = true
     val parts: List<Pair<Footprint, String>> get() = partReader.parts
     val isLocked: Boolean get() = frozen != null
 
@@ -160,6 +167,8 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
             "grids" -> drawingReader.readGrids(entry)
             "groups", "generated", "constraints", "chains", ACCEPTED -> aboutOthers[key] = entry
             OWN_NETS -> for (name in entry.texts()) nets.named(name).let { nets[it] = nets[it].copy(isOwn = true) }
+            REMOVED_HERE -> removed = entry.removedHere { it.path() }
+            NEVER_MATCHED -> isKnown = !entry.flag()
             FROZEN -> frozen = if (entry.isList) Json.Object(emptyMap()) else entry.frozenSettings()
             else -> if (!head.read(key, entry) && !settings.read(key, entry)) entry.unknown(key)
         }
@@ -201,6 +210,7 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
         return (ofTracks - ofPads).map { "The net ${nets.name(it)} has tracks, but no pad is on it" }
     }
 
+    @OptIn(ChangesWhatWasTaken::class)
     fun opened(nets: Nets, name: String): OpenedFile {
         val all = filled ?: unfilled()
         val embedded = HashMap<String, EmbeddedFile>()
@@ -212,9 +222,11 @@ private class BoardFile(private val nets: Nets.Editor, private val shelves: Boar
             for (item in conductors) add(if (item is Via) all.vias[via++] else item)
             for (item in all.areas + teardrops + all.drawings + drawingReader.points + groups) add(item)
         }
+        val changed = all.parts.mapNotNull { part -> partReader.was[part.id]?.let { part.id to it.was(TakenPart.of(part, nets)) } }.toMap()
+        val taken = Taken(all.parts.associateBy { it.id }, nets, changed, removed, isKnown)
         val named = all.parts.mapIndexed { i, part -> part to parts[i].second }
         return OpenedFile(
-            BoardContents(board, settings.settings(), accepted, frozen),
+            BoardContents(board.withTaken(taken), settings.settings(), accepted, frozen),
             BoardShelves(shelves.footprints.withParts(name, named, head.layers.copperCount), shelves.files, shelves.sheets),
             filled != null,
             conductorReader.repeated.map {

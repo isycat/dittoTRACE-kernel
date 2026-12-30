@@ -3,6 +3,7 @@ package dittotrace.board.sync
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.board.BoardShape
+import dittotrace.board.ChangesWhatWasTaken
 import dittotrace.board.Footprint
 import dittotrace.board.Generator
 import dittotrace.board.NetItem
@@ -35,6 +36,7 @@ internal fun isSameFootprint(board: LibraryId, wanted: LibraryId): Boolean =
 internal class BoardUpdater(
     private val given: AnsweredBoard,
     private val log: UpdateLog,
+    private val authors: Authors,
     private val libraries: FootprintLibraries,
     private val options: BoardUpdateOptions,
     private val random: Random,
@@ -50,9 +52,21 @@ internal class BoardUpdater(
     private val byPath: Map<UuidPath, List<Slot>> = slots.groupBy { it.footprint.origin.path }
     private val byId: Map<Uuid, List<Slot>> = slots.groupBy { it.footprint.id }
     private val moved = MovedParts(slots.map { it.footprint }, design)
+
+    /** The parts that were taken off the board by hand, unless they are to come again anyway. */
+    private val takenOff: Map<UuidPath, String> = board.taken.removedFrom(board)
+    private val leavesOut = HashSet<UuidPath>()
+    private val questions = LinkedHashSet<Question>()
+
+    /** The references of footprints whose part is gone and of which a person has to say what becomes of them. */
+    private val leftReferences: Set<String> = if (options.overridesBoard) {
+        emptySet()
+    } else {
+        moved.unlinked.filter { isAsked(it) }.mapTo(HashSet()) { it.reference.uppercase() }
+    }
     private val used = HashSet<Slot>()
     private val added = ArrayList<Slot>()
-    private val updates = FootprintUpdates(log, options) { plan }
+    private val updates = FootprintUpdates(log, authors, options) { plan }
     private val groups = GroupUpdates(board, log)
     private val newPlace: Point by lazy { placeForNew() }
 
@@ -61,13 +75,14 @@ internal class BoardUpdater(
         plan = NetPlan(
             given,
             log,
+            authors,
             placed.flatMap { (part, slots) ->
                 slots.all.mapIndexed { i, slot -> LinkedFootprint(part, isFirst = i == 0, wasOf(slot), slot.footprint) }
             },
             connectivity,
         )
         for ((part, slots) in placed) update(part, slots)
-        val removed = unused()
+        val removed = unused(placed.filter { (_, slots) -> slots.base?.handle == null }.map { it.first })
         if (options.updatesGroups) groups.nest()
         for ((part, slots) in placed) slots.base?.let { checkPins(part, it.footprint) }
         var updated = board.copy(nets = log.nets).edited {
@@ -92,7 +107,25 @@ internal class BoardUpdater(
         updated = copper.updated(updated)
         plan.tellLeftovers(updated)
         updated = updated.withoutUnusedNets().withChains(log).let { it.copy(variants = variants(it)) }
-        return BoardUpdate(updated, log.notes, added.map { it.footprint.id }, plan.questions() + copper.questions)
+        return done(updated, plan.questions() + copper.questions + questions + authors.questions.values)
+    }
+
+    /** The update that made the board [updated] and has left [open] what only a person can say, with how the board matches now. */
+    @OptIn(ChangesWhatWasTaken::class)
+    private fun done(updated: Board, open: List<Question>): BoardUpdate {
+        val isKnown = board.taken.isKnown || (!log.hasLeft && open.isEmpty())
+        val stillOff = takenOff.filterKeys { path -> path !in leavesOut && design.part(path) != null }
+        val taken = authors.takenOf(updated, stillOff, isKnown, plan::now)
+        val notes = if (board.taken.isKnown) log.notes else log.notes.map { if (it.change == null) it else it.withoutAuthor() }
+        return BoardUpdate(
+            updated.withTaken(taken),
+            notes,
+            added.map { it.footprint.id },
+            open,
+            authors.ofBoard.values.toList(),
+            leavesOut,
+            plan.renames(),
+        )
     }
 
     /** The footprint of [slot] as the board has it, or null for a new one. */
@@ -108,7 +141,7 @@ internal class BoardUpdater(
         }
         for (slot in ofPart.all) {
             log.within(slot.adding) {
-                slot.footprint = updates.updated(slot.footprint, part)
+                slot.footprint = updates.updated(slot.footprint, wasOf(slot), part)
                 if (options.updatesGroups) groups.put(slot.footprint, design.groupOf(part))
             }
         }
@@ -125,14 +158,30 @@ internal class BoardUpdater(
         val wanted = wantedFootprints(part)
         fun take(id: LibraryId) = candidates.find { it !in used && isSameFootprint(it.footprint.source, id) }
         fun leftOver() = candidates.find { slot -> slot !in used && wanted.none { isSameFootprint(slot.footprint.source, it) } }
-        val base = (if (part.footprint.isEmpty) candidates.firstOrNull() else take(part.footprint))
-            ?: leftOver()?.also { if (options.exchangesFootprints) exchange(it, part) }
-            ?: if (!part.footprint.isEmpty || wanted.isEmpty()) add(part, part.footprint) else null
+        val base = part.footprint.let { if (it.isEmpty) candidates.firstOrNull() else take(it) }?.settled()
+            ?: leftOver()?.also { exchange(it, part) }
+            ?: if (!part.footprint.isEmpty || wanted.isEmpty()) new(part, part.footprint) else null
         base?.let(used::add)
         val others = wanted.filterNot { isSameFootprint(it, part.footprint) || isSameFootprint(part.footprint, it) }
-            .mapNotNull { id -> (take(id) ?: add(part, id))?.also(used::add) }
+            .mapNotNull { id -> (take(id) ?: new(part, id))?.also(used::add) }
         return PartSlots(base, others)
     }
+
+    /** Whether a footprint for [part] may come. A person may have taken it off the board, or it may be that of a part which is gone. */
+    private fun isToAdd(part: DesignPart): Boolean {
+        if (options.overridesBoard) return true
+        if (part.reference.uppercase() in leftReferences) return false
+        val path = part.paths.find { it in takenOff } ?: return true
+        val question = Question.TakenOff(path, part.reference)
+        when (given.answers[question.id]) {
+            Answer.PutBack -> return true
+            Answer.LeaveOut -> leavesOut += part.paths
+            else -> questions += question
+        }
+        return false
+    }
+
+    private fun new(part: DesignPart, id: LibraryId): Slot? = if (isToAdd(part)) add(part, id) else null
 
     private fun candidates(part: DesignPart): List<Slot> {
         val named = if (options.matchesBySymbol) {
@@ -191,7 +240,16 @@ internal class BoardUpdater(
         }
     }
 
+    /** Whether the footprint of [slot] is to give way to that of [part], and was not chosen on the board. */
+    private fun isExchanged(slot: Slot, part: DesignPart): Boolean = options.exchangesFootprints && (
+        part.footprint.isEmpty ||
+            authors.isForSchematic(slot.footprint, Fact.FOOTPRINT, part.footprint, { isSameFootprint(it, part.footprint) })
+        )
+
+    private fun Slot.settled(): Slot = also { authors.settle(footprint, Fact.FOOTPRINT) }
+
     private fun exchange(slot: Slot, part: DesignPart) {
+        if (!isExchanged(slot, part)) return
         val footprint = slot.footprint
         if (part.footprint.isEmpty) return log.fail("Cannot update ${part.reference} (no footprint assigned).")
         val new = load(part.footprint) ?: return log.fail("Cannot update ${part.reference} (footprint '${part.footprint}' not found).")
@@ -200,6 +258,7 @@ internal class BoardUpdater(
         if (isKept) log.warn("Could not change $change (footprint is locked).")
         if (isKept || !log.wants(footprint.change(Kind.FOOTPRINT), "Changed $change.")) return
         log.mark(footprint.change(Kind.FOOTPRINT), ChangeEffect.TAKES_OFF)
+        authors.settle(footprint, Fact.FOOTPRINT)
         slot.footprint = footprint.exchangedFor(new.onBoard(), options.exchange, board.layers.enabled.copper.size, random)
         added += slot
     }
@@ -236,7 +295,7 @@ internal class BoardUpdater(
      * The footprints that no part needs and that go away. Those that stay still say which symbol they were for, so that they are its
      * again when it comes back.
      */
-    private fun unused(): Set<Slot> {
+    private fun unused(lacking: List<DesignPart>): Set<Slot> {
         val removed = HashSet<Slot>()
         for (slot in slots.filter { it !in used }) {
             val footprint = slot.footprint
@@ -251,10 +310,28 @@ internal class BoardUpdater(
                 removed += slot
                 log.mark(footprint.change(Kind.REMOVE_PART), ChangeEffect.TAKES_OFF)
             } else {
+                if (part == null && isAsked(footprint)) questions += partGone(footprint, lacking)
                 slot.footprint = withWholeNets(footprint)
             }
         }
         return removed
+    }
+
+    /** Whether a person has to say what becomes of [footprint], whose part is gone. */
+    private fun isAsked(footprint: Footprint): Boolean = Footprint.Attribute.BOARD_ONLY !in footprint &&
+        (!options.removesUnusedFootprints || (footprint.isLocked && !options.changesLockedFootprints))
+
+    private fun partGone(footprint: Footprint, lacking: List<DesignPart>): Question {
+        val like = lacking.map { part ->
+            LikePart(
+                part.path,
+                part.reference,
+                part.reference.equals(footprint.reference, ignoreCase = true),
+                part.value(null) == footprint.value,
+                isSameFootprint(footprint.source, part.footprint),
+            )
+        }.filter { it.sameReference || (it.sameValue && it.sameFootprint) }.sortedByDescending { it.sameReference }
+        return footprint.run { Question.PartGone(id, reference, value, source, isLocked, like) }
     }
 
     /** A footprint that no part is for, with its pads on the nets that theirs are one with now. */

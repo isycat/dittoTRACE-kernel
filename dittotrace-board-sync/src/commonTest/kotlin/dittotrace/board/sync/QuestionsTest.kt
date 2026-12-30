@@ -207,20 +207,6 @@ class QuestionsTest {
         assertEquals(emptyList(), read.after(reused).open)
     }
 
-    /** Any answer that suits [question], and whether it is one that takes copper off. */
-    private fun Random.answerTo(question: Question, names: List<String>): Answer = when (question) {
-        is Question.CopperLeft -> listOf(
-            Answer.Remove,
-            Answer.Keep("OWN${nextInt(1_000_000)}"),
-            Answer.IsNet(names.random(this)),
-        ).random(this)
-        is Question.Split -> Answer.IsNet(question.successors.random(this))
-        is Question.SameName -> listOf(Answer.IsNet(question.net), Answer.IsAnother).random(this)
-        is Question.OwnName -> listOf(Answer.IsNet(question.net), Answer.Keep("OWN${nextInt(1_000_000)}")).random(this)
-        is Question.Joined -> listOf(Answer.Remove, Answer.Keep()).random(this)
-        is Question.AreaOnSeveral -> listOf(Answer.Remove, Answer.Keep(), Answer.IsNet(question.nets.random(this))).random(this)
-    }
-
     /** With all answered nothing is left to ask or do, and only what a person has said to remove is gone. */
     @Test
     fun answersLeaveNothingOpen() {

@@ -59,10 +59,8 @@ internal class PartReader(
 
     fun read(node: YamlNode) = node.items { item -> parts += Part(item).read() }
 
-    private fun YamlNode.path(): UuidPath {
-        val steps = text().split('/').filter { it.isNotEmpty() }
-        return UuidPath(steps.map { Uuid.parse(it) ?: fail("'$it' is no id") })
-    }
+    /** What the file says that parts were before, by their ids. */
+    val was = HashMap<Uuid, YamlNode>()
 
     private inner class Part(private val node: YamlNode) {
         private var reference = ""
@@ -81,6 +79,7 @@ internal class PartReader(
         private var values = emptyMap<String, String>()
         private var texts: YamlNode? = null
         private var pads: YamlNode? = null
+        private var earlier: YamlNode? = null
         private var copper = emptyList<Int>()
         private var variants = emptyMap<String, FootprintVariant>()
         private var notes = emptyMap<String, String>()
@@ -90,6 +89,7 @@ internal class PartReader(
             val file = shelves.footprints.find(name) ?: node.fail("There is no footprint '$name' in this project")
             if (id == null && origin.path.steps.isEmpty()) node.fail("A part needs the path of its symbol, or an id")
             val own = ids.unique(id ?: origin.path.steps.fold(IdMixer(IdMixer.Kind.PART)) { mixer, step -> mixer.add(step) }.id())
+            earlier?.let { was[own] = it }
             val seen = file.contents.renewed { IdMixer(IdMixer.Kind.PART_ITEM).add(own).add(it).id() }
             val part = seen.copy(
                 id = own,
@@ -146,6 +146,7 @@ internal class PartReader(
                 "texts" -> texts = entry
                 "variants" -> variants = entry.map(::variant)
                 "pads" -> pads = entry
+                WAS -> earlier = entry
                 "copper" -> copper = entry.texts().map { if (it.isEmpty()) Nets.NONE else nets.named(it) }
                 NOTES -> notes = entry.notes()
                 else -> return false
@@ -265,4 +266,9 @@ internal class PartReader(
     }
 
     private fun net(node: YamlNode): Int = node.text().let { if (it.isEmpty()) Nets.NONE else nets.named(it) }
+}
+
+internal fun YamlNode.path(): UuidPath {
+    val steps = text().split('/').filter { it.isNotEmpty() }
+    return UuidPath(steps.map { Uuid.parse(it) ?: fail("'$it' is no id") })
 }

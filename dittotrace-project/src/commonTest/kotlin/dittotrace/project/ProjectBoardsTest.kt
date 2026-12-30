@@ -4,12 +4,18 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.files.readBoard
 import dittotrace.board.rules.BoardCheck
+import dittotrace.board.sync.Answer
 import dittotrace.board.sync.BoardScope
 import dittotrace.board.sync.BoardUpdateOptions
 import dittotrace.board.sync.SchematicUpdateOptions
+import dittotrace.board.sync.boardNetlist
 import dittotrace.board.sync.updatedFrom
+import dittotrace.board.sync.withNetEntriesKeptFrom
 import dittotrace.files.Json
 import dittotrace.model.UuidPath
+import dittotrace.schematic.Label
+import dittotrace.schematic.Schematic
+import dittotrace.schematic.mapItems
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -155,6 +161,68 @@ class ProjectBoardsTest {
         (group "copper" (uuid "${id(54)}") (members "${id(51)}"))
         (group "outer" (uuid "${id(55)}") (members "${id(54)}")))
     """.trimIndent()
+
+    @Test
+    fun whatAPersonLeavesOutOfABoardStaysOut() {
+        val whole = amp().updated()
+        val board = whole.head.boards.single()
+        val content = whole.readBoard(board)
+        val gone = content.handles.getValue(content.all<Footprint>().first { it.reference == "R3" }.id)
+        val less = whole.withBoard(board, content.edited { remove(gone) })
+        val asked = less.updated(less.source(), FOOTPRINTS).getValue(board).open.single()
+        val answers = mapOf(board to mapOf(asked.id to Answer.LeaveOut))
+        val left = less.withUpdates(less.updated(less.source(), FOOTPRINTS, answers = answers))
+        assertEquals(1, left.head.boards.single().scope.leftOut.size)
+        val again = left.updated(left.source(), FOOTPRINTS).values.single()
+        assertEquals(listOf(0, 0, 3), listOf(again.open.size, again.ofBoard.size, again.board.all<Footprint>().size))
+    }
+
+    @Test
+    fun whatIsSaidOfANetGoesAlongWithItsName() {
+        val start = amp().updated()
+        val plain = checkNotNull(start.loadSchematic())
+        val classes = plain.settings.netClasses.withPattern("OUT", "Power")
+        val whole = start.withSchematic(plain.withSettings(plain.settings.copy(netClasses = classes)))
+        val drawn = checkNotNull(whole.loadSchematic())
+        fun Schematic.withLabels(names: Map<String, String>) = withFiles(
+            files.mapValues { (_, sheet) ->
+                sheet.mapItems { item ->
+                    if (item is Label &&
+                        item.text in names
+                    ) {
+                        item.copy(content = item.content.copy(text = names.getValue(item.text)))
+                    } else {
+                        item
+                    }
+                }
+            },
+        )
+        fun Schematic.powered() = settings.netClasses.patterns.filter { it.className == "Power" }.map { it.pattern }.toSet()
+        assertEquals(setOf("GND", "OUT"), drawn.powered())
+        // Where a sheet is edited, and where only the update of a board can tell.
+        val renamed = drawn.withLabels(mapOf("OUT" to "AUX"))
+        assertEquals(setOf("GND", "AUX"), renamed.withNetEntriesKeptFrom(drawn) { source(it).boardNetlist() }.powered())
+        val project = whole.withSchematic(renamed)
+        val updates = project.updated(project.source(), FOOTPRINTS)
+        assertEquals(setOf("GND", "AUX"), checkNotNull(project.withUpdates(updates).loadSchematic()).powered())
+        // Two that swap names.
+        val swapped = whole.withSchematic(drawn.withLabels(mapOf("OUT" to "MID", "MID" to "OUT")))
+        val both = swapped.updated(swapped.source(), FOOTPRINTS)
+        val entry = swapped.entriesOfReusedNames(both).single()
+        assertEquals(listOf("OUT", "MID", listOf("Power")), listOf(entry.net, entry.now, entry.classes))
+        assertEquals(setOf("GND", "OUT"), checkNotNull(swapped.withUpdates(both).loadSchematic()).powered())
+        assertEquals(setOf("GND", "MID"), checkNotNull(swapped.withUpdates(both, setOf("OUT")).loadSchematic()).powered())
+    }
+
+    @Test
+    fun aBoardThatIsNotAsItsSchematicSaysIsMarkedOnce() {
+        val whole = amp().updated()
+        assertEquals(whole.head to true, whole.withUnmatchedMarked(whole.source()).let { it.head to (it === whole) })
+        val marked = amp().let { it.withUnmatchedMarked(it.source()) }
+        assertEquals(false, marked.readBoard(marked.head.boards.single()).taken.isKnown)
+        val matched = marked.updated()
+        assertEquals(true, matched.readBoard(matched.head.boards.single()).taken.isKnown)
+    }
 
     @Test
     fun aCopyStartsWithWhatIsChosen() {
