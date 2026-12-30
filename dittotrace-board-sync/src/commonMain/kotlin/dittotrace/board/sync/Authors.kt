@@ -62,6 +62,9 @@ internal class Authors(private val board: Board, private val answers: Map<Questi
     val ofBoard = LinkedHashMap<ChangeId, SingleChange>()
     val questions = LinkedHashMap<QuestionId, Question>()
 
+    /** Whether anything of [footprint] was changed on the board. */
+    fun hasChanged(footprint: Footprint): Boolean = footprint.id in hands
+
     /** Whether [fact] of [footprint] was changed on the board. */
     fun <T> isOfBoard(footprint: Footprint, fact: Fact<T>): Boolean =
         hands[footprint.id]?.let { fact.of(it.now) != fact.of(it.then) } == true

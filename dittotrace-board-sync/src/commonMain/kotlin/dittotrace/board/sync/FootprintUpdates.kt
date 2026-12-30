@@ -21,11 +21,14 @@ internal class FootprintUpdates(
     private val options: BoardUpdateOptions,
     private val nets: () -> NetPlan,
 ) {
-    /** Whether [fact] of [footprint] is to be [wanted] from now on, and not [now]. */
-    private fun <T> takes(footprint: Footprint, fact: Fact<T>, now: T, wanted: T, text: String): Boolean {
-        val isWanted = now != wanted && authors.isForSchematic(footprint, fact, wanted) &&
-            log.wants(footprint.change(fact.kind, fact.detail), text)
-        if (isWanted || now == wanted) authors.settle(footprint, fact)
+    /** Whether the [fact] of [footprint] is to be [wanted] from now on, and not [now]. */
+    private inline fun <T> takes(footprint: Footprint, now: T, wanted: T, fact: () -> Fact<T>, text: () -> String): Boolean {
+        // This is asked for every field of every part, of which hardly any are otherwise.
+        if (now == wanted && !authors.hasChanged(footprint)) return false
+        val it = fact()
+        val isWanted = now != wanted && authors.isForSchematic(footprint, it, wanted) &&
+            log.wants(footprint.change(it.kind, it.detail), text())
+        if (isWanted || now == wanted) authors.settle(footprint, it)
         return isWanted
     }
 
@@ -49,12 +52,14 @@ internal class FootprintUpdates(
     private fun named(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         var updated = footprint
         val value = part.value(variant)
-        val text = "Changed ${footprint.reference} reference designator to ${part.reference}."
-        if (takes(footprint, Fact.REFERENCE, footprint.reference, part.reference, text)) {
+        val name = footprint.reference
+        if (takes(footprint, name, part.reference, { Fact.REFERENCE }) { "Changed $name reference designator to ${part.reference}." }) {
             updated = updated.withField(FootprintField.REFERENCE, part.reference)
         }
-        val ofValue = "Changed ${part.reference} value from ${footprint.value} to $value."
-        if (takes(footprint, Fact.field(FootprintField.VALUE), footprint.value, value, ofValue)) {
+        val isNew = takes(footprint, footprint.value, value, { Fact.field(FootprintField.VALUE) }) {
+            "Changed ${part.reference} value from ${footprint.value} to $value."
+        }
+        if (isNew) {
             updated = updated.withField(FootprintField.VALUE, value)
         }
         return updated
@@ -79,8 +84,10 @@ internal class FootprintUpdates(
             for ((name, value) in wanted) {
                 // A field with nothing in it says no more than none does.
                 val old = own[name].orEmpty()
-                val text = "Changed ${footprint.reference} field '$name' from '$old' to '$value'."
-                if (takes(footprint, Fact.field(name), old, value, text)) updated = updated.withField(name, value)
+                val isNew = takes(footprint, old, value, { Fact.field(name) }) {
+                    "Changed ${footprint.reference} field '$name' from '$old' to '$value'."
+                }
+                if (isNew) updated = updated.withField(name, value)
             }
         }
         val extra = own.keys.filter { it !in wanted && it != FootprintField.DATASHEET && it != FootprintField.DESCRIPTION }
@@ -138,8 +145,10 @@ internal class FootprintUpdates(
             return wants(name, "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute.") == isWanted
         }
         fun update(isWanted: Boolean, attribute: Footprint.Attribute, name: String) {
-            val text = "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute."
-            if (!takes(footprint, Fact.attribute(attribute, name), attribute in attributes, isWanted, text)) return
+            val isNew = takes(footprint, attribute in attributes, isWanted, { Fact.attribute(attribute, name) }) {
+                "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute."
+            }
+            if (!isNew) return
             if (isWanted) attributes += attribute else attributes -= attribute
         }
         val wanted = wantedAttributes(part, variant)
@@ -156,7 +165,7 @@ internal class FootprintUpdates(
 
     private fun connected(footprint: Footprint, old: Footprint?, part: DesignPart): Footprint {
         val names = footprint.wantedNets(part)
-        val kept = if (old == null) emptySet() else keptPads(footprint, old, names)
+        val kept = if (old == null || !authors.hasChanged(old)) emptySet() else keptPads(footprint, old, names)
         return footprint.copy(
             pads = footprint.pads.mapIndexed { i, pad ->
                 val pin = part.pin(pad.number)

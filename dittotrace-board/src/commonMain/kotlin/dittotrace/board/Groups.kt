@@ -97,6 +97,9 @@ data class Constraint(
     override val isLocked: Boolean get() = false
     override val layers: LayerSet get() = LayerSet.NONE
 
+    /** Whether this holds a gap to a whole line, circle or arc, and not how far two places are apart. */
+    val isGap: Boolean get() = kind == Kind.FIXED_LENGTH && members.size == 2 && members.any { it.anchor == Anchor.WHOLE }
+
     enum class Kind(val hasLength: Boolean = false, val hasAngle: Boolean = false) {
         COINCIDENT,
         HORIZONTAL,

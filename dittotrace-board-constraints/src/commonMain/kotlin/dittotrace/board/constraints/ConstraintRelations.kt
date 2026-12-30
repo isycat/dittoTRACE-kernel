@@ -34,6 +34,7 @@ internal class ConstraintRelations(
     private val constants: MutableSet<Int>,
 ) {
     private val system = numbers.system
+    private val gaps = GapRelations(numbers, ::constant)
 
     /** What [constraint] says, null where it does not fit its items. */
     fun of(constraint: Constraint): List<Relation>? {
@@ -137,10 +138,17 @@ internal class ConstraintRelations(
             if (constraint.isDriving) body.length = length
             return listOf(Distance(body.line.start, body.line.end, length))
         }
+        if (constraint.isGap) return gap(constraint.members, value)
         val (a, b) = anchors(constraint.members) ?: return null
         val straight = orthogonal(constraint.members) ?: return listOf(Distance(a, b, constant(value)))
         val (first, second) = if (straight.isVertical) a.y to b.y else a.x to b.x
         return listOf(Apart(first, second, constant(if (system[second] >= system[first]) value else -value)))
+    }
+
+    private fun gap(members: List<Constraint.Member>, value: Double): List<Relation>? {
+        val wholes = members.mapNotNull(::whole)
+        if (wholes.size == 2) return gaps.of(wholes[0], wholes[1], value)
+        return members.firstNotNullOfOrNull(::anchor)?.let { point -> wholes.singleOrNull()?.let { gaps.of(point, it, value) } }
     }
 
     /** The dimension along one axis whose two ends [members] are. */
