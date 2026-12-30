@@ -32,6 +32,7 @@ import dittotrace.model.LayerSet
 import dittotrace.model.Severity
 import dittotrace.model.Uuid
 import dittotrace.model.copperStack
+import dittotrace.work.Room
 import kotlin.math.abs
 
 /** What the work is about: the nets that are routed, and what of the board it may take up again. */
@@ -58,6 +59,9 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     private val fixed: Set<Uuid> = HashSet<Uuid>().also { fixed ->
         if (options.movesOld) board.all<Generator>().forEach { fixed += it.members }
     }
+
+    /** Several ways are tried at once for what is still open. On fine lattices of large areas all of them would take gigabytes together. */
+    val room = Room(MOST_PLACES)
 
     /** The tracks and vias that are not to be laid anew, as their nets are as long as they are to be. */
     var kept: Set<Uuid> = emptySet()
@@ -182,6 +186,9 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     ): Task = Task(this, nets, area, Effort(fineness, care))
 
     companion object {
+        /** The most places that a lattice may have, for all layers and sizes, and all lattices that are worked on at the same time. */
+        const val MOST_PLACES = 60_000_000L
+
         /** So many joints are very many. */
         private const val LARGE = 2_500
         private const val MIDDLING = 500

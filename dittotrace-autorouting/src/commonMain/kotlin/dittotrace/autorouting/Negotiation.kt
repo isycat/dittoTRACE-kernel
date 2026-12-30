@@ -78,7 +78,12 @@ internal class Negotiation(
 
     /** Makes them better, if there is time for that. */
     fun finish() {
-        if (pace == Pace.THRIFTY && !isLarge) thrift.push(isTime = costs.isStraight)
+        if (pace != Pace.THRIFTY || isLarge) return
+        thrift.push()
+        if (!costs.isStraight) return
+        // Now that there are few vias it matters more that ways are straight.
+        val straighter = costs.withDearBends(DEARER_BENDS)
+        Thrift(ground, straighter, plans, workers.map { it.with(straighter) }, stop, isLarge, glimpses).shuffle()
     }
 
     /** How many links are laid anew without any gain before it gives up. */
@@ -306,6 +311,9 @@ internal class Negotiation(
     }
 
     private companion object {
+        /** How many times as much bends cost in the end. With more than that there are more vias again. */
+        const val DEARER_BENDS = 3
+
         /** Where more changed than so many places all is looked at, as that is as quick. */
         const val FEW = 200
 

@@ -15,6 +15,7 @@ import dittotrace.model.LayerSet
 import dittotrace.routing.BoardLayerNumbers
 import dittotrace.routing.NoNet
 import dittotrace.routing.RoutingBench
+import dittotrace.work.Room
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
 import kotlin.random.Random
@@ -38,6 +39,9 @@ internal class Task(
     private val neatness: Neatness = Neatness.BUNDLED,
 ) {
     val options: AutoRouteOptions get() = scope.options
+
+    /** For the places of the lattices that are worked on at the same time. */
+    val room: Room get() = scope.room
 
     val isMiddling: Boolean get() = scope.isMiddling
 
@@ -134,6 +138,11 @@ internal class Pass(
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
         val local = LocalRules.of(bench, sizes.all)
         val lattice = lattice(sizes, bench, local)
+        val need = lattice.size.toLong() * lattice.layers * sizes.all.size
+        return task.room.with(need) { routed(wirings, bench, sizes, local, lattice) }
+    }
+
+    private fun routed(wirings: List<NetWiring>, bench: RoutingBench, sizes: SizeClasses, local: LocalRules?, lattice: Lattice): RuleBook {
         val ground = Ground(lattice, sizes.all, local?.Map(lattice), hasCompany = task.isBundled)
         val numbers = wirings.withIndex().associate { (i, wiring) -> wiring.net to i + 1 }
         Surveyor(bench, ground, task, local) { numbers[it] ?: 0 }.survey()
@@ -275,7 +284,7 @@ internal class Pass(
 
     private companion object {
         const val MARGIN = 1_000_000
-        const val MOST_PLACES = 60_000_000L
+        const val MOST_PLACES = Scope.MOST_PLACES
 
         /** Pads narrower than so many places need the lattice to go through their middles. */
         const val SMALL_PAD = 6

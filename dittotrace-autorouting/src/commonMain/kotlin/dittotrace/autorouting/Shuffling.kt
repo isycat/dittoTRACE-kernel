@@ -1,11 +1,6 @@
 package dittotrace.autorouting
 
 import dittotrace.work.StopSign
-import dittotrace.work.forEachInParallel
-import dittotrace.work.threadCount
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlin.random.Random
 
 /**
@@ -14,42 +9,25 @@ import kotlin.random.Random
  * it does not depend on how many threads there are.
  */
 internal class Shuffling(
-    ground: Ground,
+    private val lanes: Lanes,
     private val costs: Costs,
-    private val plans: List<NetPlan>,
-    router: NetRouter,
     private val stop: StopSign,
     private val glimpses: Glimpses? = null,
 ) {
-    /** The nets as one thread changes them. */
-    private class Lane(val ground: Ground, val plans: List<NetPlan>, val router: NetRouter) {
-        fun change(number: Int, gone: Set<Link>, news: List<Link>) {
-            val plan = plans[number]
-            router.stamps.change(gone.toList(), plan.replace(gone, news))
-        }
-
-        fun change(number: Int, links: List<Link>) = change(number, plans[number].links.toSet(), links)
-    }
-
     /** Nets with other links than they had, which cost so much [less], all in all. */
     private class Find(val links: Map<Int, List<Link>>, val less: Long)
 
-    private val main = Lane(ground, plans, router)
-    private val lanes = listOf(main) + List(minOf(threadCount, BATCH) - 1) {
-        val copy = Ground(ground.lattice, ground.classes, ground.local, ground)
-        Lane(copy, plans.map(NetPlan::copy), router.on(copy))
-    }
-    private val lattice = ground.lattice
+    private val main = lanes.main
+    private val plans = main.plans
+    private val lattice = main.ground.lattice
 
-    @OptIn(ExperimentalAtomicApi::class)
     fun run() {
         for (first in 0 until TRIES step BATCH) {
             if (stop.isUp()) return
             val vias = plans.flatMap { plan -> plan.links.flatMap { main.router.viasOf(it) } }.distinct()
             if (vias.isEmpty()) return
-            val next = AtomicInt(0)
             val finds = arrayOfNulls<Find>(BATCH)
-            forEachInParallel(BATCH, { lanes[next.fetchAndIncrement()] }) { lane, i -> finds[i] = find(lane, vias, Random(first + i)) }
+            lanes.forEachInParallel(BATCH) { lane, i -> finds[i] = find(lane, vias, Random(first + i)) }
             val changed = HashSet<Int>()
             for (find in finds.filterNotNull().sortedByDescending { it.less }) {
                 if (find.links.keys.none { it in changed } && isTaken(find)) changed += find.links.keys
@@ -123,7 +101,7 @@ internal class Shuffling(
             for ((number, links) in old) main.change(number, links)
             return false
         }
-        for (lane in lanes.drop(1)) for (number in find.links.keys) lane.change(number, plans[number].links.toList())
+        lanes.follow(find.links.keys)
         return true
     }
 

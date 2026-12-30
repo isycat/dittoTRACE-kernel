@@ -7,7 +7,7 @@ internal class Costs(
     /** What a via costs. */
     val via: Int,
     /** What a step along a row and one along a column cost on each layer. */
-    steps: List<Pair<Int, Int>>,
+    private val steps: List<Pair<Int, Int>>,
     /** For each layer whether tracks can go along it. On others they can only end, at planes. */
     val isOpen: BooleanArray,
     /** What a search takes each step to cost that is still ahead: with more than [STEP] it is faster, but misses some short ways. */
@@ -16,10 +16,15 @@ internal class Costs(
     val isStraight: Boolean = false,
     /** What a step costs on top where no other track is right beside it that goes the same way. */
     val alone: Int = 0,
+    /** How many times as much bends cost as usual. */
+    private val bends: Int = 1,
 ) {
+    /** The same with bends that cost so much [dearer]. */
+    fun withDearBends(dearer: Int): Costs = Costs(via, steps, isOpen, stepAhead, isStraight, alone, dearer)
+
     /** What a bend by an eighth of a turn costs, and one by a quarter. */
-    val eighthTurn = if (isStraight) DEAR_EIGHTH_TURN else EIGHTH_TURN
-    val quarterTurn = if (isStraight) DEAR_QUARTER_TURN else QUARTER_TURN
+    val eighthTurn = bends * if (isStraight) DEAR_EIGHTH_TURN else EIGHTH_TURN
+    val quarterTurn = bends * if (isStraight) DEAR_QUARTER_TURN else QUARTER_TURN
 
     /** What a step costs on each layer in each direction, in eighths of a turn from up. */
     val step: Array<IntArray> = Array(steps.size) { layer ->

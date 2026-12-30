@@ -13,6 +13,9 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, p
     /** Another one that does the same on [ground]. */
     fun on(ground: Ground) = NetRouter(ground, costs, distances)
 
+    /** Another one on the same ground that goes by other [costs]. */
+    fun with(costs: Costs) = NetRouter(ground, costs, distances)
+
     /** The links of [plan] as a job sees them. */
     class State(val plan: NetPlan, val links: MutableList<Link>) {
         val groups = plan.groups(links)

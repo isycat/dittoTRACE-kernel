@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.geometry.Polyline
+import kotlin.math.abs
 
 /** Copper of a net that is joined already. */
 internal class Part(
@@ -98,9 +99,28 @@ internal class NetPlan(
 
     /** Takes over the links of [other], which stands for the same net. */
     fun become(other: NetPlan) {
-        links.clear()
-        links += other.links
+        become(other.links.toList())
         nextLink = maxOf(nextLink, other.nextLink)
+    }
+
+    /** Has [links] and no others. */
+    fun become(links: List<Link>) {
+        this.links.clear()
+        this.links += links
+        skipNumbersOf(links)
+    }
+
+    /** Leaves out the numbers of [links], which can come from where the same net got numbers of its own. */
+    private fun skipNumbersOf(links: List<Link>) {
+        nextLink = maxOf(nextLink, 1 + (links.maxOfOrNull { it.number } ?: -1))
+    }
+
+    /** How far around ways are looked for for each of what is missing, or less than 0 where there are none at all. */
+    val looks: List<Int> get() = missing.map { if (it.isShut) -it.margin else it.margin }
+
+    fun lookAsFarAs(looks: List<Int>) = missing.forEachIndexed { i, one ->
+        one.margin = abs(looks[i])
+        one.isShut = looks[i] < 0
     }
 
     /** The first of [count] numbers that no link has had yet. */
@@ -138,6 +158,7 @@ internal class NetPlan(
             if (ready.isEmpty() || waiting.isEmpty()) break
         }
         links += held
+        skipNumbersOf(held)
         return held
     }
 }
