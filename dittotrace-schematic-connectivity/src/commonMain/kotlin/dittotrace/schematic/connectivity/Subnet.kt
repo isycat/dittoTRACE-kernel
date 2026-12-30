@@ -9,6 +9,7 @@ import dittotrace.schematic.LabelShape
 import dittotrace.schematic.PinType
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.PowerScope
+import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicTexts
 import dittotrace.schematic.Sheet
 import dittotrace.schematic.SheetPlace
@@ -182,6 +183,14 @@ internal class SubnetBuilder(
         const val NET_CLASS_FIELD = "Netclass"
     }
 }
+
+/** Whether a label of this can give a class to a net. */
+val Schematic.hasLabelClasses: Boolean
+    get() = files.values.any { file ->
+        file.items.items.any { item ->
+            item is Label && item.fields.any { it.name == SubnetBuilder.NET_CLASS_FIELD && it.text.isNotEmpty() }
+        }
+    }
 
 private fun SchematicTexts.value(symbol: PlacedSymbol): String =
     symbol.symbol.field(FieldKind.VALUE)?.let { shown(TextOwner.OfSymbol(symbol), it) }.orEmpty()
