@@ -1,9 +1,12 @@
 package dittotrace.work
 
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalAtomicApi::class)
 class ParallelTest {
     @Test
     fun givesResultsInOrder() {
@@ -73,5 +76,19 @@ class ParallelTest {
         val sign = StopSign { true }
         assertFailsWith<Stopped> { mapInParallel(100) { sign.check() } }
         StopSign.NEVER.check()
+    }
+
+    @Test
+    fun noDeskIsSharedAndNoMoreThanThereAreAreUsed() {
+        // Each notes how many are at it. There are fewer than threads on most machines, and that is what bounds the memory they hold.
+        val desks = List(3) { AtomicInt(0) }
+        val results = mapInParallel(500, desks) { desk, i ->
+            val before = desk.fetchAndAdd(1)
+            val inner = mapInParallel(3) { it }.sum()
+            desk.fetchAndAdd(-1)
+            Triple(i, before, inner)
+        }
+        assertEquals(List(500) { Triple(it, 0, 3) }, results)
+        assertEquals(emptyList(), mapInParallel(0, desks) { _, i -> i })
     }
 }

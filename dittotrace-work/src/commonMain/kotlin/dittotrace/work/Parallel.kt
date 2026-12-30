@@ -18,8 +18,11 @@ internal expect fun startOnThreads(count: Int, work: () -> Unit)
 /** What this thread works on together with others, or null while it works on its own. */
 internal expect var atWorkOn: Any?
 
-/** Lets this thread sleep for so many [microseconds] while others work. */
+/** Lets this thread sleep for so many [microseconds] while others work, or longer, where threads can't sleep for so little. */
 internal expect fun rest(microseconds: Long)
+
+/** Tells threads that [rest] that there may be something for them, where they would sleep for too long else. */
+internal expect fun wakeUp()
 
 /** How long a thread rests before it looks for work again: longer each time, so that those at work are not held up. */
 internal class Patience {
@@ -70,7 +73,7 @@ private fun onThreads(work: () -> Unit) {
     startOnThreads(threadCount - 1) {
         team.others.incrementAndFetch()
         team.work.load()?.let(team::runs)
-        team.others.decrementAndFetch()
+        if (team.others.decrementAndFetch() == 0) wakeUp()
     }
     team.runs(work)
     team.work.store(null)
@@ -90,6 +93,7 @@ private fun share(team: Team, work: () -> Unit) {
     val offered = team.offered
     val offer = Offer(work)
     val isOpen = offered.compareAndSet(null, offer)
+    if (isOpen) wakeUp()
     work()
     if (!isOpen) return
     offered.compareAndSet(offer, null)
@@ -109,7 +113,7 @@ internal fun help(patience: Patience) {
         offer.work()
         offered.compareAndSet(offer, null)
     }
-    offer.helpers.decrementAndFetch()
+    if (offer.helpers.decrementAndFetch() == 0) wakeUp()
 }
 
 /**
@@ -133,7 +137,7 @@ fun <S> forEachInParallel(count: Int, state: () -> S, action: (S, Int) -> Unit) 
                 val own = state()
                 while (i < count && failure.load() == null) {
                     action(own, i)
-                    unfinished.decrementAndFetch()
+                    if (unfinished.decrementAndFetch() == 0) wakeUp()
                     i = next.fetchAndIncrement()
                 }
             }
@@ -204,6 +208,8 @@ fun <S, T : Any> mapInParallel(count: Int, needs: List<IntArray>, state: () -> S
                     results[i] = change(own, i, done)
                     for (waiter in waiters[i]) left.decrementAndFetchAt(waiter)
                     unfinished.decrementAndFetch()
+                    // Others may have waited for this one.
+                    wakeUp()
                 }
             }
         }.onFailure { failure.compareAndSet(null, it) }

@@ -22,6 +22,7 @@ class Room(private val most: Long) {
             return work()
         } finally {
             taken.fetchAndAdd(-own)
+            wakeUp()
         }
     }
 
