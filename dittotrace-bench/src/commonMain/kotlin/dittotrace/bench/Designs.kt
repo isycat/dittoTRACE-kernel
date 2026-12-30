@@ -59,7 +59,8 @@ internal val OPERATIONS = setOf(
     "own board open", "own board open without copper", "own board first save", "own board save", "own board open from one file",
     "own board save to one file", "board nets", "board nets after edit", "zone fill", "board check", "board check after edit",
     "schematic open", "schematic save", "schematic nets", "schematic nets after edit", "schematic check", "schematic check after edit",
-    "netlist", "project open as KiCad's", "project open", "project open from one file", "project save as KiCad's", "project save",
+    "netlist", "board compare after edit", "board compare after a wire was moved",
+    "project open as KiCad's", "project open", "project open from one file", "project save as KiCad's", "project save",
     "project save to one file",
 )
 

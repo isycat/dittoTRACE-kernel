@@ -78,14 +78,10 @@ internal class NetPlan(
         }
         for (footprint in linked.filter { it.isFirst }) {
             footprint.old?.let { old ->
-                val names = old.wantedNets(footprint.part)
-                take(
-                    footprint.part.path,
-                    old,
-                    old.pads.indices.groupBy({
-                        old.pads[it].number
-                    }) { names[it] }.mapValues { it.value.toSet() },
-                )
+                // Only pads that were put elsewhere by hand are told apart by what the schematic wants.
+                val names = if (authors.hasChanged(old)) old.wantedNets(footprint.part) else emptyList()
+                val byNumber = names.indices.groupBy({ old.pads[it].number }) { names[it] }
+                take(footprint.part.path, old, byNumber.mapValues { it.value.toSet() })
             }
             wanted.collect(footprint.part.path, footprint.new, footprint.new.wantedNets(footprint.part))
         }
