@@ -54,7 +54,7 @@ class IntList(capacity: Int = DEFAULT_CAPACITY) {
 }
 
 /** Sorts the first [count] of these indices by their [keys]. Indices with equal keys keep their order. */
-internal fun IntArray.sortByKeys(keys: LongArray, count: Int = size) {
+fun IntArray.sortByKeys(keys: LongArray, count: Int = size) {
     for (from in 0 until count step RUN) insertionSort(keys, from, minOf(from + RUN, count))
     if (count <= RUN) return
     var source = this

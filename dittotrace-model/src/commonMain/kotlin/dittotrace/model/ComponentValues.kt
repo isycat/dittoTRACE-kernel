@@ -106,3 +106,10 @@ fun valueNumber(value: String): Double? {
     val number = split.number ?: return null
     return if (split.after.isEmpty()) number else scaleOf(split.after)?.let { number * it }
 }
+
+/** [name] so written that names are the same where they differ only in ways that are easy to overlook, as `+3V3` and `3.3v`. */
+fun lookalike(name: String): String {
+    val split = SplitValue(name.trim())
+    val before = if (split.before == "+") "" else split.before
+    return (before + split.digits + split.after.replace('\u00B5', 'u').replace('\u03BC', 'u')).lowercase()
+}

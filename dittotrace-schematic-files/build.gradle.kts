@@ -3,6 +3,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":dittotrace-schematic"))
+            api(project(":dittotrace-schematic-checks"))
             api(project(":dittotrace-files"))
             implementation(project(":dittotrace-maths"))
         }

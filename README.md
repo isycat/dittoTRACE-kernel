@@ -17,6 +17,8 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-drawing` | Text and shapes as they are drawn: fonts, markup, line breaks, line endings, hatching, hit tests |
 | `dittotrace-expressions` | The `${variables}` and `@{expressions}` in texts |
 | `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
+| `dittotrace-schematic-connectivity` | The nets and buses of a schematic, kept up to date through edits |
+| `dittotrace-schematic-checks` | The electrical and other checks of a schematic; after an edit only what it can change is checked again |
 | `dittotrace-nets` | Net classes, and the nets that bus names spell out |
 | `dittotrace-packing` | Zstandard packing, and the checksums of embedded files |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |

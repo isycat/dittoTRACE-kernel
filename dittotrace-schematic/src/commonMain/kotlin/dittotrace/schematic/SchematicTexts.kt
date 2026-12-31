@@ -88,18 +88,20 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
     }
 
     /** The [text] of something on a sheet, as it is shown or, for [TextUse.CHECKED], as rule checks see it. */
-    fun shown(text: String, owner: TextOwner, use: TextUse = TextUse.SHOWN): String =
-        VariableText.withoutMarks(resolved(unescaped(text), owner, use, 0))
+    fun shown(text: String, owner: TextOwner, use: TextUse = TextUse.SHOWN): String = read(resolved(unescaped(text), owner, use, 0), use)
 
     fun shown(owner: TextOwner.OfSymbol, field: Field, use: TextUse = TextUse.SHOWN): String =
-        VariableText.withoutMarks(fieldText(owner.symbol, field, use, 0))
+        read(fieldText(owner.symbol, field, use, 0), use)
 
     fun shown(place: SheetPlace, field: Field): String = VariableText.withoutMarks(sheetField(place, field, 0))
 
-    /**
-     * The [text] of a drawing sheet about the page of [place], where [program] names what draws it. Where rule checks read it,
-     * what is kept from being filled in keeps its backslash.
-     */
+    /** The [text] that every symbol on the sheet of [place] has that is drawn as [symbol]. */
+    fun shownOn(symbol: LibrarySymbol, text: String, place: SheetPlace, use: TextUse = TextUse.SHOWN): String {
+        val source = VariableSource { libraryVariable(symbol, it, 1) ?: sheetVariable(it, place, 1) }
+        return read(VariableText(evaluator, source).resolved(unescaped(text), use), use)
+    }
+
+    /** The [text] of a drawing sheet about the page of [place], where [program] names what draws it. */
     fun onFrame(text: String, place: SheetPlace, program: String, use: TextUse = TextUse.SHOWN): String {
         val source = VariableSource { name ->
             when (name) {
@@ -112,9 +114,11 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
                 else -> variable(name, TextOwner.OfSheet(place))
             }
         }
-        val filled = VariableText(evaluator, source).resolved(text, use)
-        return VariableText.withoutMarks(filled, withBackslash = use == TextUse.CHECKED)
+        return read(VariableText(evaluator, source).resolved(text, use), use)
     }
+
+    /** Rule checks see the backslash that keeps a variable from being filled in, so they do not take it for one without a value. */
+    private fun read(filled: String, use: TextUse) = VariableText.withoutMarks(filled, withBackslash = use == TextUse.CHECKED)
 
     /** The names of the sheets down to [place], after a slash each. With [forNet] they are written as in the names of nets. */
     fun pathName(place: SheetPlace, forNet: Boolean = false): String {

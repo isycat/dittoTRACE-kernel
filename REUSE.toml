@@ -80,6 +80,7 @@ path = [
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/NaturalOrder.kt",
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/StackedPins.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/LibraryIdTest.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/Check.kt",
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SymbolWriter.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/ReferenceSuffixTest.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/TextBox.kt",
@@ -125,6 +126,7 @@ path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxIndex.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Ellipse.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Line.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/PinNetNameTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SchematicFileTest.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -211,6 +213,10 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 path = [
     "dittotrace-drawing/src/commonTest/kotlin/dittotrace/drawing/GraphicTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TriangulationTest.kt",
+    "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/KicadChecksTest.kt",
+    "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/SharedSheetChecksTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ConnectivityTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadNetChainTest.kt",
 ]
 SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.TXT for contributors",
@@ -259,6 +265,24 @@ path = [
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/StackedPinsTest.kt",
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/UuidTest.kt",
     "dittotrace-nets/src/commonTest/kotlin/dittotrace/nets/NetClassTest.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BridgeGraph.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusBinding.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/BusSchema.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Claim.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Connectable.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Connectivity.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Grouping.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetNames.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetPaths.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetState.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Nets.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/PinNetName.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Publisher.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/SheetWiring.kt",
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/Subnet.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/BusSchemaTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/ClaimTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadNetlistTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SymbolLibraryFileTest.kt",
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/PinMaps.kt",
 ]
@@ -778,6 +802,8 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-model/src/commonTest/kotlin/dittotrace/model/NamesTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/KicadConnectivityTest.kt",
+    "dittotrace-schematic-connectivity/src/commonTest/kotlin/dittotrace/schematic/connectivity/WiringTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/SchematicTextsTest.kt",
     "dittotrace-schematic-files/src/commonTest/kotlin/dittotrace/schematic/files/WholeSchematicTest.kt",
 ]
@@ -822,6 +848,80 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/CheckSettings.kt",
+    "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/CheckSettingsReader.kt",
+]
+SPDX-FileCopyrightText = [
+    "2024 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/Exclusions.kt",
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/SheetFile.kt",
+]
+SPDX-FileCopyrightText = [
+    "2009 Jean-Pierre Charras, jaen-pierre.charras@gipsa-lab.inpg.com",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/GroupChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/LibraryChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/PinChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/SchematicChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/SheetChecks.kt",
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/TextChecks.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonMain/kotlin/dittotrace/schematic/checks/WiringChecks.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2018 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-checks/src/commonTest/kotlin/dittotrace/schematic/checks/NetChainChecksTest.kt",
+]
+SPDX-FileCopyrightText = [
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic-connectivity/src/commonMain/kotlin/dittotrace/schematic/connectivity/NetChains.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 KiCad Developers",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
@@ -988,12 +1088,23 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/LibrarySymbol.kt",
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/SymbolParity.kt",
 ]
 SPDX-FileCopyrightText = [
     "2004-2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
     "2008 Wayne Stambaugh <stambaughw@gmail.com>",
     "2022 CERN",
     "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/NetChain.kt",
+]
+SPDX-FileCopyrightText = [
+    "2023 KiCad Developers",
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
@@ -1083,17 +1194,6 @@ SPDX-FileCopyrightText = [
     "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
     "2016 Jean-Pierre Charras, jp.charras at wanadoo.fr",
     "2023 CERN",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-schematic/src/commonMain/kotlin/dittotrace/schematic/SheetFile.kt",
-]
-SPDX-FileCopyrightText = [
-    "2009 Jean-Pierre Charras, jaen-pierre.charras@gipsa-lab.inpg.com",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
