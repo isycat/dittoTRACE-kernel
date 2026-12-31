@@ -5,6 +5,7 @@ import dittotrace.drawing.TextFormat
 import dittotrace.expressions.Surroundings
 import dittotrace.files.Json
 import dittotrace.geometry.Point
+import dittotrace.model.Severity
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath

@@ -64,6 +64,9 @@ data class BoardText(
 data class FootprintField(val name: String, val text: BoardText, val isVisible: Boolean = true) {
     val value: String get() = text.content.text
 
+    fun withValue(value: String): FootprintField =
+        if (value == this.value) this else copy(text = text.copy(content = text.content.copy(text = value), drawn = null))
+
     companion object {
         const val REFERENCE: String = "Reference"
         const val VALUE: String = "Value"

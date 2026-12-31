@@ -64,3 +64,37 @@ Lines of dimensions	KiCad takes them as having no width when it looks for distan
 Widest hole of a slot	KiCad takes a horizontal slot for a round hole as wide as the slot is long. The kernel takes the slot	PlacedTest.aSlotIsAsWideAsItsNarrowSide
 Crossings of the lines of an outline	KiCad stops its search too soon on some outlines and misses crossings. The kernel finds all	FormsTest.outlinesThatCrossAreFound
 Arrows and other endings of copper lines	KiCad leaves them out of the area that zones keep clear of. The kernel counts them	PickingTest.endingsOfLinesArePicked
+Two net classes ask for the same clearance	The class that comes first by priority names it. In KiCad the sort leaves it open	JudgeTest.theWiderClearanceOfTwoClassesHolds
+An item is asked about twice with `insideArea`, for silkscreen and for another constraint	Each answer is right for its question. KiCad keeps the first answer for both	-
+The edge of a board has arcs whose middle, as given, is not halfway	KiCad's arc comes out up to 24 µm off its centre, and zones with it. The kernel's arc goes through the three points	-
+Spokes to round pads and vias	A circle ends in a side of no length in KiCad, which makes one of the four spokes 4 to 9 µm longer. The kernel makes them alike	-
+Zones that keep off slivers a nanometre wide	Corners a nanometre apart are joined in another order, so fills can differ by about as much	-
+A net class that no net uses asks for a wide clearance	KiCad looks further around each zone for it and prunes its fill once more. The kernel looks at the classes in use	-
+A diagonal track that only cuts a corner of a pad or via	KiCad skips such a track only where it is horizontal or vertical, since it multiplies with a direction that was rounded to whole numbers. The kernel skips all of them	aTrackThatOnlyGrazesAViaHasNoTeardrop
+Two teardrops of different nets want the same place	KiCad goes by the ids of the tracks, the kernel by those of the teardrops. The one made second gets what is left	afterAnEditOnlyWhatItTouchesIsMadeAnew
+A teardrop after an edit nearby	KiCad can keep a teardrop narrow that has room again, or leave it out. The kernel gives what it would give for the whole board made anew	afterAnEditOnlyWhatItTouchesIsMadeAnew
+A teardrop on a track that runs against its arc	The middle of the arc is rounded in KiCad before it is turned round, so corners can differ by a nanometre or two	-
+How many violations a check reports	KiCad stops after 199 or 499 of a kind, and after the first of some items. The kernel reports all of them	-
+Where two zones are too close	KiCad reports the first place that it meets, the kernel the nearest. Pairs whose fills overlap though their outlines do not are found as well	-
+How close two arcs are	KiCad goes by points on them, so its distance can be off by some nanometres. The kernel's is exact	-
+Which net class a clearance is named after	Where several give the same clearance, KiCad names one by the order of its tables	-
+Two vias that are too close	KiCad stops at the first layer, the kernel reports every layer of inner copper	-
+A drawing that crosses the board's edge at several places	KiCad reports each crossing, the kernel the worst one of each item	-
+Hidden texts on copper	Their copper is not made, so the kernel does not check their clearance	-
+Mask openings that zones make on mask layers	KiCad does not look for bridges in them, the kernel does	-
+How thin the strokes of an outline font are	KiCad skips letters with holes, the kernel measures them	-
+Copper that is too narrow	KiCad can name an item of another net that is near. The kernel names items of the same net	-
+Variables in the texts of a drawing sheet	The kernel fills in the board's own variables, which KiCad reports as unknown	-
+A pad's layers without a track	KiCad counts them as stubs of no length, the kernel does not	-
+The gap of a differential pair	KiCad reports gaps that are off by less than half a micrometre, the kernel does not	-
+Where creepage is measured from	Where several ways are equally short, KiCad picks one by the order of nets. Ways along the board's outline and holes count within the same tolerance	-
+A round pad that is turned in its footprint	KiCad reports it as different from the library's, though it covers the same copper	-
+A via turned over	The kernel turns its layers and finishes over as well, KiCad leaves them	-
+A picture turned over	It is moved and changes sides, but its pixels stay as they are	-
+Two parts of one reference in a schematic	Each keeps its own pins, KiCad gives the nets of both to the first	-
+A symbol field called "DESCRIPTION"	It keeps its name on the board, KiCad makes it "DESCRIPTION_1"	-
+Pads of an exchanged footprint	A pad takes the net and id only of a pad of the same number, KiCad also of one that is alike	FootprintExchangeTest
+Nets that only tracks are on	An update from the schematic keeps them	-
+Updating a schematic from its board renames a net wherever the schematic names it: labels, sheet pins and the sheets below	KiCad renames one label, which splits the net when others name it too	SchematicUpdateTest.aNetIsRenamedInAllSheets
+Net names that the board made up are not written into the schematic, and nets the board splits, names from power symbols and members of buses are reported and stay	A label for them would change what the schematic connects	SchematicUpdateTest.aNetIsRenamedAllOverTheSheet
+Units of a symbol whose units are locked are not exchanged when a schematic is updated from its board	They are not interchangeable	SchematicUpdateTest.unitsTakeEachOthersPlace

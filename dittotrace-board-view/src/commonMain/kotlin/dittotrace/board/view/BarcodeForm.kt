@@ -47,6 +47,17 @@ class BarcodeForm(val source: Barcode, val text: String, private val fonts: Font
         target.add(area.copy().also { it.inflate(clearance, CornerStyle.CHAMFERED_ACUTE, error) })
     }
 
+    /** The boxes about the symbol and about its text, each grown by [clearance]. */
+    fun hull(clearance: Int): PolygonSet {
+        val symbol = (code as? Modules)?.let(::symbol) ?: return PolygonSet()
+        val parts = listOfNotNull(symbol, if (source.showsText && symbol.isNotEmpty()) caption(symbol.box) else null)
+        return PolygonSet(
+            parts.flatMapTo(mutableListOf()) {
+                PolygonSet(it.box.inflated(clearance)).rotated(source.angle, source.at).polygons
+            },
+        )
+    }
+
     private fun area(): PolygonSet {
         val symbol = (code as? Modules)?.let(::symbol) ?: PolygonSet()
         val whole = symbol.copy()

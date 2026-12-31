@@ -1,6 +1,7 @@
 package dittotrace.geometry
 
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.round
 
 /**
@@ -75,7 +76,13 @@ private class ClipSweep(
     private var top = LongArray(FIRST_ROOM)
     private var bottomMark = IntArray(FIRST_ROOM)
     private var topMark = IntArray(FIRST_ROOM)
-    private var nextAtTop = IntArray(FIRST_ROOM)
+
+    /** The level that [x] was last set for. */
+    private var levelOfX = IntArray(FIRST_ROOM)
+
+    /** Which check of an edge against the one before it is the one that counts. */
+    private var check = IntArray(FIRST_ROOM)
+    private var isTouched = BooleanArray(FIRST_ROOM)
 
     /** 1 where the path goes the way of the sweep and -1 where it goes against it. */
     private var direction = IntArray(FIRST_ROOM)
@@ -93,13 +100,20 @@ private class ClipSweep(
 
     private var firstEdge = NONE
     private var firstLevel = NONE
-    private var firstAtTop = NONE
     private var bandBottom = 0
 
-    /** Whether every edge's [x] is already the one at the top of the band. */
-    private var isAtTop = false
+    /** Where the sweep is: the level that [xNow] is asked for. */
+    private var level = 0
 
-    private val levels = LevelQueue()
+    /** The levels where edges end, and the edges that end at the current one. */
+    private val levels = SweepQueue()
+    private val ending = IntList()
+    private var endingKeys = LongArray(0)
+
+    /** The levels where an edge can come to lie before the one that is before it, and the edges that need to be looked at again. */
+    private val checks = SweepQueue()
+    private var checkCount = 0
+    private val touched = IntList()
     private lateinit var minima: IntArray
     private var nextMinimum = 0
 
@@ -132,6 +146,7 @@ private class ClipSweep(
         sortMinima()
         if (minima.isEmpty()) return true
         var y = popLevel()
+        level = y
         while (!hasFailed) {
             addBounds(y)
             doLevels()
@@ -141,7 +156,7 @@ private class ClipSweep(
             if (nextMinimum == minima.size && levels.isEmpty()) break
             y = popLevel()
             doCrossings(y)
-            doTops(y)
+            doTops()
             doLevels()
         }
         if (!hasFailed) joinRings()
@@ -188,6 +203,17 @@ private class ClipSweep(
         }
     }
 
+    /** Where [e] is at the level of the sweep. Most edges are not asked at most levels. */
+    private fun xNow(e: Int): Int {
+        if (levelOfX[e] != level) setX(e, xAt(e, level).toInt())
+        return x[e]
+    }
+
+    private fun setX(e: Int, to: Int) {
+        x[e] = to
+        levelOfX[e] = level
+    }
+
     private fun addEdge(vertex: Int, goes: Int, minimum: Int): Int {
         var e = freed
         if (e != NONE) {
@@ -199,7 +225,6 @@ private class ClipSweep(
         next[e] = NONE
         previous[e] = NONE
         nextLevel[e] = NONE
-        nextAtTop[e] = NONE
         winding[e] = 0
         otherWinding[e] = 0
         joinedTo[e] = 0
@@ -207,7 +232,7 @@ private class ClipSweep(
         direction[e] = goes
         bottom[e] = input.at[vertex]
         bottomMark[e] = input.mark[vertex]
-        x[e] = bottomOf(e).x
+        setX(e, bottomOf(e).x)
         topVertex[e] = if (goes > 0) input.next[vertex] else input.previous[vertex]
         top[e] = input.at[topVertex[e]]
         topMark[e] = input.mark[topVertex[e]]
@@ -227,7 +252,9 @@ private class ClipSweep(
         top = top.copyOf(size)
         bottomMark = bottomMark.copyOf(size)
         topMark = topMark.copyOf(size)
-        nextAtTop = nextAtTop.copyOf(size)
+        levelOfX = levelOfX.copyOf(size)
+        check = check.copyOf(size)
+        isTouched = isTouched.copyOf(size)
         direction = direction.copyOf(size)
         winding = winding.copyOf(size)
         otherWinding = otherWinding.copyOf(size)
@@ -245,10 +272,14 @@ private class ClipSweep(
         val after = next[e]
         if (before == NONE && after == NONE && e != firstEdge) return
         if (before != NONE) next[before] = after else firstEdge = after
-        if (after != NONE) previous[after] = before
+        if (after != NONE) {
+            previous[after] = before
+            touch(after)
+        }
         // Cleared so that a second call still sees that the edge is gone.
         previous[e] = NONE
         next[e] = NONE
+        check[e] = ++checkCount
         nextLevel[e] = freed
         freed = e
     }
@@ -263,6 +294,15 @@ private class ClipSweep(
         next[right] = left
         previous[left] = right
         next[left] = after
+        touch(right)
+        touch(left)
+    }
+
+    /** Notes that [e] or an edge beside it changed, so that their order has to be looked at. */
+    private fun touch(e: Int) {
+        if (isTouched[e]) return
+        isTouched[e] = true
+        touched.add(e)
     }
 
     // The levels at which something happens.
@@ -277,16 +317,20 @@ private class ClipSweep(
 
     private fun minimumY(index: Int) = vertexAt(input.minima[minima[index]]).y
 
-    /** The next level up. Lowest points wait in their own list until [addBounds] takes them. */
+    /** The next level up, with the edges that end there. Lowest points wait in their own list until [addBounds] takes them. */
     private fun popLevel(): Int {
         val y = if (nextMinimum == minima.size) {
-            levels.first()
+            levels.firstLevel()
         } else if (levels.isEmpty()) {
             minimumY(nextMinimum)
         } else {
-            maxOf(minimumY(nextMinimum), levels.first())
+            maxOf(minimumY(nextMinimum), levels.firstLevel())
         }
-        while (!levels.isEmpty() && levels.first() == y) levels.removeFirst()
+        ending.clear()
+        while (!levels.isEmpty() && levels.firstLevel() == y) {
+            ending.add(levels.firstEdge())
+            levels.removeFirst()
+        }
         return y
     }
 
@@ -341,14 +385,14 @@ private class ClipSweep(
                 pushLevelEdge(right)
             } else {
                 joinRight(right, bottomOf(right), bottomMark[right])
-                levels.add(topOf(right).y)
+                levels.add(topOf(right).y, right)
             }
-            if (isLevel(left)) pushLevelEdge(left) else levels.add(topOf(left).y)
+            if (isLevel(left)) pushLevelEdge(left) else levels.add(topOf(left).y, left)
         }
     }
 
     private fun isInOrder(resident: Int, newcomer: Int): Boolean {
-        if (x[newcomer] != x[resident]) return x[newcomer] > x[resident]
+        if (xNow(newcomer) != xNow(resident)) return xNow(newcomer) > xNow(resident)
         val at = bottomOf(newcomer)
         val turn = orientation(topOf(resident), at, topOf(newcomer))
         if (turn != 0) return turn < 0
@@ -369,6 +413,7 @@ private class ClipSweep(
 
     /** Puts an edge in its place. [finger] is the one put in before it at the same level: the search starts there where it can. */
     private fun insertLeft(e: Int, finger: Int) {
+        touch(e)
         if (firstEdge == NONE) {
             firstEdge = e
             return
@@ -376,11 +421,12 @@ private class ClipSweep(
         if (!isInOrder(firstEdge, e)) {
             next[e] = firstEdge
             previous[firstEdge] = e
+            touch(firstEdge)
             firstEdge = e
             return
         }
         var before = firstEdge
-        if (finger != NONE && x[finger] < x[e] && (previous[finger] == NONE || x[previous[finger]] < x[e])) before = finger
+        if (finger != NONE && xNow(finger) < xNow(e) && (previous[finger] == NONE || xNow(previous[finger]) < xNow(e))) before = finger
         while (next[before] != NONE && isInOrder(next[before], e)) before = next[before]
         if (joinedTo[before] == RIGHT) before = next[before]
         insertRight(before, e)
@@ -389,9 +435,13 @@ private class ClipSweep(
     private fun insertRight(before: Int, e: Int) {
         val after = next[before]
         next[e] = after
-        if (after != NONE) previous[after] = e
+        if (after != NONE) {
+            previous[after] = e
+            touch(after)
+        }
         previous[e] = before
         next[before] = e
+        touch(e)
     }
 
     // Windings. An edge's winding is the larger one, away from zero, of the regions on its two sides.
@@ -577,7 +627,7 @@ private class ClipSweep(
         if (before == NONE || !canJoin(before, e, at)) return
         if (isCrossing) {
             if (squaredLineDistance(at, bottomOf(before), topOf(before)) > JOIN_REACH_LEFT) return
-        } else if (x[e] != x[before]) {
+        } else if (xNow(e) != xNow(before)) {
             return
         }
         if (orientation(topOf(e), at, topOf(before)) == 0) join(before, e, e, at, mark)
@@ -588,7 +638,7 @@ private class ClipSweep(
         if (after == NONE || !canJoin(e, after, at)) return
         if (isCrossing) {
             if (squaredLineDistance(at, bottomOf(after), topOf(after)) > JOIN_REACH_RIGHT) return
-        } else if (x[e] != x[after]) {
+        } else if (xNow(e) != xNow(after)) {
             return
         }
         if (orientation(topOf(e), at, topOf(after)) == 0) join(e, after, e, at, mark)
@@ -699,38 +749,87 @@ private class ClipSweep(
     }
 
     private fun doCrossings(y: Int) {
-        isAtTop = findStretches(y)
-        if (isAtTop) return
+        val isInOrder = isStillInOrder(y)
+        level = y
+        if (isInOrder) return
+        findStretches()
         crossings = 0
         sortStretches(y)
         processCrossings()
     }
 
-    /** Moves every edge to the top of the band and notes the stretches where that puts them out of order; true for none. */
-    private fun findStretches(y: Int): Boolean {
+    /**
+     * Whether no edge comes to lie before the one before it on the way up to [y]. For each edge it is known from where on
+     * that can happen, so most are not looked at.
+     */
+    private fun isStillInOrder(y: Int): Boolean {
+        val from = level
+        val count = touched.size
+        // An edge that changed may do so for the one after it too.
+        for (i in 0 until count) {
+            val after = next[touched[i]]
+            if (after != NONE) touch(after)
+        }
+        var kept = 0
+        var isInOrder = true
+        val all = touched.size
+        for (i in 0 until all) {
+            val e = touched[i]
+            isTouched[e] = false
+            check[e] = ++checkCount
+            if (previous[e] == NONE) continue
+            val at = firstDoubt(previous[e], e, from)
+            if (at >= y) {
+                touched[kept++] = e
+            } else if (at != NO_LEVEL) {
+                checks.add(at, e, checkCount)
+            }
+        }
+        touched.truncate(kept)
+        while (!checks.isEmpty() && checks.firstLevel() >= y) {
+            val e = checks.firstEdge()
+            if (checks.firstNote() == check[e]) touched.add(e)
+            checks.removeFirst()
+        }
+        level = y
+        for (i in touched.indices) {
+            val e = touched[i]
+            isTouched[e] = true
+            if (xNow(previous[e]) > xNow(e)) isInOrder = false
+        }
+        return isInOrder
+    }
+
+    /** The first level above [from] where [right] may come to lie before [left], or [NO_LEVEL] if it can not while both last. */
+    private fun firstDoubt(left: Int, right: Int, from: Int): Int {
+        val leftSlope = slope[left]
+        val rightSlope = slope[right]
+        val a = bottomOf(left)
+        val b = bottomOf(right)
+        if (leftSlope == 0.0 && rightSlope == 0.0 && a.x <= b.x) return NO_LEVEL
+        val lead = (a.x.toDouble() - b.x) + leftSlope * (from.toDouble() - a.y) - rightSlope * (from.toDouble() - b.y)
+        val gain = rightSlope - leftSlope
+        if (lead + gain > -DOUBT) return from - 1
+        if (gain <= 0) return NO_LEVEL
+        val level = from - floor((-DOUBT - lead) / gain)
+        return if (level < maxOf(topOf(left).y, topOf(right).y)) NO_LEVEL else level.toInt()
+    }
+
+    /** Moves every edge to the top of the band and notes the stretches where that puts them out of order. */
+    private fun findStretches() {
         stretchFrom.clear()
         stretchTo.clear()
         stretchLargest.clear()
         stretchFirst.clear()
-        firstAtTop = NONE
-        var lastAtTop = NONE
         var largest = Int.MIN_VALUE
         var place = 0
         var e = firstEdge
         while (e != NONE) {
-            if (topOf(e).y == y) {
-                x[e] = topOf(e).x
-                nextAtTop[e] = NONE
-                if (lastAtTop == NONE) firstAtTop = e else nextAtTop[lastAtTop] = e
-                lastAtTop = e
-            } else {
-                x[e] = bottomOf(e).x + round(slope[e] * (y.toDouble() - bottomOf(e).y)).toInt()
-            }
-            if (x[e] < largest) addToStretch(e, place, largest) else largest = x[e]
+            val here = xNow(e)
+            if (here < largest) addToStretch(e, place, largest) else largest = here
             e = next[e]
             place++
         }
-        return stretchFrom.isEmpty()
     }
 
     /** Grows or starts the stretch that ends at [e] so that it holds each edge before it that is farther right. */
@@ -864,8 +963,6 @@ private class ClipSweep(
             startCollecting()
             cross(e1, e2, at, 0)
             swap(e1, e2)
-            x[e1] = at.x
-            x[e2] = at.x
             joinLeft(e2, at, 0, isCrossing = true)
             joinRight(e1, at, 0, isCrossing = true)
             markCollected(e1, e2)
@@ -906,14 +1003,15 @@ private class ClipSweep(
         topMark[e] = input.mark[v]
         val at = bottomOf(e)
         val mark = bottomMark[e]
-        x[e] = at.x
+        setX(e, at.x)
         setSlope(e)
+        touch(e)
         if (joinedTo[e] != NOT_JOINED) unjoin(e, at, mark)
         if (isLevel(e)) {
             followLevel(e)
             return
         }
-        levels.add(topOf(e).y)
+        levels.add(topOf(e).y, e)
         // Rounded places can hide that edges from one point are in the wrong order.
         var before = previous[e]
         while (before != NONE && bottomOf(before) == at && !isLevel(before) && orientation(topOf(before), at, topOf(e)) > 0) {
@@ -943,18 +1041,18 @@ private class ClipSweep(
     private fun doLevelEdge(e: Int) {
         val y = bottomOf(e).y
         val end = levelEnd(e)
-        if (isHot(e)) levelRuns.add(extend(e, Point(x[e], y), bottomMark[e]))
+        if (isHot(e)) levelRuns.add(extend(e, Point(xNow(e), y), bottomMark[e]))
         while (true) {
             val goesRight: Boolean
             val limit: Int
             if (bottomOf(e).x == topOf(e).x) {
-                limit = x[e]
+                limit = xNow(e)
                 var other = next[e]
                 while (other != NONE && topVertex[other] != end) other = next[other]
                 goesRight = other != NONE
             } else {
                 limit = topOf(e).x
-                goesRight = x[e] < limit
+                goesRight = xNow(e) < limit
             }
             var other = if (goesRight) next[e] else previous[e]
             while (other != NONE) {
@@ -963,7 +1061,7 @@ private class ClipSweep(
                     return
                 }
                 if (end != topVertex[e] && isPastEnd(e, other, limit, goesRight)) break
-                val at = Point(x[other], y)
+                val at = Point(xNow(other), y)
                 startCollecting()
                 if (goesRight) {
                     cross(e, other, at, 0)
@@ -976,7 +1074,7 @@ private class ClipSweep(
                     joinRight(other, at, 0)
                     markCollected(other, e)
                 }
-                x[e] = x[other]
+                setX(e, xNow(other))
                 other = if (goesRight) next[e] else previous[e]
                 ring[e]?.let { levelRuns.add(if (it.frontEdge == e) it.points else out.next[it.points]) }
             }
@@ -990,8 +1088,8 @@ private class ClipSweep(
 
     /** Whether a level edge that does not end the bound ends before it gets to [other]. */
     private fun isPastEnd(e: Int, other: Int, limit: Int, goesRight: Boolean): Boolean {
-        if (if (goesRight) x[other] > limit else x[other] < limit) return true
-        if (x[other] != topOf(e).x || isLevel(other)) return false
+        if (if (goesRight) xNow(other) > limit else xNow(other) < limit) return true
+        if (xNow(other) != topOf(e).x || isLevel(other)) return false
         val after = vertexAt(nextVertex(e))
         val there = xAt(other, after.y)
         return if (goesRight) there >= after.x else there <= after.x
@@ -1012,30 +1110,49 @@ private class ClipSweep(
 
     // Tops.
 
-    private fun doTops(y: Int) {
-        if (isAtTop) {
-            // Only the edges that end here change, and nothing they do changes the order of those still to come.
-            var e = firstAtTop
-            while (e != NONE) {
-                val after = nextAtTop[e]
-                val isGone = previous[e] == NONE && next[e] == NONE && e != firstEdge
-                if (!isGone) if (isHighest(e)) finishBound(e) else passVertex(e)
-                e = after
-            }
-            return
+    /** Only the edges that end here change, and nothing they do changes the order of those still to come. */
+    private fun doTops() {
+        if (ending.size > 1) orderEnding()
+        for (i in ending.indices) {
+            val e = ending[i]
+            val isGone = previous[e] == NONE && next[e] == NONE && e != firstEdge
+            if (!isGone) if (isHighest(e)) finishBound(e) else passVertex(e)
         }
-        var e = firstEdge
-        while (e != NONE) {
-            if (topOf(e).y == y) {
-                x[e] = topOf(e).x
-                if (isHighest(e)) {
-                    e = finishBound(e)
-                    continue
-                }
-                passVertex(e)
-            } else {
-                x[e] = xAt(e, y).toInt()
+    }
+
+    /** Puts the edges that end at this level in order from the left. */
+    private fun orderEnding() {
+        if (ending.size > FEW) {
+            val places = ending.toIntArray()
+            if (endingKeys.size < rows) endingKeys = LongArray(next.size)
+            for (e in places) endingKeys[e] = topOf(e).x.toLong()
+            places.sortByKeys(endingKeys)
+            for (i in places.indices) ending[i] = places[i]
+        } else {
+            for (i in 1 until ending.size) {
+                val e = ending[i]
+                var k = i
+                while (k > 0 && topOf(ending[k - 1]).x > topOf(e).x) ending[k] = ending[--k]
+                ending[k] = e
             }
+        }
+        var from = 0
+        while (from < ending.size) {
+            val at = topOf(ending[from])
+            var to = from + 1
+            while (to < ending.size && topOf(ending[to]) == at) to++
+            if (to - from > 1) orderEndingAt(at, from, to)
+            from = to
+        }
+    }
+
+    /** Edges that end in one point are beside each other, with none but others through that point between them. */
+    private fun orderEndingAt(at: Point, from: Int, to: Int) {
+        var e = ending[from]
+        while (previous[e] != NONE && xNow(previous[e]) == at.x) e = previous[e]
+        var i = from
+        while (i < to && e != NONE) {
+            if (topOf(e) == at) ending[i++] = e
             e = next[e]
         }
     }
@@ -1046,14 +1163,12 @@ private class ClipSweep(
         if (isLevel(e)) pushLevelEdge(e)
     }
 
-    /** Ends two bounds in the highest point they share, and returns the edge after them. */
-    private fun finishBound(e: Int): Int {
-        val before = previous[e]
-        val after = next[e]
-        var partner = after
+    /** Ends two bounds in the highest point they share. */
+    private fun finishBound(e: Int) {
+        var partner = next[e]
         while (partner != NONE && topVertex[partner] != topVertex[e]) partner = next[partner]
         // The partner is a level edge, which ends both when its turn comes.
-        if (partner == NONE) return after
+        if (partner == NONE) return
         val at = topOf(e)
         val mark = topMark[e]
         if (joinedTo[e] != NOT_JOINED) unjoin(e, at, mark)
@@ -1066,7 +1181,6 @@ private class ClipSweep(
         if (isHot(e)) finishRing(e, partner, at, mark)
         removeEdge(e)
         removeEdge(partner)
-        return if (before != NONE) next[before] else firstEdge
     }
 
     // Level runs of two rings, or of one, that lie along each other.
@@ -1206,41 +1320,61 @@ private class ClipSweep(
 
         /** An edge that goes this far sideways for each unit up is as good as level. */
         const val FLAT = 100.0
+
+        /** Edges that are this close may be in either order once their places are rounded. */
+        const val DOUBT = 1e-3
+        const val NO_LEVEL = Int.MIN_VALUE
+        const val FEW = 16
     }
 }
 
-/** The levels still to come, largest first: a heap that can hold the same level more than once. */
-private class LevelQueue {
-    private var heap = IntArray(FIRST_ROOM)
+/** Levels still to come, each with an edge and a note on it, largest first. */
+private class SweepQueue {
+    private var heap = LongArray(FIRST_ROOM)
+    private var notes = IntArray(FIRST_ROOM)
     private var size = 0
 
     fun isEmpty(): Boolean = size == 0
-    fun first(): Int = heap[0]
+    fun firstLevel(): Int = (heap[0] shr Int.SIZE_BITS).toInt()
+    fun firstEdge(): Int = heap[0].toInt()
+    fun firstNote(): Int = notes[0]
 
-    fun add(level: Int) {
-        if (size == heap.size) heap = heap.copyOf(size * 2)
+    fun add(level: Int, edge: Int, note: Int = 0) {
+        if (size == heap.size) {
+            heap = heap.copyOf(size * 2)
+            notes = notes.copyOf(size * 2)
+        }
+        val key = (level.toLong() shl Int.SIZE_BITS) or edge.toLong()
         var i = size++
         while (i > 0) {
             val parent = (i - 1) / 2
-            if (heap[parent] >= level) break
-            heap[i] = heap[parent]
+            if (heap[parent] >= key) break
+            move(parent, i)
             i = parent
         }
-        heap[i] = level
+        heap[i] = key
+        notes[i] = note
     }
 
     fun removeFirst() {
         val last = heap[--size]
+        val note = notes[size]
         var i = 0
         while (true) {
             var child = 2 * i + 1
             if (child >= size) break
             if (child + 1 < size && heap[child + 1] > heap[child]) child++
             if (heap[child] <= last) break
-            heap[i] = heap[child]
+            move(child, i)
             i = child
         }
         heap[i] = last
+        notes[i] = note
+    }
+
+    private fun move(from: Int, to: Int) {
+        heap[to] = heap[from]
+        notes[to] = notes[from]
     }
 
     private companion object {

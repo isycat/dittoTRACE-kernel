@@ -41,8 +41,10 @@ import dittotrace.geometry.picks
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 
-/** Something on a board where it is on the board, alone or as a part of a [footprint]. */
-sealed class PlacedItem(val key: ItemKey, val footprint: Footprint?) {
+/** Something on a board where it is on the board, alone or as a part of the footprint [parent]. */
+sealed class PlacedItem(val key: ItemKey, val parent: FootprintItem?) {
+    val footprint: Footprint? get() = parent?.item
+
     /** The item. Its place is that on the board, but for a pad, which [PadItem.placed] places. */
     abstract val item: BoardItem
 
@@ -110,8 +112,7 @@ class TrackItem(key: ItemKey, override val item: Track) : PlacedItem(key, null) 
     }
 }
 
-class ViaItem(key: ItemKey, override val item: Via) : PlacedItem(key, null) {
-    override val layers: LayerSet get() = item.layers
+class ViaItem(key: ItemKey, override val item: Via, override val layers: LayerSet = item.layers) : PlacedItem(key, null) {
     override val box: Box = item.box
     override val hole: ThickSegment = item.hole
     override val widestHole: ThickSegment = item.widestHole
@@ -121,12 +122,15 @@ class ViaItem(key: ItemKey, override val item: Via) : PlacedItem(key, null) {
     override fun addTo(target: PolygonSet, layer: Layer, clearance: Int, error: Int, side: ErrorSide) =
         target.addCircle(item.at, item.width(layer) / 2 + clearance, error, side)
 
-    override fun covers(p: Point, accuracy: Int): Boolean = shapes().any { it.collides(p, accuracy) }
+    override fun covers(p: Point, accuracy: Int): Boolean = item.stack.shapes.keys.any { layer ->
+        val reach = (item.width(layer) / 2 + accuracy).toLong()
+        (p - item.at).squaredLength <= reach * reach
+    }
 
     override fun shapes(): List<Shape> = item.stack.shapes.keys.map(item::ring)
 }
 
-class PadItem(key: ItemKey, footprint: Footprint, val placed: PlacedPad) : PlacedItem(key, footprint) {
+class PadItem(key: ItemKey, parent: FootprintItem, val placed: PlacedPad) : PlacedItem(key, parent) {
     override val item: Pad get() = placed.pad
     override val layers: LayerSet get() = item.layers
     override val box: Box get() = placed.box
@@ -144,7 +148,7 @@ class PadItem(key: ItemKey, footprint: Footprint, val placed: PlacedPad) : Place
 }
 
 /** A zone. Its shape is its fill; it is picked by its outline. */
-class ZoneItem(key: ItemKey, override val item: Zone, footprint: Footprint? = null) : PlacedItem(key, footprint) {
+class ZoneItem(key: ItemKey, override val item: Zone, parent: FootprintItem? = null) : PlacedItem(key, parent) {
     override val layers: LayerSet get() = item.layers
     override val box: Box = item.outline?.outline?.box ?: Box.EMPTY
 
@@ -182,8 +186,8 @@ class ZoneItem(key: ItemKey, override val item: Zone, footprint: Footprint? = nu
 }
 
 /** Anything whose [form] is the same on all of its layers. */
-class DrawnItem(key: ItemKey, override val item: BoardItem, val form: Form, footprint: Footprint? = null, val isVisible: Boolean = true) :
-    PlacedItem(key, footprint) {
+class DrawnItem(key: ItemKey, override val item: BoardItem, val form: Form, parent: FootprintItem? = null, val isVisible: Boolean = true) :
+    PlacedItem(key, parent) {
     override val layers: LayerSet get() = item.layers
     override val box: Box get() = form.box
 
@@ -211,8 +215,23 @@ class DrawnItem(key: ItemKey, override val item: BoardItem, val form: Form, foot
 }
 
 /** A footprint as a whole. */
-class FootprintItem(key: ItemKey, override val item: Footprint, val form: FootprintForm, val parts: List<PlacedItem>) :
-    PlacedItem(key, null) {
+class FootprintItem(key: ItemKey, override val item: Footprint, val form: FootprintForm) : PlacedItem(key, null) {
+    /** Its pads, texts, drawings, zones and points, each on its own. */
+    val parts: List<PlacedItem> = buildList {
+        val placed = form.placed
+        placed.pads.forEachIndexed { i, pad -> add(PadItem(part(ItemKey.Part.PAD, i), this@FootprintItem, pad)) }
+        placed.fields.forEachIndexed { i, text ->
+            add(DrawnItem(part(ItemKey.Part.FIELD, i), text, form.fields[i], this@FootprintItem, item.fields[i].isVisible))
+        }
+        placed.drawings.forEachIndexed { i, drawing ->
+            form.drawings[i]?.let { add(DrawnItem(part(ItemKey.Part.DRAWING, i), drawing, it, this@FootprintItem)) }
+        }
+        placed.zones.forEachIndexed { i, zone -> add(ZoneItem(part(ItemKey.Part.ZONE, i), zone, this@FootprintItem)) }
+        placed.points.forEachIndexed { i, point -> add(DrawnItem(part(ItemKey.Part.POINT, i), point, formOf(point), this@FootprintItem)) }
+    }
+
+    val pads: List<PadItem> get() = parts.subList(0, item.pads.size).map { it as PadItem }
+
     override val layers: LayerSet get() = item.layers
     override val box: Box get() = form.box
 
@@ -249,6 +268,8 @@ class FootprintItem(key: ItemKey, override val item: Footprint, val form: Footpr
         whole -> body.all { it.isPickedBy(line, whole = true) }
         else -> body.any { it.isPickedBy(line, whole = false) }
     }
+
+    private fun part(part: ItemKey.Part, index: Int) = ItemKey(key.handle, part, index)
 
     private val isBare: Boolean get() = item.pads.isEmpty() && item.zones.isEmpty() && item.drawings.isEmpty()
 }

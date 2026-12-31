@@ -29,11 +29,19 @@ fun PlacedSymbols.baseReference(placed: PlacedSymbol, text: String): BaseReferen
 private fun PlacedSymbols.suffixOf(place: SheetPlace) = if (schematic.settings.usesReferenceSuffixes) place.referenceSuffix else ""
 
 /** This with [base] as the reference of [placed], and of its copies on other sheets where these share one. */
-fun Schematic.withReference(placed: PlacedSymbol, base: String): NumberingResult.Done {
+fun Schematic.withReference(placed: PlacedSymbol, base: String): NumberingResult.Done =
+    withReferences(PlacedSymbols(this).sharing(placed).map { it to base })
+
+/** This with new references for symbols, and for their copies on other sheets where these share one. */
+fun Schematic.withBoardReferences(references: List<Pair<PlacedSymbol, String>>): Schematic {
     val symbols = PlacedSymbols(this)
-    val isShared = settings.usesReferenceSuffixes && !symbols.hasDifferentUnits(placed.symbol)
-    val copies = if (isShared) hierarchy.showing(placed.place.file.orEmpty()).map { PlacedSymbol(it, placed.symbol) } else listOf(placed)
-    return withReferences(copies.map { it to base })
+    return withReferences(references.flatMap { (placed, base) -> symbols.sharing(placed).map { it to base } }).schematic
+}
+
+private fun PlacedSymbols.sharing(placed: PlacedSymbol): List<PlacedSymbol> {
+    val isShared = schematic.settings.usesReferenceSuffixes && !hasDifferentUnits(placed.symbol)
+    if (!isShared) return listOf(placed)
+    return schematic.hierarchy.showing(placed.place.file.orEmpty()).map { PlacedSymbol(it, placed.symbol) }
 }
 
 /** What a board asks a symbol to be called. */

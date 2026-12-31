@@ -68,6 +68,12 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
     /** The places tracks go to: the middles of the shapes. */
     val centers: List<Point> by lazy(LazyThreadSafetyMode.PUBLICATION) { pad.stack.shapes.keys.map(::center).distinct().sorted() }
 
+    /** The pad in the middle of the plane without its turn, with the copper of [layer] about that point. */
+    fun upright(layer: Layer): PlacedPad {
+        val stack = pad.stack.withShapes { if (it == pad.stack.shape(layer)) it.copy(offset = Point.ZERO) else it }
+        return PlacedPad(pad.copy(at = Point.ZERO, stack = stack), transform.copy(offset = Point.ZERO, rotation = -pad.angle))
+    }
+
     /** The hole, or null for a pad without one. */
     val hole: ThickSegment? = pad.stack.drill?.let { drill ->
         val halfX = drill.size.x / 2
@@ -149,7 +155,8 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
         }
     }
 
-    private fun cornerRadius(own: PadShape, size: Point) = (minOf(size.x, size.y) * own.cornerRatio).rounded()
+    /** The radius of the round corners of a shape of this pad that is of a [size]. */
+    fun cornerRadius(own: PadShape, size: Point) = (minOf(size.x, size.y) * own.cornerRatio).rounded()
 
     private fun PolygonSet.addRectangle(own: PadShape, size: Point, middle: Point, clearance: Int, error: Int, side: ErrorSide) {
         val isCut = own.kind == PadShape.Kind.CHAMFERED_RECTANGLE

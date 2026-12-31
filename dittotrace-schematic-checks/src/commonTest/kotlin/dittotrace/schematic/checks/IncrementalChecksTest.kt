@@ -1,6 +1,7 @@
 package dittotrace.schematic.checks
 
 import dittotrace.geometry.Point
+import dittotrace.model.Severity
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
 import dittotrace.schematic.Line

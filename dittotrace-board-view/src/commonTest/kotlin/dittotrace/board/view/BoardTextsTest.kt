@@ -35,6 +35,13 @@ class BoardTextsTest {
     }
 
     @Test
+    fun aBoardNamesItsVariant() {
+        val board = board("(property \"A\" \"a\")").copy(variants = mapOf("Production" to "Production build"))
+        val shown = listOf("Production", "").map { texts(board, variant = it).filled("\${VARIANT}|\${VARIANT_DESC}") }
+        assertEquals(listOf("Production|Production build", "|"), shown)
+    }
+
+    @Test
     fun cellsKnowWhereTheyAre() {
         val texts = texts(board(""))
         val names = listOf(0 to 0, 0 to 25, 0 to 26, 0 to 51, 0 to 52, 0 to 701, 0 to 702, 1 to 26).map { (row, column) ->

@@ -71,6 +71,28 @@ data class Footprint(
 
     operator fun contains(attribute: Attribute): Boolean = attribute in attributes
 
+    /** What differs in the variant called [name], in capitals or not. */
+    fun variant(name: String): FootprintVariant? = when {
+        name.isEmpty() || variants.isEmpty() -> null
+        else -> variants[name] ?: variants.entries.find { it.key.equals(name, ignoreCase = true) }?.value
+    }
+
+    /** This as it is in the variant called [name], and as it is where there is no such variant. */
+    fun inVariant(name: String): Footprint {
+        val varied = variant(name) ?: return this
+        val flags = listOf(
+            Attribute.NOT_FITTED to varied.isNotFitted,
+            Attribute.NOT_IN_BOM to varied.isNotInBom,
+            Attribute.NOT_IN_SIMULATION to varied.isNotInSimulation,
+            Attribute.NOT_IN_POSITION_FILES to varied.isNotInPositionFiles,
+        )
+        return copy(
+            attributes = attributes.filterTo(HashSet()) { attribute -> flags.none { it.first == attribute && it.second == false } } +
+                flags.filter { it.second == true }.map { it.first },
+            fields = fields.map { field -> varied.fields[field.name]?.let(field::withValue) ?: field },
+        )
+    }
+
     val isNetTie: Boolean get() = netTies.isNotEmpty()
 
     /** Its parts where they are on the board. */

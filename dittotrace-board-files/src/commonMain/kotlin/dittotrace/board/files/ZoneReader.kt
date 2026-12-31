@@ -103,7 +103,7 @@ private class ZoneReader(private val reader: KicadReader, private val frame: Rea
             fills.mapValues { ZoneFill(it.value, islands[it.key].orEmpty()) },
             head.isLocked,
             head.properties,
-        )
+        ).withStyle(style)
     }
 
     private val firstLayer: Layer get() = layers.displayOrder().firstOrNull() ?: Layer.UNDEFINED

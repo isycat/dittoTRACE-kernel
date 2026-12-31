@@ -140,6 +140,7 @@ class LayerSet private constructor(private val low: Long, private val high: Long
         val FRONT_TECHNICAL: LayerSet = of(FRONT_ORDER)
         val BACK_TECHNICAL: LayerSet = of(BACK_ORDER)
         val TECHNICAL: LayerSet = FRONT_TECHNICAL or BACK_TECHNICAL
+        val SILK: LayerSet = Layer.FRONT_SILK + Layer.BACK_SILK
         val FRONT: LayerSet = FRONT_TECHNICAL + Layer.FRONT_COPPER
         val BACK: LayerSet = BACK_TECHNICAL + Layer.BACK_COPPER
         val SIDED: LayerSet = FRONT or BACK

@@ -24,6 +24,7 @@ import dittotrace.geometry.CompoundShape
 import dittotrace.geometry.NoShape
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.RowIndex
 import dittotrace.geometry.Shape
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
@@ -72,12 +73,13 @@ sealed class Node(
         val area: PolygonSet,
         val isThieving: Boolean,
     ) : Node(key, net, LayerSet.of(layer), area.box) {
+        internal val index: RowIndex by lazy { RowIndex(area) }
         override val joints: List<Point> get() = emptyList()
         override val followsNet: Boolean get() = false
         override val kind: Int get() = 0
         override val place: Int get() = (layer.id shl NUMBER_BITS) or number
         override fun copper(layer: Layer): Shape = area
-        override fun covers(p: Point, accuracy: Int): Boolean = if (accuracy == 0) area.covers(p) else area.collides(p, accuracy)
+        override fun covers(p: Point, accuracy: Int): Boolean = if (accuracy == 0) index.covers(p) else area.collides(p, accuracy)
         override fun withNet(net: Int): Node = Island(key, net, layer, number, area, isThieving)
     }
 

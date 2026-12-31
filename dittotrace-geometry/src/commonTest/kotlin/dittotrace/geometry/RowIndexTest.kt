@@ -80,6 +80,30 @@ class RowIndexTest {
         }
         assertEquals(0, mismatches)
     }
+
+    @Test
+    fun shapesMeetTheAreaAsTheyCollideWithIt() {
+        val ring = polygonsOf(squareAt(0, 0, 1000)).also { it.addHole(squareAt(300, 300, 400)) }
+        ring.add(polygonsOf(squareAt(1500, 200, 100)))
+        val index = RowIndex(ring)
+        val places = generateRandomPoints(Box(-200, -200, 1800, 1200), 600, 7)
+        var met = 0
+        for ((i, a) in places.withIndex()) {
+            val b = a + Point(i % 97 - 48, i % 53 - 26) * (i % 9)
+            val shapes = listOf<Shape>(
+                ThickSegment(a, b, i % 41),
+                Rectangle(a, Point(1 + i % 301, 1 + i % 173)),
+                polygonsOf(squareAt(a.x, a.y, 50 + i % 401)),
+            )
+            for (shape in shapes) {
+                assertEquals(ring.collides(shape), index.meets(shape), "$shape")
+                if (index.meets(shape)) met++
+            }
+            assertEquals(ring.collides(a, 0, null), index.covers(a))
+        }
+        assertTrue(met in 600..1800)
+        assertTrue(index.covers(Point(1000, 500)) && index.covers(Point(300, 400)) && !index.covers(Point(500, 500)))
+    }
 }
 
 private class TestPoint(val pt: Point, val expectedInside: Boolean, val description: String)

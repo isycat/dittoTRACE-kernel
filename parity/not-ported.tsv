@@ -418,3 +418,90 @@ BoardTextVarReactive/SpiceOPTokensAreNotRegistered	About the register of texts t
 BoardTextVarReactive/RemoveAllNetInfoDoesNotUseDeletedPointers	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
 BoardTextVarReactive/BarcodeIsRegisteredOnAdd	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
 BoardTextVarReactive/VariantSwitchFiresCrossRefInvalidation	About the register of texts that KiCad keeps beside a board. The kernel finds them in the board when it makes the next view
+Libeval_Compiler/ExpressionStackCapacity	KiCad runs expressions on a stack of fixed size. The kernel's have none
+Libeval_Compiler/ExpressionStackOverflow	KiCad runs expressions on a stack of fixed size. The kernel's have none
+Libeval_Compiler/FieldAliasNormalization	About names that KiCad's rule editor offers
+LibevalStringLiteral/EscapedTextCompilesBackUnchanged	KiCad writes the names of net classes into expressions. The kernel compares classes without text
+/FinishNetlistUpdateClearsDeletedClassPointers	About pointers to classes. A footprint of the kernel holds the names of its classes
+/FinishNetlistUpdatePreservesActiveClassPointers	About pointers to classes. A footprint of the kernel holds the names of its classes
+ComponentClassSettingsTests/DefaultsCompareEqual	Settings are compared to know if a project file has to be written, which the kernel does not do
+ComponentClassSettingsTests/SheetComponentClassFlagAffectsEquality	Settings are compared to know if a project file has to be written, which the kernel does not do
+ComponentClassSettingsTests/AssignmentAffectsEquality	Settings are compared to know if a project file has to be written, which the kernel does not do
+ComponentClassSettingsTests/AssignmentConditionDataAffectsEquality	Settings are compared to know if a project file has to be written, which the kernel does not do
+BoardDesignSettings/PredefinedTrackWidthCyclingMonotonic	Which size a key press picks next is up to the frontend
+BoardDesignSettings/PredefinedViaSizeCyclingMonotonic	Which size a key press picks next is up to the frontend
+BoardDesignSettings/PredefinedDiffPairCyclingMonotonic	Which size a key press picks next is up to the frontend
+BoardDesignSettings/TrackWidthSwitchAdvancesFromConnectedWidth	Which size a key press picks next is up to the frontend
+BoardDesignSettings/OneMalformedPresetDoesNotDropTheRest	Lists of sizes to pick from belong to the frontend
+BoardDesignSettings/AnAbsurdPresetPitchIsClampedOnLoad	Lists of sizes to pick from belong to the frontend
+BoardDesignSettings/MigratedSaveDropsRenamedKeys	The kernel does not write project files
+BoardDesignSettings/LegacyProjectImportKeepsCourtyardRulesAndFillets	Projects from before version 6 are left out
+Zone/SingleLayer	A zone here is plain data with a set of layers and an outline
+Zone/MultipleLayers	A zone here is plain data with a set of layers and an outline
+Zone/RescuedLayers	A zone here is plain data with a set of layers and an outline
+Zone/EmptyZoneGetPosition	A zone here is plain data with a set of layers and an outline
+Zone/ZoneMergeNull	Only the importers of other programs' boards use it
+Zone/ZoneMergeNonNullNoMerge	Only the importers of other programs' boards use it
+Zone/ZoneMergeNonNullMerge	Only the importers of other programs' boards use it
+Zone/ZoneMergeMergeSameGeomDifferentOrder	Only the importers of other programs' boards use it
+Zone/RuleAreaOutlineDrawnAboveCopper	Which outline is painted over which is up to the renderer
+Zone/SaveOrderKeepsCopyWithLongerLayerSet	All sets of layers have one length
+/SameNetBorderIdenticalAcrossFillModes	Zones are always refilled until they settle, so there is one mode
+/FillRefreshNotifiesRatsnest	A fill gives a new board, and nothing is told to listeners
+/DrcMarkerLeavesTeardropsAlone	What a check finds is not an item of the board, so it cannot touch teardrops
+/SolderMaskExpansionPerformance	It measures how fast KiCad's own code is
+/CreepagePerformanceIssue21482	It measures how fast KiCad's own code is
+/CreepageNetBBoxWorkIssue25458	It measures how fast KiCad's own code is
+/PaintedPadMaskApertureMatchesThePlot	The kernel does not draw
+/PaintedPadMaskApertureMatchesThePlotWhenNegative	The kernel does not draw
+/PaintedPadMaskApertureMatchesThePlotForCustomPads	The kernel does not draw
+/DRCSolderMaskBridgeSingleErrorTest	The kernel always reports every fault
+DRCErrorLimit/CapIsExact	The kernel has no limit on the number of faults
+DRCErrorLimit/InitEngineResetsLastErrorCode	The kernel has no limit on the number of faults
+/DRCLineWidthShowMatches	A dialog that lists what a rule fits
+/DRCShowMatchesOnRuleCopperLayer	A dialog that lists what a rule fits
+/DRCTextDimsProgressWithOutlineFont	The checks do not report their progress
+/EdgeClearanceFocusesEdgeCuts	Which layer the editor shows for a fault
+/MarkerLayerTakesPriority	Which layer the editor shows for a fault
+/FallbackToItemLayers	Which layer the editor shows for a fault
+/DRCIncorrectTextMirrorOnHiddenLayers	Which layers the editor shows
+/DRCCopperSliverJsonReportsMarkerLocation	The report files of KiCad's command line
+/DRCJsonReportOmitsUnknownMarkerLocation	The report files of KiCad's command line
+/CreepageSegmentToArcFallbackPicksLowestWeight	The kernel finds creepage in another way, without this fallback
+/DRCPreparedCopperQueryMatchesLegacy	Shortcuts inside KiCad's own checks
+/DRCPreparedCopperFilterInvocationParity	Shortcuts inside KiCad's own checks
+/DRCPreparedCopperCreditUsesMinimumPadding	Shortcuts inside KiCad's own checks
+/DRCCreditCallSitesSatisfyContainment	Shortcuts inside KiCad's own checks
+/DRCGraphicBoundsDoNotContainTheirEffectiveShape	Shortcuts inside KiCad's own checks
+/DRCZoneIndexMatchesOrderedLinearScan	Shortcuts inside KiCad's own checks
+/DRCZonePairEnumerationMatchesNestedLoop	Shortcuts inside KiCad's own checks
+CreepageEngineParity/CreepageBoard	It compares two of KiCad's own ways to find creepage
+CreepageEngineParity/CreepageMalformedEdge	It compares two of KiCad's own ways to find creepage
+CreepageEngineParity/CreepageSlots	It compares two of KiCad's own ways to find creepage
+FootprintCourtyardIndex/MatchesBruteForceScan	An index inside KiCad for its own checks
+/ZoneConnectivityWithBackdrill	It checks nothing
+NetChainTerminalPadAssignment/OnTrunkPredicateRequiresNetcodeMatch	It checks a function written inside the test
+BoardNetlistUpdaterNestedGroups/DryRunDoesNotCreateTheMissingParent	An update gives a new board and leaves the old one, so there is no dry run
+Variant/FootprintVariantCopyAssignment	Copies of C++ objects, and a list for a menu
+Variant/GetVariantNamesForUIFormat	Copies of C++ objects, and a list for a menu
+Variant/PosExportVariantValue	Position files are a fabrication output
+FootprintImportReconciler/EagleBoardResolvesToGeneratedCache	Boards of other programs are not read
+FootprintImportReconciler/AltiumBoardResolvesToGeneratedCache	Boards of other programs are not read
+FootprintImportReconciler/CachedFootprintsMatchPlacedFootprints	Boards of other programs are not read
+FootprintImportReconciler/CachedFootprintsMatchPlacedFootprintsWithoutDefinitions	Boards of other programs are not read
+FootprintImportReconciler/SourceLibraryMissingAFootprintStillReconciles	Boards of other programs are not read
+FootprintImportReconciler/BackSideFootprintsMatchTheirCachedCopy	Boards of other programs are not read
+FootprintImportReconciler/BackSideCustomPadMatchesCachedCopy	Boards of other programs are not read
+FootprintImportReconciler/CachedCustomPadstackKeepsDefinedLayers	Boards of other programs are not read
+FootprintImportReconciler/EasyEdaProV3BoardResolvesToGeneratedCache	Boards of other programs are not read
+FootprintImportReconciler/CollidingNicknameDoesNotStealTheLink	Boards of other programs are not read
+FootprintImportReconciler/SameNameFromDifferentLibrariesKeepsBothDefinitions	Boards of other programs are not read
+FootprintImportReconciler/ExistingUserRowIsNotRepurposed	Boards of other programs are not read
+FootprintImportReconciler/ReconciledFootprintsResolveViaNetlistUpdater	Boards of other programs are not read
+ImportedNetNames/RenamePreservesConnectedItemsAndBothNetIndexes	Importing other programs' files is a later plan
+ImportedNetNames/FootprintFieldsAreFilledNotOverwritten	Importing other programs' files is a later plan
+ImportedNetNames/ReferencesTakeTheSchematicSpelling	Importing other programs' files is a later plan
+ImportedNetNames/InvalidMappingsLeaveEveryNetUnchanged	Importing other programs' files is a later plan
+ImportedNetNames/SimultaneousNameSwapPreservesNetIdentity	Importing other programs' files is a later plan
+ImportedNetNames/ExactNetclassAssignmentsFollowRenamedNets	Importing other programs' files is a later plan
+ImportedNetNames/NetColorAssignmentsFollowRenamedNets	Importing other programs' files is a later plan

@@ -32,6 +32,13 @@ data class Zone(
     enum class Teardrop { AT_PAD, AT_TRACK_END }
 
     val isOnCopper: Boolean get() = layers.intersects(LayerSet.ALL_COPPER)
+
+    /** The zone with this [style]. Thieving copper is on no net and on one layer, so it loses its net and all layers but the first. */
+    fun withStyle(style: ZoneStyle): Zone {
+        if (style.mode != ZoneStyle.Mode.THIEVING || (net == Nets.NONE && layers.size <= 1)) return copy(style = style)
+        val first = layers.displayOrder().first()
+        return copy(style = style, net = Nets.NONE, layers = LayerSet.of(first), fills = fills.filterKeys { it == first })
+    }
 }
 
 /** The copper of a zone on one layer. The polygons numbered in [islands] join nothing. */
