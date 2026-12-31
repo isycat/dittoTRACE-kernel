@@ -17,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LICENCES = (
     ("Boost Software License|boost.org/LICENSE", "BSL-1.0"),
     ("Permission is hereby granted, free of charge", "MIT"),
+    ("Permission to use, copy, modify, and/or distribute this software", "ISC"),
     ("Redistribution and use in source and binary forms", "BSD-3-Clause"),
     ("Licensed under the Apache License", "Apache-2.0"),
     ("SIL Open Font License", "OFL-1.1"),
@@ -48,6 +49,7 @@ def notice(path):
     text = path.read_text(errors="replace")
     comments = text if path.name == "LICENSE" else "\n".join(re.findall(r"/\*.*?\*/|//[^\n]*", text, re.S))
     comments = re.sub(r"\n[ \t]*(\*|//)?[ \t]*", " \n", comments)
+    comments = re.sub(r"Reserved Font \n(Name '[^']*')[^\n]*", r"Reserved Font \1", comments)
     flat = re.sub(r"\s+", " ", comments)
     licences = [name for pattern, name in LICENCES if re.search(pattern, flat, re.I)]
     if not licences:
