@@ -12,6 +12,7 @@ kotlin {
         implementation(project(":dittotrace-board-connectivity"))
         implementation(project(":dittotrace-board-fabrication"))
         implementation(project(":dittotrace-board-files"))
+        implementation(project(":dittotrace-board-sync"))
         implementation(project(":dittotrace-board-format"))
         implementation(project(":dittotrace-board-project"))
         implementation(project(":dittotrace-board-zones"))

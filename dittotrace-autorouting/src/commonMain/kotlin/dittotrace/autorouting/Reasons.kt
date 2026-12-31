@@ -20,6 +20,10 @@ internal class Reasons(private val scope: Scope, private val stop: StopSign) {
             val reason = when {
                 area != null && (gap.from.at !in area || gap.to.at !in area) -> OpenJoint.Reason.OUT_OF_AREA
                 shut != null -> shut
+                scope.sides?.isAcross(
+                    state.book.facts.connectivity.value.wiring(gap.from.node.net),
+                    gap,
+                ) == true -> OpenJoint.Reason.TOO_MANY_VIAS
                 stop.isUp() -> OpenJoint.Reason.STOPPED
                 // What goes when nothing else is there needs no proof, which can take many seconds.
                 (alone[gap.from.node.net] ?: 0) > 0 && proof.isImpossible(gap) -> OpenJoint.Reason.IMPOSSIBLE

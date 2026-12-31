@@ -25,26 +25,88 @@ internal class Errand(
 /** What a net has got already: its vias, and those of its links that are on the maps, which are in nobody's way here. */
 internal class OwnWork(val vias: List<Int>, val links: List<Link>)
 
-/** Finds the cheapest way from one part of a net to another. One thread uses it at a time, and it keeps its memory for the next one. */
-internal class PathSearch(private val ground: Ground, private val costs: Costs, private val company: Company) {
-    private val lattice = ground.lattice
-    private val layers = lattice.layers
-
+/**
+ * What searches note for each place. That is far more than all else takes, so searches of which only one is under way at a time share it. It
+ * is kept from one to the next.
+ */
+internal class SearchMemory {
     // The state of each place in the window: the round it is of, how it was come to, and what that has cost. All is in one number, as
     // most of the time goes into waiting for memory.
-    private var states = LongArray(0)
-    private var viaRounds = IntArray(0)
-    private var viaIsThere = BooleanArray(0)
+    var states = LongArray(0)
+        private set
+    var viaRounds = IntArray(0)
+        private set
+    var viaIsThere = BooleanArray(0)
+        private set
 
     // The round in which a via was tried at each place. The first one leads to all layers, so no later one can be cheaper.
-    private var triedRounds = IntArray(0)
+    var triedRounds = IntArray(0)
+        private set
 
     // The round, whether the way may end at the place, and how often links of the net itself are on the maps there; those for vias come
     // after the last layer.
-    private var marks = IntArray(0)
+    var marks = IntArray(0)
+        private set
+    private var round = 0
+
+    /** What the net itself has beside each place. */
+    val company = OwnCompany()
+
+    /** The number of a new round, for a window with so many places in the [plane] of each of its [layers]. */
+    fun nextRound(plane: Int, layers: Int): Int {
+        if (plane * layers > states.size) {
+            // The old ones are let go of first, so that there is never room for both.
+            states = LongArray(0)
+            marks = IntArray(0)
+            states = LongArray(plane * layers)
+            marks = IntArray(plane * (layers + 1))
+            viaRounds = IntArray(plane)
+            viaIsThere = BooleanArray(plane)
+            triedRounds = IntArray(plane)
+            round = 0
+        }
+        if (++round == MOST_ROUNDS) startOver()
+        return round
+    }
+
+    /** Forgets all rounds before, as their numbers will be used again. */
+    private fun startOver() {
+        states.fill(0)
+        marks.fill(0)
+        viaRounds.fill(0)
+        triedRounds.fill(0)
+        round = 1
+    }
+
+    private companion object {
+        /** As many rounds as there is room for in marks. */
+        const val MOST_ROUNDS = 1 shl (Int.SIZE_BITS - PathSearch.MARK_BITS)
+    }
+}
+
+/** Finds the cheapest way from one part of a net to another. One thread uses it at a time. */
+internal class PathSearch(
+    private val ground: Ground,
+    private val costs: Costs,
+    private val company: Company,
+    private val memory: SearchMemory,
+) {
+    private val lattice = ground.lattice
+    private val layers = lattice.layers
+
+    // Those of the memory, for the errand under way.
+    private var states = NOTHING.states
+    private var viaRounds = NOTHING.viaRounds
+    private var viaIsThere = NOTHING.viaIsThere
+    private var triedRounds = NOTHING.triedRounds
+    private var marks = NOTHING.marks
     private var round = 0
 
     private val queue = BucketQueue()
+
+    // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
+    private val stepX = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
+    private val stepY = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
 
     /** What it costs to go on in a direction so many eighths of a turn from the last one. Sharper turns are not made. */
     private val turnCosts = intArrayOf(0, costs.eighthTurn, costs.quarterTurn, -1, -1, -1, costs.quarterTurn, costs.eighthTurn)
@@ -106,7 +168,16 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
             end = search(errand.turned(), LOOK_BACK)
             if (end != NONE) end = search(errand, Int.MAX_VALUE)
         }
-        return if (end < 0) null else trace(end)
+        return (if (end < 0) null else trace(end)).also { letGo() }
+    }
+
+    /** Another search may make the memory anew, and the old one is not to be kept by this one then. */
+    private fun letGo() {
+        states = NOTHING.states
+        viaRounds = NOTHING.viaRounds
+        viaIsThere = NOTHING.viaIsThere
+        triedRounds = NOTHING.triedRounds
+        marks = NOTHING.marks
     }
 
     /** The place where the way ends, [NONE], or [TOO_FAR] where more than [most] places would have to be looked at. */
@@ -124,18 +195,12 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
         columns = window.width
         rows = window.height
         plane = columns * rows
-        if (plane * layers > states.size) {
-            val size = plane * layers
-            states = LongArray(size)
-            marks = IntArray(size + size / layers)
-            round = 0
-        }
-        if (plane > viaRounds.size) {
-            viaRounds = IntArray(plane)
-            viaIsThere = BooleanArray(plane)
-            triedRounds = IntArray(plane)
-        }
-        if (++round == MOST_ROUNDS) startOver()
+        round = memory.nextRound(plane, layers)
+        states = memory.states
+        viaRounds = memory.viaRounds
+        viaIsThere = memory.viaIsThere
+        triedRounds = memory.triedRounds
+        marks = memory.marks
         visited = 0
         isAtEdge = false
         isCutShort = false
@@ -156,15 +221,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
         if (costs.alone > 0) company.leaveOut(errand.own.links)
         for (link in errand.own.links) markOwn(link, errand.sizes, window)
         queue.clear()
-    }
-
-    /** Forgets all rounds before, as their numbers will be used again. */
-    private fun startOver() {
-        states.fill(0)
-        marks.fill(0)
-        viaRounds.fill(0)
-        triedRounds.fill(0)
-        round = 1
     }
 
     private fun markOwn(link: Link, sizes: SizeClass, window: Window) {
@@ -365,50 +421,55 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
         if (!isTried) goThrough()
     }
 
+    /**
+     * Goes on to the places around. Most of the time of a whole auto trace goes by in here, so all that is the same for each of them is looked
+     * up once, and what rules out the most is looked at first.
+     */
     private fun goAlong(by: Int) {
+        val states = states
+        val stepCosts = costs.step[layer]
+        val tracks = trackMaps[layer]
+        val first = layer * plane
+        val here = global(x, y)
+        val width = lattice.width
         for (way in 0 until WAYS) {
-            val turn = if (by < WAYS) turnCosts[(way - by) and (WAYS - 1)] else 0
-            if (!isInside(x + STEP_X[way], y + STEP_Y[way])) {
+            val nextX = x + stepX[way]
+            val nextY = y + stepY[way]
+            if (!isInside(nextX, nextY)) {
                 isAtEdge = true
-            } else if (turn >= 0) {
-                step(way, turn)
+                continue
             }
+            val turn = if (by < WAYS) turnCosts[(way - by) and (WAYS - 1)] else 0
+            val at = first + nextY * columns + nextX
+            val step = cost + stepCosts[way] + turn
+            // Most places around have been gone on from already, so that is looked at first.
+            if (turn < 0 || bestAt(states[at]) <= step) continue
+            val global = here + stepY[way] * width + stepX[way]
+            if (isOpenTo(tracks[global])) step(at, global, way, step)
         }
     }
 
-    /** Goes on to the next place in the direction [way], where the [turn] into it has a cost too. */
-    private fun step(way: Int, turn: Int) {
-        val nextX = x + STEP_X[way]
-        val nextY = y + STEP_Y[way]
-        val local = nextY * columns + nextX
-        val at = layer * plane + local
-        // Most places around have been gone on from already, so that is looked at first.
-        val state = states[at]
-        val best = if ((state ushr ROUND_SHIFT).toInt() != round) {
-            Int.MAX_VALUE
-        } else if (byOf(state) >= DONE) {
-            0
-        } else {
-            state.toInt()
-        }
-        val step = costs.step[layer][way] + turn
-        if (best <= cost + step) return
-        val global = global(nextX, nextY)
-        val price = placePrice(global, local)
-        val isAlone = costs.alone > 0 && price != CLOSED && !company.isAt(layer, global, way % Company.AXES)
-        val whole = cost + minOf(step + price + if (isAlone) costs.alone else 0, Costs.MOST)
-        if (price == CLOSED || best <= whole) return
-        val all = whole + rest(layer, nextX, nextY)
-        if (isTooDear(all)) return
-        states[at] = stateOf(whole, way)
-        queue.add(all, at, whole)
+    /** What the best way so far to a place with this [state] costs, or 0 where it was gone on from, as there is none better. */
+    private fun bestAt(state: Long): Int {
+        if ((state ushr ROUND_SHIFT).toInt() != round) return Int.MAX_VALUE
+        return if (byOf(state) >= DONE) 0 else state.toInt()
     }
 
-    /** What it costs that others are or were at a place on this layer, or [CLOSED]. */
-    private fun placePrice(global: Int, local: Int): Int {
-        if (!isOpenTo(trackMaps[layer][global])) return CLOSED
-        val isUsed = isUsed(layer, global, local)
-        return if (isUsed && isHard) CLOSED else history(layer, global) + if (isUsed) present else 0
+    /** Goes on in the direction [way] to the place [at], which is [global] on the lattice, where it costs [soFar] without what is there. */
+    private fun step(at: Int, global: Int, way: Int, soFar: Int) {
+        val use = trackUse[layer][global].toInt()
+        val isUsed = use > 0 && use > ownUse(at)
+        val price = soFar - cost + history(layer, global) + if (isUsed) present else 0
+        val best = bestAt(states[at])
+        if ((isUsed && isHard) || best <= cost + minOf(price, Costs.MOST)) return
+        val isAlone = costs.alone > 0 && !company.isAt(layer, global, way % Company.AXES)
+        val whole = cost + minOf(price + if (isAlone) costs.alone else 0, Costs.MOST)
+        if (best <= whole) return
+        val all = whole + rest(layer, x + stepX[way], y + stepY[way])
+        if (!isTooDear(all)) {
+            states[at] = stateOf(whole, way)
+            queue.add(all, at, whole)
+        }
     }
 
     private fun goThrough() {
@@ -446,7 +507,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
             at = when {
                 by == START -> break
                 by >= VIA -> (by - VIA) * plane + inPlane
-                else -> at - STEP_Y[by] * columns - STEP_X[by]
+                else -> at - stepY[by] * columns - stepX[by]
             }
         }
         way.reverse()
@@ -454,6 +515,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
     }
 
     companion object {
+        private val NOTHING = SearchMemory()
         private const val NONE = -1
         private const val TOO_FAR = -2
 
@@ -482,17 +544,10 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs, 
         private const val OWN_BITS = 11
         private const val OWN_MASK = (1 shl OWN_BITS) - 1
         private const val GOAL = 1 shl OWN_BITS
-        private const val MARK_BITS = OWN_BITS + 1
-
-        /** As many rounds as there is room for in marks. */
-        private const val MOST_ROUNDS = 1 shl (Int.SIZE_BITS - MARK_BITS)
+        const val MARK_BITS = OWN_BITS + 1
 
         /** Vias take up more room than a piece of track, so they give way first. */
         private const val VIA_PRESSURE = 3
-
-        // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
-        private val STEP_X = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
-        private val STEP_Y = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
     }
 }
 

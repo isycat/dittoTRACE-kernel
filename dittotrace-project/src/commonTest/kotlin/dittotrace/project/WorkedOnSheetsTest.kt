@@ -83,8 +83,10 @@ class WorkedOnSheetsTest {
         val (after, changes) = start.with(drawn.cut(drawn.part("R3")))
         assertEquals(emptyList(), changes)
         assertEquals(start.nets(), after.nets())
-        val (_, asNew) = start.with(drawn.cut(drawn.part("R3"), keepsLost = false))
-        assertEquals(listOf(ChangeId.Kind.ADD_PART, ChangeId.Kind.REMOVE_PART), asNew.sorted())
+        // One with a new symbol is known by its name, value and footprint.
+        val (linked, asNew) = start.with(drawn.cut(drawn.part("R3"), keepsLost = false))
+        assertEquals(emptyList(), asNew)
+        assertEquals(start.nets(), linked.nets())
     }
 
     @Test

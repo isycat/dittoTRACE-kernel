@@ -15,8 +15,25 @@ import dittotrace.model.Uuid
 import dittotrace.netlist.PartVariant
 
 /** Brings footprints up to date with the parts they are for, but for variants. */
-internal class FootprintUpdates(private val log: UpdateLog, private val options: BoardUpdateOptions) {
-    fun updated(footprint: Footprint, part: DesignPart): Footprint {
+internal class FootprintUpdates(
+    private val log: UpdateLog,
+    private val authors: Authors,
+    private val options: BoardUpdateOptions,
+    private val nets: () -> NetPlan,
+) {
+    /** Whether the [fact] of [footprint] is to be [wanted] from now on, and not [now]. */
+    private inline fun <T> takes(footprint: Footprint, now: T, wanted: T, fact: () -> Fact<T>, text: () -> String): Boolean {
+        // This is asked for every field of every part, of which hardly any are otherwise.
+        if (now == wanted && !authors.hasChanged(footprint)) return false
+        val it = fact()
+        val isWanted = now != wanted && authors.isForSchematic(footprint, it, wanted) &&
+            log.wants(footprint.change(it.kind, it.detail), text())
+        if (isWanted || now == wanted) authors.settle(footprint, it)
+        return isWanted
+    }
+
+    /** [footprint] as [part] says. [old] is what the board had for it, if anything. */
+    fun updated(footprint: Footprint, old: Footprint?, part: DesignPart): Footprint {
         // A footprint that only a variant asks for shows what that variant says.
         val variant = if (isSameFootprint(footprint.source, part.footprint)) {
             null
@@ -27,7 +44,7 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         updated = withFields(updated, part, variant)
         updated = updated.copy(origin = origin(updated, part))
         updated = withAttributes(updated, part, variant)
-        updated = connected(updated, part)
+        updated = connected(updated, old, part)
         updated = withClasses(updated, part)
         return if (updated == footprint) footprint else updated
     }
@@ -35,13 +52,14 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
     private fun named(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         var updated = footprint
         val value = part.value(variant)
-        fun wants(kind: Kind, text: String) = log.wants(footprint.change(kind), text)
-        if (footprint.reference != part.reference &&
-            wants(Kind.REFERENCE, "Changed ${footprint.reference} reference designator to ${part.reference}.")
-        ) {
+        val name = footprint.reference
+        if (takes(footprint, name, part.reference, { Fact.REFERENCE }) { "Changed $name reference designator to ${part.reference}." }) {
             updated = updated.withField(FootprintField.REFERENCE, part.reference)
         }
-        if (footprint.value != value && wants(Kind.VALUE, "Changed ${part.reference} value from ${footprint.value} to $value.")) {
+        val isNew = takes(footprint, footprint.value, value, { Fact.field(FootprintField.VALUE) }) {
+            "Changed ${part.reference} value from ${footprint.value} to $value."
+        }
+        if (isNew) {
             updated = updated.withField(FootprintField.VALUE, value)
         }
         return updated
@@ -64,16 +82,21 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         var updated = footprint
         if (options.updatesFields) {
             for ((name, value) in wanted) {
-                val old = own[name]
                 // A field with nothing in it says no more than none does.
-                if (old.orEmpty() == value) continue
-                val text = "Changed ${footprint.reference} field '$name' from '${old.orEmpty()}' to '$value'."
-                if (wants(name, text)) updated = updated.withField(name, value)
+                val old = own[name].orEmpty()
+                val isNew = takes(footprint, old, value, { Fact.field(name) }) {
+                    "Changed ${footprint.reference} field '$name' from '$old' to '$value'."
+                }
+                if (isNew) updated = updated.withField(name, value)
             }
         }
         val extra = own.keys.filter { it !in wanted && it != FootprintField.DATASHEET && it != FootprintField.DESCRIPTION }
+        val (ofBoard, ofSchematic) = extra.partition { name ->
+            options.updatesFields && own[name].orEmpty().isNotEmpty() && authors.isOfBoard(footprint, Fact.field(name)) &&
+                !authors.isForSchematic(footprint, Fact.field(name), "")
+        }
         if (options.removesExtraFields) {
-            val gone = extra.filter { wants(it, "Removed ${footprint.reference} field '$it', which its symbol does not have.") }
+            val gone = ofSchematic.filter { wants(it, "Removed ${footprint.reference} field '$it', which its symbol does not have.") }
             if (gone.isNotEmpty()) updated = updated.copy(fields = updated.fields.filter { it.name !in gone })
         }
         return updated
@@ -101,6 +124,18 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         )
     }
 
+    private fun wantedAttributes(part: DesignPart, variant: PartVariant?): Set<Footprint.Attribute> {
+        val wanted = part.attributes(variant)
+        // One that only a variant asks for is not fitted in the design itself.
+        val isOnlyForVariant = variant != null && !part.footprint.isEmpty
+        return buildSet {
+            if (wanted.isExcludedFromParts) add(Footprint.Attribute.NOT_IN_BOM)
+            if (wanted.isExcludedFromSimulation) add(Footprint.Attribute.NOT_IN_SIMULATION)
+            if (wanted.isNotFitted || isOnlyForVariant) add(Footprint.Attribute.NOT_FITTED)
+            if (wanted.isExcludedFromPositions) add(Footprint.Attribute.NOT_IN_POSITION_FILES)
+        }
+    }
+
     private fun withAttributes(footprint: Footprint, part: DesignPart, variant: PartVariant?): Footprint {
         if (!options.updatesFields) return footprint
         val attributes = footprint.attributes.toMutableSet()
@@ -110,15 +145,14 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
             return wants(name, "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute.") == isWanted
         }
         fun update(isWanted: Boolean, attribute: Footprint.Attribute, name: String) {
-            if (updated(isWanted, attribute in attributes, name)) attributes += attribute else attributes -= attribute
+            val isNew = takes(footprint, attribute in attributes, isWanted, { Fact.attribute(attribute, name) }) {
+                "${if (isWanted) "Added" else "Removed"} ${footprint.reference} '$name' attribute."
+            }
+            if (!isNew) return
+            if (isWanted) attributes += attribute else attributes -= attribute
         }
-        val wanted = part.attributes(variant)
-        update(wanted.isExcludedFromParts, Footprint.Attribute.NOT_IN_BOM, "exclude from BOM")
-        update(wanted.isExcludedFromSimulation, Footprint.Attribute.NOT_IN_SIMULATION, "exclude from simulation")
-        // One that only a variant asks for is not fitted in the design itself.
-        val isOnlyForVariant = variant != null && !part.footprint.isEmpty
-        update(wanted.isNotFitted || isOnlyForVariant, Footprint.Attribute.NOT_FITTED, "Do not place")
-        update(wanted.isExcludedFromPositions, Footprint.Attribute.NOT_IN_POSITION_FILES, "exclude from position files")
+        val wanted = wantedAttributes(part, variant)
+        for ((attribute, name) in LINKED_NAMES) update(attribute in wanted, attribute, name)
         val hasOtherJumpers = footprint.jumpers.toSet() != part.part.joinedPins.toSet()
         val getsJumpers = hasOtherJumpers && wants("jumpers", "Updated ${footprint.reference} jumper pad groups")
         return footprint.copy(
@@ -129,51 +163,70 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         )
     }
 
-    private fun connected(footprint: Footprint, part: DesignPart): Footprint {
-        val pads = footprint.pads.toTypedArray()
-        val open = HashSet<String>()
-        // In the order of their ids, so that pads of one pin that is left open get the same nets each time.
-        for (i in pads.indices.sortedBy { pads[it].id }) pads[i] = connected(footprint, pads[i], part.pin(pads[i].number), open)
-        return footprint.copy(pads = pads.toList())
+    private fun connected(footprint: Footprint, old: Footprint?, part: DesignPart): Footprint {
+        val names = footprint.wantedNets(part)
+        val kept = if (old == null || !authors.hasChanged(old)) emptySet() else keptPads(footprint, old, names)
+        return footprint.copy(
+            pads = footprint.pads.mapIndexed { i, pad ->
+                val pin = part.pin(pad.number)
+                if (pad.number in kept) {
+                    pad.copy(net = nets().nowByHand(pad.net), pinName = pin?.function.orEmpty(), pinType = pin?.type.orEmpty())
+                } else {
+                    connected(footprint, pad, pin, names[i])
+                }
+            },
+        )
     }
 
-    private fun connected(footprint: Footprint, pad: Pad, pin: PartPin?, open: MutableSet<String>): Pad {
-        val name = "${footprint.reference} pin ${pad.number}"
-        val old = log.nets.name(pad.net)
-        val typed = pad.copy(pinName = pin?.function.orEmpty(), pinType = pin?.type.orEmpty())
-        val isOnCopper = pad.layers.copper.isNotEmpty()
-        if (pin == null || !isOnCopper) {
-            if (old.isNotEmpty()) {
-                val isDone = log.wants(footprint.change(Kind.NET, pad.number), "Disconnected $name.")
-                return if (isDone) typed.copy(net = Nets.NONE) else pad
+    /** The numbers of the pads of [footprint] that were put on their nets on the board, and stay there for all that the schematic says. */
+    private fun keptPads(footprint: Footprint, old: Footprint, names: List<String?>): Set<String> {
+        val kept = HashSet<String>()
+        for ((number, places) in footprint.pads.indices.groupBy { footprint.pads[it].number }) {
+            val fact = Fact.pads(number)
+            if (number.isEmpty() || !authors.isOfBoard(old, fact)) continue
+            val wanted = places.sortedBy { footprint.pads[it].id }.mapTo(LinkedHashSet()) { names[it].orEmpty() }.toList()
+            val now = places.sortedBy { footprint.pads[it].id }.mapTo(LinkedHashSet()) { nets().calls.successor(footprint.pads[it].net) }
+            val isSame = now.toList() == wanted.map(nets().calls::plain)
+            if (isSame) {
+                authors.settle(old, fact)
+            } else if (!authors.isForSchematic(old, fact, wanted, { nets().calls.isSame(it, wanted) }) { it.joinToString() }) {
+                kept += number
+            } else if (log.isChosen(footprint.change(Kind.NET, number))) {
+                authors.settle(old, fact)
             }
-            if (isOnCopper && pad.number.isNotEmpty()) {
+        }
+        return kept
+    }
+
+    /** [pad] on the net that is to be called [name], or on none where that is null. */
+    private fun connected(footprint: Footprint, pad: Pad, pin: PartPin?, name: String?): Pad {
+        val title = "${footprint.reference} pin ${pad.number}"
+        val old = log.oldName(pad.net)
+        val typed = pad.copy(pinName = pin?.function.orEmpty(), pinType = pin?.type.orEmpty())
+        val change = footprint.change(Kind.NET, pad.number)
+        // The net of a pad that stays can be one with another.
+        val stay = nets().now(pad.net)
+        if (name == null) {
+            if (old.isNotEmpty()) {
+                val isLetGo = log.wants(change, "Disconnected $title.")
+                return if (isLetGo) typed.copy(net = Nets.NONE) else pad.copy(net = stay)
+            }
+            if (pad.layers.copper.isNotEmpty() && pad.number.isNotEmpty()) {
                 val symbol = "no pin ${pad.number} in symbol"
                 log.warn("No net found for component ${footprint.reference} pad ${pad.number} ($symbol).")
             }
             return typed.copy(net = Nets.NONE, pinName = "")
         }
-        val net = if (typed.isLeftOpen) openNet(pin.net, open) else pin.net
-        return if (net == old || !wantsNet(footprint, pad, old, net)) typed else typed.copy(net = log.net(net))
-    }
-
-    /** Whether [pad] is to go from the net called [old] to [new]. */
-    private fun wantsNet(footprint: Footprint, pad: Pad, old: String, new: String): Boolean {
-        // Where the whole net is called otherwise now, that is one change and not one for each pad.
-        val isRenamed = old.isNotEmpty() && old !in log.design.nets
-        val change = if (isRenamed) ChangeId(Kind.NET, old, new) else footprint.change(Kind.NET, pad.number)
-        val name = "${footprint.reference} pin ${pad.number}"
-        val isWanted = log.wants(change, if (old.isEmpty()) "Connected $name to $new." else "Reconnected $name from $old to $new.")
-        if (isWanted && old.isNotEmpty()) log.renamed.moved(old, new)
-        return isWanted
-    }
-
-    /** A net for one more pad of a pin that is left open, since such pads are not to be joined to each other. */
-    private fun openNet(net: String, taken: MutableSet<String>): String {
-        var name = net
-        var i = 1
-        while (!taken.add(name) || (name != net && name in log.design.nets)) name = "${net}_${i++}"
-        return name
+        val text = if (old.isEmpty()) "Connected $title to $name." else "Reconnected $title from $old to $name."
+        return when (val way = nets().way(pad.net, name)) {
+            is NetPlan.Way.Stay -> typed.also { if (way.change != null) log.within(way.change) { log.did(text) } }
+            is NetPlan.Way.Merge -> typed.copy(net = way.net).also {
+                log.within(way.change) { log.did(text) }
+                if (way.hasCopper) log.mark(way.change, ChangeEffect.MOVES_COPPER)
+            }
+            is NetPlan.Way.Go -> typed.copy(net = if (log.wants(change, text)) way.net() else stay)
+            NetPlan.Way.Wait -> typed.copy(net = if (log.nets.table.find(stay) == null) Nets.NONE else stay)
+        }
     }
 
     private fun withClasses(footprint: Footprint, part: DesignPart): Footprint {

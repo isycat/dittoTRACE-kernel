@@ -5,6 +5,7 @@ import dittotrace.work.mapInParallel
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
+import kotlin.concurrent.atomics.fetchAndUpdate
 
 /**
  * Saves vias and length once all nets have their ways: these came to be while many were in each other's way, so there are often better
@@ -26,24 +27,36 @@ internal class Thrift(
     /** What places cost before any routes were in each other's way. */
     private val firstHistory = ground.history.map { it.copyOf() }
 
-    /** The nets whose tracks can not get longer for a via less are left as they are. */
-    private val movable = plans.filter { it.share == Pressure.WHOLE }.toSet()
-    private val stamps = workers[0].stamps
-    private val gap = workers[0].gap
+    private val main = Lane(ground, plans, workers[0])
+    private val pushing = Pushing(main, costs, isLarge)
 
-    /** Links of a net, and others that cost less. */
-    private class Offer(val plan: NetPlan, val gone: List<Link>, val news: List<Link>)
+    /** Where several changes are tried at the same time, once it comes to that. */
+    private var lanes: Lanes? = null
 
-    /** Lays what is open still, and nets anew that can do with less, where [isPushing] also those that others have to make way for. */
-    fun run(isPushing: Boolean) {
+    /** Lays what is open still, and nets anew that can do with less where they are in nobody's way. Gives what all cost then. */
+    fun start(): Long {
         firstHistory.forEachIndexed { i, map -> map.copyInto(ground.history[i]) }
         for (share in PRICES) joinOpen(costs.via * share / Pressure.WHOLE)
         saveAlone()
+        return state()
+    }
+
+    /** Lays nets anew that can do with less where others have to make way for them. */
+    fun push() {
         // Where many of these find no room there is none to spare.
         val open = plans.count { it.isOpen }
-        if (!isPushing || open * FEW > plans.size) return
+        if (open * FEW > plans.size) return
+        lanes = Lanes(main, workers)
         saveTogether(costly(), PRICES)
-        saveMore()
+        // Where all is shuffled after this that comes to as little without it, and sooner.
+        if (!costs.isStraight) saveMore()
+        lanes = null
+    }
+
+    /** Lays all anew that is in an area at once, in many places. */
+    fun shuffle() {
+        if (plans.count { it.isOpen } * FEW > plans.size) return
+        Shuffling(Lanes(main, workers), costs, stop, glimpses).run()
     }
 
     /**
@@ -64,8 +77,8 @@ internal class Thrift(
         }
         plans.forEachIndexed { i, plan ->
             if (plan.links == best[i]) return@forEachIndexed
-            val gone = plan.links.toList()
-            stamps.change(gone, plan.replace(gone.toSet(), best[i]))
+            main.change(i, best[i])
+            lanes?.follow(listOf(i))
         }
     }
 
@@ -79,18 +92,20 @@ internal class Thrift(
     private fun saveTogether(all: List<NetPlan>, shares: IntArray, mayLose: Long = 0) {
         for (share in shares) {
             val pressure = Pressure(costs.via * share / Pressure.WHOLE, isHard = false, look = look)
-            forEachOffer(all, pressure) { offer -> push(offer, mayLose = mayLose) }
+            forEachOffer(all, pressure) { offers -> pushAll(offers, mayLose) }
             saveAlone()
         }
     }
 
     /** Lays what is open still where others can make way for it, each place of theirs at a [price]. */
     private fun joinOpen(price: Int) {
-        for (plan in plans) {
-            if (stop.isUp() || !plan.isOpen) continue
+        plans.forEachIndexed { i, plan ->
+            if (stop.isUp() || !plan.isOpen) return@forEachIndexed
             val number = plan.newLinkNumbers(plan.missing.size)
-            val news = workers[0].laid(plan, plan.links, number, Pressure(price, isHard = false, look = look)) ?: continue
-            push(Offer(plan, plan.links.toList(), plan.links + news), isNeeded = true)
+            val news = workers[0].laid(plan, plan.links, number, Pressure(price, isHard = false, look = look)) ?: return@forEachIndexed
+            pushing.push(Offer(i, plan.links.toList(), plan.links + news), isNeeded = true)?.let {
+                lanes?.follow(it.plans.map(plans::indexOf))
+            }
         }
     }
 
@@ -98,15 +113,22 @@ internal class Thrift(
 
     /** The nets that may do with less: on large boards only those with vias or narrower tracks, as there are too many. Those that cost little come first, as they give way easily. */
     private fun costly(): List<NetPlan> = plans.filter { plan ->
-        plan in movable &&
+        plan.isMovable &&
             (!isLarge || plan.parts.any { it.isHint } || plan.links.any { it.sizes !== plan.sizes || workers[0].viasOf(it).isNotEmpty() })
     }.sortedBy { workers[0].costOf(it, it.links) }
 
-    private fun saveAlone() {
+    /** Lays nets anew that can do with less, one after another, where they are in nobody's way. */
+    fun saveAlone() {
         for (round in 0 until if (isLarge) FEW_ROUNDS else MOST_ROUNDS) {
             var isAny = false
             val all = costly().let { if (round % 2 == 1) it.reversed() else it }
-            forEachOffer(all, hard) { offer -> if (Changes().isTaken(offer)) isAny = true }
+            forEachOffer(all, hard) { offers ->
+                for (offer in offers) {
+                    if (!pushing.Changes().isTaken(offer)) continue
+                    isAny = true
+                    lanes?.follow(listOf(offer.number))
+                }
+            }
             if (!isAny || stop.isUp()) return
         }
     }
@@ -121,111 +143,61 @@ internal class Thrift(
     }
 
     /**
-     * Calls [action] with something cheaper for each of [all] where there is anything, one after another. Those of a batch are looked for at
-     * the same time, so others may have changed since.
+     * Calls [action] with something cheaper for those of [all] where there is anything, for one batch after another. All of a batch are
+     * looked for at the same time.
      */
     @OptIn(ExperimentalAtomicApi::class)
-    private fun forEachOffer(all: List<NetPlan>, pressure: Pressure, action: (Offer) -> Unit) {
+    private fun forEachOffer(all: List<NetPlan>, pressure: Pressure, action: (List<Offer>) -> Unit) {
         for (batch in inBatches(all)) {
             if (stop.isUp()) return
-            val next = AtomicInt(0)
             val numbers = batch.map { it.newLinkNumbers(it.missing.size) }
-            val offers = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i ->
-                listOfNotNull(worker.cheaper(batch[i], numbers[i], pressure))
+            val offers = mapInParallel(batch.size, workers) { worker, i ->
+                listOfNotNull(worker.cheaper(batch[i], plans.indexOf(batch[i]), numbers[i], pressure))
             }
-            offers.flatten().forEach(action)
+            action(offers.flatten())
             glimpses?.showIfDue()
         }
     }
 
-    private fun NetRouter.cheaper(plan: NetPlan, number: Int, pressure: Pressure): Offer? {
-        val before = plan.links.toList()
-        val news = laid(plan, emptyList(), number, pressure) ?: return null
-        return if (costOf(plan, news) < costOf(plan, before)) Offer(plan, before, news) else null
-    }
-
-    /** What was changed, so that it can be taken back. */
-    private inner class Changes {
-        private val before = LinkedHashMap<NetPlan, Pair<List<Link>, Long>>()
-
-        /** How much more all of it costs than before. */
-        val cost: Long get() = before.entries.sumOf { (plan, old) -> workers[0].costOf(plan, plan.links) - old.second }
-
-        operator fun contains(plan: NetPlan): Boolean = plan in before
-
-        fun make(plan: NetPlan, gone: Collection<Link>, news: List<Link>) {
-            before.getOrPut(plan) { plan.links.toList() to workers[0].costOf(plan, plan.links) }
-            stamps.change(gone.toList(), plan.replace(gone.toSet(), news))
-        }
-
-        fun takeBack() {
-            for ((plan, old) in before) {
-                val gone = plan.links.toList()
-                stamps.change(gone, plan.replace(gone.toSet(), old.first))
+    /**
+     * Pushes [offers] one after another, each of which may lose less than [mayLose]. Most of them come to nothing, so all are tried at the
+     * same time, and those after one that did change something once more.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    private fun pushAll(offers: List<Offer>, mayLose: Long) {
+        val lanes = checkNotNull(lanes)
+        lanes.followMargins()
+        var left = offers
+        while (left.isNotEmpty() && !stop.isUp()) {
+            val tried = arrayOfNulls<Try>(left.size)
+            val first = AtomicInt(left.size)
+            lanes.forEachInParallel(left.size) { lane, i ->
+                // Nothing is known of those after one that changes something.
+                if (i < first.load()) tried[i] = tried(lane, left[i], mayLose)?.also { first.fetchAndUpdate { old -> minOf(old, i) } }
             }
+            val number = tried.indexOfFirst { it != null }
+            if (number < 0) break
+            val change = checkNotNull(tried[number])
+            for ((changed, links) in change.links) main.change(changed, links)
+            change.looks.forEach { (i, looks) -> plans[i].lookAsFarAs(looks) }
+            lanes.follow(change.links.keys)
+            lanes.followMargins()
+            left = left.drop(number + 1)
         }
-
-        /** Makes the change that [offer] is, if nothing is in its way. */
-        fun isTaken(offer: Offer): Boolean {
-            if (offer.plan.links != offer.gone) return false
-            make(offer.plan, offer.gone, offer.news)
-            val isFree = offer.news.none { stamps.isInTheWay(it, offer.plan.links) }
-            if (!isFree) takeBack()
-            return isFree
-        }
     }
 
-    /**
-     * Takes the [offer] and has those that are in its way go elsewhere, if that costs less in all, or less than it [mayLose] more, or
-     * [isNeeded] whatever it costs.
-     */
-    private fun push(offer: Offer, isNeeded: Boolean = false, mayLose: Long = 0) {
-        if (offer.plan.links != offer.gone) return
-        val changes = Changes()
-        changes.make(offer.plan, offer.gone, offer.news)
-        val isDone = isCleared(offer.plan, offer.news, changes, isNeeded, if (isNeeded && !isLarge) DEPTH else 0)
-        if (!isDone || (!isNeeded && changes.cost >= mayLose)) changes.takeBack()
-    }
+    /** What came of an offer: the nets with new [links], and those that have to look farther for ways, which have these [looks]. */
+    private class Try(val links: Map<Int, List<Link>>, val looks: Map<Int, List<Int>>)
 
-    /**
-     * Whether all that is in the way of [news], which are links of [plan], could go elsewhere, for about what was saved so far where it
-     * is not [isNeeded]. Where one finds no free way others make way for it in turn, up to so many times as [depth], but never one that was
-     * moved before.
-     */
-    private fun isCleared(plan: NetPlan, news: List<Link>, changes: Changes, isNeeded: Boolean, depth: Int): Boolean {
-        val hit = plans.filter { it !== plan && it.isHitBy(news) }
-        return hit.all { isNeeded || it in movable } &&
-            hit.all { makesWay(it, changes, isNeeded) || (depth > 0 && pushesOn(it, changes, depth)) } &&
-            news.none { stamps.isInTheWay(it, plan.links) }
-    }
-
-    /** Lays the links of [plan] that others are in the way of where still others have to make way for them. */
-    private fun pushesOn(plan: NetPlan, changes: Changes, depth: Int): Boolean {
-        if (plan in changes) return false
-        val gone = plan.hangingOn(plan.links.filter { stamps.isInTheWay(it, plan.links) })
-        val pressure = Pressure(costs.via * PRICES.last() / Pressure.WHOLE, isHard = false, look = look)
-        val kept = plan.links.filter { it !in gone }
-        val news = workers[0].laid(plan, kept, plan.newLinkNumbers(plan.missing.size), pressure) ?: return false
-        changes.make(plan, gone, news)
-        return isCleared(plan, news, changes, isNeeded = true, depth - 1)
-    }
-
-    private fun NetPlan.isHitBy(news: List<Link>): Boolean =
-        links.any { link -> news.any { it.bounds.meets(link.bounds, gap) } && stamps.isInTheWay(link, links) }
-
-    /** Lays those links of [plan] anew that others are in the way of, or all of them where that is cheaper. */
-    private fun makesWay(plan: NetPlan, changes: Changes, isNeeded: Boolean): Boolean {
-        val bad = plan.links.filter { stamps.isInTheWay(it, plan.links) }
-        if (bad.isEmpty()) return true
-        val gone = plan.hangingOn(bad)
-        val worker = workers[0]
-        // It can often save a little once it has made way.
-        val most = if (isNeeded) Long.MAX_VALUE else worker.costOf(plan, gone.toList()) - changes.cost + costs.via
-        val kept = plan.links.filter { it !in gone }
-        val news = worker.laid(plan, kept, plan.newLinkNumbers(plan.missing.size), hard, most) ?: return false
-        changes.make(plan, gone, news)
-        worker.cheaper(plan, plan.newLinkNumbers(plan.missing.size), hard)?.let { changes.make(plan, it.gone, it.news) }
-        return true
+    /** Tries [offer] in [lane], which is as it was then, or gives null where nothing comes of it. */
+    private fun tried(lane: Lane, offer: Offer, mayLose: Long): Try? {
+        val before = lane.plans.map { it.looks }
+        val changes = Pushing(lane, costs, isLarge).push(offer, mayLose = mayLose)
+        val links = changes?.plans.orEmpty().associate { plan -> lane.plans.indexOf(plan) to plan.links.toList() }
+        changes?.takeBack()
+        val looks = lane.plans.withIndex().filter { (i, plan) -> plan.looks != before[i] }.associate { (i, plan) -> i to plan.looks }
+        for (i in looks.keys) lane.plans[i].lookAsFarAs(before[i])
+        return if (links.isEmpty() && looks.isEmpty()) null else Try(links, looks)
     }
 
     private companion object {
@@ -236,9 +208,6 @@ internal class Thrift(
 
         /** How often some may cost more for a while, as long as that saves anything in the end. */
         const val MOST_LOOSENINGS = 3
-
-        /** How many nets in a row may have to make way for each other where one is open else. */
-        const val DEPTH = 2
 
         const val OPEN = 1L shl 40
 

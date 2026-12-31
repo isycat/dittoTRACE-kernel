@@ -3,7 +3,33 @@ package dittotrace.nets
 /** Puts nets in the class [className] by a [pattern] for their names: a name with `*` and `?`, or a regular expression. */
 data class NetPattern(val pattern: String, val className: String) {
     /** Whether only a net of just this name fits. */
-    internal val isLiteral: Boolean get() = pattern.isNotEmpty() && pattern.none { it in SPECIAL }
+    val isLiteral: Boolean get() = pattern.isNotEmpty() && pattern.none { it in SPECIAL }
+
+    /**
+     * The one net that this names, or null where it stands for all whose names are like it. What else a name has in it than letters and
+     * digits means nothing then, but for `*` and `?`, which have a backslash before them.
+     */
+    val net: String? by lazy(LazyThreadSafetyMode.PUBLICATION) { withoutBackslashes() }
+
+    private fun withoutBackslashes(): String? = buildString {
+        var at = 0
+        while (at < pattern.length) {
+            val isEscaped = pattern[at] == '\\' && pattern.getOrNull(at + 1)?.let { it in MEANT } == true
+            if (isEscaped) {
+                at++
+            } else if (pattern[at] in WILDCARDS) {
+                return null
+            }
+            append(pattern[at++])
+        }
+    }.takeIf { it.isNotEmpty() }
+
+    /** This for the net [name] in place of the one that it names. */
+    fun naming(name: String): NetPattern = when {
+        name == net -> this
+        pattern == net && name.none { it in WILDCARDS } -> copy(pattern = name)
+        else -> copy(pattern = justNaming(name))
+    }
 
     /** What every name that fits starts with, whichever way the pattern is read. */
     private val start: String = when {
@@ -49,7 +75,19 @@ data class NetPattern(val pattern: String, val className: String) {
         return pattern.substring(p).all { it == '*' }
     }
 
-    private companion object {
-        const val SPECIAL = ".*+?^\${}()|[]/\\"
+    companion object {
+        private const val SPECIAL = ".*+?^\${}()|[]/\\"
+        private const val WILDCARDS = "*?"
+
+        /** What means something in a regular expression. */
+        private const val MEANT = ".*+?^\${}()|[]\\"
+
+        /** The pattern that the net [name] fits and no other, whatever is in its name. */
+        fun justNaming(name: String): String = buildString {
+            for (letter in name) {
+                if (letter in MEANT) append('\\')
+                append(letter)
+            }
+        }
     }
 }

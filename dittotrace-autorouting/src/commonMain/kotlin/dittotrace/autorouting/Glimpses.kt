@@ -16,9 +16,12 @@ internal class Glimpses(private val make: () -> Glimpse, private val hear: (Glim
     private var last = TimeSource.Monotonic.markNow()
     private var pause: Duration = Duration.ZERO
 
+    /** Whether anything is to be shown. */
+    var isOn: Boolean = true
+
     /** Has to be asked where no net is just being changed. */
     fun showIfDue() {
-        if (last.elapsedNow() < pause) return
+        if (!isOn || last.elapsedNow() < pause) return
         val start = TimeSource.Monotonic.markNow()
         hear(make())
         last = TimeSource.Monotonic.markNow()

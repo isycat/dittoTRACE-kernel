@@ -14,20 +14,34 @@ import dittotrace.routing.isEdge
 import dittotrace.work.forEachInParallel
 
 /** What stands on the board before anything is routed, and what the routes of this work take up, for each class of sizes. */
-internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val local: LocalRules.Map? = null) {
+internal class Ground(
+    val lattice: Lattice,
+    val classes: List<SizeClass>,
+    val local: LocalRules.Map? = null,
+    /** What stands on the board is the same as there, and the routes are at first. */
+    like: Ground? = null,
+    /** Whether it is counted which tracks run beside each other. */
+    hasCompany: Boolean = like != null && like.company.isNotEmpty(),
+    /** Whether [history] is that of [like], which neither of them changes any more. */
+    hasSameHistory: Boolean = false,
+) {
     /** Whose copper is near each place, for tracks: [FREE], the number of the one net that may be there, or [BLOCKED]. */
-    val tracks: Array<Array<ShortArray>> = Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
-    val vias: Array<ShortArray> = Array(classes.size) { ShortArray(lattice.size) }
+    val tracks: Array<Array<ShortArray>> = like?.tracks ?: Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
+    val vias: Array<ShortArray> = like?.vias ?: Array(classes.size) { ShortArray(lattice.size) }
 
     /** How often routes of this work are too close to each place for another net. */
-    val trackUse: Array<Array<ShortArray>> = Array(classes.size) { Array(lattice.layers) { ShortArray(lattice.size) } }
-    val viaUse: Array<ShortArray> = Array(classes.size) { ShortArray(lattice.size) }
+    val trackUse: Array<Array<ShortArray>> = Array(classes.size) { number ->
+        Array(lattice.layers) { like?.trackUse[number]?.get(it)?.copyOf() ?: ShortArray(lattice.size) }
+    }
+    val viaUse: Array<ShortArray> = Array(classes.size) { like?.viaUse[it]?.copyOf() ?: ShortArray(lattice.size) }
 
     /** How much more a place costs because routes were in each other's way there before. */
-    val history: Array<ShortArray> = Array(lattice.layers + 1) { ShortArray(lattice.size) }
+    val history: Array<ShortArray> = like?.history?.takeIf { hasSameHistory }
+        ?: Array(lattice.layers + 1) { like?.history[it]?.copyOf() ?: ShortArray(lattice.size) }
 
-    /** For each layer and place how many tracks are right beside it, as [Company] counts them. */
-    val company: List<IntArray> by lazy { List(lattice.layers) { IntArray(lattice.size) } }
+    /** For each layer and place how many tracks are right beside it, as [Company] counts them. Empty where nothing asks for that. */
+    val company: List<IntArray> =
+        like?.company?.map { it.copyOf() } ?: List(if (hasCompany) lattice.layers else 0) { IntArray(lattice.size) }
 
     /** The vias that [sizes] has at the place [at]. */
     fun viaAt(at: Int, sizes: SizeClass) = sizes.localVia?.takeIf { local != null && at in local } ?: sizes.via

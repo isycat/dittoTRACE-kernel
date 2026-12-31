@@ -1,6 +1,7 @@
 package dittotrace.autorouting
 
 import dittotrace.geometry.Polyline
+import kotlin.math.abs
 
 /** Copper of a net that is joined already. */
 internal class Part(
@@ -29,6 +30,12 @@ internal class Missing(val from: Int, val to: Int, val box: Window) {
 
     /** How often the way for it was in the way of others. */
     var clashes: Int = 0
+
+    fun copy(): Missing = Missing(from, to, box).also {
+        it.margin = margin
+        it.isShut = isShut
+        it.clashes = clashes
+    }
 
     private companion object {
         const val LEAST_MARGIN = 20
@@ -84,6 +91,38 @@ internal class NetPlan(
     val links = ArrayList<Link>()
     private var nextLink = 0
 
+    /** One that is changed on its own, but the same now. */
+    fun copy(): NetPlan = NetPlan(net, number, sizes, parts, missing.map { it.copy() }).also {
+        it.share = share
+        it.become(this)
+    }
+
+    /** Takes over the links of [other], which stands for the same net. */
+    fun become(other: NetPlan) {
+        become(other.links.toList())
+        nextLink = maxOf(nextLink, other.nextLink)
+    }
+
+    /** Has [links] and no others. */
+    fun become(links: List<Link>) {
+        this.links.clear()
+        this.links += links
+        skipNumbersOf(links)
+    }
+
+    /** Leaves out the numbers of [links], which can come from where the same net got numbers of its own. */
+    private fun skipNumbersOf(links: List<Link>) {
+        nextLink = maxOf(nextLink, 1 + (links.maxOfOrNull { it.number } ?: -1))
+    }
+
+    /** How far around ways are looked for for each of what is missing, or less than 0 where there are none at all. */
+    val looks: List<Int> get() = missing.map { if (it.isShut) -it.margin else it.margin }
+
+    fun lookAsFarAs(looks: List<Int>) = missing.forEachIndexed { i, one ->
+        one.margin = abs(looks[i])
+        one.isShut = looks[i] < 0
+    }
+
     /** The first of [count] numbers that no link has had yet. */
     fun newLinkNumbers(count: Int): Int = nextLink.also { nextLink += count }
 
@@ -119,6 +158,7 @@ internal class NetPlan(
             if (ready.isEmpty() || waiting.isEmpty()) break
         }
         links += held
+        skipNumbersOf(held)
         return held
     }
 }

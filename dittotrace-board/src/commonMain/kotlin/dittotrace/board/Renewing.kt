@@ -13,7 +13,7 @@ fun BoardItem.renewed(idOf: (Uuid) -> Uuid): BoardItem = when (this) {
     is ReferencePoint -> copy(id = idOf(id))
     is Group -> copy(id = idOf(id), members = members.map(idOf))
     is Generator -> copy(id = idOf(id), members = members.map(idOf))
-    is Constraint -> copy(id = idOf(id), members = members.map { it.copy(id = idOf(it.id)) })
+    is Constraint -> copy(id = idOf(id), members = members.renewed(idOf))
     is Footprint -> renewed(idOf)
 }
 
@@ -50,7 +50,17 @@ fun Footprint.renewed(idOf: (Uuid) -> Uuid): Footprint = copy(
     zones = zones.map { it.renewed(idOf) },
     groups = groups.map { it.copy(id = idOf(it.id), members = it.members.map(idOf)) },
     constraints = constraints.map { constraint ->
-        constraint.copy(id = idOf(constraint.id), members = constraint.members.map { it.copy(id = idOf(it.id)) })
+        constraint.copy(id = idOf(constraint.id), members = constraint.members.renewed(idOf))
     },
     models = models.map { if (it is ExtrudedModel) it.copy(id = idOf(it.id)) else it },
 )
+
+private fun List<Constraint.Member>.renewed(idOf: (Uuid) -> Uuid) = map {
+    if (it.id ==
+        Constraint.ORIGIN
+    ) {
+        it
+    } else {
+        it.copy(id = idOf(it.id))
+    }
+}

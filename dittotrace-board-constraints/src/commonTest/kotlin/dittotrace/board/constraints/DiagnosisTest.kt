@@ -131,4 +131,14 @@ class DiagnosisTest {
         assertEquals(ConstraintDiagnoser().diagnose(bench.board), diagnose())
         assertEquals(3, diagnoser.solutions)
     }
+
+    @Test
+    fun aLineThatShrankToNothingIsInConflictWithItsLength() {
+        val bench = Bench()
+        val line = bench.line(at(3, 4), at(3, 4))
+        val length = bench.must(Constraint.Kind.FIXED_LENGTH, line.whole, value = 30)
+        bench.must(Constraint.Kind.HORIZONTAL, line.whole)
+        bench.must(Constraint.Kind.VERTICAL, line.whole)
+        assertTrue(length.id in ConstraintDiagnoser().diagnose(bench.board).conflicting)
+    }
 }

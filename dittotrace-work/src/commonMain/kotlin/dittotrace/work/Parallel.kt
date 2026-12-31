@@ -18,11 +18,14 @@ internal expect fun startOnThreads(count: Int, work: () -> Unit)
 /** What this thread works on together with others, or null while it works on its own. */
 internal expect var atWorkOn: Any?
 
-/** Lets this thread sleep for so many [microseconds] while others work. */
+/** Lets this thread sleep for so many [microseconds] while others work, or longer, where threads can't sleep for so little. */
 internal expect fun rest(microseconds: Long)
 
+/** Tells threads that [rest] that there may be something for them, where they would sleep for too long else. */
+internal expect fun wakeUp()
+
 /** How long a thread rests before it looks for work again: longer each time, so that those at work are not held up. */
-private class Patience {
+internal class Patience {
     private var rests = 0
 
     fun rest() {
@@ -49,9 +52,14 @@ private class Team {
     /** What a thread in the middle of its work lets others help with. There is room for one at a time. */
     val offered = AtomicReference<Offer?>(null)
 
-    /** How many of the other threads are at work, and whether more may begin. */
+    /** How many of the other threads are at work. */
     val others = AtomicInt(0)
-    val isOpen = AtomicInt(1)
+
+    /**
+     * What more of them may begin with. It is taken away once it is done, as a thread that is busy elsewhere has this team waiting for it
+     * until then, and with it all that the work holds.
+     */
+    val work = AtomicReference<(() -> Unit)?>(null)
 }
 
 /**
@@ -61,13 +69,14 @@ private class Team {
 @OptIn(ExperimentalAtomicApi::class)
 private fun onThreads(work: () -> Unit) {
     val team = Team()
+    team.work.store(work)
     startOnThreads(threadCount - 1) {
         team.others.incrementAndFetch()
-        if (team.isOpen.load() == 1) team.runs(work)
-        team.others.decrementAndFetch()
+        team.work.load()?.let(team::runs)
+        if (team.others.decrementAndFetch() == 0) wakeUp()
     }
     team.runs(work)
-    team.isOpen.store(0)
+    team.work.store(null)
     val patience = Patience()
     while (team.others.load() > 0) patience.rest()
 }
@@ -84,6 +93,7 @@ private fun share(team: Team, work: () -> Unit) {
     val offered = team.offered
     val offer = Offer(work)
     val isOpen = offered.compareAndSet(null, offer)
+    if (isOpen) wakeUp()
     work()
     if (!isOpen) return
     offered.compareAndSet(offer, null)
@@ -93,7 +103,7 @@ private fun share(team: Team, work: () -> Unit) {
 
 /** Helps with what another thread of the team offers, or lets this one rest where none does. */
 @OptIn(ExperimentalAtomicApi::class)
-private fun help(patience: Patience) {
+internal fun help(patience: Patience) {
     val offered = (atWorkOn as? Team)?.offered
     val offer = offered?.load() ?: return patience.rest()
     patience.renew()
@@ -103,7 +113,7 @@ private fun help(patience: Patience) {
         offer.work()
         offered.compareAndSet(offer, null)
     }
-    offer.helpers.decrementAndFetch()
+    if (offer.helpers.decrementAndFetch() == 0) wakeUp()
 }
 
 /**
@@ -127,7 +137,7 @@ fun <S> forEachInParallel(count: Int, state: () -> S, action: (S, Int) -> Unit) 
                 val own = state()
                 while (i < count && failure.load() == null) {
                     action(own, i)
-                    unfinished.decrementAndFetch()
+                    if (unfinished.decrementAndFetch() == 0) wakeUp()
                     i = next.fetchAndIncrement()
                 }
             }
@@ -146,6 +156,24 @@ fun forEachInParallel(count: Int, action: (Int) -> Unit) = forEachInParallel(cou
 fun <S, T : Any> mapInParallel(count: Int, state: () -> S, change: (S, Int) -> T): List<T> {
     val results = MutableList<T?>(count) { null }
     forEachInParallel(count, state) { own, i -> results[i] = change(own, i) }
+    return results.requireNoNulls()
+}
+
+/**
+ * What [change] gives for each number below [count], in their order, on as many threads as there are [desks] at most. Each thread has one of
+ * them for itself until then: they are for what takes much memory, which would else grow with the number of threads.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+fun <S, T : Any> mapInParallel(count: Int, desks: List<S>, change: (S, Int) -> T): List<T> {
+    val results = MutableList<T?>(count) { null }
+    val next = AtomicInt(0)
+    forEachInParallel(minOf(count, desks.size)) { desk ->
+        while (true) {
+            val i = next.fetchAndIncrement()
+            if (i >= count) break
+            results[i] = change(desks[desk], i)
+        }
+    }
     return results.requireNoNulls()
 }
 
@@ -180,6 +208,8 @@ fun <S, T : Any> mapInParallel(count: Int, needs: List<IntArray>, state: () -> S
                     results[i] = change(own, i, done)
                     for (waiter in waiters[i]) left.decrementAndFetchAt(waiter)
                     unfinished.decrementAndFetch()
+                    // Others may have waited for this one.
+                    wakeUp()
                 }
             }
         }.onFailure { failure.compareAndSet(null, it) }

@@ -23,16 +23,19 @@ class ComfortPass(
     private val area: Box? = null,
     private val stop: StopSign = StopSign.NEVER,
     /** Whether tracks that go the same way stay right beside each other, instead of as far apart as there is room for. */
-    keepsBundles: Boolean = false,
+    private val keepsBundles: Boolean = false,
 ) {
     /** A place where tracks end: at a via, at a pad, or at each other. */
-    private inner class Node(var at: Point, val net: Int, var via: RoutedVia?, val canMove: Boolean) {
+    internal class Node(var at: Point, val net: Int, var via: RoutedVia?, val canMove: Boolean) {
         val traces = ArrayList<Trace>()
         var isSettled = !canMove
+
+        /** The pad that tracks end in here, where they may end somewhere else in it. */
+        var pad: Solid? = null
     }
 
     /** A track from one node to another. */
-    private class Trace(val line: Line, var points: List<Point>, val ends: List<Node>) {
+    internal class Trace(val line: Line, var points: List<Point>, val ends: List<Node>) {
         var items: List<RoutedSegment> = emptyList()
             set(value) {
                 field = value
@@ -46,7 +49,7 @@ class ComfortPass(
         var isSettled = false
     }
 
-    private val comfort = Comfort(world, keepsBundles)
+    internal val comfort = Comfort(world, keepsBundles)
     private val nodes = LinkedHashMap<Pair<Point, Joint>, Node>()
     private val traces = ArrayList<Trace>()
 
@@ -56,19 +59,28 @@ class ComfortPass(
 
     fun run() {
         collect()
-        repeat(MOST_ROUNDS) {
-            var isAny = false
-            for (trace in traces) {
-                if (stop.isUp()) return
-                if (!trace.isSettled) isAny = ease(trace) || isAny
-            }
-            for (node in nodes.values) {
-                if (stop.isUp()) return
-                if (!node.isSettled) isAny = ease(node) || isAny
-            }
+        do {
+            moveEachAlone()
+            val isAny = keepsBundles && BundleMoves(world, this, traces, nodes.values, stop).run()
             hasMoved = hasMoved || isAny
-            if (!isAny) return
+        } while (isAny && ++sweeps < MOST_ROUNDS)
+    }
+
+    private var sweeps = 0
+
+    private fun moveEachAlone() = repeat(MOST_ROUNDS) {
+        var isAny = false
+        for (trace in traces) {
+            if (stop.isUp()) return
+            if (!trace.isSettled) isAny = ease(trace) || isAny
         }
+        for (node in nodes.values) {
+            if (stop.isUp()) return
+            isAny = centred(node) || isAny
+            if (!node.isSettled) isAny = ease(node) || isAny
+        }
+        hasMoved = hasMoved || isAny
+        if (!isAny) return
     }
 
     // Finding what there is.
@@ -121,7 +133,9 @@ class ComfortPass(
             val links = joint.links.filter { !it.isVirtual }
             val vias = links.filterIsInstance<RoutedVia>()
             val canMove = links.size > 1 && vias.size <= 1 && links.all { it.isMine() } && !isOnOthers(at, piece, links)
-            Node(at, piece.net, vias.singleOrNull(), canMove)
+            Node(at, piece.net, vias.singleOrNull(), canMove).also { node ->
+                if (vias.isEmpty() && links.all { it is Solid || it.isMine() }) node.pad = padsAt(at, piece).singleOrNull()
+            }
         }
     }
 
@@ -130,6 +144,11 @@ class ComfortPass(
         val probe = links.firstOrNull { it is RoutedVia } ?: RoutedSegment(Segment(at, at), piece.width, piece.layers, piece.net)
         return touching(probe).any { it !in links }
     }
+
+    /** The pads of the net of [piece] that a track like it reaches at [at]. */
+    private fun padsAt(at: Point, piece: RoutedSegment): List<Solid> =
+        touching(RoutedSegment(Segment(at, at), piece.width, piece.layers, piece.net)).filterIsInstance<Solid>()
+            .filter { it.isRoutable && it.shape(piece.layers.start)?.distanceTo(at) == 0 }
 
     /** What of its own net [probe] touches. */
     private fun touching(probe: RoutedItem): List<RoutedItem> {
@@ -148,7 +167,11 @@ class ComfortPass(
     /** Whether something is joined to [piece] on its way that does not end where the [trace] does. */
     private fun isPinned(piece: RoutedSegment, trace: Trace): Boolean {
         val known = trace.items.toHashSet<RoutedItem>()
-        for (end in trace.ends) world.joint(end.at, piece)?.links?.let(known::addAll)
+        for (end in trace.ends) {
+            world.joint(end.at, piece)?.links?.let(known::addAll)
+            // A pad that it ends in is joined there, wherever else it goes over it.
+            known += padsAt(end.at, piece)
+        }
         return touching(piece).any { it !in known }
     }
 
@@ -189,7 +212,7 @@ class ComfortPass(
     private fun isFree(segment: Segment, line: Line): Boolean =
         isInside(segment.a) && isInside(segment.b) && world.firstObstacle(RoutedSegment(segment, line.width, line.layers, line.net)) == null
 
-    private fun isInside(at: Point): Boolean = area?.contains(at) != false
+    internal fun isInside(at: Point): Boolean = area?.contains(at) != false
 
     /** What moving the piece after the point [i] aside, or a part of it, would gain. */
     private fun offersFor(trace: Trace, i: Int, offers: MutableList<Offer>) {
@@ -229,22 +252,26 @@ class ComfortPass(
     }
 
     /** Moves the part between [from] and [to] of a piece along [way] so many steps as [by] to the side of [aside]. */
-    private class Shift(val way: Point, val aside: Point, val by: Int, val from: Int, val to: Int, val length: Int)
+    internal class Shift(val way: Point, val aside: Point, val by: Int, val from: Int, val to: Int, val length: Int)
 
     /** How far the piece after [i] has to go to the side [aside] for the one before it or after it to be of no length. */
-    private fun vanishing(trace: Trace, i: Int, aside: Point): List<Int> = buildList {
+    internal fun vanishing(trace: Trace, i: Int, aside: Point, most: Int = STEPS.last()): List<Int> = buildList {
         val points = trace.points
         val square = aside.dot(aside).toInt()
         fun add(corner: Point, other: Point) {
             val way = directionOf(corner, other) ?: return
             val slope = way.dot(aside).toInt()
-            if (slope > 0) (stepsOf(corner, other).toLong() * slope / square).toInt().let { if (it <= STEPS.last()) add(it) }
+            if (slope > 0) (stepsOf(corner, other).toLong() * slope / square).toInt().let { if (it <= most) add(it) }
         }
         if (i > 0) add(points[i], points[i - 1])
         if (i + 2 < points.size) add(points[i + 1], points[i + 2])
     }
 
-    private fun offer(trace: Trace, i: Int, shift: Shift): Offer? {
+    private fun offer(trace: Trace, i: Int, shift: Shift): Offer? =
+        shifted(trace, i, shift)?.let { (from, to, news) -> offer(trace, from, to, news) }
+
+    /** The points from the first number to the second one of [trace], and what they are when the piece after the point [i] has made the [shift]. */
+    internal fun shifted(trace: Trace, i: Int, shift: Shift): Triple<Int, Int, List<Point>>? {
         val points = trace.points
         val a = points[i]
         val b = points[i + 1]
@@ -261,8 +288,7 @@ class ComfortPass(
         val to = if (tail != null) i + 2 else i + 1
         val before = if (head != null) listOf(points[from]) else emptyList()
         val after = if (tail != null) listOf(points[to]) else emptyList()
-        val news = tidied(before + start + end + after)
-        return offer(trace, from, to, news)
+        return Triple(from, to, tidied(before + start + end + after))
     }
 
     /** Where the piece that is moved by [shift] meets the one from its [corner] to [other], if it still does. */
@@ -283,7 +309,7 @@ class ComfortPass(
     }
 
     /** What the way over [points] costs, with the corners to what is [ahead] of it and [behind] it; more than [most] is not looked at. */
-    private fun priceOf(trace: Trace, points: List<Point>, ahead: Point?, behind: Point?, most: Double = Comfort.NEVER): Double {
+    internal fun priceOf(trace: Trace, points: List<Point>, ahead: Point?, behind: Point?, most: Double = Comfort.NEVER): Double {
         var price = 0.0
         val all = listOfNotNull(ahead) + points + listOfNotNull(behind)
         for (i in 1 until all.lastIndex) price += Comfort.priceOfCorner(all[i - 1], all[i], all[i + 1])
@@ -302,7 +328,7 @@ class ComfortPass(
     }
 
     /** What pieces cost, as long as nothing is moved. */
-    private val known = HashMap<Pair<Segment, Line>, Double>()
+    internal val known = HashMap<Pair<Segment, Line>, Double>()
 
     private fun priceNow(piece: Segment, line: Line): Double = known.getOrPut(piece to line) { comfort.priceOf(piece, line) }
 
@@ -322,7 +348,7 @@ class ComfortPass(
         known.clear()
     }
 
-    private fun unsettle(box: Box) {
+    internal fun unsettle(box: Box) {
         for (trace in traces) if (trace.box.intersects(box) && trace.items.any { it.shape(0).box.intersects(box) }) trace.isSettled = false
         for (node in nodes.values) if (node.canMove && node.at in box) node.isSettled = false
     }
@@ -337,6 +363,17 @@ class ComfortPass(
         return isAny
     }
 
+    /** Has the tracks that end at [node], which is somewhere in a pad, end in the middle of it, if that is any better. */
+    private fun centred(node: Node): Boolean {
+        val middle = node.pad?.shape(node.traces.first().line.layers.start)?.box?.center ?: return false
+        val isOdd = node.traces.any { it.ends[0] === it.ends[1] || it.pinned.isNotEmpty() }
+        if (node.at == middle || isOdd) return false
+        val now = node.traces.sumOf { priceOf(it, it.points, null, null) } + OFF_MIDDLE + node.at.distanceTo(middle)
+        val place = placeAt(node, middle, now) ?: return false
+        put(node, place)
+        return true
+    }
+
     private fun moved(node: Node): Boolean {
         val loops = node.traces.any { it.ends[0] === it.ends[1] || it.pinned.isNotEmpty() }
         val best = (if (loops) null else placeFor(node)) ?: return false
@@ -348,9 +385,13 @@ class ComfortPass(
             node.via = new
             unsettle(world.boxOf(new).merged(world.boxOf(via)).inflated(FARTHEST))
         }
-        node.at = best.at
-        node.traces.forEachIndexed { i, trace -> replace(trace, best.ways[i]) }
+        put(node, best)
         return true
+    }
+
+    private fun put(node: Node, place: Place) {
+        node.at = place.at
+        node.traces.forEachIndexed { i, trace -> replace(trace, place.ways[i]) }
     }
 
     /** A place for a node, with its [via] there and the [ways] of its tracks. */
@@ -386,7 +427,7 @@ class ComfortPass(
     }
 
     /** The cheapest way of [trace] when its end at [node] is at [at], from its first point to its last one, and what it costs. */
-    private fun wayTo(trace: Trace, node: Node, at: Point): Pair<List<Point>, Double>? {
+    internal fun wayTo(trace: Trace, node: Node, at: Point): Pair<List<Point>, Double>? {
         val isFirst = trace.ends[0] === node
         val points = if (isFirst) trace.points else trace.points.asReversed()
         val ways = ArrayList<List<Point>>()
@@ -428,12 +469,12 @@ class ComfortPass(
     }
 
     /** Whether [via] would come nearer to a pad of its own net than [old] is, so near that it takes the solder from it. */
-    private fun isNearOwnPad(via: RoutedVia, old: RoutedVia): Boolean {
+    internal fun isNearOwnPad(via: RoutedVia, old: RoutedVia): Boolean {
         val gap = world.ownPadGap(via, PAD_TO_VIA)
         return gap < PAD_TO_VIA && gap <= world.ownPadGap(old, PAD_TO_VIA)
     }
 
-    private companion object {
+    internal companion object {
         const val DIAGONAL = 0.7071
 
         /** How far things are moved at a time, in nanometres. */
@@ -450,6 +491,9 @@ class ComfortPass(
         const val MOST_TRIES = 6
         const val LOOK_AHEAD = 3
         const val LONGEST_CUT = 8
+
+        /** How much longer tracks may be to end in the middle of a pad. */
+        const val OFF_MIDDLE = 2_000_000.0
         const val PAD_TO_VIA = 50_000
 
         /** One step from [a] to [b], where that is a whole number of eighths of a turn from straight up. */

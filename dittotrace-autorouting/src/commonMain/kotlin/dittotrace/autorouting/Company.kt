@@ -7,31 +7,29 @@ import kotlin.math.sqrt
  * Where a track would run right beside one of another net, as near as it may be, and the same way: such tracks make bundles, which leave
  * more room for others and are easier to follow. For each place there is a count for each of the four ways a track can go through it.
  */
-internal class Company(private val ground: Ground) {
+internal class Company(private val ground: Ground, private val own: OwnCompany = OwnCompany()) {
     private val lattice = ground.lattice
 
-    /** What the links of the net itself add to the counts, which is no company for it. */
-    private val own by lazy(LazyThreadSafetyMode.NONE) { IntArray(lattice.size * lattice.layers) }
-    private var loaded: List<Link> = emptyList()
+    private val maps = ground.company.toTypedArray()
+    private val size = lattice.size
 
-    /** Leaves out the [links], which are of the net that is asked about from now on and are on the maps. */
-    fun leaveOut(links: List<Link>) {
-        for (link in loaded) link.company.forEach { own[it / AXES] = 0 }
-        for (link in links) link.company.forEach { own[it / AXES] += 1 shl (it % AXES * BITS) }
-        loaded = links.toList()
-    }
+    /**
+     * Leaves out the [links], which are of the net that is asked about and are on the maps. That is to be said before each look at places,
+     * as others can have the same notes.
+     */
+    fun leaveOut(links: List<Link>) = own.load(links, size * lattice.layers)
 
     /** Whether a track through [at] on [layer] along the [axis] has one of another net beside it. */
     fun isAt(layer: Int, at: Int, axis: Int): Boolean {
-        val all = ground.company[layer][at]
-        return all != 0 && ((all - own[layer * lattice.size + at]) ushr (axis * BITS)) and MASK != 0
+        val all = maps[layer][at]
+        return all != 0 && ((all - own[layer * size + at]) ushr (axis * BITS)) and MASK != 0
     }
 
     companion object {
         /** The ways a track can go through a place: up, up to the right, along, and down to the right. */
         const val AXES = 4
         private const val HALF_OF_ALL = 2
-        private const val BITS = 8
+        internal const val BITS = 8
         private const val MASK = (1 shl BITS) - 1
 
         /** The way of a step that leads [by] so many places further where each row has [width] of them. */
@@ -79,5 +77,59 @@ internal class Company(private val ground: Ground) {
 
         private const val SLACK = 0.001
         private const val PER_STEP = 4
+    }
+}
+
+/**
+ * What the links of a net add to the counts of [Company], which is no company for it. They are at few places, so there is only room for the
+ * parts of the board that they come through. Searches of which only one is under way at a time share it.
+ */
+internal class OwnCompany {
+    private var parts: Array<IntArray> = emptyArray()
+
+    /** Parts with nothing in them any more, for the next links, so that there are only as many as the largest net takes. */
+    private val spare = ArrayList<IntArray>()
+    private var loaded: List<IntArray> = emptyList()
+
+    operator fun get(place: Int): Int = parts[place ushr PART_BITS][place and IN_PART]
+
+    /** Has the counts of the [links] and of no others, on a board with so many [places] on all its layers. */
+    fun load(links: List<Link>, places: Int) {
+        for (all in loaded) {
+            for (one in all) {
+                val place = one / Company.AXES
+                parts[place ushr PART_BITS][place and IN_PART] = 0
+            }
+        }
+        for (all in loaded) for (one in all) release(one / Company.AXES ushr PART_BITS)
+        val count = (places + IN_PART) ushr PART_BITS
+        if (parts.size != count) parts = Array(count) { NOTHING }
+        for (link in links) {
+            link.company.forEach {
+                val place = it / Company.AXES
+                set(place, get(place) + (1 shl (it % Company.AXES * Company.BITS)))
+            }
+        }
+        loaded = links.map(Link::company)
+    }
+
+    private fun release(number: Int) {
+        if (parts[number] === NOTHING) return
+        spare += parts[number]
+        parts[number] = NOTHING
+    }
+
+    private fun set(place: Int, count: Int) {
+        val number = place ushr PART_BITS
+        if (parts[number] === NOTHING) parts[number] = spare.removeLastOrNull() ?: IntArray(IN_PART + 1)
+        parts[number][place and IN_PART] = count
+    }
+
+    private companion object {
+        const val PART_BITS = 10
+        const val IN_PART = (1 shl PART_BITS) - 1
+
+        /** Stands for each part that nothing was in yet. It is never written to. */
+        val NOTHING = IntArray(IN_PART + 1)
     }
 }

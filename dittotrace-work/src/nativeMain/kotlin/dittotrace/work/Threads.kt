@@ -16,8 +16,3 @@ internal actual var atWorkOn: Any? = null
 
 @OptIn(ObsoleteWorkersApi::class)
 internal actual fun startOnThreads(count: Int, work: () -> Unit) = workers.take(count).forEach { it.executeAfter(0, work) }
-
-@OptIn(ObsoleteWorkersApi::class)
-internal actual fun rest(microseconds: Long) {
-    Worker.current.park(microseconds)
-}

@@ -15,4 +15,7 @@ internal actual var atWorkOn: Any?
 
 internal actual fun rest(microseconds: Long) = LockSupport.parkNanos(microseconds * NANOS)
 
+// Threads can sleep for as little as they rest.
+internal actual fun wakeUp() = Unit
+
 private const val NANOS = 1000L

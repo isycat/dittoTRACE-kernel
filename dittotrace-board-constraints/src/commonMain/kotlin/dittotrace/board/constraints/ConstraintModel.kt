@@ -61,7 +61,7 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
     /** The constraints that do not fit the items that they name. */
     val unmet = ArrayList<Uuid>()
     val wishes = Wishes(bodies, numbers, turned)
-    private val relations = ConstraintRelations(bodies, numbers, constants)
+    private val relations = ConstraintRelations(bodies, numbers, constants, Contacts(cluster.constraints))
 
     /** The tag of relations that must hold for one solution only. */
     val held = cluster.constraints.size + 1
@@ -206,7 +206,7 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
 
     /** The constraints that only measure whose value is no longer the one of the items, with that. */
     fun measured(): List<Constraint> = measuring.mapNotNull { constraint ->
-        val value = measure(constraint) ?: return@mapNotNull null
+        val value = constraint.takeUnless { it.isGap }?.let(::measure) ?: return@mapNotNull null
         val accuracy = if (constraint.kind.hasAngle) NEAR_ANGLE else 1.0
         if (abs(value - constraint.value!!) <= accuracy) null else constraint.copy(value = value)
     }
@@ -235,6 +235,8 @@ internal class ConstraintModel(cluster: Cluster, private val fixed: Set<Uuid> = 
                 else -> null
             }
             Constraint.Kind.ANGULAR_DIMENSION -> cornerAngle(line(members[0]), line(members[1]))
+            Constraint.Kind.HORIZONTAL_DISTANCE -> abs((positionOf(members[1])!! - positionOf(members[0])!!).x).toDouble()
+            Constraint.Kind.VERTICAL_DISTANCE -> abs((positionOf(members[1])!! - positionOf(members[0])!!).y).toDouble()
             Constraint.Kind.ARC_ANGLE -> (figure(members[0]) as Figure.Arc).sweep.degrees
             else -> null
         }

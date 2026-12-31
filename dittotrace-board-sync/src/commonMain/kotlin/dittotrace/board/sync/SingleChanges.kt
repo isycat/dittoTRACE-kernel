@@ -12,18 +12,30 @@ data class ChangeId(val kind: Kind, val of: String, val detail: String = "") {
 }
 
 /** A change that can be made or left, and all that is done with it, in words. */
-data class SingleChange(val id: ChangeId, val texts: List<String>)
+data class SingleChange(val id: ChangeId, val texts: List<String>, val effect: ChangeEffect = ChangeEffect.FLOWS)
 
 /** A line about something that an update did or could not do. What it did is of severity [Severity.IGNORED], and is a part of [change]. */
-data class UpdateNote(val severity: Severity, val text: String, val change: ChangeId? = null)
+data class UpdateNote(
+    val severity: Severity,
+    val text: String,
+    val change: ChangeId? = null,
+    val effect: ChangeEffect = ChangeEffect.FLOWS,
+)
+
+/** This for a board that has never matched. What it says else of its effect is more to the point. */
+internal fun UpdateNote.withoutAuthor(): UpdateNote = copy(effect = maxOf(effect, ChangeEffect.NO_AUTHOR))
 
 /** The changes that these are about, each once. What only follows from others is not among them. */
-fun List<UpdateNote>.changes(): List<SingleChange> =
-    filter { it.change != null }.groupBy { checkNotNull(it.change) }.map { (id, notes) -> SingleChange(id, notes.map { it.text }) }
+fun List<UpdateNote>.changes(): List<SingleChange> = filter { it.change != null }.groupBy { checkNotNull(it.change) }.map { (id, notes) ->
+    SingleChange(id, notes.map { it.text }, notes.maxOf { it.effect })
+}
 
 /** Notes what an update does, and says whether something [isChosen] at all. */
 internal open class UpdateNotes(private val chosen: (ChangeId) -> Boolean) {
     val notes = ArrayList<UpdateNote>()
+
+    /** Whether something was left as it was because it was not chosen. */
+    var hasLeft = false
 
     /** The change that all that is done now is a part of. */
     private var whole: ChangeId? = null
@@ -31,6 +43,11 @@ internal open class UpdateNotes(private val chosen: (ChangeId) -> Boolean) {
     /** Something that follows from what was chosen. */
     fun did(text: String) {
         notes += UpdateNote(Severity.IGNORED, text, whole)
+    }
+
+    /** Notes that the change [id], which was made, has [effect]. */
+    fun mark(id: ChangeId, effect: ChangeEffect) {
+        for (i in notes.indices) if (notes[i].change == id && notes[i].effect < effect) notes[i] = notes[i].copy(effect = effect)
     }
 
     fun warn(text: String) {
@@ -45,7 +62,10 @@ internal open class UpdateNotes(private val chosen: (ChangeId) -> Boolean) {
 
     /** Whether the change [id] is to be made. It is noted as made then. */
     fun wants(id: ChangeId, text: String): Boolean {
-        if (!isChosen(id)) return false
+        if (!isChosen(id)) {
+            hasLeft = true
+            return false
+        }
         notes += UpdateNote(Severity.IGNORED, text, whole ?: id)
         return true
     }

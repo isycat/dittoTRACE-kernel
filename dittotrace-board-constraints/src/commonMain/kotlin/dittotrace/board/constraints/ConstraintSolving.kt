@@ -61,6 +61,7 @@ private fun BoardItem.firstAnchor(): Pair<Constraint.Member, Point>? = anchorPoi
 
 /** The item with [id] on this board or in one of its footprints, where it is on the board, if constraints can be about it. */
 fun Board.constrainable(id: Uuid): HeldItem? {
+    if (id == Constraint.ORIGIN) return originItem
     handles[id]?.let { handle -> return items[handle].takeIf { it.isConstrainable }?.let { HeldItem(it, handle) } }
     var found: HeldItem? = null
     items.forEach { handle, item ->

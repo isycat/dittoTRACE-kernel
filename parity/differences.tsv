@@ -192,3 +192,4 @@ The link of a footprint that is locked or kept while its symbol is gone	KiCad cl
 Fields that only the footprint has, when an update puts another footprint in its place	KiCad drops them. The kernel keeps them	NoOrphansTest
 Two parts with one reference in a board update	KiCad refuses the update. The kernel goes on, and each part gets its own nets by its symbol	WorkedOnSheetsTest
 Symbols that moved to another sheet, in a board update	KiCad takes the footprint away and adds a new one, unless told to match by reference. The kernel finds it by its symbol, and it stays where it is	WorkedOnSheetsTest
+Which net of a board is which net of the schematic, in an update	KiCad goes by names. The kernel goes by the pins, so copper stays with its net through any renaming, and a name that is used again takes none of the old net's copper	CopperUpdateTest

@@ -31,6 +31,7 @@ private fun Constraint.Kind.fits(figures: List<Figure?>): Boolean = when (this) 
     Constraint.Kind.HORIZONTAL, Constraint.Kind.VERTICAL, Constraint.Kind.FIXED_LENGTH -> figures.singleOrNull() is Figure.Segment
     Constraint.Kind.CONCENTRIC -> figures.size == 2 && figures.all { it.isCurved }
     Constraint.Kind.EQUAL_RADIUS -> figures.size == 2 && figures.all { it.isRound }
+    Constraint.Kind.OFFSET -> figures.size == 2 && (figures.all { it is Figure.Segment } || figures.all { it.isRound })
     Constraint.Kind.FIXED_RADIUS -> figures.size == 1 && figures[0].isRound
     Constraint.Kind.ARC_ANGLE -> figures.singleOrNull() is Figure.Arc
     Constraint.Kind.TANGENT ->

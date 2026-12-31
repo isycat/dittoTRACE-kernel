@@ -2,10 +2,12 @@ package dittotrace.project
 
 import dittotrace.board.Board
 import dittotrace.board.BoardItem
+import dittotrace.board.ChangesWhatWasTaken
 import dittotrace.board.Constraint
 import dittotrace.board.Footprint
 import dittotrace.board.Generator
 import dittotrace.board.Group
+import dittotrace.board.Taken
 import dittotrace.board.editing.withoutUnusedNets
 import dittotrace.board.members
 import dittotrace.model.LayerSet
@@ -33,6 +35,7 @@ private fun BoardCopy.has(item: BoardItem) = when {
 }
 
 /** What of this board a [copy] starts with. */
+@OptIn(ChangesWhatWasTaken::class)
 internal fun Board.only(copy: BoardCopy): Board {
     val kept = HashMap<Int, BoardItem>()
     items.forEach { handle, item -> if (copy.has(item)) kept[handle] = item }
@@ -47,7 +50,8 @@ internal fun Board.only(copy: BoardCopy): Board {
             }
         }
     }
-    return changed.withoutUnusedNets()
+    // What a copy starts without was not taken off it, and what it leaves out it never had.
+    return if (copy.parts) changed.withoutUnusedNets() else changed.withoutUnusedNets().withTaken(Taken.AS_IT_IS)
 }
 
 /** Takes groups with nothing in them from [kept], and constraints that lack an item. A group can be all that another one has. */
@@ -57,7 +61,7 @@ private fun dropEmpty(kept: HashMap<Int, BoardItem>) {
         val gone = kept.filter { (_, item) ->
             when (item) {
                 is Group -> item.members.none(ids::contains)
-                is Constraint -> item.members.any { it.id !in ids }
+                is Constraint -> item.members.any { it.id != Constraint.ORIGIN && it.id !in ids }
                 else -> false
             }
         }
