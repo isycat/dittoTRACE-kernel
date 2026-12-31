@@ -36,7 +36,8 @@ class TableForm(val body: TableBody, val cells: List<TextBoxForm>) : Form {
         cells.forEach { it.addTo(target, clearance + maxOf(0, separators, border), error, side) }
     }
 
-    private fun outerCorners(): List<Point> {
+    /** From the upper left corner of the text that is read, clockwise. */
+    fun outerCorners(): List<Point> {
         val lastRow = body.rowCount - 1
         val lastColumn = body.columnCount - 1
         return listOf(corners(0, 0)[0], corners(0, lastColumn)[1], corners(lastRow, lastColumn)[2], corners(lastRow, 0)[3])

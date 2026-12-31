@@ -1,6 +1,8 @@
 package dittotrace.board.checks
 
 import dittotrace.board.rules.BoardCheck
+import dittotrace.board.rules.LeastSizes
+import dittotrace.board.rules.RuleSettings
 import dittotrace.board.view.PadItem
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.PolygonSet
@@ -50,6 +52,23 @@ class CreepageTest {
             "ZN localized zone plus NPTH violation",
         )
         assertEquals(expected, rules.sorted())
+    }
+
+    @Test
+    fun narrowGroovesDoNotCount() {
+        fun pad(x: Int, net: String) = "(footprint \"$net\" (layer \"F.Cu\") (at $x 0) (pad \"1\" smd rect (at 0 0) (size 1 1) " +
+            "(layers \"F.Cu\") (net \"$net\")))"
+        fun edge(left: Double, top: Int, right: Double, bottom: Int) = "(gr_rect (start $left $top) (end $right $bottom) " +
+            "(stroke (width 0.05) (type solid)) (fill no) (layer \"Edge.Cuts\"))"
+        val items = edge(-10.0, -10, 20.0, 10) + edge(3.0, -5, 3.4, 5) + edge(6.0, -5, 6.4, 5) + pad(0, "a") + pad(10, "b")
+        fun way(groove: Int): Double {
+            val settings = RuleSettings(LeastSizes(groove = groove))
+            val fault = book(items, settings, rules = "(rule a (constraint creepage (min 40mm)))").faults(BoardCheck.CREEPAGE).single()
+            return fault.text.substringAfter("actual ").substringBefore(" mm").toDouble()
+        }
+        assertEquals(9.0, way(400_000), 1e-3)
+        assertTrue(way(390_000) > 10.0)
+        assertEquals(way(0), way(390_000))
     }
 
     private val anyWay = 0.0..100.0

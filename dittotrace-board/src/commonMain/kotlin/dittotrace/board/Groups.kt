@@ -32,6 +32,15 @@ data class Generator(
     override val isLocked: Boolean = false,
     override val properties: Map<String, String> = emptyMap(),
 ) : LayerItem {
+    /** The generator with the nets that it is about called what [newName] says. */
+    fun withNets(newName: (String) -> String): Generator {
+        val changed = NET_NAMES.mapNotNull { key ->
+            val old = (values[key] as? Text)?.text?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            newName(old).takeIf { it != old }?.let { key to Text(it) }
+        }
+        return if (changed.isEmpty()) this else copy(values = values + changed)
+    }
+
     data class Template(val name: String, val item: BoardItem)
 
     sealed interface Value
@@ -47,6 +56,31 @@ data class Generator(
     data class Cells(val cells: List<Point>) : Value
 
     data class Text(val text: String) : Value
+
+    companion object {
+        /** The type of the vias that together go through more layers than one could. */
+        const val VIA_STACK: String = "via_stack"
+
+        /** The type of a field of vias. */
+        const val VIA_STITCH: String = "via_stitch"
+
+        /** The type of the turns that give a track its length. */
+        const val TUNING_PATTERN: String = "tuning_pattern"
+
+        /** The value that names the net of the vias. */
+        const val NET: String = "net_name"
+
+        /** The value that names the net that the vias stand around. */
+        const val GUARDED_NET: String = "guarded_net_name"
+
+        /** The value that names the layer that a stack of vias starts on. */
+        const val FIRST_LAYER: String = "start_layer"
+
+        /** The value that names the layer that a stack of vias ends on. */
+        const val LAST_LAYER: String = "end_layer"
+        internal val LAYERS = setOf(FIRST_LAYER, LAST_LAYER)
+        private val NET_NAMES = listOf(NET, GUARDED_NET)
+    }
 }
 
 /** What the geometry of some items has to fulfil. */
@@ -89,4 +123,25 @@ data class Constraint(
 
     /** A part of the item [id]; [index] says which corner a [Anchor.VERTEX] is. */
     data class Member(val id: Uuid, val anchor: Anchor = Anchor.WHOLE, val index: Int = 0)
+}
+
+/** The handles of the items [ids] and of all that is in the groups and generators among them, each once. */
+fun Board.withMembers(ids: Collection<Uuid>): Set<Int> {
+    val found = LinkedHashSet<Int>()
+    val left = ArrayDeque(ids)
+    while (left.isNotEmpty()) {
+        val handle = handles[left.removeFirst()] ?: continue
+        if (found.add(handle)) left += items[handle].members
+    }
+    return found
+}
+
+/** Whether the item at [handle] or anything in the group that it is can not move. What is locked in a footprint moves with that. */
+fun Board.isHeld(handle: Int): Boolean = withMembers(listOf(items[handle].id)).any { items[it].isLocked }
+
+/** The items that a group or a generator is made of; none for anything else. */
+val BoardItem.members: List<Uuid> get() = when (this) {
+    is Group -> members
+    is Generator -> members
+    else -> emptyList()
 }

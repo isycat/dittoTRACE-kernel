@@ -3,6 +3,7 @@ package dittotrace.drawing
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
+import dittotrace.geometry.Segment
 
 /** A shape as it is drawn: its geometry, its outline, its inside, and what an open one ends in. */
 data class Graphic(
@@ -16,9 +17,14 @@ data class Graphic(
 
     fun rotated(center: Point, angle: Angle, error: Int): Graphic = copy(figure = figure.rotated(center, angle, error))
 
-    fun mirrored(center: Point, flip: Flip): Graphic {
-        val mirrored = copy(figure = figure.mirrored(center, flip))
-        return if (figure is Figure.Arc) mirrored.copy(startEnding = endEnding, endEnding = startEnding) else mirrored
+    fun mirrored(center: Point, flip: Flip): Graphic = mirroredTo(figure.mirrored(center, flip))
+
+    fun mirrored(axis: Segment, error: Int): Graphic = mirroredTo(figure.mirrored(axis, error))
+
+    private fun mirroredTo(mirrored: Figure): Graphic = if (figure is Figure.Arc) {
+        copy(figure = mirrored, startEnding = endEnding, endEnding = startEnding)
+    } else {
+        copy(figure = mirrored)
     }
 }
 

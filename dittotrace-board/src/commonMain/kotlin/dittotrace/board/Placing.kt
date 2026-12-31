@@ -56,7 +56,7 @@ private fun placedRectangle(rectangle: Figure.Rectangle, transform: Transform): 
         val box = Box.ofCorners(transform.apply(rectangle.start), transform.apply(rectangle.end))
         return Figure.Rectangle(box.origin, box.end, transform.applyToLength(rectangle.cornerRadius))
     }
-    if (rectangle.cornerRadius > 0) return Figure.Polygon(rectangle.outline(CURVE_ERROR).apply { forgetArcs() }.placed(transform))
+    if (rectangle.cornerRadius > 0) return Figure.Polygon(rectangle.outline(CURVE_ERROR).placed(transform))
     val (start, end) = rectangle
     val corners = listOf(start, Point(end.x, start.y), end, Point(start.x, end.y))
     return Figure.Polygon(Polyline(corners.map(transform::apply), closed = true))
@@ -260,6 +260,36 @@ fun BoardDrawing.placed(transform: Transform): BoardDrawing = when (this) {
     is AlignmentTarget -> copy(at = transform.apply(at), size = transform.applyToLength(size), width = transform.applyToLength(width))
     is DrillMap -> this
     is LocalGrid -> copy(at = transform.apply(at), rotation = (rotation + transform.rotation).normalized())
+}
+
+/**
+ * The sizes that [transform] gives to what is in a pad turned by [angle]. What is round grows evenly, and so stays round; the rest
+ * grows along the axes of the pad.
+ */
+internal fun PadStack.scaled(transform: Transform, angle: Angle): PadStack {
+    val c = angle.cos().let { it * it }
+    val s = angle.sin().let { it * it }
+    val own = Transform(
+        scaleX = transform.scaleX * c + transform.scaleY * s,
+        scaleY = transform.scaleX * s + transform.scaleY * c,
+    )
+    fun even(size: Point) = Point(transform.applyToLength(size.x), transform.applyToLength(size.y))
+    fun Drill.scaled() = copy(size = if (isSlot) own.apply(size) else even(size))
+    fun SideFinish.scaled() = copy(mouth = mouth?.let { it.copy(size = transform.applyToLength(it.size)) })
+    return withShapes { shape ->
+        shape.copy(
+            size = if (shape.kind == PadShape.Kind.CIRCLE) even(shape.size) else own.apply(shape.size),
+            offset = own.apply(shape.offset),
+            delta = own.apply(shape.delta),
+            primitives = shape.primitives.map { it.copy(figure = it.figure.placed(own), width = own.applyToLength(maxOf(0, it.width))) },
+        )
+    }.copy(
+        drill = drill?.scaled(),
+        secondDrill = secondDrill?.scaled(),
+        thirdDrill = thirdDrill?.scaled(),
+        front = front.scaled(),
+        back = back.scaled(),
+    )
 }
 
 fun ReferencePoint.placed(transform: Transform): ReferencePoint = copy(at = transform.apply(at), size = transform.applyToLength(size))

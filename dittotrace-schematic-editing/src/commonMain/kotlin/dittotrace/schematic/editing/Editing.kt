@@ -145,7 +145,7 @@ data class TurnItems(
 }
 
 /** Takes the cross on a pin of a sheet along with it. */
-private fun SheetDraft.moveCross(from: Point, to: Point, moved: Set<Int>) {
+internal fun SheetDraft.moveCross(from: Point, to: Point, moved: Set<Int>) {
     if (from == to) return
     for (handle in connectedAt(from)) {
         val cross = get(handle) as? NoConnect ?: continue

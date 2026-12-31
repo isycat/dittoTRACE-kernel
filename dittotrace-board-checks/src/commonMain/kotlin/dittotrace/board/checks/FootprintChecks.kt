@@ -3,9 +3,9 @@ package dittotrace.board.checks
 import dittotrace.board.CURVE_ERROR
 import dittotrace.board.Footprint
 import dittotrace.board.Pad
+import dittotrace.board.padNumbers
 import dittotrace.board.rules.BoardCheck
-import dittotrace.board.rules.padNumbers
-import dittotrace.board.rules.tieGroups
+import dittotrace.board.tieGroups
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem

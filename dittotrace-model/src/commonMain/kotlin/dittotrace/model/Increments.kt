@@ -75,9 +75,8 @@ fun indexToLetters(index: Int, letters: String, startsWithoutZero: Boolean = tru
     var text = ""
     var left = index
     do {
-        val digit = left % letters.length
-        text = letters[if (startsWithoutZero && text.isNotEmpty()) digit - 1 else digit] + text
-        left /= letters.length
-    } while (left > 0)
+        text = letters[left % letters.length] + text
+        left = if (startsWithoutZero) left / letters.length - 1 else left / letters.length
+    } while (if (startsWithoutZero) left >= 0 else left > 0)
     return text
 }

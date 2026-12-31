@@ -103,4 +103,15 @@ class SizeFaultsTest {
         assertEquals(2, count)
         assertEquals(0, book.faults(BoardCheck.EDGE_CLEARANCE, BoardCheck.HOLE_CLEARANCE).size)
     }
+
+    @Test
+    fun aFootprintWithPadsIsNotToBeScaled() {
+        fun pads(vararg scales: Double) = scales.withIndex().joinToString("") { (i, scale) ->
+            """(footprint "Test:R" (layer "F.Cu") (transform (translate ${10 * i} 0) (rotate 0) (scale $scale $scale))
+                (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu")))"""
+        }
+        assertEquals(0, book(pads(1.0, 1.0)).faults(BoardCheck.SCALED_FOOTPRINT).size)
+        val book = book(pads(1.0, 2.0))
+        assertEquals(listOf(Point(10 * MM, 0)), book.faults(BoardCheck.SCALED_FOOTPRINT).map { it.at })
+    }
 }

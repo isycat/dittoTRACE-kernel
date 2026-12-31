@@ -1,14 +1,12 @@
 package dittotrace.board.zones
 
 import dittotrace.board.BoardPicture
-import dittotrace.board.Footprint
 import dittotrace.board.ItemKey
 import dittotrace.board.Pad
 import dittotrace.board.ReferencePoint
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
-import dittotrace.board.rules.isConnected
-import dittotrace.board.rules.tieGroups
+import dittotrace.board.tieGroups
 import dittotrace.board.view.BarcodeForm
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem

@@ -37,8 +37,17 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-board-zones` | The copper of zones: fills with thermal spokes, hatches and thieving patterns, priorities by what zones are for, and teardrops |
 | `dittotrace-board-lengths` | How long nets and net chains are, along tracks, vias and pads, with the delay of each part |
 | `dittotrace-routing` | The router: single tracks and pairs that go around or shove what is in the way, dragging, length tuning and spreading |
+| `dittotrace-board-generators` | Vias and tracks made from a few values and made anew when those change: via stacks, via stitching and tuning patterns |
 | `dittotrace-board-checks` | Design rule checks of a whole board, and of what an edit changed |
-| `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, and variants |
+| `dittotrace-board-editing` | Changes to a board as a whole: footprints exchanged for others and laid over their pads, variants, corners and areas of shapes, mirror images, properties copied from item to item, loose shapes joined, arrays, tracks, shapes and pads cleaned up, items aligned, spread and swapped, nets of pads and gates swapped, corners of tracks rounded, footprints renumbered, lines made into polygons, zones and tracks and back, and pieces that are copied or pasted |
+| `dittotrace-solver` | Finds numbers that meet a system of geometric relations, and says which of them contradict or repeat others |
+| `dittotrace-snapping` | Finds what a dragged point or box can snap to, as curves, crossings, tangents, alignments and equal gaps, and the best place that meets several of them at once |
+| `dittotrace-board-snapping` | Finds what a point that is moved on a board snaps to: points and lines of items and their extensions, local grids, angles and guides; and what a dragged item is best held by |
+| `dittotrace-schematic-snapping` | Finds what a point that is moved on a sheet snaps to: pins, ends of wires, points and lines of shapes and their extensions, angles and guides; and what a dragged item is best held by |
+| `dittotrace-handles` | The corners, sides and other handles that shapes are changed by |
+| `dittotrace-board-handles` | Changes items of a board by their corners, sides and other handles, with what constraints tie to them, and drags whole blocks with the lines that join them and their tracks |
+| `dittotrace-board-channels` | Repeats the layout of one part of a board on others with the same circuit: finds matching circuits, areas and groups of channels, keeps linked channels alike, applies the layout of design blocks |
+| `dittotrace-board-constraints` | Geometric constraints between the shapes of a board: met again after each change and drag, and checked for contradictions |
 | `dittotrace-board-sync` | A board and its schematic kept in step: what differs, the board updated from a netlist, and the schematic updated from its board |
 | `dittotrace-work` | Work spread over threads with results that do not depend on how, and a sign to stop it |
 | `dittotrace-files` | What KiCad's board and schematic files have in common |

@@ -1,7 +1,6 @@
 package dittotrace.routing
 
 import dittotrace.board.Barcode
-import dittotrace.board.BoardDrawing
 import dittotrace.board.BoardShape
 import dittotrace.board.BoardTable
 import dittotrace.board.BoardText
@@ -14,10 +13,8 @@ import dittotrace.board.PadStack
 import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.UnusedRings
-import dittotrace.board.Zone
 import dittotrace.board.joints
-import dittotrace.board.rules.ConstraintKind
-import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.largestClearance
 import dittotrace.board.view.BarcodeForm
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
@@ -26,6 +23,7 @@ import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
 import dittotrace.board.view.ViaItem
 import dittotrace.board.view.ZoneItem
+import dittotrace.drawing.addTo
 import dittotrace.geometry.Arc
 import dittotrace.geometry.CompoundShape
 import dittotrace.geometry.CornerMode
@@ -41,7 +39,6 @@ import dittotrace.geometry.simplify
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
-import kotlin.math.max
 
 /** Makes what the router works with out of the things on a board. */
 internal class BoardWorld(private val rules: BoardRoutingRules) {
@@ -66,7 +63,7 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
             }
         }
         val world = World(rules, cornerMode)
-        world.largestClearance = largestClearance(rules.book) + BoardRoutingRules.LENIENCY
+        world.largestClearance = rules.book.largestClearance() + BoardRoutingRules.LENIENCY
         world.addAll((drawings + zones + footprints + conductors).flatMap(::routed))
         footprints.flatMap { it.pads }.forEach { pad ->
             if (pad.item.role == Pad.Role.CASTELLATED) pad.hole?.let(world::addEdgeOpening)
@@ -272,29 +269,5 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
 
     companion object {
         private const val FINE_ERROR = 5_000
-        private const val WIDEST = 500_000_000
-
-        /** The most that the rules of [book] or the items on its board ask for. */
-        fun largestClearance(book: RuleBook): Int {
-            var most = book.settings.least.let { maxOf(maxOf(it.clearance, it.holeClearance), it.holeToHole, it.edgeClearance) }
-            for (kind in KINDS) most = max(most, book.strictest(kind)?.second?.limits?.least ?: 0)
-            book.facts.view.forEach { item ->
-                when (val on = item.item) {
-                    is Pad -> most = maxOf(most, on.clearance ?: 0, item.footprint?.overrides?.clearance ?: 0)
-                    is Zone -> most = max(most, on.style.clearance)
-                    else -> Unit
-                }
-            }
-            return minOf(most, WIDEST)
-        }
-
-        private val KINDS = listOf(
-            ConstraintKind.CLEARANCE,
-            ConstraintKind.HOLE_CLEARANCE,
-            ConstraintKind.HOLE_TO_HOLE,
-            ConstraintKind.EDGE_CLEARANCE,
-            ConstraintKind.PHYSICAL_CLEARANCE,
-            ConstraintKind.PHYSICAL_HOLE_CLEARANCE,
-        )
     }
 }

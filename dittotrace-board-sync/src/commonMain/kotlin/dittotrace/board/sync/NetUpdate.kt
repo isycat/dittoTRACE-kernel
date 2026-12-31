@@ -18,6 +18,7 @@ import dittotrace.schematic.connectivity.NameSource
 import dittotrace.schematic.connectivity.Net
 import dittotrace.schematic.connectivity.Subnet
 import dittotrace.schematic.editing.SheetDraft
+import dittotrace.schematic.editing.withPinsMoved
 
 /**
  * Has the nets of a schematic be called as on the board. What names a net is changed all over it, so that it stays one. A net that
@@ -102,19 +103,8 @@ internal class NetUpdate(
     }
 
     private fun SheetDraft.withSwapped(symbol: Symbol, pairs: List<Pair<PinNet, PinNet>>): Symbol {
-        val library = file.librarySymbol(symbol) ?: return symbol
-        val places = HashMap<LibraryPin, LibraryPin>()
-        for ((a, b) in pairs) {
-            val (first, second) = listOf(a, b).map { checkNotNull(it.pin.pin).library }
-            places[first] = second
-            places[second] = first
-        }
-        val items = library.items.map { item ->
-            val other = places[item]
-            if (item is LibraryPin && other != null) item.copy(at = other.at, direction = other.direction, length = other.length) else item
-        }
-        val name = keep(library.copy(items = items))
-        return symbol.copy(localName = name.takeIf { it != "${symbol.source}" })
+        val pins = pairs.map { (a, b) -> checkNotNull(a.pin.pin).library to checkNotNull(b.pin.pin).library }
+        return withPinsMoved(symbol, (pins + pins.map { (a, b) -> b to a }).toMap())
     }
 
     private fun rename(pin: PinNet) {

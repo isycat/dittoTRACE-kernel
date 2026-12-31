@@ -9,7 +9,10 @@ import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.PinMap
 import dittotrace.schematic.PinType
 import dittotrace.schematic.PlacedSymbol
+import dittotrace.schematic.Schematic
+import dittotrace.schematic.Symbol
 import dittotrace.schematic.SymbolMismatch
+import dittotrace.schematic.SymbolParity
 import dittotrace.schematic.mismatchesWith
 import dittotrace.schematic.padOf
 import dittotrace.schematic.pinMap
@@ -51,7 +54,7 @@ private fun SheetScope.copyFault(libraries: Libraries, source: LibraryId, drawn:
     val name = unescaped(source.name)
     val missing = when (val found = libraries.symbol(source)) {
         is Lookup.Found -> {
-            val isUnclear = !drawn.joinsPinsOfOneNumber && drawn.hasPinsOfOneNumber()
+            val isUnclear = !drawn.joinsPinsOfOneNumber && drawn.pinsOfOneNumber().isNotEmpty()
             if (!findings.isOn(Check.LIBRARY_SYMBOL_DIFFERS) || isUnclear || design.settings.parity.isSame(found.item, drawn)) return null
             return Check.LIBRARY_SYMBOL_DIFFERS to "Symbol '$name' doesn't match copy in library '$library'"
         }
@@ -62,17 +65,21 @@ private fun SheetScope.copyFault(libraries: Libraries, source: LibraryId, drawn:
     return Check.LIBRARY_SYMBOL_MISSING to missing
 }
 
-/** Whether two pins that one body style shows have the same number. */
-private fun LibrarySymbol.hasPinsOfOneNumber(): Boolean {
-    val stylesOf = HashMap<String, MutableSet<Int>>()
-    return pins.any { pin ->
-        StackedPins.parse(pin.number).expanded().distinct().any { number ->
-            val styles = stylesOf.getOrPut(number) { HashSet() }
-            val isTaken = if (pin.bodyStyle == 0) styles.isNotEmpty() else 0 in styles || pin.bodyStyle in styles
-            styles += pin.bodyStyle
-            isTaken
+/** The handles, by the paths of their files, of the symbols whose copy differs in what counts for [parity] from the one in its library. */
+fun Schematic.outdatedSymbols(libraries: Libraries, parity: SymbolParity = SymbolParity()): Map<String, Set<Int>> {
+    val known = KnownLibraries(libraries)
+    return files.mapValues { (_, file) ->
+        val isOutdated = HashMap<Pair<LibraryId, String>, Boolean>()
+        val found = LinkedHashSet<Int>()
+        file.items.forEach { handle, item ->
+            val copy = (item as? Symbol)?.let(file::librarySymbol) ?: return@forEach
+            val differs = isOutdated.getOrPut(item.source to item.libraryName) {
+                (known.symbol(item.source) as? Lookup.Found)?.let { parity.isSame(it.item, copy) } == false
+            }
+            if (differs) found += handle
         }
-    }
+        found
+    }.filterValues { it.isNotEmpty() }
 }
 
 /** The footprint a field names, with `_` for what a name may not have in it. */

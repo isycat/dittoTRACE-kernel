@@ -2,6 +2,7 @@ package dittotrace.schematic.files
 
 import dittotrace.drawing.Fill
 import dittotrace.drawing.Paper
+import dittotrace.files.Json
 import dittotrace.geometry.Point
 import dittotrace.model.Bytes
 import dittotrace.model.EmbeddedFile
@@ -227,5 +228,15 @@ class WholeSchematicTest {
             val again = saveSchematic(second.schematic)
             for ((path, bytes) in saved) assertContentEquals(bytes, again[path], path)
         }
+    }
+
+    @Test
+    fun projectNamesItsTopSheets() {
+        val names = listOf("Main Sheet" to "main", "Power Sheet" to "power", "Interface Sheet" to "interface")
+        val ids = names.map { Uuid.random() }
+        val sheets = names.zip(ids) { (name, file), id -> """{"uuid": "$id", "name": "$name", "filename": "$file.kicad_sch"}""" }
+        val text = """{"schematic": {"top_level_sheets": [${sheets.joinToString()}]}}"""
+        val project = schematicProject("work/test_project.kicad_pro", Json.parse(text) as Json.Object)
+        assertEquals(names.zip(ids) { (name, file), id -> TopSheetFile("work/$file.kicad_sch", id, name) }, project.tops)
     }
 }

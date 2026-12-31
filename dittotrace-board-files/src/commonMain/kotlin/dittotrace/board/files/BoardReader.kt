@@ -9,20 +9,20 @@ import dittotrace.board.GeneratedTable
 import dittotrace.board.Generator
 import dittotrace.board.Group
 import dittotrace.board.Nets
-import dittotrace.board.Pad
 import dittotrace.board.Track
 import dittotrace.board.Zone
+import dittotrace.board.fittedTo
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.embeddedFiles
 import dittotrace.files.paper
 import dittotrace.files.titleBlock
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Layer
 import dittotrace.model.Table
 import dittotrace.model.Uuid
-import dittotrace.syntax.Token
 
 /** What was read from a file, and what of the file could not be. */
 class ReadResult<T>(val value: T, val warnings: List<String>)
@@ -223,7 +223,7 @@ private class BoardReader(private val reader: KicadReader, private val frame: Re
             Word.SEGMENT, Word.ARC -> reader.track(frame) ?: return true
             Word.VIA -> reader.via(frame)
             Word.ZONE -> readZone() ?: return true
-            Word.FOOTPRINT, Word.MODULE -> forBoard(reader.footprint(frame))
+            Word.FOOTPRINT, Word.MODULE -> reader.footprint(frame).fittedTo(layers.enabled.copper)
             Word.GR_TEXT -> reader.boardText(frame)
             Word.GR_TEXT_BOX -> reader.textBox(frame)
             Word.DRILL_CHART -> reader.generatedTable(GeneratedTable.Holes(), frame)
@@ -253,17 +253,6 @@ private class BoardReader(private val reader: KicadReader, private val frame: Re
         return zone
     }
 
-    /** The [footprint] with its holes through all copper of the board, where it is not made for a number of layers. */
-    private fun forBoard(footprint: Footprint): Footprint {
-        if (footprint.stackup != null) return footprint
-        val copper = layers.enabled.copper
-        return footprint.copy(
-            pads = footprint.pads.map {
-                if (it.kind == Pad.Kind.PLATED_HOLE) it.copy(layers = it.layers or copper) else it
-            },
-        )
-    }
-
     private fun addGroups() {
         val inside = HashMap<Uuid, BoardItem>()
         items.table().forEach { _, item -> inside[item.id] = item }
@@ -274,13 +263,9 @@ private class BoardReader(private val reader: KicadReader, private val frame: Re
         for (group in whole.take(groups.size)) items.add(group)
         generators.forEachIndexed { i, generator ->
             val members = whole[groups.size + i].members
-            val track = if (generator.type == VIA_STACK) null else members.firstNotNullOfOrNull { inside[it] as? Track }
+            // A stack is not on the layer of what it made.
+            val track = if (generator.type == Generator.VIA_STACK) null else members.firstNotNullOfOrNull { inside[it] as? Track }
             items.add(generator.copy(members = members, layer = track?.layer ?: generator.layer))
         }
-    }
-
-    private companion object {
-        /** The type of generators that are not on the layer of what they made. */
-        const val VIA_STACK = "via_stack"
     }
 }

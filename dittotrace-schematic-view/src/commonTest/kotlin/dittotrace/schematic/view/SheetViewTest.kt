@@ -147,4 +147,10 @@ class SheetViewTest {
             }
         }
     }
+
+    @Test
+    fun picturesCoverSheetsButNoWires() {
+        val below = listOf(Layer.NOTE_BACKGROUND, Layer.SHEET_BACKGROUND, Layer.SYMBOL_BACKGROUND)
+        assertEquals(below.toSet(), Layer.entries.filter { it < Layer.PICTURE }.toSet())
+    }
 }

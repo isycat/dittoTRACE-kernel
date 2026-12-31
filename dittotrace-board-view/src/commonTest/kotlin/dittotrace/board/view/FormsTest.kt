@@ -1,17 +1,25 @@
 package dittotrace.board.view
 
+import dittotrace.board.BoardPicture
 import dittotrace.board.BoardTextBox
 import dittotrace.board.Dimension
 import dittotrace.board.Footprint
 import dittotrace.board.GeneratedTable
 import dittotrace.board.ItemKey
+import dittotrace.board.files.readBoard
+import dittotrace.board.rescaled
+import dittotrace.board.rotated
+import dittotrace.drawing.Figure
 import dittotrace.drawing.FontSource
+import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.model.Layer
+import dittotrace.testkit.kicadFile
 import kotlin.math.abs
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +55,26 @@ class FormsTest {
         val turned = boxForm("Wide Text", angle = 90).leastSize
         assertTrue(turned.x > 0)
         assertEquals(0, turned.y)
+    }
+
+    private fun BoardTextBox.turned(center: Point, angle: Double) = rotated(center, Angle(angle)) as BoardTextBox
+
+    private fun cornersOf(box: BoardTextBox) = TextBoxForm(box, box.content.text, FontSource.NONE).corners
+
+    @Test
+    fun threeTurnsByThirtyDegreesPutATextBoxUpright() {
+        val turned = (1..3).fold(boxForm("text").source) { box, _ -> box.turned(Point.ZERO, 30.0) }
+        assertEquals(90.0, turned.content.format.angle.degrees, 1e-6)
+        val area = cornersOf(turned).fold(Box.EMPTY) { box, p -> box.merged(p) }
+        assertTrue(abs(area.width - 5L * MM) <= 1 && abs(area.height - 20L * MM) <= 1, "$area")
+    }
+
+    @Test
+    fun aTextBoxTurnedBackIsAsBefore() {
+        val box = boxForm("text").source
+        assertEquals(box, (1..4).fold(box) { turned, _ -> turned.turned(Point(7 * MM, 11 * MM), 90.0) })
+        val tilted = box.turned(Point.ZERO, 30.0)
+        assertTrue(cornersOf(tilted).toSet().size == 4 && tilted.outline is Figure.Rectangle)
     }
 
     @Test
@@ -154,6 +182,56 @@ class FormsTest {
                 " (style (thickness 1) (arrow_length 1) (text_position_mode 0) (text_frame 0) (extension_offset 0)))",
         )[ItemKey(0)]!!
         assertTrue(item.shape(Layer.DRAWINGS)!!.collides(Point(5 * MM, 400_000), 0))
+    }
+
+    @Test
+    fun shapesOnTheCourtyardAreHatchedAroundCourtyards() {
+        val courtyard = "(fp_rect (start -5 -5) (end 5 5) (stroke (width 0.1) (type solid)) (fill no) (layer \"F.CrtYd\"))"
+        fun hatched(layer: String, others: String): Double {
+            val square = "(gr_rect (start -20 -20) (end 20 20) (stroke (width 0.2) (type solid)) (fill hatch) (layer \"$layer\"))"
+            return view(square + others).hatching(ItemKey(0))!!.area.area
+        }
+        val part = footprint("U1", "", courtyard)
+        assertEquals(hatched("Cmts.User", ""), hatched("Cmts.User", part))
+        assertTrue(hatched("F.CrtYd", "") - hatched("F.CrtYd", part) > 10.0 * MM * MM)
+    }
+
+    @Test
+    fun theBoxOfAPictureTurnsWithIt() {
+        val picture = readBoard(kicadFile("qa/data/pcbnew/reference_images_load_save.kicad_pcb")).value.all<BoardPicture>().first()
+        fun box(angle: Double) = PictureForm(picture.rotated(picture.at, Angle(angle)) as BoardPicture).box
+        val (width, height) = box(0.0).let { it.width to it.height }
+        assertEquals((width + height) * sqrt(0.5), box(45.0).width.toDouble(), 2.0)
+        assertEquals((width + height) * sqrt(0.5), box(45.0).height.toDouble(), 2.0)
+        assertEquals(height to width, box(90.0).let { it.width to it.height })
+        assertEquals(box(0.0), box(360.0))
+    }
+
+    @Test
+    fun padsGrowAlongTheAxesOfTheirFootprint() {
+        fun pad(angle: Int, scale: Double): Point {
+            val text = "(pad \"1\" smd rect (at 0 0 $angle) (size 1 0.5) (layers \"F.Cu\"))"
+            val part = board(footprint("U1", "", text)).all<Footprint>().single().rescaled(Point.ZERO, scale, 1.0)
+            val box = checkNotNull(BoardView(texts(board("").edited { add(part) }))[ItemKey(0)] as FootprintItem).parts
+                .single { it is PadItem }.box
+            return Point(box.width.toInt(), box.height.toInt())
+        }
+        assertEquals(Point(2 * MM, MM / 2), pad(0, 2.0))
+        assertEquals(Point(MM, MM), pad(90, 2.0))
+    }
+
+    @Test
+    fun hatchingOfZonesInFootprintsIsWhereTheyAre() {
+        val board = readBoard(kicadFile("qa/data/pcbnew/issue24735/issue24735.kicad_pcb")).value
+        var count = 0
+        BoardView(texts(board)).forEach { footprint ->
+            for (zone in (footprint as? FootprintItem)?.parts.orEmpty().filterIsInstance<ZoneItem>()) {
+                assertTrue(footprint.box.intersects(zone.box))
+                assertTrue(zone.hatchLines.all { it.a in zone.box && it.b in zone.box })
+                count += zone.hatchLines.size
+            }
+        }
+        assertTrue(count > 0)
     }
 
     @Test

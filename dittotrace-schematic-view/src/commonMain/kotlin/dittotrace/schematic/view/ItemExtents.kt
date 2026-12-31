@@ -75,7 +75,7 @@ internal class Pens(val style: DrawingStyle, usual: NetClass) {
 }
 
 /** The size of a picture on a schematic. */
-internal val Picture.size: Point
+val Picture.size: Point
     get() {
         val pixels = pictureSize(content.array) ?: return Point.ZERO
         val scale = scale * UNITS_PER_INCH / PictureDensity.of(content.array).perInch

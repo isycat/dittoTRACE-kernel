@@ -175,7 +175,7 @@ private class SchematicFileReader(private val reader: KicadReader) {
         reader.open(Word.MEMBERS)
         while (reader.next() != Token.CLOSE) members += aliasText(reader.currentName())
         reader.close()
-        aliases += BusAlias(name, members)
+        aliases += BusAlias(name.trim(), members.map(String::trim).filter(String::isNotEmpty))
     }
 
     private fun aliasText(text: String) = if (reader.version < Versions.BRACED_OVERBARS_IN_ALIASES) withBracedOverbars(text) else text

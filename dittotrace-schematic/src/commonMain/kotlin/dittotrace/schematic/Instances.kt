@@ -22,3 +22,14 @@ data class SheetInstance(val path: UuidPath, val page: String, val project: Stri
 
 /** How an area differs in the variants of the design, on one of the sheets that show it. */
 data class AreaInstance(val path: UuidPath, val project: String, val variants: Map<String, Variant>)
+
+/** The files of this schematic that others show too: something in them has instances at places that are not here. */
+fun Schematic.filesOfOthers(): Set<String> = files.filterValues { file ->
+    file.items.items.any { item ->
+        when (item) {
+            is Symbol -> item.instances.any { hierarchy[it.path] == null }
+            is Sheet -> item.instances.any { hierarchy[it.path] == null }
+            else -> false
+        }
+    }
+}.keys

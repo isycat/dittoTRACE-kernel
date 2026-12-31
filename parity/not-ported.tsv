@@ -23,8 +23,6 @@ PackedRTree/ThreeDimensional	Trees are flat; layers have a tree each
 SpatialIndexBenchmark/*	A benchmark, not a test
 VECTOR3TESTS/*	Three-dimensional vectors belong to the 3D viewer
 MATRIX3X3TESTS/*	Matrices belong to drawing on screen
-KiMath/TestCalcArcCenter3Pts	It has no cases; ArcTest covers the function
-KiMath/TestIntercepts*	Nothing in KiCad uses these functions
 KiNNG/*	Talks to other programs
 Sexpr/*	The kernel reads tokens and keeps no tree of them
 SexprParser/*	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
@@ -509,3 +507,273 @@ MeanderCornerRadius/MinCornerRadiusThreshold	It checks sums that it does itself,
 MeanderCornerRadius/GeometricConstraints	It checks sums that it does itself, and calls no code of the program
 /PNSShoveOwnsRootLineHistory	Who frees memory is not a question in Kotlin
 /PNSNodeFreesHolesOfItsViasAndSolids	Who frees memory is not a question in Kotlin
+ViaStackSaveLoad/FactoryRegistered	A generator is plain data, there is no registry of types and properties
+ViaStackSaveLoad/StackPropertiesAreRegisteredAndReadOnly	A generator is plain data, there is no registry of types and properties
+ViaStackSaveLoad/CoaxialHopsConnect	Connectivity of vias that share a layer is tested with the connectivity
+ViaStackSaveLoad/ViewLayersCoverTheWholeSpan	What the screen draws and a click finds is the matter of the app
+ViaStackSaveLoad/PlacedStackClickCollection	What the screen draws and a click finds is the matter of the app
+ViaStackSaveLoad/PlacedStackCommitState	Boards do not change, so there are no commits with flags, pointers or memory to keep right
+ViaStackSaveLoad/RegenerateFreesMembersAddedEarlierInTheCommit	Boards do not change, so there are no commits with flags, pointers or memory to keep right
+ViaStackSaveLoad/DetachedStackCanBeFlipped	Boards do not change, so there are no commits with flags, pointers or memory to keep right
+ViaStackSaveLoad/PendingStackExpansionMatcher	The caller names the vias that become stacks
+ViaStackSaveLoad/DuplicatePresetNamesAreDropped	Presets are settings of the app
+ViaStackSaveLoad/OutOfRangePresetDimensionsFallBackToDefaults	Presets are settings of the app
+ViaStackSaveLoad/ViaStackPresetsRoundTripThroughSettings	Presets are settings of the app
+ViaStackSaveLoad/MalformedPresetEntriesAreRejected	Presets are settings of the app
+ViaStackSaveLoad/ConnectingTraceWidthSurvivesAnEdit	The kernel has no width that is chosen in a toolbar
+ViaStackSelection/ExpansionSelectsTheStackItCrosses	Selecting is the matter of the app
+ViaStackSelection/ExpansionCrossesAMultiHopStackedStack	Selecting is the matter of the app
+ViaStackSelection/ExpansionStillLeavesAPlainGroupAlone	Selecting is the matter of the app
+FootprintTransformSync/CopyPreservesTransform	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/CloneKeepsChildGeometryScaledRotated	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/UndoRedoRestoresFootprintAndPadState	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/ScaleSurvivesUndoRedo	Boards and footprints are plain data that does not change, so a copy is the same and undoing is taking the old board
+FootprintTransformSync/PadLibPosMirrorOnLoad	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/PadLibPosMirrorAfterMutation	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/ShapeLibPosMirrorOnLoad	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/ShapeLibPosMirrorAfterMutation	Items of a footprint are only kept in its own frame, there is no second copy that could differ
+FootprintTransformSync/EllipseRadiusEditSurvivesRebakeUnderNonUniformScale	Items of a footprint are edited in its own frame, so no edit has to be brought back into it
+FootprintTransformSync/PadPrimitivesSurviveAnUneditedDialogRoundTrip	Items of a footprint are edited in its own frame, so no edit has to be brought back into it
+FootprintTransformSync/CommittedPolygonEditReachesLibrary	Items of a footprint are edited in its own frame, so no edit has to be brought back into it
+Zone/RuleAreaCoverageAreaNotZero	How much of the board an item covers is only asked by the app's selection tool. Picking orders items by their own measure
+Zone/FilledZoneCoverageUsesFilledPolygons	How much of the board an item covers is only asked by the app's selection tool. Picking orders items by their own measure
+PcbItem/LinearShapeCoverageAreaIsWidthSquared	How much of the board an item covers is only asked by the app's selection tool. Picking orders items by their own measure
+/PCBShapeCornerRadius	A figure keeps the radius it is given, and its outline limits it to half of the shorter side. What a form accepts is up to the app
+/PCBShapeCornerRadiusValidation	A figure keeps the radius it is given, and its outline limits it to half of the shorter side. What a form accepts is up to the app
+Footprint/FootprintCloneSharesEmbeddedFiles	Footprints are plain data that does not change, so a copy always shares its files
+Footprint/FootprintUpdateFieldsReusesMandatoryFields	Fields are a plain list of a footprint that does not change, there are no objects to be used again and no caches to clear
+Footprint/FootprintUpdateFieldsInvalidatesGeometryCache	Fields are a plain list of a footprint that does not change, there are no objects to be used again and no caches to clear
+Footprint/FootprintUpdateFieldsRestoresMissingMandatoryField	Fields are a plain list of a footprint that does not change, there are no objects to be used again and no caches to clear
+Footprint/FootprintBoundingBoxWithoutMandatoryFields	The box of a footprint is that of the items it has, no field is looked up for it
+PcbItem/Issue23234_CustomPadstackFlip	A pad stack always has a shape for each of its layers, there is no lookup that could fail
+PcbItem/Issue24696_SwapItemDataKeepsGroupMembership	Items do not know their group, only groups know their items
+PcbItem/RecordDRCExclusionsSkipsMarkerWithoutRCItem	Violations are results of a check and no items of the board
+ConstraintSystem2D/ParameterAddressesRemainStable	numbers are named by index here, not by address
+ConstraintSolverAdapter/PolyWithHoleStaysUnmapped	a polygon is one line without holes here
+ConstraintSolverAdapter/PolyTwoOutlinesStaysUnmapped	a polygon is one line without holes here
+ConstraintSolverAuthoring/ApplyIsOneUndoStep	a changed board is a new value, and undoing is keeping the old one
+ConstraintSolverAuthoring/InitialValueDefaultsToMeasured	what a dialog offers at first is up to the app
+ConstraintSolverAuthoring/InitialValueRemembersLastUsed	what a dialog offers at first is up to the app
+ConstraintSolverAuthoring/InitialValueDoesNotMixTypes	what a dialog offers at first is up to the app
+ConstraintSolverCommit/AddPushThenRemovePush	a changed board is a new value, and undoing is keeping the old one
+ConstraintSolverCommit/AddRevertLeavesNothing	a changed board is a new value, and undoing is keeping the old one
+ConstraintSolverCommit/ModifyRevertRestoresValue	a changed board is a new value, and undoing is keeping the old one
+ConstraintDimension/ValueModePropertySurface	property panels belong to the app
+ConstraintSolverItem/BasicProperties	constraints are plain data classes here
+ConstraintSolverItem/GeometrySurfaceIsSafe	constraints are plain data classes here
+ConstraintSolverItem/MembersAndValue	constraints are plain data classes here
+ConstraintSolverItem/CloneIsAFaithfulCopy	constraints are plain data classes here
+ConstraintSolverItem/EqualityAndSimilarity	constraints are plain data classes here
+ConstraintSolverItem/VertexMemberIdentity	constraints are plain data classes here
+ConstraintLabels/ValuelessConstraintIsTypeNameOnly	the words for constraints belong to the app
+ConstraintLabels/DrivingLengthShowsValueInDisplayUnits	the words for constraints belong to the app
+ConstraintLabels/ReferenceValueIsParenthesized	the words for constraints belong to the app
+ConstraintLabels/AngularValueShownInDegrees	the words for constraints belong to the app
+ConstraintLabels/VertexMemberOnRectangleReadsCorner	the words for constraints belong to the app
+ConstraintLabels/VertexMemberOnPolygonReadsVertex	the words for constraints belong to the app
+ConstraintLabels/VertexMemberIndexAtIntMaxDoesNotOverflow	the words for constraints belong to the app
+ConstraintLabels/NonVertexMemberLabelUnchanged	the words for constraints belong to the app
+/TypeGlyphIsSingleCodepointAndDistinct	the signs for constraints belong to the app
+ConstraintSolverExclusions/NotGroupable	KiCad's collectors are not ported; constraints are a type of their own
+ConstraintSolverExclusions/NotInCollectorScanLists	KiCad's collectors are not ported; constraints are a type of their own
+ConstraintSolverExclusions/VisitWithCollectorListsSkipsConstraint	KiCad's collectors are not ported; constraints are a type of their own
+ConstraintOverlay/OverlayRegistersOncePerLayerAndUnregistersFully	drawing belongs to the app
+ConstraintBadges/BadgesFanOutAndSelectionToggles	drawing belongs to the app
+ConstraintBadges/LayoutDeOverlapsNearbyAnchors	drawing belongs to the app
+ConstraintBadges/VisibilityModeAndHoverFilter	drawing belongs to the app
+ConstraintBadges/NearestConstrainedShapeUsesCandidatesOnly	drawing belongs to the app
+ConstraintBadges/ConstrainedShapeIdsDropsMissingMembers	drawing belongs to the app
+ConstraintSolverOwnership/BoardAddRemoveResolve	boards are values: nothing owns or frees items
+ConstraintSolverOwnership/BoardRunOnChildrenVisitsConstraint	boards are values: nothing owns or frees items
+ConstraintSolverOwnership/FootprintCloneRoundTrip	boards are values: nothing owns or frees items
+ConstraintSolverOwnership/FootprintTeardownDeletesConstraints	boards are values: nothing owns or frees items
+ConstraintSolverProtobuf/RoundTrip	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/RoundTripNoValue	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/RoundTripEveryType	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/RoundTripVertexIndex	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/DeserializeIgnoresIndexOnNonVertexAnchor	KiCad's remote interface is not ported
+ConstraintSolverProtobuf/DeserializeVertexWithoutIndexGetsSentinel	KiCad's remote interface is not ported
+GroupSaveLoad/DeepCloneGroupMembership	items are values here and name their members by id, so a clone shares nothing that can change
+GroupSaveLoad/DeepCloneNestedGeneratorMembership	items are values here and name their members by id, so a clone shares nothing that can change
+SnapResolver/TraceCallbackReportsRankingTrialsAndResult	a log for debugging KiCad
+ConstraintSolverDrag/UnbuiltMoveSessionRejectsCandidates	a drag that cannot be built is null here, so there is no such session
+PCBGridHelperTest/DefaultConstructor	checks the state of a helper object; here what was snapped to before is an argument
+PCBGridHelperTest/GetSnappedInitiallyNull	checks the state of a helper object; here what was snapped to before is an argument
+PCBGridHelperTest/OnBoardItemRemovedClearsSnap	checks the state of a helper object; here what was snapped to before is an argument
+PCBGridHelperTest/AlignToSegmentSnapDisabled	snapping is switched off by asking for the nearest point of the grid
+PCBGridHelperTest/AlignToArcSnapDisabled	snapping is switched off by asking for the nearest point of the grid
+PCBGridHelperTest/GetItemGridFootprint	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridPad	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridText	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridGraphics	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridTracks	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridVias	which grid a kind of item has is a setting of the program around the kernel
+PCBGridHelperTest/GetItemGridDefault	which grid a kind of item has is a setting of the program around the kernel
+BlockDragDependentsTests/LockedParentOfDependentRejects	a footprint that is edited is a board of its parts here, so its drawings have no footprint that could be locked
+BlockDragDisplacementTests/MissingIdentityInvalidatesGesture	handles are values that are computed from the item, there are no edit points or behaviours that could go missing or be called one by one
+BlockDragDisplacementTests/DefaultDisplacementFeedsEveryMovedHandle	handles are values that are computed from the item, there are no edit points or behaviours that could go missing or be called one by one
+BlockDragDisplacementTests/DefaultDisplacementStopsAfterAWholeItemWrite	handles are values that are computed from the item, there are no edit points or behaviours that could go missing or be called one by one
+BlockDragCapabilityTests/MarkerIsDroppedFromTheExpansion	markers are not items of a board here and can not be selected with them
+BlockDragPickTests/LassoPickAccumulateAdds	the handles in an area are a set, and a caller adds two sets itself
+EditRelations/PointRelationsExposeTypedSemantics	what ties a handle to another is part of how the item changes, there are no relation objects
+EditRelations/PolygonFixedLengthPreservesEndpoints	a side that keeps its length is moved by its two corners, for which shifted() is there
+MatchProperties/DefaultKeysAreAllSafe	the properties are an enum, which has no unsafe keys, and their labels are the frontend's
+MatchProperties/KeysAreCanonicalAndLabelsAreFriendly	the properties are an enum, which has no unsafe keys, and their labels are the frontend's
+MatchProperties/FamilyAndPropertyLabelsSplitTheKey	the properties are an enum, which has no unsafe keys, and their labels are the frontend's
+Issue24967/ExpansionStaysInsideEnteredGroup	what a click on the screen selects is the frontend's
+Issue24967/ExpansionFromOutsideLeavesGroupIntact	what a click on the screen selects is the frontend's
+LSet/FmtHex	Forms for reading in a debugger. LayerSet.toHex writes the form that files have
+LSet/FmtBin	Forms for reading in a debugger. LayerSet.toHex writes the form that files have
+PadstackEquality/*	Values are replaced as a whole and compared by value, so no part can be left out
+PadSetters/*	Values are replaced as a whole and compared by value, so no part can be left out
+FootprintItemEquality/*	Values are replaced as a whole and compared by value, so no part can be left out
+PadstackClone/InnerLayerKeepsInheritedSize	Values are replaced as a whole and compared by value, so no part can be left out
+PadstackClone/NewLayerOwnsItsPrimitives	Values are replaced as a whole and compared by value, so no part can be left out
+PadstackClone/CustomLayerEditKeepsInheritedSize	Values are replaced as a whole and compared by value, so no part can be left out
+DRC_RULE_EDITOR/*	The dialog that edits rules is part of the frontend
+DRC_RULE_DOCUMENT_TESTS/*	The dialog that edits rules is part of the frontend
+FootprintFieldsTablePresence/*	It tests the window with the table of fields
+PcbDynamicProperties/*	It tests the list of properties in KiCad's window
+BackdrillProperties/*	It tests the list of properties in KiCad's window
+BoardDowngrade/*	Files are written in KiCad's current format only
+DowngradeOracle/*	Files are written in KiCad's current format only
+ApplierHelpers/*	Comparing and merging files is not part of the kernel
+BoardItemIndex/*	It tests KiCad's index from ids to pointers; items are found by handles
+BoardNetSettingsListener/*	It tests KiCad's class for net settings, which calls listeners
+BoardConnectedItems/*	It tests a base class for items with nets
+FootprintLibraryAdapter/*	Folders of libraries and their caches belong to the host
+FootprintLibTableReload/*	Folders of libraries and their caches belong to the host
+IOMGR/*	Folders of libraries and their caches belong to the host
+Issue23291NestedTableMigrate/*	Folders of libraries and their caches belong to the host
+ConvertLibraryOwnership/*	Folders of libraries and their caches belong to the host
+ImportDesignRules/*	Folders of libraries and their caches belong to the host
+GroupSavePerformance/*	It measures how fast KiCad's own code is
+PcbControlRehatch/*	It tests when the window draws hatching again
+Issue25521/*	It tests a dialog
+FootprintRescueLayer/*	It tests a dialog
+Issue25474/*	Files of PADS are not read
+Issue25010/*	Fabrication files are not written yet
+/GerberDrillBoardDefaultsCreateProtectionFiles	Fabrication files are not written yet
+/ExcellonToolAttributesUseGerberDrillFunctions	Fabrication files are not written yet
+/GerberPadBackdrillUsesBackDrillFunction	Fabrication files are not written yet
+/GerberNpthHolesUseMechanicalDrillFunction	Fabrication files are not written yet
+/GerberBackdrillDoesNotInheritViaProtection	Fabrication files are not written yet
+/BackdrillCamOutputs	Fabrication files are not written yet
+/FrontAndBackBackdrillCamOutputs	Fabrication files are not written yet
+/DualBackdrillSameViaCamOutputs	Fabrication files are not written yet
+/PadBackdrillCamOutputs	Fabrication files are not written yet
+/OffStackPadBackdrillIsSkipped	Fabrication files are not written yet
+/GerberDrillPrecision	Fabrication files are not written yet
+/DrillFileLayerOrderInFilename	Fabrication files are not written yet
+/DrillReportNullReporter	Fabrication files are not written yet
+/DrillReportWithTools	Fabrication files are not written yet
+/OdbPpUnfilledRectangleOnSilk	Fabrication files are not written yet
+/OdbPpDegenerateTrackArc	Fabrication files are not written yet
+/OdbPpUnfilledCircleAnnulus	Fabrication files are not written yet
+/OdbPpUnfilledCircleWithoutHole	Fabrication files are not written yet
+/OdbPpPlatedSlotDrill	Fabrication files are not written yet
+/DrillReportBackdrillHoleCount	Fabrication files are not written yet
+/SpecctraExportQuoteInField	Files of Specctra are not read or written yet
+/SpecctraExportDuplicateEmptyRefs	Files of Specctra are not read or written yet
+/SpecctraExportRotatedFootprintKeepout	Files of Specctra are not read or written yet
+/SpecctraImportAllegroPolyWire	Files of Specctra are not read or written yet
+/SpecctraImportSkipsInvalidWireLayer	Files of Specctra are not read or written yet
+/SpecctraDsnExportParseable	Files of Specctra are not read or written yet
+/SpecctraDsnExportContent	Files of Specctra are not read or written yet
+/SpecctraExportReporterCapturesOutlineWarning	Files of Specctra are not read or written yet
+/SpecctraExportKeepsTrackPrecision	Files of Specctra are not read or written yet
+/ReferenceImageRotateTransformOrigin	The point that a picture is turned about is kept by the frontend
+/FootprintEmbedsAnExtractedFontOnce	Embedded fonts are read from memory and never copied to files
+Issue25110/*	The renderer breaks lines into dashes
+SnapInference/GroupDefaultsPreserveConservativeInference	Which snapping aids are on is for the frontend to say
+BoardStatistics/*	A report of what a board has is for the frontend to write
+BoardCommit/*	It tests KiCad's object that collects changes; a change to a board makes a new board
+MultichannelTool/FindIsomorphismCancellation	The search for equal circuits is bounded and takes milliseconds, so there is nothing to cancel
+NetChainPartition/LinearChainSplitsCleanly	Nothing in KiCad but this test uses the function
+NetChainPartition/TerminalQueryNetLeavesOneSideEmpty	Nothing in KiCad but this test uses the function
+NetChainPartition/MultiBridgePadSeedsAllNeighbors	Nothing in KiCad but this test uses the function
+NetChainPartition/CycleNotThroughQueryIsAmbiguous	Nothing in KiCad but this test uses the function
+NetChainPartition/StartPadOnDifferentNetReportsError	Nothing in KiCad but this test uses the function
+NetChainPartition/EqualStartEndPadsAreInvalid	Nothing in KiCad but this test uses the function
+NetChainPartition/QueryNetWithoutChainReportsMissing	Nothing in KiCad but this test uses the function
+NetChainPartition/ChainWithNoBridgesReportsNoBridges	Nothing in KiCad but this test uses the function
+NetChainPartition/QueryNetWithoutOwnBridgeReportsNoBridges	Nothing in KiCad but this test uses the function
+NetChainPartition/CrossBoardPadIsInvalidInput	Nothing in KiCad but this test uses the function
+NetChainPartition/PrePopulatedCallerStateIsIgnored	Nothing in KiCad but this test uses the function
+EdaText/TextVarReferences_InvalidatedOnRetext	Texts never change and keep no list of what they use
+EdaText/TextVarReferences_StableReferenceBetweenReads	Texts never change and keep no list of what they use
+BitmapBase/EmptyCopy	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+BitmapBase/BasicImage	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+BitmapBase/RotateImageCCW	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+BitmapBase/RotateImageCW	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+BitmapBase/MirrorImage	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+BitmapBase/InvertImage	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+BitmapBase/SetImageOutputsData	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+BitmapBase/CopyChangesKeepSourceImageData	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
+Commit/StageAndStatus	A command gives a new board or schematic and stages nothing
+Commit/StageContainers	A command gives a new board or schematic and stages nothing
+Commit/StagePickedItemsList	A command gives a new board or schematic and stages nothing
+Commit/UnstageRemovesNewItem	A command gives a new board or schematic and stages nothing
+DashedLine/NormalLength	It draws helping lines on the screen
+DashedLine/PathologicallyLongLine	It draws helping lines on the screen
+DashedLine/ZeroDashSize	It draws helping lines on the screen
+CsvTests/BasicRoundTrips	Only tables in dialogs are copied and pasted that way
+CsvTests/BasicDecode	Only tables in dialogs are copied and pasted that way
+CsvTests/QuotedLinebreaks	Only tables in dialogs are copied and pasted that way
+NetnameValidator/DefaultValidatorAllowsSpaces	It guards a field of a dialog
+NetnameValidator/ValidatorAllowsSpacesWhenConfigured	It guards a field of a dialog
+NetnameValidator/ValidatorRejectsSpacesWhenConfigured	It guards a field of a dialog
+NetnameValidator/ValidatorRejectsControlCharacters	It guards a field of a dialog
+NetnameValidator/ValidatorRejectsTabsWhenSpacesDisallowed	It guards a field of a dialog
+PthHoleSize/Ipc2222RectangularLead	Calculators are a later plan
+PthHoleSize/Ipc2222SquareLead	Calculators are a later plan
+AngleItem/IgnoresExpiredEditPoints	It draws angles on the screen while a point is moved
+EdaItem/RemovedCustomPropertyKeepsItsDescriptor	It is about the panel that shows properties
+NetclassTests/NameEqualsMatchesGetName	Names are texts and compared as such
+StringUtilsTests/SplitGraphemeClustersKeepsCharactersWhole	Only texts of dialogs are broken that way
+DesignBlockIo/ShowTypeIsLocaleIndependent	the kernel has no translated names of file kinds
+DesignBlockIo/EnumFromStrRoundTrips	the kernel has no translated names of file kinds
+DesignBlockIo/EnumFromStrAcceptsLegacyTranslatedToken	the kernel has no translated names of file kinds
+DesignBlockIoMessages/LoadNamesTheBlockNotThePath	the kernel gives failures as values, the host words them
+DesignBlockLibraryAdapter/LoadReportsLibraryNotInTable	the host supplies the files and loads them
+DesignBlockLibraryAdapter/PreloadRequestedWhileRunningLoadsNewRows	the host supplies the files and loads them
+LibPart/AddedFields	The fields and items of a symbol are plain lists
+LibPart/AddedDrawItems	The fields and items of a symbol are plain lists
+LibPart/GetUnitDrawItems	The fields and items of a symbol are plain lists
+SchCommit/ClearsSelectedByDragFlag	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/CommitCanDeferConnectivityUntilExplicitRebuild	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/RevertingCleanupRestoresMergedWireBeforeItsMove	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/RevertRehatchesRestoredShape	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/HeadlessCommitsRetainDirtyScreensAfterCleanup	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+SchCommit/NoOpWireCommitRestoresConnectivityFlags	An edit gives a new schematic and leaves the old one as it was, without flags to set back
+MultiTopLevelSheets/TestVirtualRootCreation	There is no sheet above the top sheets
+FlatHierarchy/TestCreateDefaultScreens	There is no sheet above the top sheets
+FlatHierarchy/TestRootScreen	There is no sheet above the top sheets
+BusAliasWhitespace/ClonePreservesTrimmedValues	An alias is a plain value
+BusAliasWhitespace/ClearMembersWorks	An alias is a plain value
+SchPin/PinDangling	Whether a pin is loose is asked of the nets, not kept in the pin
+PinMapInstanceOverride/BaseOverrideSetGet	The choice of a map is a plain value
+PinMapInstanceOverride/VariantSnapshotsBaseOverride	A variant says only what differs from the design
+PinMap/IsIdentity	Only its dialog asks
+PinMap/LegacyPinMapConversion	It is for libraries in databases
+/HeadlessLoaderRequiresRootProvenanceOnlyWhenRequested	Only the command line refuses files that are no top sheets
+/HeadlessLoaderReportsMalformedModernRootInstance	Only the command line refuses files that are no top sheets
+/HeadlessRootValidationPreservesFlatAndOlderNativeInputs	Only the command line refuses files that are no top sheets
+SchTable/TableCompareByPosition	Nothing sorts tables
+SchTable/TableCompareOrdering	Nothing sorts tables
+SchTable/TableCompareByCellCount	Nothing sorts tables
+SchSymbol/MatchesExcludesFieldText	Searching a schematic is left to the program around the kernel
+SchSymbol/OperatingPointSkipsMissingSymbolPinMappings	The kernel has no simulator
+SchSheet/AddPins	The pins of a sheet are a plain list, told apart by their ids
+SchSheet/PinRenumbering	The pins of a sheet are a plain list, told apart by their ids
+SchSheet/EndconnectionPoints	What is joined at a pin of a sheet is tested with its nets
+SchScreen/TestInProjectPath	Paths are left to the program around the kernel
+SheetSuffixProperties/MissingSuffixIsEditableWithoutChangingTheSheet	It is about rows of a dialog
+SheetSuffixProperties/ExistingSuffixRetainsItsValueAndAppearance	It is about rows of a dialog
+/Issue24044PathFormEquivalence	A pin of a sheet is always read on its own sheet
+SchGroup/CreateGroup	A group is a plain value
+PinMapResolver/SyncSharedLibSymbolCopies	A sheet has one copy of a library symbol, which all its symbols are drawn from
+DerivedSymbolUserFields/UnmodifiedInheritedFieldDetection	It is about rows of a dialog
+AutoplaceFields/JustifyFlipIgnoresBlankVariantText	The way a text is turned does not depend on what it says
+KiMath/TestCalcArcCenter3Pts	It has no cases
+TextEvalRender/GrTextWidthEval	Texts are measured after their formulas are worked out

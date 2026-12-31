@@ -1,7 +1,7 @@
 package dittotrace.geometry
 
 /** What a point of a shape is to someone who draws. */
-enum class KeyPointKind { CENTER, END, MIDDLE, QUADRANT }
+enum class KeyPointKind { CENTER, END, MIDDLE, QUADRANT, CORNER }
 
 data class KeyPoint(val at: Point, val kind: KeyPointKind)
 

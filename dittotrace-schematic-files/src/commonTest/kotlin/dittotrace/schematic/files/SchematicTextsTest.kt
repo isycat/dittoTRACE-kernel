@@ -11,6 +11,7 @@ import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
 import dittotrace.schematic.NetFacts
 import dittotrace.schematic.NetName
+import dittotrace.schematic.PageReferences
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.Schematic
@@ -272,5 +273,48 @@ class SchematicTextsTest {
         val place = schematic.hierarchy.places.first()
         val shown = written.indices.map { texts(schematic).shown(written[it], TextOwner.OfCell(place, table, it / 2, it % 2)) }
         assertEquals(listOf("B0 on 1", "B0 on 1", "<Circular reference>", "end"), shown)
+    }
+
+    @Test
+    fun intersheetReferencesUseTheRequestedInstance() {
+        val project = kicadSchematic("issue23840/BusAndVectors")
+        val places = project.showing("LEDs.kicad_sch").sortedBy { it.page.toInt() }
+        assertEquals(2, places.map { it.page }.toSet().size)
+        val source = project.files.getValue(project.tops[0].file).items.items.filterIsInstance<Label>().first {
+            it.kind == Label.Kind.GLOBAL
+        }
+        for (isPerPage in listOf(false, true)) {
+            val text = if (isPerPage) "R21_\${#}" else "R21_SHARED"
+            val label = source.copy(id = Uuid.random(), content = source.content.copy(text = text))
+            val path = checkNotNull(places[0].file)
+            val file = project.files.getValue(path)
+            val labelled = project.withFile(path, file.copy(items = file.items.edited { add(label) }))
+            for (hasOwnPage in listOf(false, true)) {
+                val style = PageReferences("", "", hasOwnPage)
+                val texts = texts(labelled.withSettings(labelled.settings.copy(pageReferences = style)))
+                for (place in places) {
+                    val owner = TextOwner.OfLabel(place, label)
+                    assertEquals(if (isPerPage) "R21_${place.page}" else text, texts.shown(text, owner))
+                    val pages = places.map { it.page }.filter { if (it == place.page) hasOwnPage else !isPerPage }
+                    assertEquals(pages.joinToString(","), texts.shown("\${INTERSHEET_REFS}", owner), "$isPerPage $hasOwnPage ${place.page}")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun nestedLabelFieldsUseTheExplicitPath() {
+        val project = kicadSchematic("issue23962/issue23962")
+        var checked = 0
+        for (place in project.hierarchy.places) {
+            for (label in project.fileAt(place)?.items?.items.orEmpty().filterIsInstance<Label>()) {
+                val field = label.fields.firstOrNull()?.takeIf { label.kind == Label.Kind.DIRECTIVE } ?: continue
+                val named = label.copy(fields = listOf(field.withText("scope_\${SHEETNAME}")))
+                val texts = texts(project)
+                assertEquals("scope_${place.name}", texts.shown("\${${field.name}}", TextOwner.OfLabel(place, named)))
+                checked++
+            }
+        }
+        assertTrue(checked > 0)
     }
 }

@@ -138,6 +138,10 @@ class NamesTest {
             assertEquals(text, indexToLetters(index, CLEAR_LETTERS))
         }
         assertEquals(-1, lettersToIndex("O", CLEAR_LETTERS))
+        for ((text, index) in listOf("ZA" to 676, "ZZ" to 701, "AAA" to 702)) {
+            assertEquals(index, lettersToIndex(text, ALL_LETTERS))
+            assertEquals(text, indexToLetters(index, ALL_LETTERS))
+        }
         assertEquals("BA", indexToLetters(26, ALL_LETTERS, startsWithoutZero = false))
     }
 

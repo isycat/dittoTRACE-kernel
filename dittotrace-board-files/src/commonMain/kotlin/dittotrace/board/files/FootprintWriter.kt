@@ -245,7 +245,7 @@ internal fun SyntaxWriter.constraint(constraint: Constraint) {
 }
 
 /** The types of generators that are nothing without the items they made. */
-private val EMPTY_IF_WITHOUT_ITEMS = setOf("tuning_pattern", "via_stack")
+private val EMPTY_IF_WITHOUT_ITEMS = setOf(Generator.TUNING_PATTERN, Generator.VIA_STACK)
 
 internal fun SyntaxWriter.generator(generator: Generator, frame: WriteFrame) {
     if (generator.members.isEmpty() && generator.type in EMPTY_IF_WITHOUT_ITEMS) return

@@ -36,34 +36,16 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** A pad where its footprint puts it on the board, and the copper and the hole it has there. */
-class PlacedPad(val pad: Pad, private val transform: Transform) {
-    val at: Point = transform.apply(pad.at)
-    val angle: Angle = (pad.angle + transform.rotation).normalized()
+class PlacedPad(own: Pad, transform: Transform) {
+    /** The pad with the sizes it has on the board. Its place and its turn are those in the footprint. */
+    val pad: Pad = if (transform.hasUnitScale) own else own.copy(stack = own.stack.scaled(transform, own.angle))
+    val at: Point = transform.apply(own.at)
+    val angle: Angle = (own.angle + transform.rotation).normalized()
 
-    /** What the footprint's scale comes to along the axes of the pad. */
-    private val scale: Point2 = if (transform.hasUnitScale) {
-        Point2(1.0, 1.0)
-    } else {
-        val c = pad.angle.cos().let { it * it }
-        val s = pad.angle.sin().let { it * it }
-        Point2(transform.scaleX * c + transform.scaleY * s, transform.scaleX * s + transform.scaleY * c)
-    }
-
-    private class Point2(val x: Double, val y: Double)
-
-    fun size(layer: Layer): Point {
-        val shape = pad.stack.shape(layer)
-        return if (shape.kind == PadShape.Kind.CIRCLE) {
-            Point(transform.applyToLength(shape.size.x), transform.applyToLength(shape.size.y))
-        } else {
-            scaled(shape.size)
-        }
-    }
-
-    private fun scaled(p: Point) = if (transform.hasUnitScale) p else Point((p.x * scale.x).rounded(), (p.y * scale.y).rounded())
+    fun size(layer: Layer): Point = pad.stack.shape(layer).size
 
     /** Where the middle of the copper on [layer] is. */
-    fun center(layer: Layer): Point = pad.stack.shape(layer).offset.let { if (it == Point.ZERO) at else at + scaled(it).rotated(angle) }
+    fun center(layer: Layer): Point = pad.stack.shape(layer).offset.let { if (it == Point.ZERO) at else at + it.rotated(angle) }
 
     /** The places tracks go to: the middles of the shapes. */
     val centers: List<Point> by lazy(LazyThreadSafetyMode.PUBLICATION) { pad.stack.shapes.keys.map(::center).distinct().sorted() }
@@ -71,7 +53,7 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
     /** The pad in the middle of the plane without its turn, with the copper of [layer] about that point. */
     fun upright(layer: Layer): PlacedPad {
         val stack = pad.stack.withShapes { if (it == pad.stack.shape(layer)) it.copy(offset = Point.ZERO) else it }
-        return PlacedPad(pad.copy(at = Point.ZERO, stack = stack), transform.copy(offset = Point.ZERO, rotation = -pad.angle))
+        return PlacedPad(pad.copy(at = Point.ZERO, stack = stack), Transform(rotation = -pad.angle))
     }
 
     /** The hole, or null for a pad without one. */
@@ -136,7 +118,7 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
         val x = size.x / 2 - radius
         val y = size.y / 2 - radius
         if (radius > 0 && x < LEAST_SIDE && y < LEAST_SIDE) return listOf(Disc(Circle(middle, radius)))
-        val (dx, dy) = if (own.kind == PadShape.Kind.TRAPEZOID) scaled(own.delta) / 2 else Point.ZERO
+        val (dx, dy) = if (own.kind == PadShape.Kind.TRAPEZOID) own.delta / 2 else Point.ZERO
         val corners = listOf(Point(-x - dy, y + dx), Point(x + dy, y - dx), Point(x - dy, -y + dx), Point(-x + dy, -y - dx))
             .map { middle + it.rotated(angle) }
         val (a, b, c, d) = corners
@@ -182,8 +164,7 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
 
     /** What is drawn in the shape, in the frame of the pad. */
     private fun primitives(own: PadShape): List<Graphic> = own.primitives.filterNot { it.isGuide }.map {
-        val graphic = Graphic(it.figure, Stroke(it.width), if (it.isFilled) Fill(Fill.Kind.OUTLINE) else Fill.NONE)
-        if (transform.hasUnitScale) graphic else graphic.placed(Transform(scaleX = scale.x, scaleY = scale.y))
+        Graphic(it.figure, Stroke(it.width), if (it.isFilled) Fill(Fill.Kind.OUTLINE) else Fill.NONE)
     }
 
     private fun Graphic.shapesAt(middle: Point) = shapes(CURVE_ERROR).map { it.rotated(angle).moved(middle) }
@@ -203,7 +184,7 @@ class PlacedPad(val pad: Pad, private val transform: Transform) {
             }
             PadShape.Kind.RECTANGLE -> target.addTrapezoid(middle, size, angle, 0, 0, clearance, error, side)
             PadShape.Kind.TRAPEZOID ->
-                scaled(own.delta).let { target.addTrapezoid(middle, size, angle, it.x / 2, it.y / 2, clearance, error, side) }
+                target.addTrapezoid(middle, size, angle, own.delta.x / 2, own.delta.y / 2, clearance, error, side)
             PadShape.Kind.ROUNDED_RECTANGLE, PadShape.Kind.CHAMFERED_RECTANGLE -> target.addRectangle(
                 own,
                 size,

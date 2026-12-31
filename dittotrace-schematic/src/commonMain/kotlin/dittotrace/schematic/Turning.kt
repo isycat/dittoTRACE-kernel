@@ -138,8 +138,7 @@ private fun Label.turnedFormat(by: SymbolOrientation): TextFormat {
 
 private fun TextTable.turned(by: SymbolOrientation, center: Point): TextTable {
     val middle = box.center
-    val turned = by.quarters.mod(2) == 1
-    val lies = if (turned == isUpright) this else laidOut(!isUpright)
+    val lies = if (by.quarters % 2 == 0) this else laidOut(!isUpright)
     return lies.moved(by.apply(middle, center) - lies.box.center)
 }
 
@@ -159,7 +158,7 @@ fun SchematicItem.turned(by: SymbolOrientation, center: Point, style: DrawingSty
         is RuleArea -> copy(graphic = graphic.turned(by, center))
         is Picture -> copy(
             at = put(at),
-            rotation = ((rotation + Angle.QUARTER * by.quarters.toDouble()) * (if (by.isMirrored) -1.0 else 1.0)).normalized(),
+            rotation = (rotation + Angle.QUARTER * by.quarters.toDouble()).let { if (by.isMirrored) Angle.ZERO - it else it }.normalized(),
         )
         is Note -> copy(at = put(at), content = content.turned(by, sides = false))
         is TextBox -> copy(box = box.turned(by, center))

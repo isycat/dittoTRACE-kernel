@@ -1,20 +1,30 @@
 package dittotrace.schematic.connectivity
 
 import dittotrace.geometry.Point
+import dittotrace.model.LibraryId
+import dittotrace.model.Table
 import dittotrace.model.Uuid
+import dittotrace.model.UuidPath
 import dittotrace.nets.NetClassFinder
 import dittotrace.schematic.BusAlias
 import dittotrace.schematic.Label
+import dittotrace.schematic.LibraryPin
+import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.Line
 import dittotrace.schematic.NoConnect
+import dittotrace.schematic.PinType
+import dittotrace.schematic.PlacedPin
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.SchematicTexts
 import dittotrace.schematic.Sheet
+import dittotrace.schematic.SheetFile
 import dittotrace.schematic.Symbol
+import dittotrace.schematic.SymbolInstance
 import dittotrace.schematic.TextOwner
+import dittotrace.schematic.TopSheet
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -314,6 +324,60 @@ class ConnectivityTest {
         )
         val label = schematic.labelled("NET_2")
         assertEquals("/NET_2 NET_2", texts.shown("\${NET_NAME} \${SHORT_NET_NAME}", TextOwner.OfLabel(part.place, label)))
+    }
+
+    /** A schematic with one symbol of one pin, whose library symbol changes. */
+    private fun onePin(pin: LibraryPin): Schematic {
+        val id = LibraryId("L", "S")
+        val top = SheetFile(Uuid(1, 1))
+        val symbol = Symbol(
+            Uuid(1, 2),
+            id,
+            at = Point.ZERO,
+            pins = listOf(PlacedPin(pin.number, Uuid(1, 3))),
+            instances = listOf(SymbolInstance(UuidPath(listOf(top.id)), "U1")),
+        )
+        val file = top.copy(symbols = mapOf("$id" to LibrarySymbol(id, items = listOf(pin))), items = Table.of(listOf(symbol)))
+        return Schematic(mapOf("main.kicad_sch" to file), listOf(TopSheet(top.id, "main.kicad_sch")))
+    }
+
+    @Test
+    fun netsFollowTheTypeAndVisibilityOfPins() {
+        val power = LibraryPin("1", "VCC", PinType.POWER_INPUT)
+        val hidden = power.copy(isVisible = false)
+        val input = power.copy(type = PinType.INPUT)
+        val edited = Edited(onePin(input))
+        fun names(pin: LibraryPin) = edited.set(onePin(pin)).also { edited.checkNames("$pin") }.names
+        val plain = names(power)
+        assertEquals(setOf("VCC"), names(hidden).filter { it.isNotEmpty() }.toSet())
+        assertEquals(plain, names(power))
+        assertEquals(names(input), names(input.copy(isVisible = false)))
+        assertEquals(setOf("VCC"), names(hidden).filter { it.isNotEmpty() }.toSet())
+        assertNotEquals(names(hidden), names(input))
+    }
+
+    @Test
+    fun sheetPinCommitMatchesFullRebuild() {
+        for ((name, text) in listOf("issue9673/issue9673" to "INT", "netlists/hierarchy_aliases/hierarchy_aliases" to "{ALIAS2}")) {
+            val project = kicadSchematic(name)
+            val sheet = project.items<Sheet>().distinctBy { it.id }.single { sheet -> sheet.pins.any { it.name == text } }
+            val pin = sheet.pins.single { it.name == text }
+            val other = pin.copy(content = pin.content.copy(text = "UNMATCHED_PORT"))
+            val changes = listOf(
+                sheet.copy(pins = sheet.pins.map { if (it === pin) other else it }),
+                sheet.moved(Point(100000, 100000)),
+                sheet.copy(pins = sheet.pins + pin.copy(id = Uuid.random())),
+            )
+            val edited = Edited(project)
+            val names = edited.nets.names
+            for (change in changes) {
+                edited.edit(sheet.id) { change }
+                edited.checkNames(name)
+                edited.edit(sheet.id) { sheet }
+                edited.checkNames(name)
+                assertEquals(names, edited.nets.names)
+            }
+        }
     }
 
     private companion object {

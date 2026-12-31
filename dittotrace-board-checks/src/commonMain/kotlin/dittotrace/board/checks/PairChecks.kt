@@ -97,7 +97,7 @@ internal class NetPairs private constructor(val all: List<NetPair>) {
 
         /** What is in patterns that make tracks longer, where the two of a pair are meant to run apart. */
         private fun tunedItems(scope: CheckScope): Set<Uuid> =
-            scope.board.all<Generator>().filter { it.type == "tuning_pattern" }.flatMapTo(HashSet()) { it.members }
+            scope.board.all<Generator>().filter { it.type == Generator.TUNING_PATTERN }.flatMapTo(HashSet()) { it.members }
     }
 
     private class Finder(private val scope: CheckScope, private val tuned: Set<Uuid>) {

@@ -45,10 +45,19 @@ fun outlinesOf(lines: List<Graphic>, error: Int, reach: Int, keepsArcs: Boolean 
 fun crossingOutlines(lines: List<Graphic>, error: Int, reach: Int): List<OutlineFault> =
     OutlineMaker(lines, error, reach, keepsArcs = true).crossings()
 
+/** A [line] that is closed, and which of the lines given it is made of. */
+class ClosedLine(val line: Polyline, val parts: List<Int>)
+
+/** The closed lines among [lines] and what those make that go on from each other. */
+fun closedLines(lines: List<Graphic>, error: Int, reach: Int): List<ClosedLine> =
+    OutlineMaker(lines, error, reach, keepsArcs = true).closed()
+
 /** Lines put end to end. [ends] and [owners] tell which line the segments up to a point are from. */
 private class Contour(val line: Polyline) {
     private val ends = mutableListOf<Int>()
     private val owners = mutableListOf<Int>()
+
+    val parts: List<Int> get() = owners
 
     fun mark(owner: Int) {
         ends += line.size
@@ -88,6 +97,8 @@ private class OutlineMaker(
         val area = nested(contours.map { it.line })
         return Outlines(area, faults, !hasCrossing(area, contours))
     }
+
+    fun closed(): List<ClosedLine> = contours().map { it.second }.filter { it.line.isClosed }.map { ClosedLine(it.line, it.parts) }
 
     fun crossings(): List<OutlineFault> {
         val closed = contours().filter { it.second.line.isClosed }

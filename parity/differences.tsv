@@ -110,3 +110,31 @@ Corners between the turns of a tuned track stay exactly on the track, and the st
 The lengths of the tracks of a tuned pair are worked out for each track, and a track without corners left stays while the other gets longer	KiCad takes the largest from the largest, and jumps back or loses an arc	TunerTest.pairsStayTogether
 Tuning by delay without a stackup that gives one is refused	KiCad tunes to a wrong length	TunerTest.delaysAreTuned
 Tracks that are spread and find no place keep their last good one	KiCad loses those it had not come to	TrackSpreaderTest.whatCanNotMoveStays
+Stitching vias are checked exactly against each thing near them	KiCad joins outlines that may be 5 µm too large, and leaves out vias that just fit	ViaStitchTest.viasKeepOffPadsOfTheirOwnNet
+The first via of a fence may be elsewhere on its outline	Where an outline starts has no meaning	ViaStitchTest.aGuardedNetIsFencedByVias
+Stitching vias keep off teardrops of other nets	KiCad lets them in, as if a teardrop made room	ViaStitchTest.viasKeepOffPadsOfTheirOwnNet
+Areas that can not be cut into triangles are cut in two until they can	KiCad has no triangles for them	ViaStitchTest.aPlaneWithThousandsOfCornersIsStitched
+The text of a dimension that is mirrored with its group	Stays readable, where KiCad turns it into mirror writing on the same side	MirroringTest.dimensionsAreMirroredWithTheirGroup
+Items of an added board on a layer that nothing takes the place of	Are left out and named, where KiCad moves them to its rescue layer	BoardPiecesTest.whatTheBoardHasNoLayerForIsLeft
+Snapping an item whose constraints hold it, from far off	Meets the place exactly, solved a second time without the pull of the cursor; KiCad rejects what lies more than a couple of units off	SnapTest.anEndSnapsExactlyToAnEqualGap
+What a point on a board snaps to	All points in reach are tried from the nearest on, and guides and extensions are met together with the grid or a line they cross; KiCad offers only the nearest point, and on a slanted guide the nearest point of the grid beside it	BoardSnappingTest.whatCannotBeReachedGivesWayToTheNext
+Zones, dimensions and texts that are drawn, where snapping to graphics is off	Are not snapped to; KiCad still snaps to their corners	BoardSnappingTest.whatIsSnappedToCanBeChosen
+Copying properties to pads	A pad without a spoke width of its own can give that to others. KiCad refuses the whole copy then.	PropertyCopyingTest
+Copying an automatic text thickness	It is copied as automatic. KiCad fixes the thickness that it comes to for the copied size.	PropertyCopyingTest
+Properties that items share	Tables and generated tables share all line properties, text boxes and cells their margins. Properties that no item of a kind has are not offered.	PropertyCopyingTest
+Joining loose shapes	The nearest end of another shape is found whatever number of ends are in one place, and shapes are taken in their order. KiCad looks at two ends and takes shapes by memory address.	ShapeJoiningTest
+Which item of an array is the original	The chosen items take the first place and the first number. In KiCad they take the last.	ArraysTest
+Column names after ZZ and at ZA	Letters go on as columns of a spreadsheet do: AZ, BA, ZA, ZZ, AAA. KiCad reads before its alphabet where a letter carries twice.	NamesTest
+Groups in a circular array that are not turned	They go round by the middle of the places of their members. KiCad takes the middle of their outline.	ArraysTest
+Polygons made from closed shapes	Rounded rectangles keep their arcs, and circles can be made into lines and tracks. KiCad makes straight lines of the first and refuses the second.	ConversionsTest
+Tracks made one	Two lines in line are always made one where nothing else ends at their joint. KiCad skips some that touch a track of another width, which ones depends on memory addresses, and joins lines without a net over vias.	CleaningTest
+Tracks inside two pads	A track that is inside several pads is reported once, KiCad reports it for each pad.	CleaningTest
+Vias left alone by a cleaning	A via without a net that is joined to nothing any more goes with what it was joined to. In KiCad that depends on the order.	CleaningTest
+Shapes drawn twice	Lines are the same whichever end they begin at. KiCad compares starts with starts only.	CleaningTest
+Groups in each other in a circle	KiCad deletes one of the groups, the kernel takes one out of the group that it is in	KnownItemsTest.groupsAreNotInEachOther
+Copies of tracks over the edge of a new channel	KiCad takes the area of the new channel itself for copper and leaves out what crosses its edge. The kernel copies it, unless it touches copper of another net.	ChannelSelectionTest.tracksThatStandOutOfTheAreaAreCopied
+Areas around curved tracks	KiCad adds the width of a curved track twice to its box, so that areas around channels come out larger. The kernel's boxes fit.	ChannelsTest.areasGoAroundLooseTracksOfTheChannel
+The part that a repeated layout is held by	KiCad takes the first selected part by its place in memory. The kernel takes the first by reference.	ChannelSelectionTest.selectionBecomesLinkedChannels
+A number that is typed with nothing after a semicolon	KiCad takes `1;` for a number that is none. The kernel says that it is wrong.	NumberEntryTest.whatMakesNoSenseIsNoNumber
+Items of one id in a schematic file	The second gets a new id only within its file; KiCad also renames items of other files, which breaks the paths to their sheets	LoadedSheetsTest.itemsOfOneIdGetTheirOwn
+Pins of one number in a symbol	Each pin is told of with the first before it that has its number and body style; KiCad compares neighbours in its order only	SymbolFaultsTest

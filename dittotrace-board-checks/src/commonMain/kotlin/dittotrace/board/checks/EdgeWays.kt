@@ -108,6 +108,7 @@ internal fun tangents(a: Point, firstRadius: Double, b: Point, secondRadius: Dou
  */
 internal class EdgeWays(scope: CheckScope, private val longest: Double) {
     private val error = scope.settings.maxError
+    private val groove = scope.settings.least.groove
     private val outline: AreaIndex? =
         BoardOutline.of(scope.board, withHoles = true).takeIf { it.isWhole && it.area.polygons.isNotEmpty() }?.let { AreaIndex(it.area) }
     private val walls = ArrayList<Segment>()
@@ -262,9 +263,7 @@ internal class EdgeWays(scope: CheckScope, private val longest: Double) {
         if (outline == null) return true
         val way = Segment(leg.from, leg.to)
         val box = Box.ofCorners(way.a, way.b)
-        var isFree = isOnBoard(way.center, TOLERANCE)
-        if (isFree) wallTree.forEach(box) { if (isFree && way.hits(walls[it])) isFree = false }
-        if (isFree) bendTree.forEach(box) { if (isFree && !bends[it].isCorner && way.enters(bends[it])) isFree = false }
+        var isFree = if (groove > 0) way.jumpsOnlyGrooves(box) else way.isClear(box)
         if (view == null || !isFree) return isFree
         view.forEach(layer, box) { item ->
             if (isFree && item is TrackItem && item.item is TrackSegment) {
@@ -279,12 +278,29 @@ internal class EdgeWays(scope: CheckScope, private val longest: Double) {
         return isFree
     }
 
+    private fun Segment.isClear(box: Box): Boolean {
+        var isClear = isOnBoard(center, TOLERANCE)
+        if (isClear) wallTree.forEach(box) { if (isClear && hits(walls[it])) isClear = false }
+        if (isClear) bendTree.forEach(box) { if (isClear && !bends[it].isCorner && crossings(bends[it]).any()) isClear = false }
+        return isClear
+    }
+
+    /** Whether the way leaves the board only over openings that are too narrow to count. */
+    private fun Segment.jumpsOnlyGrooves(box: Box): Boolean {
+        val crossings = ArrayList<Point>()
+        wallTree.forEach(box) { if (hits(walls[it])) crossing(walls[it])?.let(crossings::add) }
+        bendTree.forEach(box) { if (!bends[it].isCorner) crossings += crossings(bends[it]) }
+        if (crossings.isEmpty()) return isOnBoard(center, TOLERANCE)
+        crossings.sortBy { (it - a).squaredLength }
+        return crossings.size % 2 == 0 && crossings.chunked(2).all { (from, to) -> from.squaredDistanceTo(to) <= groove.toLong() * groove }
+    }
+
     private fun Segment.hits(wall: Segment): Boolean = a != wall.a && a != wall.b && b != wall.a && b != wall.b && crosses(wall)
 
-    /** Whether the way goes through a rounding, and not just along it. */
-    private fun Segment.enters(bend: Bend): Boolean {
+    /** Where the way goes through a rounding, and not just along it. */
+    private fun Segment.crossings(bend: Bend): Sequence<Point> {
         val circle = Circle(bend.center, bend.radius.rounded())
-        return circle.crossings(this).toList().any { p ->
+        return circle.crossings(this).toList().asSequence().filter { p ->
             (bend.arc == null || bend.arc.coversDirection(p)) && !isTouching(p, a, bend) && !isTouching(p, b, bend)
         }
     }

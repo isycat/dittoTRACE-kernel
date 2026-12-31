@@ -101,4 +101,10 @@ class BusSchemaTest {
         assertEquals(listOf(1, 0, -1), first.membersIn(assertNotNull(parse("B{Y X}"))).toList())
         assertEquals(listOf(0, 1, -1), first.membersIn(assertNotNull(parse("D[4..5]"))).toList())
     }
+
+    @Test
+    fun theLastAliasOfANameCounts() {
+        val bus = parse("{A}", "A" to listOf("X"), "A" to listOf("Y", "Z"))
+        assertEquals(listOf("Y", "Z"), bus?.members?.map { it.localName })
+    }
 }

@@ -45,6 +45,16 @@ fun Curve.nearestOnLine(p: Point): Point = when (this) {
     is Box -> sides().map { it.nearestPoint(p) }.minBy { it.squaredDistanceTo(p) }
 }
 
+/** The box around a curve, or null where the curve has no end. */
+fun Curve.limits(): Box? = when (this) {
+    is Segment -> Box.ofCorners(a, b)
+    is Line, is Ray -> null
+    is Circle -> Box(center.x, center.y, center.x, center.y).inflated(radius)
+    is Arc -> box
+    is Ellipse -> box
+    is Box -> this
+}
+
 fun List<Curve>.nearestPoint(p: Point): Point? = map { it.nearestOnLine(p) }.minByOrNull { it.squaredDistanceTo(p) }
 
 private val Curve.isStraight: Boolean get() = this is Segment || this is Line || this is Ray

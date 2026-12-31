@@ -39,10 +39,13 @@ interface SheetCommand : Command<Schematic> {
     }
 }
 
+/** Says which of [handles] are not on the sheet, or null where all are. */
+internal fun SheetDraft.missing(handles: Collection<Int>): Outcome.Refused? =
+    handles.filter { find(it) == null }.ifEmpty { null }?.let { Outcome.Refused("Some items are not on the sheet", it) }
+
 /** Says which of [handles] are not on the sheet or are locked, or null where all can be changed. */
 internal fun SheetDraft.refusal(handles: Collection<Int>): Outcome.Refused? {
-    val missing = handles.filter { find(it) == null }
-    if (missing.isNotEmpty()) return Outcome.Refused("Some items are not on the sheet", missing)
+    missing(handles)?.let { return it }
     val locked = handles.filter { get(it).isLocked }
     return if (locked.isEmpty()) null else Outcome.Refused("Some items are locked", locked)
 }

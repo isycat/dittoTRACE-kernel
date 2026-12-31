@@ -86,13 +86,13 @@ private fun SyntaxWriter.rule(rule: RuleArea) {
         rule.repetition?.let { repetition ->
             list("link") {
                 string(repetition.link.toString())
-                flag("placement", repetition.placement)
-                flag("routing", repetition.routing)
-                flag("connected_routing", repetition.onlyConnectedRouting)
-                flag("other_items", repetition.otherItems)
-                flag("group_items", repetition.groupsItems)
-                flag("locked_items", repetition.lockedItems)
-                repetition.anchor?.let { text("anchor", it.toString()) }
+                flag("placement", repetition.options.placement)
+                flag("routing", repetition.options.routing)
+                flag("connected_routing", repetition.options.onlyConnectedRouting)
+                flag("other_items", repetition.options.otherItems)
+                flag("group_items", repetition.options.groupsItems)
+                flag("locked_items", repetition.options.lockedItems)
+                repetition.options.anchor?.let { text("anchor", it.toString()) }
             }
         }
     }

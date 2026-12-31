@@ -5,12 +5,16 @@ import dittotrace.board.BoardText
 import dittotrace.board.BoardTextBox
 import dittotrace.board.Pad
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.largestClearance
+import dittotrace.board.shape
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.simplify
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import kotlin.random.Random
@@ -300,6 +304,32 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
         return board
     }
 
+    /**
+     * Puts [way] in the place of what the track between its ends on [layer] does now, so without the turns there. False where no
+     * track has both ends of [way].
+     */
+    fun replaceWay(way: Polyline, layer: Layer, net: Int?): Boolean {
+        stop()
+        val branch = world.branch()
+        val line = lineThrough(way.first(), way.last(), numbers.number(layer), net, branch) ?: return false
+        val parts = line.path.splitBetween(line.path.nearestPoint(way.first()), line.path.nearestPoint(way.last()))
+        val path = Polyline()
+        for (part in listOf(parts.before, way, parts.after)) path.add(part)
+        path.simplify(0)
+        branch.takeOut(line)
+        branch.add(line.like(path))
+        sync(book.after(RouteCommit(board, branch, numbers, random).board()))
+        return true
+    }
+
+    private fun lineThrough(start: Point, end: Point, layer: Int, net: Int?, world: World): Line? =
+        listOf(start, end).firstNotNullOfOrNull { p ->
+            world.at(p).asSequence().filterIsInstance<LinkedItem>()
+                .filter { it !is RoutedVia && layer in it.layers && (net == null || it.net == net) }
+                .map { world.lineOf(it, followsLocked = true, allowsWidthChange = false) }
+                .firstOrNull { it.path.isOnEdge(start, 1) && it.path.isOnEdge(end, 1) }
+        }
+
     /** What the route under way changes, or null where there is none. */
     fun changes(): RouteChanges? {
         if (!isRouting) return null
@@ -340,7 +370,7 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
             before?.let(maker::partsIn)?.flatMap(world::itemsOf)?.forEach(world::remove)
             after?.let(maker::routed)?.forEach(world::add)
         }
-        world.largestClearance = maxOf(world.largestClearance, BoardWorld.largestClearance(book) + BoardRoutingRules.LENIENCY)
+        world.largestClearance = maxOf(world.largestClearance, book.largestClearance() + BoardRoutingRules.LENIENCY)
     }
 
     private companion object {

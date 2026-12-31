@@ -127,16 +127,20 @@ data class RuleArea(
         data class OfGroup(override val name: String) : PlacementSource
     }
 
-    /** How the layout of one area is repeated in those that share its [link]. */
-    data class Repetition(
-        val link: Uuid,
-        val placement: Boolean = true,
-        val routing: Boolean = true,
-        val onlyConnectedRouting: Boolean = false,
-        val otherItems: Boolean = true,
-        val groupsItems: Boolean = false,
-        val lockedItems: Boolean = true,
-        /** The footprint of this area that the others are placed from. */
-        val anchor: Uuid? = null,
-    )
+    /** Areas that share a [link] have the same layout, each repeated from its own anchor. */
+    data class Repetition(val link: Uuid, val options: RepeatOptions = RepeatOptions())
 }
+
+/** What of the layout of one part of a board is repeated for others. */
+data class RepeatOptions(
+    val placement: Boolean = true,
+    val routing: Boolean = true,
+    /** Whether routing that is on none of the pads' nets is left out. */
+    val onlyConnectedRouting: Boolean = false,
+    val otherItems: Boolean = true,
+    /** Whether what belongs to each copy is put in a group. */
+    val groupsItems: Boolean = false,
+    val lockedItems: Boolean = true,
+    /** The footprint that the others are placed from. */
+    val anchor: Uuid? = null,
+)

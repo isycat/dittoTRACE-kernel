@@ -14,7 +14,7 @@ import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Verdict
 import dittotrace.board.rules.isConnected
 import dittotrace.board.rules.isTiedTo
-import dittotrace.board.rules.tieGroups
+import dittotrace.board.tieGroups
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem

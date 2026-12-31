@@ -319,7 +319,7 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
     private fun pages(place: SheetPlace, label: Label): String {
         val style = settings.pageReferences
         val known = if ("INTERSHEET_REFS" in label.text) null else pagesOf[shown(label.text, TextOwner.OfLabel(place, label))]
-        val pages = known?.filter { style.hasOwnPage || it !== place }?.map { it.page }
+        val pages = known?.filter { style.hasOwnPage || it.path != place.path }?.map { it.page }
         val list = when {
             pages == null -> "?"
             style.isShort && pages.size > 2 -> "${pages.first()}..${pages.last()}"

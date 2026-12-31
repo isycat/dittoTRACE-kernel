@@ -1,8 +1,10 @@
 package dittotrace.board.sync
 
 import dittotrace.board.Board
+import dittotrace.board.BoardItem
 import dittotrace.board.BoardShape
 import dittotrace.board.Footprint
+import dittotrace.board.Generator
 import dittotrace.board.NetItem
 import dittotrace.board.Nets
 import dittotrace.board.Pad
@@ -12,12 +14,12 @@ import dittotrace.board.checks.FootprintLibraries
 import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.connectivity.Node
 import dittotrace.board.editing.exchangedFor
+import dittotrace.board.find
 import dittotrace.board.renewed
 import dittotrace.drawing.box
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.model.Layer
-import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId
 import dittotrace.model.Lookup
 import dittotrace.model.Uuid
@@ -218,13 +220,17 @@ internal class BoardUpdater(
         return removed
     }
 
-    /** The vias and zones whose net is not one of the schematic, by handle, on the net that what they are joined to went to. */
-    private fun connected(): Map<Int, NetItem> {
-        val changed = HashMap<Int, NetItem>()
+    /**
+     * The vias, zones and generators of vias whose net is not one of the schematic, by handle, on the net that what they are
+     * joined to went to.
+     */
+    private fun connected(): Map<Int, BoardItem> {
+        val changed = HashMap<Int, BoardItem>()
         board.items.forEach { handle, item ->
             when (item) {
                 is Via -> via(item)?.let { changed[handle] = it }
                 is Zone -> if (item.isOnCopper && item.rule == null) zone(handle, item)?.let { changed[handle] = it }
+                is Generator -> generator(item).takeIf { it !== item }?.let { changed[handle] = it }
                 else -> {}
             }
         }
@@ -241,6 +247,12 @@ internal class BoardUpdater(
         }
         log.did("Reconnected via from $name to $new.")
         return via.copy(net = log.net(new))
+    }
+
+    private fun generator(generator: Generator): Generator = generator.withNets { name ->
+        val new = if (name in design.nets) name else log.renamed[name] ?: name
+        if (new != name) log.did("Reconnected ${generator.name} from $name to $new.")
+        new
     }
 
     private fun zone(handle: Int, zone: Zone): Zone? {

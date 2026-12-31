@@ -38,9 +38,21 @@ fun BoardItem.flipped(center: Point, turn: TurnOver): BoardItem = when (this) {
     is Footprint -> flipped(center, turn)
     is BoardDrawing -> flipped(center, turn)
     is ReferencePoint -> copy(at = at.mirrored(center, turn.flip), layer = turn.of(layer))
-    is Generator -> copy(layer = turn.of(layer), values = values.mapValues { (_, value) -> value.mirrored(center, turn.flip) })
+    is Generator -> flipped(center, turn)
     is Group, is Constraint -> this
 }
+
+private fun Generator.flipped(center: Point, turn: TurnOver): Generator = copy(
+    layer = turn.of(layer),
+    values = values.mapValues { (name, value) ->
+        if (value is Generator.Text && name in Generator.LAYERS) {
+            val layer = Layer.ofFileName(value.text)
+            if (layer == Layer.UNDEFINED) value else Generator.Text(turn.of(layer).fileName)
+        } else {
+            value.mirrored(center, turn.flip)
+        }
+    },
+)
 
 private fun Generator.Value.mirrored(center: Point, flip: Flip): Generator.Value = when (this) {
     is Generator.Place -> Generator.Place(at.mirrored(center, flip))
@@ -70,7 +82,7 @@ private fun PadStack.flipped(turn: TurnOver): PadStack = copy(
 
 private fun Drill.flipped(turn: TurnOver) = copy(first = turn.of(first), last = turn.of(last))
 
-private fun PadShape.mirrored(flip: Flip): PadShape = copy(
+internal fun PadShape.mirrored(flip: Flip): PadShape = copy(
     offset = offset.mirrored(Point.ZERO, flip),
     delta = delta.mirrored(Point.ZERO, flip),
     chamfered = chamfered.mapTo(HashSet()) { it.mirrored(flip) },
@@ -141,7 +153,7 @@ fun BoardTextBox.flipped(center: Point, turn: TurnOver): BoardTextBox = copy(
     drawn = null,
 )
 
-private fun TableBody.flipped(center: Point, turn: TurnOver): TableBody {
+internal fun TableBody.flipped(center: Point, turn: TurnOver): TableBody {
     val columns = columnWidths.size
     val turned = cells.map { it.copy(box = it.box.flipped(center, turn)) }.toMutableList()
     val before = turned.toList()

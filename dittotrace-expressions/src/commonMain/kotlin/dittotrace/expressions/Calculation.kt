@@ -3,12 +3,16 @@ package dittotrace.expressions
 import dittotrace.syntax.parseDouble
 import kotlin.math.pow
 
-/** Reads the inside of an `@{expression}` and works it out on the way. A wrong expression throws an [EvaluationError]. */
+/**
+ * Reads the inside of an `@{expression}` and works it out on the way. A wrong expression throws an [EvaluationError]. Variables can
+ * stand without `${}` where [hasPlainNames].
+ */
 internal class Calculation(
     private val text: String,
     private val unit: MeasureUnit,
     private val functions: Functions,
     private val variables: (String) -> Value?,
+    private val hasPlainNames: Boolean = false,
 ) {
     private var at = 0
 
@@ -90,15 +94,18 @@ internal class Calculation(
                 at += 2
                 val name = name()
                 if (!take('}')) fail()
-                variables(name) ?: throw EvaluationError("Undefined variable: $name")
+                variable(name)
             }
             else -> {
                 val name = name()
-                if (!take('(')) fail()
-                functions.call(name, arguments())
+                val isCall = take('(')
+                if (!isCall && !hasPlainNames) fail()
+                if (isCall) functions.call(name, arguments()) else variable(name)
             }
         }
     }
+
+    private fun variable(name: String): Value = variables(name) ?: throw EvaluationError("Undefined variable: $name")
 
     private fun arguments(): List<Value> {
         if (take(')')) return emptyList()

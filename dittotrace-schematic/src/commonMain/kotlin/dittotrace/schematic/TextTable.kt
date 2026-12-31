@@ -1,5 +1,7 @@
 package dittotrace.schematic
 
+import dittotrace.drawing.CellGrid
+import dittotrace.drawing.CellKind
 import dittotrace.drawing.Stroke
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
@@ -69,4 +71,28 @@ data class TextTable(
             },
         )
     }
+}
+
+/** The columns, rows and cells of this table, new ones of which get ids from [newId]. */
+fun TextTable.grid(newId: () -> Uuid): CellGrid<TableCell> = CellGrid(columnWidths, rowHeights, cells, Cells(newId))
+
+/** This table with its columns, rows and cells changed as [change] does. New cells get ids from [newId]. Null where the change gives none. */
+fun TextTable.edited(newId: () -> Uuid, change: (CellGrid<TableCell>) -> CellGrid<TableCell>?): TextTable? {
+    val grid = change(grid(newId)) ?: return null
+    val cells = grid.cells.mapIndexed { i, cell -> if (i == 0) cell.copy(box = cell.box.copy(start = at)) else cell }
+    return copy(columnWidths = grid.columnWidths, rowHeights = grid.rowHeights, cells = cells).laidOut(isUpright)
+}
+
+private class Cells(private val newId: () -> Uuid) : CellKind<TableCell> {
+    override fun columnSpan(cell: TableCell): Int = cell.columnSpan
+
+    override fun rowSpan(cell: TableCell): Int = cell.rowSpan
+
+    override fun text(cell: TableCell): String = cell.box.content.text
+
+    override fun blank(cell: TableCell): TableCell =
+        cell.copy(id = newId(), box = cell.box.copy(content = cell.box.content.copy(text = "")))
+
+    override fun with(cell: TableCell, columnSpan: Int, rowSpan: Int, text: String): TableCell =
+        cell.copy(box = cell.box.copy(content = cell.box.content.copy(text = text)), columnSpan = columnSpan, rowSpan = rowSpan)
 }

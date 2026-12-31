@@ -9,12 +9,19 @@ fun BoardItem.renewed(idOf: (Uuid) -> Uuid): BoardItem = when (this) {
     is TrackArc -> copy(id = idOf(id))
     is Via -> copy(id = idOf(id))
     is Pad -> copy(id = idOf(id))
-    is Zone -> copy(id = idOf(id))
+    is Zone -> renewed(idOf)
     is ReferencePoint -> copy(id = idOf(id))
     is Group -> copy(id = idOf(id), members = members.map(idOf))
     is Generator -> copy(id = idOf(id), members = members.map(idOf))
     is Constraint -> copy(id = idOf(id), members = members.map { it.copy(id = idOf(it.id)) })
     is Footprint -> renewed(idOf)
+}
+
+/** Zones that are linked to each other stay so where [idOf] names their link the same for all of them. */
+fun Zone.renewed(idOf: (Uuid) -> Uuid): Zone {
+    val repetition = rule?.repetition ?: return copy(id = idOf(id))
+    val renewed = RuleArea.Repetition(idOf(repetition.link), repetition.options.run { copy(anchor = anchor?.let(idOf)) })
+    return copy(id = idOf(id), rule = rule.copy(repetition = renewed))
 }
 
 fun BoardDrawing.renewed(idOf: (Uuid) -> Uuid): BoardDrawing = when (this) {
@@ -40,7 +47,7 @@ fun Footprint.renewed(idOf: (Uuid) -> Uuid): Footprint = copy(
     pads = pads.map { it.copy(id = idOf(it.id)) },
     drawings = drawings.map { it.renewed(idOf) },
     points = points.map { it.copy(id = idOf(it.id)) },
-    zones = zones.map { it.copy(id = idOf(it.id)) },
+    zones = zones.map { it.renewed(idOf) },
     groups = groups.map { it.copy(id = idOf(it.id), members = it.members.map(idOf)) },
     constraints = constraints.map { constraint ->
         constraint.copy(id = idOf(constraint.id), members = constraint.members.map { it.copy(id = idOf(it.id)) })

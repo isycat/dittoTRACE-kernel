@@ -47,4 +47,5 @@ data class Pad(
 
     /** A pad without copper is only an opening in the paste or the mask. */
     val isAperture: Boolean get() = kind != Kind.HOLE && layers.copper.isEmpty()
+    val canHaveNumber: Boolean get() = kind != Kind.HOLE && !isAperture
 }

@@ -19,7 +19,9 @@ import dittotrace.schematic.editing.SheetDraft
 import dittotrace.schematic.editing.addJunction
 import dittotrace.schematic.editing.missingJunctions
 import dittotrace.schematic.mapItems
+import dittotrace.schematic.renamed
 import dittotrace.syntax.SyntaxError
+import kotlin.random.Random
 
 /** What went wrong with one of the files of a schematic, whose other files are still there. */
 sealed interface FileProblem {
@@ -60,15 +62,7 @@ fun loadSchematic(tops: List<TopSheetFile>, settings: SchematicSettings, read: (
         TopSheet(
             top.id ?: file.sheet.id,
             normalizedPath(top.file),
-            top.name.ifEmpty {
-                if (tops.size ==
-                    1
-                ) {
-                    "Root"
-                } else {
-                    ""
-                }
-            },
+            top.name.ifEmpty { if (tops.size == 1) "Root" else "" },
             file.page.orEmpty(),
         )
     }
@@ -119,6 +113,7 @@ private class SchematicUpdate(private var schematic: Schematic, private val firs
     private val project = schematic.settings.project
 
     fun updated(): Schematic {
+        schematic = schematic.withFiles(schematic.files.mapValues { it.value.withOwnIds() })
         takeSuffixesOff()
         if (first.version < Versions.PATHS_FROM_ROOT) takeOldInstances()
         takeOldPages()
@@ -132,6 +127,13 @@ private class SchematicUpdate(private var schematic: Schematic, private val firs
             )
         }
         return schematic
+    }
+
+    /** The sheet with a new id for each item that has the one of an item before it, as copies of a design block once had. */
+    private fun SheetFile.withOwnIds(): SheetFile {
+        val taken = HashSet<Uuid>()
+        val random = Random(id.high xor id.low)
+        return mapItems { if (taken.add(it.id)) it else it.renamed(Uuid.random(random)) }
     }
 
     /** The sheet with the dots that older versions took for granted. Where files of now have none, wires cross on purpose. */
