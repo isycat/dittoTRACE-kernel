@@ -1,0 +1,36 @@
+# dittoTRACE kernel
+
+The design kernel of dittoTRACE, the ditto. project's PCB design tool: schematics, boards, connectivity, zone fills,
+electrical and design rule checks, and routing. It is Kotlin Multiplatform with no native library underneath, and builds
+for Kotlin/Native (Linux, Windows, macOS), Wasm and the JVM from one source.
+
+It is a port of KiCad's design kernel, not an application: it has no user interface, draws nothing, and reads and writes
+KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or endorsed by the KiCad project.
+
+| Module | Holds |
+| --- | --- |
+| `dittotrace-maths` | Rounding, 128-bit integers, and the trigonometry KiCad rounds, with the same bits on every target |
+| `dittotrace-geometry` | Points to polygon sets: shapes, collisions, clipping, offsets, triangles, hulls and box indexes |
+| `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
+
+## Working on it
+
+| Job | Command |
+| --- | --- |
+| Tests on Linux native | `./gradlew nativeTests` |
+| Tests on the JVM | `./gradlew jvmTests` |
+| Tests in Wasm, on V8 | `./gradlew wasmTests` |
+| Lint | `./gradlew lint` |
+| All of it, before a push | `tools/check.sh` |
+
+- `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file
+  came from.
+- `tools/records.py` writes the licence record and `parity/tests.tsv`, which has a row for each of KiCad's tests and says
+  whether it is ported.
+- Results equal KiCad's wherever KiCad's are the same on every run. An intended difference is listed in
+  `parity/differences.tsv` with its test.
+
+## Licence
+
+New code is AGPL-3.0-or-later. Ported code stays under the licence of its source, GPL-3.0-or-later or GPL-2.0-or-later
+for KiCad's. `REUSE.toml` states the licence and copyright holders of every file, and `LICENSES` holds the texts.
