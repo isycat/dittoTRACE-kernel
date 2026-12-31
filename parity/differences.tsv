@@ -104,7 +104,7 @@ Arcs are obstacles for the shover, and a push of an arc that fails is a failure	
 The router has no limits by the clock, only by steps	The same edit gives the same result on every machine	ReplayTest.aRouteThatShovesOthers
 The router meets obstacles in the order they were found	KiCad orders some of them by their address in memory	ReplayTest.aRouteThatShovesOthers
 A route can not start on a hole without copper	KiCad lets it start, and nothing can join there	RouterTest.holesWithoutCopperCanNotBeRoutedFrom
-A dragged footprint takes the tracks along that end off the middle of its pads, and locked tracks stay	KiCad has two ways to drag that differ in this, the kernel has the better one for both	BlockDragTest.aTrackThatEndsOffTheMiddleOfAPadFollows
+A dragged footprint takes the tracks along that end off the middle of its pads, and locked tracks stay	KiCad has two ways to drag, and only one of them does this	BlockDragTest.aTrackThatEndsOffTheMiddleOfAPadFollows
 Several dragged tracks that break rules where they may are kept only when that is asked for, and a drag that fails keeps its last good place	KiCad keeps the broken ones	MultiDragTest.tracksThatWouldBreakRulesAreNotKept
 A pair that finds no way around is a failure	KiCad shows it as if it had one	PairPlacerTest.aPairGetsPastWhatIsInItsWay
 The last fix of a pair can be taken back	KiCad can take back only those of single tracks	PairPlacerTest.aFixIsTakenBack
