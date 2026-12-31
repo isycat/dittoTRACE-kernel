@@ -27,8 +27,26 @@ import dittotrace.settings.format.ownOfBoard
 import dittotrace.settings.format.sharedByBoards
 import dittotrace.syntax.SyntaxError
 
-/** Something that did not come along from or to the files of KiCad: [what] it is, and [where], which is the path of a file. */
-data class NotCarried(val where: String, val what: String)
+/**
+ * Something that did not come along from or to the files of KiCad: [what] it is, and [where], which is the path of a file. The [loss] is for
+ * programs that tell of it in words of their own, with the [name] of what is lost if it has one.
+ */
+data class NotCarried(val where: String, val what: String, val loss: Loss = Loss.OTHER, val name: String = "")
+
+/** The kinds of things that KiCad has no place for. */
+enum class Loss {
+    /** Nothing is lost, but the board has a project of its own. */
+    OWN_PROJECT,
+    LOCK,
+    SCOPE,
+    OWN_NETS,
+    BOARD_CHANGES,
+    LENGTHS_THROUGH_RESISTORS,
+    RULE,
+
+    /** Only the words say what it is. */
+    OTHER,
+}
 
 /** A project of KiCad that was opened as one of dittoTRACE. */
 class ImportedProject(

@@ -26,7 +26,13 @@ class ExportedProject(
 
     /** What the project says that is not in the files. */
     val notCarried: List<NotCarried>,
+
+    /** The projects in the [files], one for each board, or a single one for a design without a board. */
+    val projects: List<KicadProject>,
 )
+
+/** A project of KiCad that is made for [board], which is null for a design without one. Its project file is at the [path]. */
+class KicadProject(val board: ProjectBoard?, val path: String)
 
 private const val SETTINGS_VERSION = 3
 
@@ -41,20 +47,24 @@ fun Project.toKicad(format: KicadFormat = KicadFormat.KICAD_11): ExportedProject
     val first = KicadExport(this, head.boards.firstOrNull(), name, format)
     all += first.files()
     notCarried += first.notCarried
+    val projects = arrayListOf(first.made(folder = ""))
     for (board in head.boards.drop(1)) {
-        notCarried += NotCarried(board.file, "The board ${board.name} is a project of its own, with a copy of the schematic")
+        notCarried +=
+            NotCarried(board.file, "The board ${board.name} is a project of its own, with a copy of the schematic", Loss.OWN_PROJECT)
         val own = nameOf(board.file)
         val export = KicadExport(this, board, own, format)
         for ((path, bytes) in export.files()) all["$own/$path"] = bytes
         notCarried += export.notCarried
+        projects += export.made("$own/")
     }
     for (board in head.boards) {
-        if (board.isLocked) notCarried += NotCarried(board.file, "The board ${board.name} is not locked any more")
+        if (board.isLocked) notCarried += NotCarried(board.file, "The board ${board.name} is not locked any more", Loss.LOCK)
         if (board.scope != BoardScope.WHOLE) {
-            notCarried += NotCarried(board.file, "That the board ${board.name} is only for a part or a variant of the design is not said")
+            notCarried +=
+                NotCarried(board.file, "That the board ${board.name} is only for a part or a variant of the design is not said", Loss.SCOPE)
         }
     }
-    return ExportedProject(all, notCarried.distinct())
+    return ExportedProject(all, notCarried.distinct(), projects)
 }
 
 /** Makes the project of KiCad that has [board], and is called [name]. */
@@ -69,6 +79,9 @@ private class KicadExport(
 
     /** The paths that sheets get, by those that they have. */
     private val paths = HashMap<String, String>()
+
+    /** What is made here, in a [folder] that ends with a `/` unless it is the top. */
+    fun made(folder: String) = KicadProject(board, "$folder$name.kicad_pro")
 
     fun files(): Map<String, ByteArray> {
         val files = LinkedHashMap<String, ByteArray>()
@@ -98,8 +111,14 @@ private class KicadExport(
 
     private fun board(board: ProjectBoard): ByteArray {
         val content = project.readBoard(board).withSheets()
-        if (content.nets.table.items.any { it.isOwn }) notCarried += NotCarried(board.file, "Which nets are the board's own is not said")
-        if (content.taken.isOtherwiseOn(content)) notCarried += NotCarried(board.file, "What was changed on the board itself is not said")
+        if (content.nets.table.items.any { it.isOwn }) {
+            notCarried +=
+                NotCarried(board.file, "Which nets are the board's own is not said", Loss.OWN_NETS)
+        }
+        if (content.taken.isOtherwiseOn(content)) {
+            notCarried +=
+                NotCarried(board.file, "What was changed on the board itself is not said", Loss.BOARD_CHANGES)
+        }
         content.limitedTo(format).lost.mapTo(notCarried) { NotCarried(board.file, it.text) }
         return writeBoard(content, format)
     }
@@ -112,14 +131,19 @@ private class KicadExport(
         val hasLostChain = project.readBoard(board).nets.table.items.any { net ->
             net.chain.isNotEmpty() && finder[net.name].classes.first().equalLengths.let { it.isOn && it.followsChains }
         }
-        if (hasLostChain) notCarried += NotCarried(board.file, "That equal lengths are measured through resistors is not said")
+        if (hasLostChain) {
+            notCarried +=
+                NotCarried(board.file, "That equal lengths are measured through resistors is not said", Loss.LENGTHS_THROUGH_RESISTORS)
+        }
         return EqualLengthRules(classes, nets).addedTo(project.boardRules(board))
     }
 
     private fun rules(board: ProjectBoard, text: String): String {
         if (format == KicadFormat.KICAD_11) return text
         val older = ruleFileForKicad10(text)
-        older.dropped.mapTo(notCarried) { NotCarried(board.file, "The rule \"$it\" is only a comment, as KiCad 10 cannot read it") }
+        older.dropped.mapTo(notCarried) {
+            NotCarried(board.file, "The rule \"$it\" is only a comment, as KiCad 10 cannot read it", Loss.RULE, it)
+        }
         return older.text
     }
 

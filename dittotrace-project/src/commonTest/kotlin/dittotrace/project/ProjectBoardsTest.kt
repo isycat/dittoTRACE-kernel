@@ -335,4 +335,23 @@ class ProjectBoardsTest {
         val severe = project.boardSettings(board).with("board.design_settings.rule_severities.clearance", Json.Text("warning"))
         assertTrue(project.withBoardSettings(board, severe).let { Project.read(it.toFile()) }.hasCopper(board))
     }
+
+    @Test
+    fun kicadHasAProjectForEachBoardAndIsToldWhatItLoses() {
+        val project = amp().let { it.withCopy(it.head.boards.first(), "Slim") }.run {
+            withChanged(head.boards.last().copy(isLocked = true))
+        }
+        val exported = project.toKicad()
+        assertEquals(project.head.boards, exported.projects.map { it.board })
+        assertEquals("amp.kicad_pro", exported.projects.first().path)
+        assertTrue(exported.projects.last().path.let { '/' in it && it in exported.files })
+        val slim = project.head.boards.last().file
+        assertEquals(
+            listOf(Loss.OWN_PROJECT, Loss.LOCK),
+            exported.notCarried.filter {
+                it.where == slim && it.loss != Loss.OTHER
+            }.map { it.loss },
+        )
+        assertEquals(listOf(null), Project.empty("Bare").toKicad().projects.map { it.board })
+    }
 }
