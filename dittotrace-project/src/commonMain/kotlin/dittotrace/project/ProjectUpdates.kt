@@ -2,6 +2,8 @@ package dittotrace.project
 
 import dittotrace.board.checks.FootprintLibraries
 import dittotrace.board.checks.Violation
+import dittotrace.board.project.BoardDefaults
+import dittotrace.board.project.styledBy
 import dittotrace.board.sync.Answer
 import dittotrace.board.sync.BoardScope
 import dittotrace.board.sync.BoardUpdate
@@ -18,6 +20,7 @@ import dittotrace.board.sync.neverMatched
 import dittotrace.board.sync.updated
 import dittotrace.board.sync.withNetsRenamed
 import dittotrace.expressions.Surroundings
+import dittotrace.model.Lookup
 import dittotrace.netlist.Netlist
 import dittotrace.netlist.NetlistSource
 
@@ -59,7 +62,8 @@ fun Project.updated(
     for (board in boards) {
         if (board.isLocked) continue
         val design = netlists.of(scopeOf(board))
-        updates[board] = readBoard(board).updated(design, libraries, options, answers = answers[board].orEmpty()) { chosen(board, it) }
+        val styled = if (options.stylesFootprints) libraries.styledBy(BoardDefaults.of(boardSettings(board))) else libraries
+        updates[board] = readBoard(board).updated(design, styled, options, answers = answers[board].orEmpty()) { chosen(board, it) }
     }
     return updates
 }
@@ -117,6 +121,17 @@ fun Project.withMatched(source: NetlistSource, boards: List<ProjectBoard> = head
         readBoard(board).let { it to it.matched(netlists.of(scopeOf(board))) }
     }.filterValues { (before, after) -> before.taken.isOtherwiseOn(before) || after.taken.isOtherwiseOn(after) }
     return if (matched.isEmpty()) this else withBoards(matched.mapValues { it.value.second }, matched.keys.all(::hasCopper))
+}
+
+/** These, whose footprints have taken over what a board has them take of its [defaults]. */
+private fun FootprintLibraries.styledBy(defaults: BoardDefaults): FootprintLibraries {
+    if (defaults.restyled.isEmpty()) return this
+    return FootprintLibraries { id ->
+        when (val found = find(id)) {
+            is Lookup.Found -> Lookup.Found(found.item.styledBy(defaults))
+            else -> found
+        }
+    }
 }
 
 /** The netlists for boards, of which most have the same scope. */
