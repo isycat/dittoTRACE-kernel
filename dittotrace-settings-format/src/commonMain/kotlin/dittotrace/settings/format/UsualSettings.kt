@@ -30,7 +30,10 @@ internal fun Json.Object.withVersions(versions: Map<String, Int>): Json.Object =
     if (json[part] == null || json[part + VERSION] != null) json else json.with(part + VERSION, Json.of(version))
 }
 
-/** What KiCad takes for what a project file does not say about a board. */
+/**
+ * What KiCad takes for what a project file does not say about a board. Whether new texts stay upright isn't here: KiCad writes that it is
+ * so, but takes no for an answer that isn't there.
+ */
 internal val USUAL_OF_BOARD = Json.parse(
     """
     {
@@ -41,13 +44,13 @@ internal val USUAL_OF_BOARD = Json.parse(
             "apply_defaults_to_fp_shapes": false, "apply_defaults_to_fp_text": false,
             "board_outline_line_width": 0.05, "courtyard_line_width": 0.05,
             "copper_line_width": 0.2, "copper_text_italic": false, "copper_text_size_h": 1.5, "copper_text_size_v": 1.5,
-            "copper_text_thickness": 0.3, "copper_text_upright": true,
+            "copper_text_thickness": 0.3,
             "fab_line_width": 0.1, "fab_text_italic": false, "fab_text_size_h": 1.0, "fab_text_size_v": 1.0,
-            "fab_text_thickness": 0.15, "fab_text_upright": true,
+            "fab_text_thickness": 0.15,
             "other_line_width": 0.1, "other_text_italic": false, "other_text_size_h": 1.0, "other_text_size_v": 1.0,
-            "other_text_thickness": 0.15, "other_text_upright": true,
+            "other_text_thickness": 0.15,
             "silk_line_width": 0.1, "silk_text_italic": false, "silk_text_size_h": 1.0, "silk_text_size_v": 1.0,
-            "silk_text_thickness": 0.1, "silk_text_upright": true,
+            "silk_text_thickness": 0.1,
             "dimension_precision": 4, "dimension_units": 3,
             "dimensions": {
               "arrow_length": 1270000, "extension_offset": 500000, "keep_text_aligned": true, "suppress_zeroes": true,
