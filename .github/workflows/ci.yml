@@ -1,0 +1,55 @@
+name: CI
+
+# Lint and every module's tests on each system that the kernel is built for. It runs only once the repository is public: machines of
+# GitHub cost money in a private one. It uses no secrets and can write nothing, so it is safe for anybody's pull request.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev, main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lint, system: ubuntu-24.04, tasks: lint }
+          - { name: JVM, system: ubuntu-24.04, tasks: jvmTests }
+          - { name: Wasm, system: ubuntu-24.04, tasks: wasmTests }
+          - { name: Linux, system: ubuntu-24.04, tasks: nativeTests }
+          - { name: Windows, system: windows-2022, tasks: mingwX64Test }
+          # This machine has only 7 GB.
+          - { name: macOS, system: macos-15, tasks: macosArm64Test, limits: --max-workers=1 -Dorg.gradle.jvmargs=-Xmx3g }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 180
+    env:
+      # KiCad's test files have names beyond ASCII.
+      LC_ALL: ${{ matrix.system == 'macos-15' && 'en_US.UTF-8' || 'C.UTF-8' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # KiCad's test files are compared byte for byte, and some have long names.
+      - run: git config --global core.autocrlf false && git config --global core.longpaths true
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # detekt can't run on the JDK that the code is compiled for, which Gradle fetches.
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --continue -Dorg.gradle.priority=normal ${{ matrix.limits }} ${{ matrix.tasks }}
