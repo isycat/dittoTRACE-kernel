@@ -8,7 +8,7 @@ object FileHead {
     private const val FORMAT = "dittotrace"
 
     /** The newest version of the format that there is. A file gets the lowest one that can hold what it says. */
-    private const val VERSION = 2L
+    private const val VERSION = 3L
 
     /** What a project's file starts with, which tells it from one that a whole project is packed in. */
     const val START: String = "format: $FORMAT"

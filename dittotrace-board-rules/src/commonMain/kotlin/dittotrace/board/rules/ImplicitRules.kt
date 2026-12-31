@@ -29,6 +29,7 @@ internal class ImplicitRules(private val facts: BoardFacts, private val settings
         rules += clearances.sortedBy { it.rule.constraints[0].limits.least }
         classes.forEach(::addSizes)
         classes.forEach(::addTuning)
+        addEqualLengths(classes)
         facts.zones.forEach(::addKeepout)
         return rules
     }
@@ -145,6 +146,20 @@ internal class ImplicitRules(private val facts: BoardFacts, private val settings
                 add(ConstraintKind.PAIR_GAP, Limits(max(least.clearance, gap), gap, gap), " && $IN_PAIR")
                 if (gap < (sum.values.clearance ?: 0)) add(ConstraintKind.CLEARANCE, Limits(least = gap), " && $IS_COUPLED")
             }
+        }
+    }
+
+    /** One rule for all nets that go by a class first, whichever others they have, as these are measured against each other. */
+    private fun addEqualLengths(classes: List<NetClassSum>) {
+        for ((group, sums) in classes.groupBy { it.classes.first() }) {
+            val equal = group.equalLengths
+            if (group.isDefault || !equal.isOn) continue
+            // That for pairs goes last, so that it is the one that the tuning of a pair asks for.
+            val constraints = listOfNotNull(equal.within?.to(false), equal.withinPairs?.to(true)).map { (most, isWithinPairs) ->
+                Constraint(ConstraintKind.SKEW, Limits(most = most), equal.isInTime, isWithinPairs, equal.followsChains)
+            }
+            val rule = Rule("netclass '${group.name}'", constraints, origin = Rule.Origin.NET_CLASS, equalClass = group.name)
+            sums.mapTo(rules) { SourcedRule(rule, it.name) }
         }
     }
 

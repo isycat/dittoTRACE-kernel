@@ -5,6 +5,7 @@ import dittotrace.board.lengths.ChainRoute
 import dittotrace.board.lengths.RouteLength
 import dittotrace.board.lengths.RouteMeter
 import dittotrace.board.lengths.netsTouchedSince
+import dittotrace.board.rules.Constraint
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.Rule
@@ -37,6 +38,19 @@ internal class Routes private constructor(
 
     /** What the parts between the nets of the chain add to it. */
     fun bridging(chain: String): RouteLength = meter.bridging(chain)
+
+    /** What [route] is compared by where nets are to be equally long: its length or its delay, or those of its whole chain. */
+    fun amountOf(route: NetRoute, constraint: Constraint): Double {
+        val chain = if (constraint.followsChains) scope.board.nets[route.net].chain else ""
+        if (chain.isEmpty()) return if (constraint.isTime) route.length.delay else route.length.total
+        return meter.whole(chain).let { if (constraint.isTime) it.delay else it.length }
+    }
+
+    /** Whether [net] is routed, and what it is compared with the rest of its chain by too. */
+    fun isWhole(net: Int, constraint: Constraint): Boolean {
+        val chain = if (constraint.followsChains) scope.board.nets[net].chain else ""
+        return (meter.chains[chain] ?: listOf(net)).all { scope.connectivity.wiring(it).gaps.isEmpty() }
+    }
 
     companion object {
         private val KINDS = listOf(

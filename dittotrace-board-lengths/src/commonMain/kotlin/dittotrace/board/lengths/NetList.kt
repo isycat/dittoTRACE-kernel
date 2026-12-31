@@ -48,6 +48,11 @@ class NetList private constructor(
         }
     }
 
+    private val chainsByName by lazy(LazyThreadSafetyMode.PUBLICATION) { chains.associateBy { it.name } }
+
+    /** The chain that the net of [state] is part of, or null. */
+    fun chainOf(state: NetState): ChainState? = if (state.chain.isEmpty()) null else chainsByName[state.chain]
+
     operator fun get(net: Int): NetState? = byNet[net]
 
     /** The list for a later state of the board, where only nets that changed are measured again. */

@@ -6,8 +6,11 @@ import dittotrace.board.Zone
 import dittotrace.board.files.readBoard
 import dittotrace.board.format.BoardContents
 import dittotrace.board.project.exclusions
+import dittotrace.board.rules.EqualLengthRules
 import dittotrace.files.Json
 import dittotrace.files.LibraryTable
+import dittotrace.files.netClasses
+import dittotrace.files.toJson
 import dittotrace.model.UuidPath
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.RuleArea
@@ -83,11 +86,20 @@ private class KicadImport(private val from: KicadFiles) {
         var project = Project(head, ProjectFiles.of(from.files.filterKeys(::isCarried)))
         if (schematic != null) project = project.withSchematic(schematic)
         if (board != null) {
-            val own = BoardSettings(settings.ownOfBoard().withoutExclusions(), from.files[from.rulesFile]?.decodeToString())
+            val rules = from.files[from.rulesFile]?.decodeToString()
+            val found = rules?.let { equalLengthsIn(it, board.value) }
+            val all = found?.let { settings.with(NETS, it.classes.toJson()) } ?: settings
+            val own = BoardSettings(all.ownOfBoard().withoutExclusions(), found?.text ?: rules)
             val contents = BoardContents(board.value.withSheets(), own, exclusions(settings))
             project = project.withNewBoard(from.name, contents, board.value.isFilled())
         }
         return ImportedProject(project, notCarried, from.unused.others, from.unused.outside, from.unused.missing)
+    }
+
+    /** What the [rules] of KiCad ask of the lengths in a net class is a setting of that class here. */
+    private fun equalLengthsIn(rules: String, board: Board): EqualLengthRules.Found? {
+        val classes = netClasses(settings[NETS] as? Json.Object ?: return null)
+        return EqualLengthRules(classes, board.nets.table.items.map { it.name }.filter { it.isNotEmpty() }).foundIn(rules)
     }
 
     private fun isCarried(path: String): Boolean {
@@ -200,3 +212,5 @@ private inline fun <T> inKicadFile(path: String, read: () -> T): T = try {
 } catch (error: SyntaxError) {
     throw ProjectError("$path: ${error.message}", error)
 }
+
+private const val NETS = "net_settings"

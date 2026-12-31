@@ -5,11 +5,14 @@ import dittotrace.board.Footprint
 import dittotrace.board.files.limitedTo
 import dittotrace.board.files.writeBoard
 import dittotrace.board.project.BoardDefaults
+import dittotrace.board.rules.EqualLengthRules
 import dittotrace.board.rules.ruleFileForKicad10
 import dittotrace.board.sync.BoardScope
 import dittotrace.files.Json
 import dittotrace.files.KicadFormat
 import dittotrace.files.format
+import dittotrace.files.netClasses
+import dittotrace.nets.NetClassFinder
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.files.TopSheetFile
 import dittotrace.schematic.files.saveSheet
@@ -76,7 +79,7 @@ private class KicadExport(
         if (sheets != null) for (path in sheets.files.keys) files[path] = sheet(sheets, path)
         if (board != null) {
             files["$name.kicad_pcb"] = board(board)
-            project.boardRules(board)?.let { files["$name.kicad_dru"] = rules(board, it).encodeToByteArray() }
+            withEqualLengths(board)?.let { files["$name.kicad_dru"] = rules(board, it).encodeToByteArray() }
         }
         for (table in project.head.libraries) files[table.kind.fileName] = table.toFile()
         files["$name.kicad_pro"] = (settings(sheets).format() + "\n").encodeToByteArray()
@@ -99,6 +102,18 @@ private class KicadExport(
         if (content.taken.isOtherwiseOn(content)) notCarried += NotCarried(board.file, "What was changed on the board itself is not said")
         content.limitedTo(format).lost.mapTo(notCarried) { NotCarried(board.file, it.text) }
         return writeBoard(content, format)
+    }
+
+    /** The rules of [board], with those for the net classes that ask for equal lengths. */
+    private fun withEqualLengths(board: ProjectBoard): String? {
+        val nets = project.readBoard(board).nets.table.items.map { it.name }.filter { it.isNotEmpty() }
+        val classes = netClasses(project.boardSettings(board)[NETS] as? Json.Object ?: Json.Object(emptyMap()))
+        val finder = NetClassFinder(classes)
+        val hasLostChain = project.readBoard(board).nets.table.items.any { net ->
+            net.chain.isNotEmpty() && finder[net.name].classes.first().equalLengths.let { it.isOn && it.followsChains }
+        }
+        if (hasLostChain) notCarried += NotCarried(board.file, "That equal lengths are measured through resistors is not said")
+        return EqualLengthRules(classes, nets).addedTo(project.boardRules(board))
     }
 
     private fun rules(board: ProjectBoard, text: String): String {
@@ -163,6 +178,7 @@ private class KicadExport(
 
     private companion object {
         /** Folders whose files stand in the board and in the sheets for KiCad. */
+        const val NETS = "net_settings"
         val OWN = listOf(FOOTPRINTS, SYMBOLS, CACHE)
     }
 }

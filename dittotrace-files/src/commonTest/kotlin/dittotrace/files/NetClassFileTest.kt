@@ -1,5 +1,6 @@
 package dittotrace.files
 
+import dittotrace.nets.EqualLengths
 import dittotrace.nets.NetClass
 import dittotrace.nets.NetClasses
 import dittotrace.nets.NetPattern
@@ -38,7 +39,8 @@ class NetClassFileTest {
 
     @Test
     fun whatKicadHasNoPlaceForIsKept() {
-        val group = NetClass("USB", buriedViaDiameter = 450_000, buriedViaDrill = 200_000, narrowsAtPads = false)
+        val equal = EqualLengths(EqualLengths.Limit(250_000, 1_500_000, isOn = true), isInTime = true, followsChains = false)
+        val group = NetClass("USB", buriedViaDiameter = 450_000, buriedViaDrill = 200_000, narrowsAtPads = false, equalLengths = equal)
         val classes = NetClasses(classes = mapOf("USB" to group))
         assertEquals(classes, again(classes))
     }

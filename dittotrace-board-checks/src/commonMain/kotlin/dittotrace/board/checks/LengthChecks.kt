@@ -4,6 +4,8 @@ import dittotrace.board.CURVE_ERROR
 import dittotrace.board.Net
 import dittotrace.board.connectivity.Node
 import dittotrace.board.find
+import dittotrace.board.length
+import dittotrace.board.lengths.EqualNet
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.Constraint
 import dittotrace.board.rules.ConstraintKind
@@ -58,6 +60,7 @@ internal object LengthCheck : BoardWideCheck() {
     }
 
     private fun check(rule: Rule, constraint: Constraint, routes: List<NetRoute>, nets: List<Measured>, desk: Desk) {
+        if (rule.equalClass.isNotEmpty()) return checkEqual(rule, constraint, routes, desk)
         when (constraint.kind) {
             ConstraintKind.LENGTH -> checkLengths(rule, constraint, nets, desk)
             ConstraintKind.CHAIN_LENGTH -> checkLengths(rule, constraint, chains(routes, desk.scope), desk)
@@ -118,6 +121,35 @@ internal object LengthCheck : BoardWideCheck() {
             if (net in places && partner in places && partner != net) pairs += places.getValue(net) to checkNotNull(places.remove(partner))
         }
         return pairs
+    }
+
+    /** One fault for all nets of a class that are to be equally long, or for each pair of them. Those that aren't routed yet don't count. */
+    private fun checkEqual(rule: Rule, constraint: Constraint, routes: List<NetRoute>, desk: Desk) {
+        val scope = desk.scope
+        val most = constraint.limits.most ?: return
+        val whole = routes.filter { scope.routes.isWhole(it.net, constraint) }
+        val groups = if (constraint.isWithinPairs) pairs(whole, scope).map { (a, b) -> listOf(whole[a], whole[b]) } else listOf(whole)
+        for (group in groups) {
+            val amounts = group.map { it to scope.routes.amountOf(it, constraint) }
+            val (longest, target) = amounts.maxByOrNull { it.second } ?: continue
+            val (shortest, least) = amounts.minBy { it.second }
+            val apart = target - least
+            if (apart.rounded() <= most) continue
+            val (shownLimit, shownActual) = measures(most, apart, constraint.isTime)
+            val detail = "${rule.title} max skew $shownLimit; actual $shownActual"
+            // What differs is best seen at the longest track of each.
+            val items = listOf(shortest, longest).map { route -> route.items.maxBy { (it as? TrackItem)?.item?.length ?: -1.0 } }
+            fun net(route: NetRoute, amount: Double) = EqualNet(route.net, scope.board.nets.name(route.net), amount)
+            val unequal = Violation.Unequal(
+                rule.equalClass,
+                most,
+                net(longest, target),
+                net(shortest, least),
+                constraint.isTime,
+                constraint.isWithinPairs,
+            )
+            desk.report(BoardCheck.SKEW, items, Place(items.first().place), items.first().mainLayer, detail, rule, unequal = unequal)
+        }
     }
 
     private fun checkSkews(rule: Rule, constraint: Constraint, all: List<Measured>, desk: Desk) {

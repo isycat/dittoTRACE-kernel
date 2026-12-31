@@ -91,11 +91,12 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
         message: String = if (detail.isEmpty()) check.title else "${check.title} ($detail)",
         ids: List<Uuid> = items.map { it.item.id },
         keys: List<ItemKey> = items.map { it.key },
+        unequal: Violation.Unequal? = null,
     ) {
         if (!wants(check)) return
         val severity = rule?.severity ?: scope.settings.severity(check)
         if (severity == Severity.IGNORED) return
-        val violation = Violation(check, severity, message, keys, ids, place.at, layer, rule, place.span)
+        val violation = Violation(check, severity, message, keys, ids, place.at, layer, rule, place.span, unequal = unequal)
         val own = item?.key?.handle ?: NONE
         val other = items.map { it.key.handle }.find { it != own } ?: own
         found += Found(this.check, own, other, net, violation, piece?.let { PieceAt(it.key, it.layer) })

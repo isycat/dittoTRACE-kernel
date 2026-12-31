@@ -62,8 +62,10 @@ private fun CheckScope.limited(constraint: Constraint, routes: List<NetRoute>): 
         else -> {
             val groups = if (constraint.isWithinPairs) pairs(routes) else listOf(routes)
             groups.flatMap { group ->
-                val longest = group.maxOf { it.amount() }
-                group.map { it.limited(longest - most, longest) }
+                val amounts = group.associateWith { this.routes.amountOf(it, constraint) }
+                val longest = amounts.values.maxOrNull() ?: 0.0
+                // What of its chain is on other nets is not for the net itself to have.
+                group.map { route -> (amounts.getValue(route) - route.amount()).let { route.limited(longest - most - it, longest - it) } }
             }
         }
     }

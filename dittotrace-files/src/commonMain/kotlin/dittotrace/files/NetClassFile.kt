@@ -3,6 +3,7 @@ package dittotrace.files
 import dittotrace.drawing.Color
 import dittotrace.drawing.LineStyle
 import dittotrace.model.withBracedOverbars
+import dittotrace.nets.EqualLengths
 import dittotrace.nets.NetClass
 import dittotrace.nets.NetClasses
 import dittotrace.nets.NetPattern
@@ -98,7 +99,35 @@ private fun netClass(entry: Json.Object): NetClass {
         color("pcb_color"),
         color("schematic_color"),
         entry.text("tuning_profile").orEmpty(),
+        equalLengths(entry),
     ).orElse(base)
+}
+
+private fun equalLengths(entry: Json.Object): EqualLengths {
+    fun flag(key: String, usual: Boolean) = (entry[key] as? Json.Flag)?.value ?: usual
+
+    fun limit(keys: LimitKeys, usual: EqualLengths.Limit) = EqualLengths.Limit(
+        entry.number(keys.length)?.let { rounded(it * NANOMETRES) } ?: usual.length,
+        entry.whole(keys.delay) ?: usual.delay,
+        flag(keys.isOn, usual.isOn),
+    )
+    return EqualLengths.NONE.run {
+        EqualLengths(limit(EQUAL, all), limit(EQUAL_IN_PAIRS, inPairs), flag(EQUAL_DELAYS, isInTime), flag(EQUAL_CHAINS, followsChains))
+    }
+}
+
+/** What of this is not as usual, for the entry of a class. */
+private fun EqualLengths.members(): Map<String, Json> = buildMap {
+    fun put(keys: LimitKeys, limit: EqualLengths.Limit, usual: EqualLengths.Limit) {
+        if (limit.isOn != usual.isOn) put(keys.isOn, Json.Flag(limit.isOn))
+        if (limit.length != usual.length) put(keys.length, decimal(limit.length / NANOMETRES))
+        if (limit.delay != usual.delay) put(keys.delay, Json.of(limit.delay))
+    }
+    val usual = EqualLengths.NONE
+    put(EQUAL, all, usual.all)
+    put(EQUAL_IN_PAIRS, inPairs, usual.inPairs)
+    if (isInTime != usual.isInTime) put(EQUAL_DELAYS, Json.Flag(isInTime))
+    if (followsChains != usual.followsChains) put(EQUAL_CHAINS, Json.Flag(followsChains))
 }
 
 private fun rounded(value: Double): Int = (value + value.sign / 2).toInt()
@@ -152,6 +181,7 @@ private fun toJson(netClass: NetClass): Json.Object = with(netClass) {
     busWidth?.let { members["bus_width"] = Json.of((it.toDouble() / MIL).roundToInt()) }
     narrowsAtPads?.let { members[NARROW] = Json.Flag(it) }
     lineStyle?.let { members["line_style"] = Json.of(it.ordinal - 1) }
+    members += equalLengths.members()
     Json.Object(members)
 }
 
@@ -161,6 +191,13 @@ private fun decimal(value: Double): Json.Number = Json.Number(formatNumber(value
 private const val BURIED_VIA = "buried_via_diameter"
 private const val BURIED_VIA_DRILL = "buried_via_drill"
 private const val NARROW = "narrow_at_pads"
+private const val EQUAL_DELAYS = "equal_delays"
+private const val EQUAL_CHAINS = "equal_through_parts"
+
+private class LimitKeys(val isOn: String, val length: String, val delay: String)
+
+private val EQUAL = LimitKeys("equal_lengths", "equal_within", "equal_within_delay")
+private val EQUAL_IN_PAIRS = LimitKeys("equal_in_pairs", "equal_within_pairs", "equal_within_pairs_delay")
 
 private const val WITH_BRACED_OVERBARS = 1
 private const val WITH_PATTERNS = 3

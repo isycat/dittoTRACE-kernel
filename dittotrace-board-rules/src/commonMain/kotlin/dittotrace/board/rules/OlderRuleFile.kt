@@ -31,7 +31,7 @@ fun ruleFileForKicad10(text: String): OlderRuleFile {
 }
 
 /** A list at the outermost level of a rule file, from [start] to [end], with the [words] that a reader has to know. */
-private class RuleBlock(val start: Int) {
+internal class RuleBlock(val start: Int) {
     var end = start
     var head = ""
     var name = ""
@@ -63,7 +63,7 @@ private class RuleBlock(val start: Int) {
 }
 
 /** Finds the lists of a rule file. */
-private class RuleBlocks(private val text: String) {
+internal class RuleBlocks(private val text: String) {
     private val blocks = ArrayList<RuleBlock>()
 
     /** The first words of the lists that are open. */

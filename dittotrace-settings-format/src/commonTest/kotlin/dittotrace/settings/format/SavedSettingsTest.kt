@@ -23,6 +23,7 @@ class SavedSettingsTest {
         |net classes:
         |  Default: clearance 0.13 track 0.15
         |  Mains: clearance 6 track 1.5 via 1.2 hole 0.6 buried-via 0.9 buried-via-hole 0.4 narrow-at-pads false
+        |  Q: equal true equal-within 0.25 equal-within-delay 1500000 equal-in-pairs true equal-delays true equal-through-parts false
         |tuning:
         |  - profile: USB
         |    line: of pair impedance 90 in-time true

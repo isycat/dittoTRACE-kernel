@@ -180,11 +180,22 @@ class PatternEdit(book: RuleBook, private val generator: Generator, private val 
             val changed = if (isTime) settings.copy(skewDelay = skew) else settings.copy(skew = skew)
             return copy(settings = changed.copy(isInTime = isTime))
         }
-        val whole = ask(ConstraintKind.LENGTH)
-        val chain = ask(ConstraintKind.CHAIN_LENGTH)?.takeIf { router.board.nets[track.net].chain.isNotEmpty() }
+        return withLengths(track.net, ask(ConstraintKind.LENGTH), ask(ConstraintKind.CHAIN_LENGTH), isUsuallyInTime)
+    }
+
+    /** This with what rules ask of the [whole] net and of the chain it is in, or else its class of nets that are to be equally long. */
+    private fun TuningPattern.withLengths(
+        net: Int,
+        whole: Pair<TuneTarget, Boolean>?,
+        ofChain: Pair<TuneTarget, Boolean>?,
+        isUsuallyInTime: Boolean,
+    ): TuningPattern {
+        val chain = ofChain?.takeIf { router.board.nets[net].chain.isNotEmpty() }
+        val equal = if (whole == null && chain == null) equalTarget(net) else null
+        if (equal != null) return copy(settings = settings.withTarget(equal))
         val isTime = (whole ?: chain)?.second ?: isUsuallyInTime
         val length = whole?.first ?: TuneTarget.OPEN
-        val rest = chain?.first?.without(bridging(router.board.nets[track.net].chain, isTime)) ?: TuneTarget.OPEN
+        val rest = chain?.first?.without(bridging(router.board.nets[net].chain, isTime)) ?: TuneTarget.OPEN
         return copy(
             settings = if (isTime) {
                 settings.copy(delay = length, chainDelay = rest, isInTime = true)
@@ -192,6 +203,13 @@ class PatternEdit(book: RuleBook, private val generator: Generator, private val 
                 settings.copy(length = length, chainLength = rest, isInTime = false)
             },
         )
+    }
+
+    /** What a net is to come to where its class asks for equal lengths, by the net. The others stay as they are during the edit. */
+    private val equalTargets = HashMap<Int, EqualTarget?>()
+
+    private fun equalTarget(net: Int): EqualTarget? = equalTargets.getOrPut(net) {
+        router.book.equalTarget(listOfNotNull(net, if (pattern.mode == TuneMode.PAIR) partnerNet(net) else null))
     }
 
     /** What the parts between the nets of [chain] add to it: a length or a delay. */

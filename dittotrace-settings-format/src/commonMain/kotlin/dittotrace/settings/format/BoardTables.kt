@@ -1,5 +1,6 @@
 package dittotrace.settings.format
 
+import dittotrace.files.Json
 import dittotrace.model.Layer
 
 internal const val DESIGN = "board.design_settings."
@@ -47,6 +48,14 @@ internal object ClassSizeTable : SettingTable() {
         length("diff_pair_gap", "pair-gap")
         length("diff_pair_via_gap", "pair-via-gap")
         flag("narrow_at_pads", "narrow-at-pads")
+        flag("equal_lengths", "equal")
+        length("equal_within", "equal-within")
+        whole("equal_within_delay", "equal-within-delay")
+        flag("equal_in_pairs", "equal-in-pairs")
+        length("equal_within_pairs", "equal-within-pairs")
+        whole("equal_within_pairs_delay", "equal-within-pairs-delay")
+        flag("equal_delays", "equal-delays")
+        flag("equal_through_parts", "equal-through-parts")
         text("tuning_profile", "tuning")
     }
 }
@@ -122,3 +131,7 @@ internal val PROFILE_VIA = SettingLine(
         layer("signal_layer_to", "to")
     },
 )
+
+/** Whether a class of the board says something of equal lengths, which only newer files can. */
+val BoardSettings.hasEqualLengths: Boolean
+    get() = settings.list(CLASSES).any { entry -> entry is Json.Object && entry.members.keys.any { it.startsWith("equal_") } }

@@ -98,6 +98,7 @@ that don't use them. A file of a version that is not known is refused, and is ne
 | --- | --- |
 | 1 | All that is written here, but for what the next one adds |
 | 2 | `was` in a part of a board; `own nets`, `removed here` and `never matched` in a board |
+| 3 | The words of net classes in a board that begin with `equal` |
 
 Words are never given another meaning. Something new takes the next number, and a row in this table.
 
@@ -488,13 +489,19 @@ as text`, and `description`.
 | `via sizes` | Sizes to choose from: `size [hole length]` |
 | `pair sizes` | The same for pairs: `width [gap length] [via-gap length]` |
 | `teardrops` | How new ones are, at `round`, `corners` and `track ends`: `[on …] [length number] [longest length] [width number] [widest length] [curves whole number] [up-to number] [over-two-tracks …] [on-pads-in-areas …]` |
-| `net classes` | `[clearance length] [track length] [via length] [hole length] [microvia length] [microvia-hole length] [buried-via length] [buried-via-hole length] [pair length] [pair-gap length] [pair-via-gap length] [narrow-at-pads true\|false]`; with a tuning profile, a map of `line` and `tuning` |
+| `net classes` | `[clearance length] [track length] [via length] [hole length] [microvia length] [microvia-hole length] [buried-via length] [buried-via-hole length] [pair length] [pair-gap length] [pair-via-gap length] [narrow-at-pads true\|false]` and how equally long its nets are, see below; with a tuning profile, a map of `line` and `tuning` |
 | `tuning` | What nets are tuned to: `profile`, `line`: `[of single\|pair] [impedance number] [frequency number] [in-time …] [makes-rules …] [with-mask …] [via-delay whole number] [bridge-delay whole number]`, `layers`: `layer [width length] [gap length] [delay whole number] [above layer] [below layer]`, and `vias`: `from to [via-from layer] [via-to layer] [delay whole number]` |
 | `rules` | The design rules, see below |
 | `checks` | `ignore`, `warning` or `error` for each check that is not as usual |
 | `kicad settings` | As in the project |
 
 Words before `…` have `true` or `false` after them.
+
+How equally long the nets are that go by a class: `[equal …] [equal-within length] [equal-within-delay whole number] [equal-in-pairs …]
+[equal-within-pairs length] [equal-within-pairs-delay whole number] [equal-delays …] [equal-through-parts …]`. `equal` is for all of them,
+measured against the longest, and `equal-in-pairs` for the two nets of each pair. They may differ by 0.5 and 0.1 where nothing else is said,
+or with `equal-delays` by 3000000 and 600000 attoseconds. A net counts with those that it goes on in behind a resistor, unless
+`equal-through-parts` is `false`.
 
 | Key in `least` | For | Usually |
 | --- | --- | --- |

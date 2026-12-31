@@ -21,6 +21,7 @@ import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.settings.format.BoardSettings
 import dittotrace.settings.format.frozenSettings
+import dittotrace.settings.format.hasEqualLengths
 import dittotrace.yaml.YamlNode
 import dittotrace.yaml.YamlWriter
 
@@ -63,7 +64,12 @@ fun writeBoardFiles(contents: BoardContents, name: String, shelves: BoardShelves
     val writer = YamlWriter(PLACES)
     val own = board.nets.table.items.filter { it.isOwn }.map { it.name }.sorted()
     val changes = OwnChanges(board)
-    FileHead.write(writer, "board", if (own.isEmpty() && changes.isEmpty) 1 else OWN_NETS_VERSION)
+    val version = when {
+        contents.settings.hasEqualLengths -> EQUAL_LENGTHS_VERSION
+        own.isEmpty() && changes.isEmpty -> 1
+        else -> OWN_NETS_VERSION
+    }
+    FileHead.write(writer, "board", version)
     val names = ItemNames(board, shelf, name, contents.accepted.flatMapTo(HashSet()) { it.items })
     HeadWriter(board, shelves.files).write(writer)
     SETTINGS.write(writer, contents.settings)
@@ -129,6 +135,9 @@ private const val OWN_NETS = "own nets"
 
 /** The version of the format that has nets which are the board's own, and says what was changed on the board. */
 private const val OWN_NETS_VERSION = 2L
+
+/** The version of the format whose net classes say how equally long their nets are. */
+private const val EQUAL_LENGTHS_VERSION = 3L
 
 /** Writes what a locked board has kept. An empty list says that this is nothing but usual values, as the board is locked all the same. */
 private fun YamlWriter.frozen(settings: Json.Object) {
