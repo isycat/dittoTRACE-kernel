@@ -122,6 +122,9 @@ private val KINDS = Constraint.Kind.entries.associateBy { it.name.lowercase() }
 
 private val ANCHORS = Constraint.Anchor.entries.associateBy { it.name.lowercase() }
 
+/** The index of a corner that a file does not name. No item has such a corner. */
+private const val NO_CORNER = -1
+
 internal fun KicadReader.constraint(): Constraint {
     val head = ItemHead(this)
     var kind: Constraint.Kind? = null
@@ -135,7 +138,7 @@ internal fun KicadReader.constraint(): Constraint {
                 if (part != Word.MEMBER) unexpected()
                 val id = anyId()
                 val anchor = ANCHORS[anyText()] ?: fail("an unknown part of an item")
-                var index = 0
+                var index = if (anchor == Constraint.Anchor.VERTEX) NO_CORNER else 0
                 if (next() != Token.CLOSE) {
                     if (anchor != Constraint.Anchor.VERTEX) unexpected()
                     index = currentInt()

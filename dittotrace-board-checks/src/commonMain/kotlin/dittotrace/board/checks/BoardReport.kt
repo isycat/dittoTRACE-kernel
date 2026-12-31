@@ -13,6 +13,8 @@ import dittotrace.board.view.TextForm
 import dittotrace.geometry.Box
 import dittotrace.model.Layer
 import dittotrace.model.Severity
+import dittotrace.work.Progress
+import dittotrace.work.Stages
 import dittotrace.work.StopSign
 import dittotrace.work.mapInParallel
 
@@ -27,15 +29,16 @@ class BoardReport private constructor(private val scope: CheckScope, private val
     val violations: List<Violation> by lazy { found.map { it.violation }.sortedWith(ORDER).accepting(book.settings.exclusions) }
 
     /** The report for [book], which holds a later state of the same board. The zones are taken as they are filled. */
-    fun after(book: RuleBook, stop: StopSign = StopSign { false }): BoardReport {
+    fun after(book: RuleBook, stop: StopSign = StopSign.NEVER, progress: Progress = Progress.NONE): BoardReport {
         val later = CheckScope(book, scope.surroundings, scope)
-        val run = Run(later, stop)
+        val stages = Stages(progress, WEIGHTS)
+        val run = Run(later, stop, stages)
         val all = if (later.hasSameRules(scope)) run.changed(scope, found) else run.all()
         later.settle()
-        return BoardReport(later, all)
+        return BoardReport(later, all).also { stages.end() }
     }
 
-    private class Run(private val scope: CheckScope, private val stop: StopSign) {
+    private class Run(private val scope: CheckScope, private val stop: StopSign, private val stages: Stages) {
         private val needed = ALL.indices.filter { i ->
             ALL[i].finds.any { scope.settings.severity(it) != Severity.IGNORED } && ALL[i].isNeeded(scope)
         }
@@ -45,11 +48,12 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             val checks = needed.filter { ALL[it] is ItemCheck }.toIntArray()
             prepare()
             return ofItems(items.map { it to checks }, null) + ofNets(scope.board.nets.table.handles.toList()) +
-                ofCopper(needed.filter { ALL[it] is CopperCheck }) + ofBoard(needed)
+                ofPieces { ofCopper(needed.filter { ALL[it] is CopperCheck }) } + ofBoard(needed)
         }
 
         /** Makes what many threads would else wait for. */
         private fun prepare() {
+            stages.begin(PREPARING)
             scope.connectivity
             scope.outline
             scope.routes
@@ -60,15 +64,17 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         private fun ofItems(work: List<Pair<PlacedItem, IntArray>>, redone: Map<Int, Set<Int>>?): List<Found> {
             // Neighbours in the list often take alike time, so they go to a thread together.
             val chunks = work.chunked(CHUNK)
+            stages.begin(ITEMS, chunks.size)
             return mapInParallel(chunks.size, { DeskSet(scope, redone) }) { desks, i ->
                 stop.check()
-                desks.take { chunks[i].forEach { (item, checks) -> checks.forEach { desks.check(it, item) } } }
+                desks.take { chunks[i].forEach { (item, checks) -> checks.forEach { desks.check(it, item) } } }.also { stages.step() }
             }.flatten()
         }
 
         private fun ofNets(nets: List<Int>): List<Found> {
             val checks = needed.filter { ALL[it] is NetCheck }
             if (checks.isEmpty()) return emptyList()
+            stages.begin(NETS, nets.size)
             return mapInParallel(nets.size, { Desk(scope, null) }) { desk, i ->
                 stop.check()
                 val before = desk.found.size
@@ -76,36 +82,40 @@ class BoardReport private constructor(private val scope: CheckScope, private val
                     desk.start(check, net = nets[i])
                     (ALL[check] as NetCheck).check(nets[i], desk)
                 }
+                stages.step()
                 desk.found.subList(before, desk.found.size).toList()
             }.flatten()
         }
 
-        /** What the checks of copper find in all of it. */
-        private fun ofCopper(checks: List<Int>): List<Found> {
+        /** All pieces of copper that [checks] look at, with the check. */
+        private fun ofCopper(checks: List<Int>): List<Pair<Int, CopperPiece>> {
             if (checks.isEmpty()) return emptyList()
             val items = HashMap<Layer, ArrayList<PlacedItem>>()
             scope.view.forEach { item -> for (layer in item.layers and scope.copper) items.getOrPut(layer) { ArrayList() } += item }
             val work = checks.flatMap { check -> scope.copper.map { check to it } }
-            val pieces = mapInParallel(work.size) { i ->
+            return mapInParallel(work.size) { i ->
                 stop.check()
                 val (check, layer) = work[i]
                 pieces(check, layer, scope).around(items[layer].orEmpty()).map { check to it }
-            }
-            return ofPieces(pieces.flatten())
+            }.flatten()
         }
 
         private fun pieces(check: Int, layer: Layer, scope: CheckScope): CopperPieces =
             (ALL[check] as CopperCheck).let { CopperPieces(scope, layer, it.isByNet, it.reach(scope)) }
 
-        private fun ofPieces(pieces: List<Pair<Int, CopperPiece>>): List<Found> {
+        /** What the checks of copper find in the [pieces] that are looked for here. */
+        private fun ofPieces(pieces: () -> List<Pair<Int, CopperPiece>>): List<Found> {
+            stages.begin(LOOKING_FOR_COPPER)
             // The largest go first, so that no thread is left with one at the end.
-            val sorted = pieces.sortedByDescending { (_, piece) -> piece.items.size }
+            val sorted = pieces().sortedByDescending { (_, piece) -> piece.items.size }
+            stages.begin(COPPER, sorted.size)
             return mapInParallel(sorted.size, { Desk(scope, null) }) { desk, i ->
                 stop.check()
                 val before = desk.found.size
                 val (check, piece) = sorted[i]
                 desk.start(check, piece = piece)
                 (ALL[check] as CopperCheck).check(piece, desk)
+                stages.step()
                 desk.found.subList(before, desk.found.size).toList()
             }.flatten()
         }
@@ -118,6 +128,7 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             }.filter { layer in it.layers }
             val work = checks.flatMap { check -> (scope.copper or older.copper).map { check to it } }
             return mapInParallel(work.size) { i ->
+                stop.check()
                 val (check, layer) = work[i]
                 val before = pieces(check, layer, older).around(older.itemsOn(layer))
                 val left = before.flatMap { it.items }.mapNotNull { scope.view[it.key] }
@@ -127,11 +138,13 @@ class BoardReport private constructor(private val scope: CheckScope, private val
 
         private fun ofBoard(wanted: List<Int>): List<Found> {
             val checks = wanted.filter { ALL[it] is BoardWideCheck }
+            stages.begin(BOARD, checks.size)
             return mapInParallel(checks.size, { Desk(scope, null) }) { desk, i ->
                 stop.check()
                 val before = desk.found.size
                 desk.start(checks[i])
                 (ALL[checks[i]] as BoardWideCheck).check(desk)
+                stages.step()
                 desk.found.subList(before, desk.found.size).toList()
             }.flatten()
         }
@@ -158,8 +171,8 @@ class BoardReport private constructor(private val scope: CheckScope, private val
             val pieces = touchedPieces(some, older, handles)
             val gone = pieces.associate { (it.check to it.layer) to it.keys }
             val kept = found.filter { it.isKept(redone, nets, wide, whole, gone) }
-            return kept + ofItems(work(redone, whole), redone) + ofNets(nets.sorted()) + ofCopper(all) +
-                ofPieces(pieces.flatMap { touched -> touched.after.map { touched.check to it } }) + ofBoard(wide)
+            return kept + ofItems(work(redone, whole), redone) + ofNets(nets.sorted()) +
+                ofPieces { ofCopper(all) + pieces.flatMap { touched -> touched.after.map { touched.check to it } } } + ofBoard(wide)
         }
 
         private fun Found.isKept(
@@ -278,6 +291,15 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         /** How far what is joined to an item can be, for a check that asks for it. */
         private const val HOPS = 2
 
+        // The stages of a check, and how long they take next to each other.
+        private const val PREPARING = 0
+        private const val ITEMS = 1
+        private const val NETS = 2
+        private const val LOOKING_FOR_COPPER = 3
+        private const val COPPER = 4
+        private const val BOARD = 5
+        private val WEIGHTS = listOf(2, 9, 1, 2, 5, 1)
+
         private val ALL: List<Check> = listOf(
             CopperClearanceCheck,
             HoleCheck,
@@ -333,7 +355,15 @@ class BoardReport private constructor(private val scope: CheckScope, private val
         }
 
         /** Checks the whole board of [book]. The zones are taken as they are filled. */
-        fun of(book: RuleBook, surroundings: BoardSurroundings = BoardSurroundings(), stop: StopSign = StopSign { false }): BoardReport =
-            CheckScope(book, surroundings).let { BoardReport(it, Run(it, stop).all()) }
+        fun of(
+            book: RuleBook,
+            surroundings: BoardSurroundings = BoardSurroundings(),
+            stop: StopSign = StopSign.NEVER,
+            progress: Progress = Progress.NONE,
+        ): BoardReport {
+            val scope = CheckScope(book, surroundings)
+            val stages = Stages(progress, WEIGHTS)
+            return BoardReport(scope, Run(scope, stop, stages).all()).also { stages.end() }
+        }
     }
 }

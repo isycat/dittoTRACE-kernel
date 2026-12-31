@@ -16,6 +16,8 @@ import dittotrace.geometry.lineDistance
 import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.toReal
+import dittotrace.model.Document
+import dittotrace.model.Outcome
 import dittotrace.model.Uuid
 import kotlin.math.abs
 import kotlin.test.Test
@@ -303,5 +305,28 @@ class DimensionTest {
         val (_, width) = squareWithWidth()
         for (length in listOf(0, -5 * MM)) assertNull(bench.board.withLengthSet(dimension(width), length))
         assertNull(bench.board.withLengthSet(dimension(bench.dimension(Dimension.Leader(), at(0, 0), at(5, 5))), 12 * MM))
+    }
+
+    @Test
+    fun dimensionsAndConstraintsAreChangedByCommands() {
+        val (square, width) = squareWithWidth()
+        val document = Document(bench.board)
+        val handle = document.current.handles.getValue(width)
+        fun corner() = document.current.positionOf(square.corner(1))!!.x - document.current.positionOf(square.corner(0))!!.x
+        document.run(ChangeDimension(handle, DimensionText.Length(25 * MM, Uuid(1, 2))))
+        assertNear(25 * MM, corner())
+        document.run(ChangeDimension(handle, DimensionText.Written("wide")))
+        assertEquals(DimensionValue.WRITTEN, document.current.valueOf(Bench(document.current).item(width)))
+        document.run(ChangeDimension(handle, DimensionText.Measured))
+        assertEquals(DimensionValue.MEASURED, document.current.valueOf(Bench(document.current).item(width)))
+        repeat(3) { document.undo() }
+        assertNear(10 * MM, corner())
+        assertTrue(document.run(ChangeDimension(handle, DimensionText.Length(-1, Uuid(1, 2)))) is Outcome.Refused)
+
+        val held = Constraint(Uuid(1, 3), Constraint.Kind.FIXED_LENGTH, listOf(width.start, width.end), 12.0 * MM)
+        document.run(AddConstraint(held))
+        assertNear(12 * MM, corner())
+        assertTrue(document.run(AddConstraint(held)) is Outcome.Refused)
+        assertTrue(document.run(AddConstraint(held.copy(id = Uuid(1, 4), members = listOf(Uuid(9, 9).start)))) is Outcome.Refused)
     }
 }

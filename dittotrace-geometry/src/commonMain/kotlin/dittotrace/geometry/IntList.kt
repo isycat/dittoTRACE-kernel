@@ -51,8 +51,15 @@ class IntList(capacity: Int = DEFAULT_CAPACITY) {
 
 /** Sorts the first [count] of these indices by their [keys]. Indices with equal keys keep their order. */
 fun IntArray.sortByKeys(keys: LongArray, count: Int = size) {
-    for (from in 0 until count step RUN) insertionSort(keys, from, minOf(from + RUN, count))
-    if (count <= RUN) return
+    var from = 0
+    while (from < count) {
+        insertionSort(keys, from, minOf(from + RUN, count))
+        from += RUN
+    }
+    if (count > RUN) mergeRuns(keys, count)
+}
+
+private fun IntArray.mergeRuns(keys: LongArray, count: Int) {
     var source = this
     var target = IntArray(count)
     var width = RUN

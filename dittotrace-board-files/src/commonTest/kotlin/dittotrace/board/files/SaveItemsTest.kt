@@ -270,7 +270,7 @@ class SaveItemsTest {
         )
         val text = writeBoard(boardOf(a, corner)).decodeToString()
         assertTrue("vertex 1" in text)
-        assertEquals(0, readText(text.replace("vertex 1", "vertex")).only<Constraint>().members.single().index)
+        assertEquals(-1, readText(text.replace("vertex 1", "vertex")).only<Constraint>().members.single().index)
         assertFailsWith<SyntaxError> { readText(text.replace("vertex 1", "start 4")) }
         assertFailsWith<SyntaxError> { readText(text.replace("vertex 1", "vertex garbage")) }
     }

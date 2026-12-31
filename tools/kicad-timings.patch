@@ -104,15 +104,17 @@ diff --git a/pcbnew/pcbnew_jobs_handler.cpp b/pcbnew/pcbnew_jobs_handler.cpp
 index 49aad30..bffc03a 100644
 --- a/pcbnew/pcbnew_jobs_handler.cpp
 +++ b/pcbnew/pcbnew_jobs_handler.cpp
-@@ -34,6 +34,7 @@
+@@ -34,6 +34,9 @@
  #include <nlohmann/json.hpp>
  
  #include "pcbnew_jobs_handler.h"
 +#include <kt_timings.h>
++#include <connectivity/connectivity_data.h>
++#include <zone_filler.h>
  #include <board_loader.h>
  #include <jobs/scratch_doc.h>
  #include <board_commit.h>
-@@ -3461,6 +3462,74 @@ int PCBNEW_JOBS_HANDLER::JobExportOdb( JOB* aJob )
+@@ -3461,6 +3464,74 @@ int PCBNEW_JOBS_HANDLER::JobExportOdb( JOB* aJob )
  int PCBNEW_JOBS_HANDLER::JobUpgrade( JOB* aJob )
  {
      JOB_PCB_UPGRADE* job = dynamic_cast<JOB_PCB_UPGRADE*>( aJob );

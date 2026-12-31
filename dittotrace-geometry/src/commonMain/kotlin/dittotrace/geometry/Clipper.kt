@@ -347,6 +347,7 @@ internal class ClipSweep(internal val out: ClipRings) {
 
         /** Edges that are this close may be in either order once their places are rounded. */
         const val DOUBT = 1e-3
+        const val HALF = 0.5
         const val NO_LEVEL = Int.MIN_VALUE
         const val FEW = 16
     }

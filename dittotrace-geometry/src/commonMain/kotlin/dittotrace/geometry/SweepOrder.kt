@@ -19,6 +19,12 @@ internal fun ClipSweep.doCrossings(y: Int) {
  */
 private fun ClipSweep.isStillInOrder(y: Int): Boolean {
     val from = level
+    // The table does not grow here, so its columns are looked up only once.
+    val next = next
+    val previous = previous
+    val isTouched = isTouched
+    val doubt = doubt
+    val touched = touched
     val count = touched.size
     // An edge that changed may do so for the one after it too.
     for (i in 0 until count) {
@@ -72,7 +78,9 @@ private fun ClipSweep.firstDoubt(left: Int, right: Int, from: Int): Int {
     if (lead + gain > -ClipSweep.DOUBT) return from - 1
     val steps = (-ClipSweep.DOUBT - lead) / gain
     val end = maxOf(topOf(left).y, topOf(right).y)
-    return if (gain <= 0 || steps >= from.toDouble() - end + 1) ClipSweep.NO_LEVEL else (from - steps.toLong()).toInt()
+    val areFar = gain <= 0 || steps >= from.toDouble() - end + 1
+    // Rounded down, or one less where it is whole, which only has the edges looked at sooner.
+    return if (areFar) ClipSweep.NO_LEVEL else (from - (steps - ClipSweep.HALF).nearestEven()).toInt()
 }
 
 /**

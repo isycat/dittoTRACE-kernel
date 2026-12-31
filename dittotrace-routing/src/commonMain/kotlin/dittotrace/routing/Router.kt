@@ -13,6 +13,7 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.add
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
+import dittotrace.work.StopSign
 import kotlin.random.Random
 
 /** Why a route can not start. */
@@ -55,6 +56,7 @@ class RouteChanges(val removed: Set<Uuid>, val added: List<RoutedItem>, val head
 class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), internal val random: Random = Random.Default) {
     internal val rules = BoardRoutingRules(book)
     internal var world = BoardWorld(rules).world(settings.cornerMode)
+        private set
     internal var placement: Placement? = null
     internal var drag: Drag? = null
     private var dragResult: World? = null
@@ -69,6 +71,16 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     val board: Board get() = book.facts.board
     val isRouting: Boolean get() = placement != null || drag != null
     val numbers: BoardLayerNumbers get() = rules.numbers
+
+    /**
+     * Cuts a [move] short when it goes up, as when the pointer is somewhere else by then. The route is whole after that, but
+     * may be as it was before or not go all the way, and the next [move] takes it on.
+     */
+    var stopSign: StopSign = StopSign.NEVER
+        set(sign) {
+            field = sign
+            world.stopSign = sign
+        }
 
     /** The nets of the route under way. */
     val nets: List<Int> get() = placement?.nets ?: drag?.nets.orEmpty()
@@ -128,6 +140,7 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
         rules.renew(book)
         if (hasOtherLayers) {
             world = BoardWorld(rules).world(settings.cornerMode)
+            world.stopSign = stopSign
             return
         }
         val maker = BoardWorld(rules)

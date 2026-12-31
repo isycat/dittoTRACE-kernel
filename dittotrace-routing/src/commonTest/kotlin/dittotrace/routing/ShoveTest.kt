@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 class ShoveTest {
     private val rules = MockRules()
@@ -115,5 +116,14 @@ class ShoveTest {
         assertTrue(shove.rewindToLock())
         assertSame(kept, shove.current)
         assertTrue(shove.rewindTo(kept))
+    }
+
+    @Test
+    fun whenItsTimeIsOverNothingIsMoved() {
+        val world = worldOf(rules, track(Point(0, 0), Point(10_000_000, 0), 1), pad(0, 0, 1), pad(10_000_000, 0, 1))
+        val shove = Shove(world, shoving.copy(shoveTime = Duration.ZERO))
+        assertFalse(shove.put(line(2, 5_000_000, -3_000_000, 5_000_000, 100_000)))
+        assertSame(world, shove.current)
+        assertEquals(1, shove.current.all.count { it.isOf(Kinds.TRACK) })
     }
 }

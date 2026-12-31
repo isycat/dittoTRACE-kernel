@@ -147,8 +147,8 @@ internal fun ClipSweep.joinRight(e: Int, at: Point, mark: Int, isCrossing: Boole
 }
 
 private fun ClipSweep.canJoin(left: Int, right: Int, at: Point): Boolean {
-    val isUpright = !isLevel(left) && !isLevel(right)
-    if (!isUpright || !isHot(left) || !isHot(right)) return false
+    if (!isHot(left) || !isHot(right)) return false
+    if (isLevel(left) || isLevel(right)) return false
     val isTrivial = (at.y < topOf(left).y + 2L || at.y < topOf(right).y + 2L) && (bottomOf(left).y > at.y || bottomOf(right).y > at.y)
     return !isTrivial
 }

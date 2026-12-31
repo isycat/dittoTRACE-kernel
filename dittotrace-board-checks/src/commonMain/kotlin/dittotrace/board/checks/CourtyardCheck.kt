@@ -52,6 +52,19 @@ internal object CourtyardCheck : WatchfulCheck() {
             desk.report(BoardCheck.MISSING_COURTYARD, listOf(item), Place(item.place))
         }
         if (!isBare) checkOthers(item, desk)
+        if (desk.isPartial) checkHoles(item, desk)
+    }
+
+    /** Looks for holes of [item] in the courtyards of others that are not looked at themselves. */
+    private fun checkHoles(item: FootprintItem, desk: Desk) {
+        for (pad in item.pads) {
+            val hole = pad.hole ?: continue
+            for (side in Side.entries) {
+                desk.scope.view.forEachFootprint(side.layer, hole.box) { other ->
+                    if (other !== item && desk.isKept(other)) checkHole(pad, other, side, desk)
+                }
+            }
+        }
     }
 
     private fun checkOthers(item: FootprintItem, desk: Desk) {

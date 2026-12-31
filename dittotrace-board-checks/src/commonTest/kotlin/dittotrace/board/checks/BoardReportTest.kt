@@ -13,9 +13,11 @@ import dittotrace.board.Zone
 import dittotrace.board.flipped
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
+import dittotrace.work.Stopped
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class BoardReportTest {
@@ -105,6 +107,18 @@ class BoardReportTest {
         val ruled = case.book(rules = rules).report().violations.mapNotNull { it.rule?.name }
         assertTrue(ruled.containsAll(listOf("parts", "areas")))
         checkEdits(case, 40, rules)
+    }
+
+    @Test
+    fun aCheckTellsHowFarItIsAndCanBeStopped() {
+        val book = kicadBook("issue22010/issue22010")
+        val report = Heard().let { heard -> BoardReport.of(book, progress = heard).also { heard.assertWhole(20) } }
+        assertFailsWith<Stopped> { BoardReport.of(book, stop = { true }) }
+        val later = book.after(edited(book.facts.board, Random(1)))
+        assertFailsWith<Stopped> { report.after(later, stop = { true }) }
+        val heard = Heard()
+        assertEquals(BoardReport.of(later).plain(), report.after(later, progress = heard).plain())
+        heard.assertWhole(3)
     }
 
     private companion object {

@@ -5,6 +5,7 @@ import dittotrace.board.Pad
 import dittotrace.board.Zone
 import dittotrace.board.ZoneJoin
 import dittotrace.board.ZoneStyle
+import dittotrace.board.changeTo
 import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.view.BoardOutline
@@ -29,6 +30,7 @@ import dittotrace.geometry.intersect
 import dittotrace.geometry.rotated
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite
+import dittotrace.model.Document
 import dittotrace.model.Layer
 import dittotrace.work.StopSign
 import dittotrace.work.Stopped
@@ -430,5 +432,23 @@ class ZoneFillerTest {
         var asked = 0
         val book = kicadBook("issue24758/issue24758")
         assertFailsWith<Stopped> { ZoneFiller(book, StopSign { ++asked > 3 }).fill() }
+    }
+
+    @Test
+    fun aFillTellsHowFarItIs() {
+        val heard = Heard()
+        ZoneFiller(kicadBook("issue24758/issue24758"), progress = heard).fill()
+        heard.assertWhole(3)
+    }
+
+    @Test
+    fun aFillIsAStepThatCanBeUndone() {
+        val book = kicadBook("issue24758/issue24758")
+        val document = Document(book.facts.board)
+        val filled = ZoneFiller(book).fill().board
+        document.run(document.current.changeTo(filled, "Fill All Zones"))
+        assertEquals(filled.all<Zone>().map { it.fills }, document.current.all<Zone>().map { it.fills })
+        document.undo()
+        assertEquals(book.facts.board, document.current)
     }
 }

@@ -34,6 +34,7 @@ private fun PolygonSet.clip(type: ClipType, other: PolygonSet) {
     val arcs = ArcMarks()
     val hasArcs = arcCount > 0 || other.arcCount > 0
     val clipper = Clipper(if (hasArcs) arcs else null)
+    clipper.input.ensureRoom(cornerCount + other.cornerCount)
     addRings { line, isOutline ->
         if (hasArcs) arcs.add(line, isOutline, clipper::addSubject) else clipper.addSubject(line.oriented(isOutline).points)
     }

@@ -3,14 +3,18 @@ package dittotrace.routing
 import dittotrace.board.Footprint
 import dittotrace.board.Pad
 import dittotrace.board.Track
+import dittotrace.board.changeTo
 import dittotrace.board.moved
 import dittotrace.board.project.openBoard
 import dittotrace.board.view.FootprintItem
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.TrackItem
 import dittotrace.geometry.Point
+import dittotrace.model.Document
 import dittotrace.model.Layer
+import dittotrace.model.Outcome
 import dittotrace.testkit.kicadFile
+import dittotrace.work.StopSign
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +22,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 class RouterTest {
     private val folder = "qa/data/pcbnew/pns_regressions"
@@ -26,7 +31,7 @@ class RouterTest {
         val opened = assertNotNull(
             openBoard("$folder/boards/$board.kicad_pcb", StillWorld) { if (it.endsWith(".kicad_pcb")) kicadFile(it) else null },
         )
-        return Router(opened.rules, RoutingSettings(mode, usesSmartPads = false), Random(1))
+        return Router(opened.rules, RoutingSettings(mode, usesSmartPads = false, shoveTime = Duration.INFINITE), Random(1))
     }
 
     private fun Router.told(): List<String> = book.let { Router(it, settings) }.let { fresh ->
@@ -188,5 +193,46 @@ class RouterTest {
         assertFalse(solid in router.at(beside))
         assertTrue(solid in router.near(beside, 20_000))
         assertFalse(solid in router.near(beside, 5_000))
+    }
+
+    @Test
+    fun aMoveThatIsStoppedLeavesARouteToGoOnWith() {
+        val to = Point(165_600_000, 109_900_000)
+        for (mode in listOf(RouteMode.SHOVE, RouteMode.WALK_AROUND)) {
+            for (patience in listOf(0, 1, 2, 5, 20)) {
+                val router = router("simple", mode)
+                val before = router.board
+                var asked = 0
+                val start = Point(167_820_000, 92_710_000)
+                val item = router.at(start).firstOrNull { it is Solid && it.isRoutable }
+                val sizes = router.sizes(SizeChoices(), item, Layer.FRONT_COPPER, start)
+                assertNull(router.startTrack(start, item, Layer.FRONT_COPPER, sizes))
+                router.stopSign = StopSign { asked++ >= patience }
+                router.move(to)
+                assertTrue(asked > 0)
+                assertEquals(before, router.board)
+                router.stopSign = StopSign.NEVER
+                assertTrue(router.move(to), "$mode after $patience")
+                router.fix(to, isLast = true)
+                assertTrue(router.commit().handles.keys != before.handles.keys)
+                val (kept, fresh) = router.told()
+                assertEquals(fresh, kept)
+            }
+        }
+    }
+
+    @Test
+    fun aRouteIsAStepThatCanBeUndone() {
+        val router = router("simple", RouteMode.SHOVE)
+        val document = Document(router.board)
+        router.route(Point(167_820_000, 92_710_000), Point(165_600_000, 109_900_000))
+        document.run(document.current.changeTo(router.commit(), "Route Track"))
+        assertEquals(router.board.handles, document.current.handles)
+        document.undo()
+        router.sync(router.book.after(document.current))
+        val (kept, fresh) = router.told()
+        assertEquals(fresh, kept)
+        router.route(Point(167_820_000, 92_710_000), Point(165_600_000, 109_900_000))
+        assertTrue(document.run(document.current.changeTo(router.commit(), "Route Track")) is Outcome.Done)
     }
 }

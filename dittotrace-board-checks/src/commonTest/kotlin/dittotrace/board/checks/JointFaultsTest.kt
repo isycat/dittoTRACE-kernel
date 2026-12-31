@@ -1,5 +1,6 @@
 package dittotrace.board.checks
 
+import dittotrace.board.Nets
 import dittotrace.board.Zone
 import dittotrace.board.ZoneStyle
 import dittotrace.board.rules.BoardCheck
@@ -27,6 +28,20 @@ class JointFaultsTest {
         val faults = kicadBook("test_starved_thermal").filled().faults(BoardCheck.STARVED_THERMAL)
         assertEquals(List(2) { "board setup constraints zone fill strategy" }, faults.map { it.rule?.name })
         assertEquals(0, kicadBook("issue19090/issue19090").filled().faults(BoardCheck.STARVED_THERMAL).size)
+    }
+
+    @Test
+    fun padsOfTheOldNetOfAZoneAreNotShortOfSpokes() {
+        val before = kicadBook("test_starved_thermal").filled()
+        val report = before.report()
+        val pads = report.of(BoardCheck.STARVED_THERMAL)
+        assertEquals(2, pads.size)
+        val zones = pads.mapTo(HashSet()) { it.items.first().handle }
+        val after = before.after(
+            before.board.edited { for (handle in zones) set(handle, (before.board.items[handle] as Zone).copy(net = Nets.NONE)) },
+        )
+        assertEquals(after.report().of(BoardCheck.STARVED_THERMAL), report.after(after).of(BoardCheck.STARVED_THERMAL))
+        assertEquals(0, report.after(after).of(BoardCheck.STARVED_THERMAL).size)
     }
 
     @Test

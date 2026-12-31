@@ -26,8 +26,8 @@ class RowIndex(set: PolygonSet) {
 
     init {
         val sides = Sides(set)
-        val count = sides.owners.size
-        val box = sides.ends.box
+        val count = sides.count
+        val box = sides.box()
         top = if (count == 0) 0 else box.top.toLong()
         val steepness = (0 until count).sumOf { sides.bottom(it) - sides.top(it) }
         rowHeight = maxOf(1L, (box.height + MOST_ROWS - 1) / MOST_ROWS, steepness / (ROWS_OF_SIDE * maxOf(count, 1)))
@@ -42,8 +42,8 @@ class RowIndex(set: PolygonSet) {
         for (side in sides.fromTheRight()) {
             for (row in rowOf(sides.top(side))..rowOf(sides.bottom(side))) {
                 val at = filled[row]++
-                starts[at] = sides.ends[2 * side].packed
-                ends[at] = sides.ends[2 * side + 1].packed
+                starts[at] = sides.starts[side]
+                ends[at] = sides.ends[side]
                 owners[at] = sides.owners[side]
             }
         }
@@ -51,29 +51,40 @@ class RowIndex(set: PolygonSet) {
 
     /** The sides of a polygon set in one list. */
     private class Sides(set: PolygonSet) {
-        val ends = PointList()
-        val owners = IntList()
+        val count = set.polygons.sumOf { polygon -> polygon.contours.sumOf { if (it.size < LEAST_TO_TIDY) 0 else it.size } }
+        val starts = LongArray(count)
+        val ends = LongArray(count)
+        val owners = IntArray(count)
 
         init {
-            set.polygons.forEachIndexed { p, polygon -> polygon.contours.forEachIndexed { c, line -> add(line, 2 * p + minOf(c, 1)) } }
-        }
-
-        private fun add(line: Polyline, owner: Int) {
-            if (line.size < LEAST_TO_TIDY) return
-            for (i in 0 until line.size) {
-                ends.add(line[i])
-                ends.add(line[if (i == line.lastIndex) 0 else i + 1])
-                owners.add(owner)
+            var at = 0
+            set.polygons.forEachIndexed { p, polygon ->
+                polygon.contours.forEachIndexed { c, line ->
+                    if (line.size >= LEAST_TO_TIDY) {
+                        add(line.points, 2 * p + minOf(c, 1), at)
+                        at += line.size
+                    }
+                }
             }
         }
 
-        fun top(side: Int): Long = minOf(ends[2 * side].y, ends[2 * side + 1].y).toLong()
+        private fun add(line: PointList, owner: Int, from: Int) {
+            line.items.copyInto(starts, from, 0, line.size)
+            line.items.copyInto(ends, from, 1, line.size)
+            ends[from + line.size - 1] = line.items[0]
+            owners.fill(owner, from, from + line.size)
+        }
 
-        fun bottom(side: Int): Long = maxOf(ends[2 * side].y, ends[2 * side + 1].y).toLong()
+        fun top(side: Int): Long = minOf(Point(starts[side]).y, Point(ends[side]).y).toLong()
+
+        fun bottom(side: Int): Long = maxOf(Point(starts[side]).y, Point(ends[side]).y).toLong()
+
+        /** Each corner starts a side. */
+        fun box(): Box = PointList(starts, count).box
 
         fun fromTheRight(): IntArray {
-            val keys = LongArray(owners.size) { -maxOf(ends[2 * it].x, ends[2 * it + 1].x).toLong() }
-            return IntArray(owners.size) { it }.also { it.sortByKeys(keys) }
+            val keys = LongArray(count) { -maxOf(Point(starts[it]).x, Point(ends[it]).x).toLong() }
+            return IntArray(count) { it }.also { it.sortByKeys(keys) }
         }
     }
 

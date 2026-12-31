@@ -113,7 +113,7 @@ class Optimizer(
         var path = line.path
         while (true) {
             step = minOf(step, path.segmentCount - 2)
-            if (step < 1) break
+            if (step < 1 || world.isStopped) break
             val shorter = merged(line, path, step)
             if (shorter == null) step-- else path = shorter
         }
@@ -190,7 +190,7 @@ class Optimizer(
         val path = line.path.copy()
         while (true) {
             step = minOf(step, path.segmentCount - 2)
-            if (step < 2) break
+            if (step < 2 || world.isStopped) break
             if (!mergeObtuse(line, path, step)) step--
         }
         line.path = path

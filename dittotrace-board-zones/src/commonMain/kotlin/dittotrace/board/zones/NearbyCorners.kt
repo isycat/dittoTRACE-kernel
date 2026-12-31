@@ -3,9 +3,11 @@ package dittotrace.board.zones
 import dittotrace.geometry.Box
 import dittotrace.geometry.IntList
 import dittotrace.geometry.Point
+import dittotrace.geometry.PointList
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.distanceTo
+import dittotrace.geometry.sortByKeys
 import dittotrace.geometry.squaredDistanceTo
 import kotlin.math.abs
 import kotlin.math.min
@@ -43,8 +45,9 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
     }
     private val cells: IntArray
 
-    /** The corners by their place on the curve, and where each one is among them. */
-    private val order: Array<Int>
+    /** The corners by their place on the curve, the cells there, and where each one is among them. */
+    private val order: IntArray
+    private val orderCells: IntArray
     private val rank: IntArray
 
     /** Of [order], those that do not stick out. Only they can be in the way of others. */
@@ -54,15 +57,16 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
     init {
         val corners = IntList()
         val numbers = IntList()
-        val points = ArrayList<Point>()
+        val points = PointList()
         area.polygons.forEachIndexed { i, polygon ->
             addCorners(polygon.outline) { corner ->
                 corners.add(i)
                 numbers.add(corner)
-                points += polygon.outline[corner]
+                points.add(polygon.outline[corner])
             }
         }
-        val kept = points.indices.filter { points[it] != points[(it + 1) % points.size] || points.size == 1 }
+        val kept = IntList(points.size)
+        for (i in points.indices) if (points.size == 1 || points[i] != points[if (i == points.lastIndex) 0 else i + 1]) kept.add(i)
         x = DoubleArray(kept.size) { points[kept[it]].x.toDouble() }
         y = DoubleArray(kept.size) { points[kept[it]].y.toDouble() }
         outline = IntArray(kept.size) { corners[kept[it]] }
@@ -72,15 +76,30 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
             lasts[outline[i]] = i
         }
         cells = IntArray(kept.size) { cellOf(x[it], y[it]) }
-        order = Array(kept.size) { it }
-        order.sortWith { a, b -> compareInOrder(a, b) }
+        order = inOrder()
+        orderCells = IntArray(order.size) { cells[order[it]] }
         rank = IntArray(kept.size).also { for (i in order.indices) it[order[i]] = i }
         inner = order.filter { turn(before(it), it, after(it)) >= 0 }.toIntArray()
         innerCells = IntArray(inner.size) { cells[inner[it]] }
     }
 
-    private fun compareInOrder(a: Int, b: Int): Int {
-        if (cells[a] != cells[b]) return cells[a].compareTo(cells[b])
+    private fun inOrder(): IntArray {
+        val order = IntArray(cells.size) { it }
+        order.sortByKeys(LongArray(cells.size) { cells[it].toLong() })
+        // Few cells hold more than one corner, and none holds many.
+        for (i in 1 until order.size) {
+            val corner = order[i]
+            var k = i
+            while (k > 0 && cells[order[k - 1]] == cells[corner] && compareInCell(order[k - 1], corner) > 0) {
+                order[k] = order[k - 1]
+                k--
+            }
+            order[k] = corner
+        }
+        return order
+    }
+
+    private fun compareInCell(a: Int, b: Int): Int {
         if (x[a] != x[b]) return x[a].compareTo(x[b])
         return if (y[a] != y[b]) y[a].compareTo(y[b]) else number[a].compareTo(number[b])
     }
@@ -132,13 +151,24 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
         if (turn(a, b, c) >= 0) return false
         val lowest = cellOf(minOf(x[a], x[b], x[c]), minOf(y[a], y[b], y[c]))
         val highest = cellOf(maxOf(x[a], x[b], x[c]), maxOf(y[a], y[b], y[c]))
-        var i = innerCells.asList().binarySearch { if (it < lowest) -1 else 1 }.inv()
+        var i = firstInnerFrom(lowest)
         while (i < inner.size && innerCells[i] <= highest) {
             val p = inner[i++]
             val isOther = p != a && p != b && p != c && (!isAlone || outline[p] == outline[b])
             if (isOther && isInTriangle(p, a, b, c)) return false
         }
         return true
+    }
+
+    /** The first of [inner] whose cell is not before [cell]. */
+    private fun firstInnerFrom(cell: Int): Int {
+        var from = 0
+        var to = innerCells.size
+        while (from < to) {
+            val middle = (from + to) ushr 1
+            if (innerCells[middle] < cell) from = middle + 1 else to = middle
+        }
+        return from
     }
 
     private fun isEarOfOutline(i: Int): Boolean {
@@ -163,9 +193,9 @@ internal class NearbyCorners(area: PolygonSet, private val distance: Int) {
             }
         }
         var at = rank[i] + 1
-        while (at < order.size && cells[order[at]] <= highest) offer(order[at++])
+        while (at < order.size && orderCells[at] <= highest) offer(order[at++])
         at = rank[i] - 1
-        while (at >= 0 && cells[order[at]] >= lowest) offer(order[at--])
+        while (at >= 0 && orderCells[at] >= lowest) offer(order[at--])
         return found
     }
 

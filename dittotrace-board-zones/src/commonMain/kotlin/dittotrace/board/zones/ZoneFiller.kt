@@ -21,6 +21,8 @@ import dittotrace.geometry.intersect
 import dittotrace.geometry.outline
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.work.Progress
+import dittotrace.work.Stages
 import dittotrace.work.StopSign
 import dittotrace.work.forEachInParallel
 import dittotrace.work.mapInParallel
@@ -28,7 +30,7 @@ import dittotrace.work.mapInParallel
 private typealias Place = Pair<ZoneItem, Layer>
 
 /** Fills the zones of a board: finds the copper, or the ink, that is left between what they keep off. */
-class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSign.NEVER) {
+class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSign.NEVER, private val progress: Progress = Progress.NONE) {
     private val board: Board = book.facts.board
 
     /** The board with all of its own zones filled, or those that are [wanted]; the zones of footprints are left as they are. */
@@ -68,6 +70,7 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
         private val zoneFills = HashMap<Place, ZoneFill>()
         private val pours = HashMap<Place, Pour>()
         private val fits = HashMap<Place, Fitted>()
+        private val stages = Stages(progress, WEIGHTS)
 
         fun result(): Result {
             for (zone in frame.zones) if (zone !in zones) for ((layer, fill) in zone.item.fills) fills[zone to layer] = fill.polygons
@@ -77,7 +80,7 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
             for (zone in zones) if (!zone.isTeardrop) addOverlaps(zone, changed)
             val settled = refit(changed, lonely)
             removeOutside()
-            return Result(filledBoard(withRings = true), settled)
+            return Result(filledBoard(withRings = true), settled).also { stages.end() }
         }
 
         /** The board with its zones as they are filled, but for the pieces that join nothing. */
@@ -87,10 +90,8 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
             return filledBoard(withRings = true)
         }
 
-        /** Fills each zone after those that it keeps off, on each layer for itself. */
-        private fun pourAll() {
-            val before = zones.associateWith { zone -> zones.filter { it !== zone && frame.hasToAvoid(zone, it) } }
-            // What holds up the most goes first, so that no thread is left with a long chain at the end.
+        /** Where to fill, with what holds up the most first, so that no thread is left with a long chain at the end. */
+        private fun inOrder(before: Map<ZoneItem, List<ZoneItem>>): List<Place> {
             val weights = HashMap<Place, Int>()
             val after = HashMap<ZoneItem, MutableList<ZoneItem>>()
             for ((zone, others) in before) for (other in others) after.getOrPut(other) { ArrayList() } += zone
@@ -100,7 +101,13 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
                 frame.facts.view.forEach(layer, zone.box) { items++ }
                 items + (after[zone]?.maxOf { if (layer in it.layers) weight(it to layer) else 0 } ?: 0)
             }
-            val order = places.sortedByDescending(::weight)
+            return places.sortedByDescending(::weight)
+        }
+
+        /** Fills each zone after those that it keeps off, on each layer for itself. */
+        private fun pourAll() {
+            val before = zones.associateWith { zone -> zones.filter { it !== zone && frame.hasToAvoid(zone, it) } }
+            val order = inOrder(before)
             val numbers = order.withIndex().associate { (i, place) -> place to i }
             // Each fill has two steps: what takes long needs no other zones for the most part, so it does not wait for them.
             val needs = order.flatMapIndexed { i, (zone, layer) ->
@@ -108,22 +115,16 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
                 fun endOf(zone: ZoneItem) = 2 * numbers.getValue(zone to layer) + 1
                 listOf(
                     IntArray(drops.size) { endOf(drops[it]) },
-                    IntArray(others.size + 1) {
-                        if (it ==
-                            0
-                        ) {
-                            2 * i
-                        } else {
-                            endOf(others[it - 1])
-                        }
-                    },
+                    IntArray(others.size + 1) { if (it == 0) 2 * i else endOf(others[it - 1]) },
                 )
             }
             val others = fills.toMap()
+            stages.begin(POURING, needs.size)
             val steps = mapInParallel(needs.size, needs, { Pourer(frame, stop) }) { pourer, i, done: (Int) -> Step ->
                 val filled: Fills = { place -> numbers[place]?.let { (done(2 * it + 1) as Pour).fill } ?: others[place] }
                 val (zone, layer) = order[i / 2]
-                if (i % 2 == 0) pourer.start(zone, layer, filled) else pourer.finish(done(i - 1), filled)
+                val step = if (i % 2 == 0) pourer.start(zone, layer, filled) else pourer.finish(done(i - 1), filled)
+                step.also { stages.step() }
             }
             for (i in order.indices) {
                 val pour = steps[2 * i + 1] as Pour
@@ -205,7 +206,7 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
         /** Fits fills to those that changed, again and again until none does. Whether that came to an end. */
         private fun refit(first: Set<Place>, lonely: Set<Place>): Boolean {
             var changed = first
-            repeat(MOST_PASSES) {
+            repeat(MOST_PASSES) { pass ->
                 val affected = LinkedHashSet<Place>()
                 for ((zone, layer) in changed) {
                     for (other in zones) {
@@ -217,8 +218,9 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
                 val order = affected.sortedByDescending { fills.getValue(it).cornerCount }
                 val old = order.map { fills.getValue(it).contentHash() }
                 val before = fills.toMap()
+                stages.begin(FITTING + pass, order.size)
                 val fitted = mapInParallel(order.size, { Pourer(frame, stop) }) { pourer, i ->
-                    pourer.refit(pours.getValue(order[i]), before, fits[order[i]])
+                    pourer.refit(pours.getValue(order[i]), before, fits[order[i]]).also { stages.step() }
                 }
                 order.forEachIndexed { i, place ->
                     fits[place] = fitted[i]
@@ -308,5 +310,10 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
 
     private companion object {
         const val MOST_PASSES = 8
+
+        // The stages of a fill, and how long they take next to each other. Of the passes that fit fills to others few are needed.
+        const val POURING = 0
+        const val FITTING = 1
+        val WEIGHTS = listOf(80, 10, 3, 2, 1, 1, 1, 1, 1)
     }
 }

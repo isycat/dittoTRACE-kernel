@@ -63,8 +63,6 @@ internal class Pour(
     val fill: PolygonSet,
     /** The fill before other zones were cut out. */
     val whole: PolygonSet = fill,
-    /** The strip of the zones of the same net that the fill goes on into. */
-    val apron: PolygonSet = PolygonSet(),
     /** Spokes that ended where another zone may be, and the copper that they would be. */
     val spokes: List<Spoke> = emptyList(),
     val spokeCopper: PolygonSet = PolygonSet(),
@@ -74,7 +72,13 @@ internal class Pour(
     val others: PolygonSet = PolygonSet(),
     val othersCause: List<Long> = emptyList(),
     val cut: PolygonSet = fill,
-) : Step
+    /** Whether [fill] is all of [cut], for want of zones of the same net that go first. */
+    val isAll: Boolean = false,
+    findApron: () -> PolygonSet = ::PolygonSet,
+) : Step {
+    /** The strip of the zones of the same net that the fill goes on into. Only a fill that other zones cut into needs it. */
+    val apron: PolygonSet by lazy(findApron)
+}
 
 /** A [fill] made anew, and numbers for the fills that it keeps off, which are the same as long as those are. */
 internal class Fitted(val fill: PolygonSet, val cause: Pair<List<Long>, List<Long>>)
@@ -138,16 +142,22 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
             copper.intersect(step.outline.area)
             copper.subtract(holes)
         }
-        val apron = step.outline.withApron.copy()
-        apron.subtract(step.outline.area)
-        apron.subtract(holes)
+        val apron by lazy {
+            step.outline.withApron.copy().also {
+                it.subtract(step.outline.area)
+                it.subtract(holes)
+            }
+        }
         val cut = step.fill.copy()
         if (others.isNotEmpty()) {
             cut.subtract(others)
             prune(zone, cut, apron.copy().also { it.subtract(others) })
         }
-        val fill = withoutOwn(zone, step.layer, cut)
-        return Pour(zone, step.layer, fill, step.fill, apron, rejected, copper, step.solid, others, before.cause, cut)
+        val own = ownBefore(zone, step.layer)
+        val fill = cut.copy()
+        fill.cutOut(own)
+        fracture(fill)
+        return Pour(zone, step.layer, fill, step.fill, rejected, copper, step.solid, others, before.cause, cut, own.isEmpty()) { apron }
     }
 
     /** Cuts the holes and all that is too narrow out of the fill. */
@@ -190,16 +200,14 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         fill.subtract(holes)
     }
 
-    /** What is left of [cut] outside the zones of the same net that go first. */
-    private fun withoutOwn(zone: ZoneItem, layer: Layer, cut: PolygonSet): PolygonSet {
-        val fill = cut.copy()
+    /** The zones of the same net that go first. */
+    private fun ownBefore(zone: ZoneItem, layer: Layer): PolygonSet {
         val own = PolygonSet()
         for (other in frame.zonesOn(layer)) {
             val goesFirst = other.net == zone.net && other.item.priority > zone.item.priority && !other.isTeardrop
             if (goesFirst && other.box.intersects(zone.box)) own.add(frame.outlineOf(other))
         }
-        if (own.isNotEmpty()) fill.subtract(own)
-        return fill.also(::fracture)
+        return own
     }
 
     private fun fracture(fill: PolygonSet) {
@@ -318,27 +326,43 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         val isKnown = !isHatched && before.others.cause == pour.othersCause
         val others = if (isKnown) pour.others else before.others.space(error)
         val landed = landed(pour, others)
+        if (landed.isEmpty() && isAsPoured(pour, before, others)) return Fitted(pour.fill, before.cause)
         val fill: PolygonSet
         if (isKnown && landed.isEmpty()) {
             fill = pour.cut.copy()
         } else {
             fill = pour.whole.copy()
             if (landed.isNotEmpty()) fill.unite(landed)
-            fill.subtract(others)
+            fill.cutOut(others)
             if (landed.isNotEmpty() || others.isNotEmpty()) prune(zone, fill, pour.apron.copy().also { it.subtract(others) })
         }
-        fill.subtract(before.own)
+        fill.cutOut(before.own)
         if (isHatched) {
             others.add(before.own)
-            if (pour.solid.isNotEmpty() && others.isNotEmpty()) {
-                val border = others.grown(zone.item.style.minWidth, error)
-                border.subtract(others)
-                border.intersect(pour.solid)
-                fill.unite(border)
-            }
+            addBorder(pour, others, fill)
         }
         fracture(fill)
         return Fitted(fill, before.cause)
+    }
+
+    /** Whether nothing cuts into the fill but what did when it was poured. */
+    private fun isAsPoured(pour: Pour, before: Before, others: PolygonSet): Boolean {
+        val isSame = pour.isAll && before.own.isEmpty() && before.others.cause == pour.othersCause
+        // The grid of a hatched zone gets a border where others cut it.
+        return isSame && (pour.zone.item.style.mode != ZoneStyle.Mode.HATCH || others.isEmpty())
+    }
+
+    /** Closes the grid of a hatched zone where [others] cut it. */
+    private fun addBorder(pour: Pour, others: PolygonSet, fill: PolygonSet) {
+        if (pour.solid.isEmpty() || others.isEmpty()) return
+        val border = others.grown(pour.zone.item.style.minWidth, error)
+        border.subtract(others)
+        border.intersect(pour.solid)
+        fill.unite(border)
+    }
+
+    private fun PolygonSet.cutOut(other: PolygonSet) {
+        if (other.isNotEmpty()) subtract(other)
     }
 
     private fun zonesBefore(pour: Pour, fills: Map<Pair<ZoneItem, Layer>, PolygonSet>): Before {
