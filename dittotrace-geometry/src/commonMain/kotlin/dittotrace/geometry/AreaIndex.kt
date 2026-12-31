@@ -46,6 +46,18 @@ class AreaIndex(val area: PolygonSet) {
     fun collides(other: AreaIndex, clearance: Int, contact: Contact): Boolean {
         contact.distance = Int.MAX_VALUE
         if (!other.box.inflated(clearance).intersects(box)) return false
+        offerSides(other, clearance, contact)
+        if (contact.distance != Int.MAX_VALUE) return true
+        val inside = cornerInside(other) ?: other.cornerInside(this)
+        if (inside != null) {
+            contact.distance = 0
+            contact.at = inside
+        }
+        return inside != null
+    }
+
+    /** Puts the nearest places of two sides into [contact] where they are closer than [clearance]. */
+    private fun offerSides(other: AreaIndex, clearance: Int, contact: Contact) {
         val pair = NearestPair()
         other.sides.any(box.inflated(clearance)) { its ->
             val side = other.side(its)
@@ -59,13 +71,10 @@ class AreaIndex(val area: PolygonSet) {
             }
             contact.distance == 0
         }
-        if (contact.distance != Int.MAX_VALUE) return true
-        val inside = other.area.polygons.firstOrNull { rows.contains(it.outline[0]) }?.outline?.get(0)
-            ?: area.polygons.firstOrNull { other.rows.contains(it.outline[0]) }?.outline?.get(0) ?: return false
-        contact.distance = 0
-        contact.at = inside
-        return true
     }
+
+    /** The first corner of a polygon of [other] that is inside this area. */
+    private fun cornerInside(other: AreaIndex): Point? = other.area.polygons.firstOrNull { rows.contains(it.outline[0]) }?.outline?.get(0)
 
     private fun side(i: Int) = Segment(ends[2 * i], ends[2 * i + 1])
 

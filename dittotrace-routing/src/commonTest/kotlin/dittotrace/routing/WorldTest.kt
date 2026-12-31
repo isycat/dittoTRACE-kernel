@@ -4,6 +4,8 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.last
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

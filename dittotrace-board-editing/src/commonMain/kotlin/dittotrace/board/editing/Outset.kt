@@ -18,7 +18,10 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.Rectangle
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.add
+import dittotrace.geometry.isArcSegment
 import dittotrace.geometry.outline
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import dittotrace.model.Layer
 import dittotrace.model.Uuid

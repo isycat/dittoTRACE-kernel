@@ -3,6 +3,16 @@ package dittotrace.routing
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.first
+import dittotrace.geometry.insert
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.last
+import dittotrace.geometry.looksLike
+import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.reversed
+import dittotrace.geometry.selfCrossing
+import dittotrace.geometry.simplifyOnce
 
 /** Moves single lines of [world] out of the way of others. */
 class LineShover(private val world: World, private val override: ((RoutedItem, RoutedItem) -> Int)? = null) {
@@ -48,8 +58,8 @@ class LineShover(private val world: World, private val override: ((RoutedItem, R
         val clockwise = obstacle.path.walkedAround(hull, true) ?: return null
         val other = obstacle.path.walkedAround(hull, false) ?: return null
         val path = if (isRightSide(current, obstacle, clockwise, isReversed)) clockwise else other
-        if (path.size < 2 || path.first() != obstacle.path.first() || path.last() != obstacle.path.last()) return null
-        return if (isHit(obstacle.like(path), current)) null else path
+        val keepsEnds = path.size >= 2 && path.first() == obstacle.path.first() && path.last() == obstacle.path.last()
+        return if (!keepsEnds || isHit(obstacle.like(path), current)) null else path
     }
 
     private fun asideOfLine(current: Line, obstacle: Line, isReversed: Boolean): Polyline? {
@@ -70,7 +80,8 @@ class LineShover(private val world: World, private val override: ((RoutedItem, R
             }
             current.via?.let { hulls += viaHull(it, obstacle) }
             val isLast = attempt == EXPANSIONS - 1
-            val path = around(hulls, current, obstacle, isReversed, isLast && !hasViaAtStart, isLast && !hasViaAtEnd)
+            val movable = if (isLast) MovableEnds(!hasViaAtStart, !hasViaAtEnd) else MovableEnds(start = false, end = false)
+            val path = around(hulls, current, obstacle, movable, isReversed)
             if (path != null) return path
         }
         return null
@@ -78,21 +89,17 @@ class LineShover(private val world: World, private val override: ((RoutedItem, R
 
     private fun hasVia(at: Point, line: Line): Boolean = world.joint(at, line)?.via != null
 
-    private fun around(
-        hulls: List<Polyline>,
-        current: Line,
-        obstacle: Line,
-        isReversed: Boolean,
-        canMoveStart: Boolean,
-        canMoveEnd: Boolean,
-    ): Polyline? {
+    /** Which ends of a line may move onto the hulls. */
+    private class MovableEnds(val start: Boolean, val end: Boolean)
+
+    private fun around(hulls: List<Polyline>, current: Line, obstacle: Line, movable: MovableEnds, isReversed: Boolean): Polyline? {
         for ((ordered, clockwise) in listOf(hulls to false, hulls to true, hulls.asReversed() to false, hulls.asReversed() to true)) {
             val from = obstacle.path.copy()
-            if ((canMoveStart || canMoveEnd) && obstacle.segmentCount >= 1) {
+            if ((movable.start || movable.end) && obstacle.segmentCount >= 1) {
                 val start = placeOnHull(ordered, obstacle.path.first())
                 val end = placeOnHull(ordered, obstacle.path.last())
-                if (canMoveEnd && end != null) from.add(end)
-                if (canMoveStart && start != null) from.insert(0, start)
+                if (movable.end && end != null) from.add(end)
+                if (movable.start && start != null) from.insert(0, start)
             }
             var path: Polyline? = from
             for (hull in ordered) path = path?.walkedAround(hull, clockwise)?.simplifyOnce()

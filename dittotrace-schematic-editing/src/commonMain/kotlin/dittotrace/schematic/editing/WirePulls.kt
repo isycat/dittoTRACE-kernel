@@ -2,6 +2,7 @@ package dittotrace.schematic.editing
 
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.schematic.BusEntry
 import dittotrace.schematic.Junction
 import dittotrace.schematic.Label
@@ -159,20 +160,30 @@ internal class WirePuller(
         val items = here.associateWith { draft[it] }
         for ((handle, item) in items) if (item is NoConnect) carry(handle, tug.by)
         val others = items.filterValues { it !is NoConnect }
-        if (others.values.all { it is Junction }) {
-            if (mover is Line && tug.mover !in carried) {
-                shifts[p] = tug.by
-                pulled += tug.mover
-            }
-            for (handle in others.keys) carry(handle, tug.by)
-            if (mover is Label || mover is BusEntry) leave(tug, mover)
-            return
+        if (others.values.all { it is Junction }) releaseAlone(tug, mover, others.keys) else releaseFrom(tug, mover, others)
+    }
+
+    /** Moves on from a point where there are at most [dots] beside the mover. */
+    private fun releaseAlone(tug: Tug, mover: SchematicItem, dots: Collection<Int>) {
+        if (mover is Line && tug.mover !in carried) {
+            shifts[tug.at] = tug.by
+            pulled += tug.mover
         }
+        for (handle in dots) carry(handle, tug.by)
+        if (mover is Label || mover is BusEntry) leave(tug, mover)
+    }
+
+    /** Whether what is at a point keeps it where it is. */
+    private fun isHolding(mover: SchematicItem, others: Collection<SchematicItem>): Boolean =
+        others.any { it !is Line && it !is Label } || (mover !is Line && others.none { it is Line })
+
+    private fun releaseFrom(tug: Tug, mover: SchematicItem, others: Map<Int, SchematicItem>) {
+        val p = tug.at
         val lines = others.filterValues { it is Line }
         val entry = others.entries.singleOrNull()?.takeIf { it.value is BusEntry && mover is Line }
         val slide = entry?.let { slide(it.value as BusEntry, p, tug.by) } ?: Point.ZERO
         if (entry != null && slide != Point.ZERO) carry(entry.key, slide)
-        val stays = others.values.any { it !is Line && it !is Label } || (lines.isEmpty() && mover !is Line)
+        val stays = isHolding(mover, others.values)
         val isEnd = mover is Line && tug.mover !in carried
         if (isEnd) pulled += tug.mover
         when {
@@ -246,10 +257,16 @@ internal class WirePuller(
         val line = draft[handle] as Line
         if (!isSquare || !line.isSquare || line.start == line.end) return
         val startShift = shift(handle, line.start)
-        val by = startShift ?: shift(handle, line.end) ?: return
-        if (startShift != null && shift(handle, line.end) != null) return
-        val corner = if (startShift != null) line.start else line.end
-        val from = if (startShift != null) line.end else line.start
+        val endShift = shift(handle, line.end)
+        when {
+            startShift != null && endShift != null -> Unit
+            startShift != null -> bend(handle, from = line.end, corner = line.start, startShift)
+            endShift != null -> bend(handle, from = line.start, corner = line.end, endShift)
+        }
+    }
+
+    private fun bend(handle: Int, from: Point, corner: Point, by: Point) {
+        val line = draft[handle] as Line
         val across = by.across(line.isLevel)
         if (across == Point.ZERO) return
         val others = draft.connectedAt(from).filter { it != handle && draft[it] !is Label }.map { it to draft[it] }
@@ -259,8 +276,8 @@ internal class WirePuller(
             corners[from] = (corners[from] ?: Point.ZERO) + across
             if (next != null) pulled += next.first
         } else {
-            bends[handle] =
-                Route(from, corner, corner + by, line.isLevel, line, others.all { (_, other) -> other is Line || other is Junction })
+            val turnsAtOnce = others.all { (_, other) -> other is Line || other is Junction }
+            bends[handle] = Route(from, corner, corner + by, line.isLevel, line, turnsAtOnce)
         }
     }
 
@@ -315,15 +332,8 @@ internal class WirePuller(
     }
 
     fun apply() {
-        val labels = LinkedHashMap<Int, Point>()
         val paths = pulled.associateWith(::path)
-        for ((handle, path) in paths) {
-            val line = draft[handle] as Line
-            for (other in draft.near(line.box)) {
-                val label = draft[other] as? Label ?: continue
-                if (other !in carried && other !in labels && label.at in line) labels[other] = follow(handle, line, path, label.at)
-            }
-        }
+        val labels = labelsAlong(paths)
         val goals = carried.mapValues { (handle, by) ->
             draft[handle].let { if (it is Label) carriedLabel(it, by) else carriedItem(it, by) }
         }
@@ -331,14 +341,23 @@ internal class WirePuller(
         for ((handle, at) in labels) (draft[handle] as Label).let { draft[handle] = it.moved(at - it.at) }
         for ((handle, path) in paths) lay(handle, path)
         for (stub in stubs) {
-            stub.path().zipWithNext { a, b ->
-                touched += draft.add(
-                    stub.like.copy(id = draft.newId(), start = a, end = b),
-                )
-            }
+            stub.path().zipWithNext { a, b -> touched += draft.add(stub.like.copy(id = draft.newId(), start = a, end = b)) }
         }
         touched += carried.keys + labels.keys
         for (p in shifts.keys + held.keys) draft.touch(p)
+    }
+
+    /** The labels on the lines that take new [paths], and where each goes. */
+    private fun labelsAlong(paths: Map<Int, List<Point>>): Map<Int, Point> {
+        val labels = LinkedHashMap<Int, Point>()
+        for ((handle, path) in paths) {
+            val line = draft[handle] as Line
+            for (other in draft.near(line.box)) {
+                val label = draft[other] as? Label ?: continue
+                if (other !in carried && other !in labels && label.at in line) labels[other] = follow(handle, line, path, label.at)
+            }
+        }
+        return labels
     }
 
     private fun carriedItem(item: SchematicItem, by: Point): SchematicItem =

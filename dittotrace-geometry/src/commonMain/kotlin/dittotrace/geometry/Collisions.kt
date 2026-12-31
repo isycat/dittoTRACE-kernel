@@ -24,19 +24,17 @@ internal fun Sided.isArcSide(index: Int): Boolean = this is Polyline && isArcSeg
  */
 fun Shape.collides(other: Shape, clearance: Int = 0, contact: Contact? = null): Boolean {
     if (this !is CompoundShape && other !is CompoundShape) return simpleCollides(this, other, clearance, contact)
-    val nearest = if (contact == null) null else NearestContact()
     val mine = if (this is CompoundShape) parts else listOf(this)
     val its = if (other is CompoundShape) other.parts else listOf(other)
+    if (contact == null) return mine.any { a -> its.any { b -> simpleCollides(a, b, clearance, null) } }
+    val nearest = NearestContact()
     for (a in mine) {
         for (b in its) {
-            if (nearest == null) {
-                if (simpleCollides(a, b, clearance, null)) return true
-            } else if (nearest.offer { simpleCollides(a, b, clearance, it) } && nearest.isTouch) {
-                return nearest.giveTo(contact)
-            }
+            nearest.offer { simpleCollides(a, b, clearance, it) }
+            if (nearest.isTouch) return nearest.giveTo(contact)
         }
     }
-    return nearest?.giveTo(contact) ?: false
+    return nearest.giveTo(contact)
 }
 
 /** The closest of several contacts; the first of equal ones. */
@@ -70,7 +68,7 @@ private class NearestContact {
     }
 }
 
-private fun Contact?.touch(p: Point): Boolean {
+internal fun Contact?.touch(p: Point): Boolean {
     this?.distance = 0
     this?.at = p
     return true
@@ -108,9 +106,9 @@ private fun thickCollides(shape: Shape, thick: ThickSegment, clearance: Int, con
 
 private fun polygonsCollide(polygons: PolygonSet, shape: Shape, clearance: Int, contact: Contact?): Boolean {
     if (shape is Disc) {
-        if (!polygons.collides(shape.center, clearance + shape.radius, contact)) return false
-        if (contact != null) contact.distance = maxOf(0, contact.distance - shape.radius)
-        return true
+        val isHit = polygons.collides(shape.center, clearance + shape.radius, contact)
+        if (isHit && contact != null) contact.distance = maxOf(0, contact.distance - shape.radius)
+        return isHit
     }
     val box = if (clearance > 0) shape.box.inflated(clearance) else shape.box
     if (contact == null) return polygons.anyTriangle(box) { shape.collides(it, clearance) }
@@ -229,7 +227,7 @@ private fun arcMeetsLine(arc: Arc, line: Sided, clearance: Int, contact: Contact
     for (i in 0 until line.segmentCount) {
         if (line.isArcSide(i)) continue
         val side = line.segment(i)
-        if (box != null && !box.intersects(Box.ofCorners(side.a, side.b))) continue
+        if (box.misses(side)) continue
         nearest.offer { arc.collides(side, clearance, it) }
         if (nearest.isTouch || (contact == null && nearest.isWithin(clearance))) return nearest.giveTo(contact)
     }
@@ -238,30 +236,27 @@ private fun arcMeetsLine(arc: Arc, line: Sided, clearance: Int, contact: Contact
 }
 
 private fun linesCollide(a: Sided, b: Sided, clearance: Int, contact: Contact?): Boolean {
-    if (a.segmentCount > 0 && b.isClosed && b.contains(a.segment(0).a, 0)) return contact.touch(a.segment(0).a)
-    if (b.segmentCount > 0 && a.isClosed && a.contains(b.segment(0).a, 0)) return contact.touch(b.segment(0).a)
-    val mine = a.straightSides()
-    val its = b.straightSides()
-    val nearest = NearestContact()
-    if (clearance >= 0) {
-        if (contact == null) {
-            if (anySidesCollide(mine, its, clearance)) return true
-        } else {
-            offerNearestSides(mine, its, clearance, nearest)
-            if (nearest.isTouch) return nearest.giveTo(contact)
-        }
-    }
-    for ((line, other) in arrayOf(a to b, b to a)) {
-        for (arc in line.arcs) {
-            if (contact == null) {
-                if (arc.collides(other as Shape, clearance)) return true
-            } else {
-                nearest.offer { arc.collides(other as Shape, clearance, it) }
-            }
-        }
-    }
-    return nearest.giveTo(contact)
+    if (startsInside(a, b)) return contact.touch(a.segment(0).a)
+    if (startsInside(b, a)) return contact.touch(b.segment(0).a)
+    if (contact != null) return nearestOfLines(a, b, clearance).giveTo(contact)
+    val isHit = clearance >= 0 && anySidesCollide(a.straightSides(), b.straightSides(), clearance)
+    return isHit || anyArcCollides(a, b, clearance) || anyArcCollides(b, a, clearance)
 }
+
+private fun startsInside(line: Sided, outline: Sided) = line.segmentCount > 0 && outline.isClosed && outline.contains(line.segment(0).a, 0)
+
+private fun anyArcCollides(line: Sided, other: Sided, clearance: Int) = line.arcs.any { it.collides(other as Shape, clearance) }
+
+private fun nearestOfLines(a: Sided, b: Sided, clearance: Int): NearestContact {
+    val nearest = NearestContact()
+    if (clearance >= 0) offerNearestSides(a.straightSides(), b.straightSides(), clearance, nearest)
+    if (nearest.isTouch) return nearest
+    for (arc in a.arcs) nearest.offer { arc.collides(b as Shape, clearance, it) }
+    for (arc in b.arcs) nearest.offer { arc.collides(a as Shape, clearance, it) }
+    return nearest
+}
+
+private fun Box?.misses(side: Segment) = this != null && !intersects(Box.ofCorners(side.a, side.b))
 
 /** The ends of all sides that do not stand in for an arc, two by two. */
 private fun Sided.straightSides(): PointList {
@@ -284,17 +279,9 @@ private fun Segment.reach(clearance: Int) = Box.ofCorners(a, b).inflated(clearan
 private fun anySidesCollide(mine: PointList, its: PointList, clearance: Int): Boolean {
     val few = if (mine.size <= its.size) mine else its
     val many = if (mine.size <= its.size) its else mine
-    if (few.size.toLong() * many.size < 4 * LEAST_PAIRS_FOR_INDEX) {
-        for (i in 0 until few.size / 2) {
-            val side = few.side(i)
-            for (k in 0 until many.size / 2) if (side.collides(many.side(k), clearance)) return true
-        }
-        return false
-    }
+    if (few.size.toLong() * many.size < LEAST_PAIRS_FOR_INDEX) return anyPairCollides(few, many, clearance)
     // Lines that lie on each other mostly meet at once, which saves making the index.
-    for (i in 0 until minOf(few.size / 2, FIRST_TRIES)) {
-        for (k in 0 until minOf(many.size / 2, FIRST_TRIES)) if (few.side(i).collides(many.side(k), clearance)) return true
-    }
+    if (anyPairCollides(few, many, clearance, FIRST_TRIES)) return true
     val index = indexOfSides(many)
     return (0 until few.size / 2).any { i ->
         val side = few.side(i)
@@ -302,12 +289,21 @@ private fun anySidesCollide(mine: PointList, its: PointList, clearance: Int): Bo
     }
 }
 
+/** Whether any of the first [most] sides of each collide. */
+private fun anyPairCollides(few: PointList, many: PointList, clearance: Int, most: Int = Int.MAX_VALUE): Boolean {
+    for (i in 0 until minOf(few.size / 2, most)) {
+        val side = few.side(i)
+        for (k in 0 until minOf(many.size / 2, most)) if (side.collides(many.side(k), clearance)) return true
+    }
+    return false
+}
+
 /** Among equally close sides the ones that start leftmost, then topmost, are taken, so that the order of a line does not matter. */
 private fun offerNearestSides(mine: PointList, its: PointList, clearance: Int, nearest: NearestContact) {
     val first = mine.sortedSides()
     val second = its.sortedSides()
     val contact = Contact()
-    val index = if (mine.size.toLong() * its.size < 4 * LEAST_PAIRS_FOR_INDEX) null else indexOfSides(second)
+    val index = if (mine.size.toLong() * its.size < LEAST_PAIRS_FOR_INDEX) null else indexOfSides(second)
     for (i in 0 until first.size / 2) {
         val side = first.side(i)
         var least = Int.MAX_VALUE
@@ -363,6 +359,7 @@ private fun ellipseMeetsLine(ellipse: Ellipse, line: Sided, clearance: Int, cont
     line.anySide(clearance, contact) { side, found -> ellipse.collides(side, clearance, found) } ||
         (line.isClosed && line.segmentCount > 0 && line.contains(ellipse.center, 0) && contact.touch(ellipse.center))
 
-private const val LEAST_PAIRS_FOR_INDEX = 4096L
+/** Pairs of ends; each side has two. */
+private const val LEAST_PAIRS_FOR_INDEX = 4L * 4096L
 private const val FIRST_TRIES = 8
 private const val COARSENESS = 4

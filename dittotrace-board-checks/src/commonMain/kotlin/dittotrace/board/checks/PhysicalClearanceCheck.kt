@@ -3,6 +3,7 @@ package dittotrace.board.checks
 import dittotrace.board.CURVE_ERROR
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
+import dittotrace.board.rules.Judge
 import dittotrace.board.rules.Verdict
 import dittotrace.board.view.CrossForm
 import dittotrace.board.view.DrawnItem
@@ -40,28 +41,66 @@ internal object PhysicalClearanceCheck : ItemCheck() {
     )
     private val BACK = LayerSet.of(listOf(Layer.BACK_SILK, Layer.BACK_MASK, Layer.BACK_ADHESIVE, Layer.BACK_PASTE, Layer.BACK_COURTYARD))
 
-    override fun isNeeded(scope: CheckScope): Boolean = reach(scope) > 0
+    override fun isNeeded(scope: CheckScope): Boolean = reach(scope) > 0 && scope.hasPhysicalLeads
 
     override fun reach(scope: CheckScope): Int = kinds.maxOf(scope::reach)
 
     private fun isMeant(item: PlacedItem): Boolean =
         item !is ZoneItem && (item !is DrawnItem || (item.isVisible && item.form !is PictureForm && item.form !is CrossForm))
 
+    /** Whether rules ask for a distance from the item because of what it is itself. Most ask so only for a few items. */
+    fun leads(item: PlacedItem, judge: Judge): Boolean = kinds.any { judge.leads(it, item) }
+
+    private fun leads(item: PlacedItem, desk: Desk): Boolean = leads(item, desk.judge)
+
+    /**
+     * An item that leads looks for all that is near it, and one that does not leaves it to those that lead. Where only what was
+     * changed is looked at, that has to look for itself.
+     */
     override fun check(item: PlacedItem, desk: Desk) {
-        checkInside(item, desk)
-        if (!isMeant(item)) return
+        val isLeading = leads(item, desk)
+        if (isLeading) checkInside(item, desk)
+        if (!isLeading && !desk.isPartial) return
+        if (isMeant(item)) {
+            checkNear(item, isLeading, desk)
+        } else if (item is ZoneItem) {
+            checkZone(item, isLeading, desk)
+        }
+    }
+
+    private fun checkNear(item: PlacedItem, isLeading: Boolean, desk: Desk) {
         val own = ownLayers(item)
         val all = allLayers(item, desk.scope)
         for (other in near(item, own, all, desk)) {
-            if (!desk.isMine(other)) continue
+            val isMine = when {
+                leads(other, desk) == isLeading -> isLeading && desk.isMine(other)
+                else -> isLeading || desk.isKept(other)
+            }
+            if (!isMine) continue
             val layers = (own and allLayers(other, desk.scope)) or (all and ownLayers(other))
             val (first, second) = if (item.item.id <= other.item.id) item to other else other to item
             layers.any { check(first, second, it, desk) }
         }
         for (layer in own) {
             desk.scope.view.forEach(layer, item.box.inflated(reach(desk.scope))) { zone ->
-                if (zone is ZoneItem && zone.item.rule == null) checkZone(item, zone, layer, desk)
+                val isMine = zone is ZoneItem && zone.item.rule == null && (isLeading || leads(zone, desk))
+                if (isMine) checkZone(item, zone, layer, desk)
             }
+        }
+    }
+
+    /** Checks what does not look at [zone] itself. */
+    private fun checkZone(zone: ZoneItem, isLeading: Boolean, desk: Desk) {
+        if (zone.item.rule != null) return
+        for (layer in zone.layers) {
+            val box = zone.box.inflated(reach(desk.scope))
+            fun add(item: PlacedItem) {
+                if (!isMeant(item) || layer !in ownLayers(item)) return
+                val isMine = if (desk.isPartial) desk.isKept(item) && (isLeading || leads(item, desk)) else !leads(item, desk)
+                if (isMine) checkZone(item, zone, layer, desk)
+            }
+            desk.scope.view.forEach(layer, box, ::add)
+            if (layer in COURTYARDS) desk.scope.view.forEachFootprint(layer, box, ::add)
         }
     }
 
@@ -87,7 +126,8 @@ internal object PhysicalClearanceCheck : ItemCheck() {
         val box = item.box.inflated(reach(desk.scope))
         val found = LinkedHashSet<PlacedItem>()
         fun add(other: PlacedItem) {
-            if (other !== item && other.parent !== item && item.parent !== other && isMeant(other)) found += other
+            val isOwn = other === item || other.parent === item || item.parent === other
+            if (!isOwn && isMeant(other)) found += other
         }
         for (layer in all) view.forEach(layer, box, ::add)
         for (layer in all and COURTYARDS) view.forEachFootprint(layer, box, ::add)

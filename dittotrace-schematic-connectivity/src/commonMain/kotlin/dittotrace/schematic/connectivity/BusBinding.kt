@@ -4,7 +4,7 @@ package dittotrace.schematic.connectivity
 internal class BusBinding(val best: Claim?, val netClasses: List<String>, val slots: List<BusSlot>, val memberCount: Int) {
     private class Source(val place: NetPlace, val claim: Claim, val namesSubnet: Boolean)
 
-    private class Draft(val item: PlacedId, val index: Int, val claim: Claim, val nameInBus: String) {
+    private class Draft(val id: SlotId, val claim: Claim, val nameInBus: String) {
         val keys = HashSet<NetKey>()
         val looseKeys = HashSet<NetKey>()
     }
@@ -20,7 +20,7 @@ internal class BusBinding(val best: Claim?, val netClasses: List<String>, val sl
             val best = names.getOrNull(Claim.strongest(names) { it.claim }) ?: return BusBinding(null, netClasses, emptyList(), 0)
             val drafts = drafts(best, sources)
             val slots = drafts.map {
-                BusSlot(it.item, it.index, it.claim, it.nameInBus, it.keys.sorted(), it.looseKeys.sorted(), netClasses)
+                BusSlot(it.id, it.claim, it.nameInBus, it.keys.sorted(), it.looseKeys.sorted(), netClasses)
             }
             return BusBinding(best.claim, netClasses, slots, best.claim.members.size)
         }
@@ -30,12 +30,7 @@ internal class BusBinding(val best: Claim?, val netClasses: List<String>, val sl
         /** The members of the [best] bus, and after them those that only another name of the bus has. */
         private fun drafts(best: Source, sources: List<Source>): List<Draft> {
             val drafts = best.claim.members.indices.mapTo(mutableListOf()) { draft(best.claim, it, best.claim) }
-            val answers = HashMap<Pair<NetPlace, String>, Claim>()
-            for (source in sources) {
-                if (source.claim.source != NameSource.HIERARCHICAL_LABEL) continue
-                val place = source.place to source.claim.name
-                if (answers[place].let { it == null || source.claim.compareStrength(it) > 0 }) answers[place] = source.claim
-            }
+            val answers = answers(sources)
             for (source in sources) {
                 val claim = source.claim
                 val isSheetPin = claim.source == NameSource.SHEET_PIN
@@ -55,11 +50,22 @@ internal class BusBinding(val best: Claim?, val netClasses: List<String>, val sl
             return drafts
         }
 
+        /** The best of the labels that answer sheet pins, by the sheet and their name. */
+        private fun answers(sources: List<Source>): Map<Pair<NetPlace, String>, Claim> {
+            val answers = HashMap<Pair<NetPlace, String>, Claim>()
+            for (source in sources) {
+                if (source.claim.source != NameSource.HIERARCHICAL_LABEL) continue
+                val place = source.place to source.claim.name
+                if (answers[place].let { it == null || source.claim.compareStrength(it) > 0 }) answers[place] = source.claim
+            }
+            return answers
+        }
+
         /** Member [index] of [source], with the name that [owner] gives it. */
         private fun draft(owner: Claim, index: Int, source: Claim): Draft {
             val member = owner.members[index]
             val claim = Claim(NameSource.BUS_MEMBER, owner.item, owner.path, member.name, depth = owner.depth)
-            return Draft(source.item, index, claim, member.nameInBus)
+            return Draft(SlotId(source.item, index), claim, member.nameInBus)
         }
     }
 }

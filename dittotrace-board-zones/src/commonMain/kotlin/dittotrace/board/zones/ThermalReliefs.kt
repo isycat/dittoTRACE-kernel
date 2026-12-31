@@ -21,8 +21,14 @@ import dittotrace.geometry.addCircle
 import dittotrace.geometry.addRing
 import dittotrace.geometry.collides
 import dittotrace.geometry.convexHull
+import dittotrace.geometry.cos
+import dittotrace.geometry.crosses
+import dittotrace.geometry.crossings
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
+import dittotrace.geometry.sin
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite
 import dittotrace.maths.rounded
@@ -40,12 +46,7 @@ internal class Spoke(val outline: Polyline) {
 }
 
 /** The pads and vias that a zone meets on one layer, by how it joins them, and the gaps about those that get spokes. */
-internal class ThermalReliefs(
-    private val frame: ZoneFrame,
-    private val knockouts: Knockouts,
-    private val zone: ZoneItem,
-    private val layer: Layer,
-) {
+internal class ThermalReliefs(private val frame: ZoneFrame, private val knockouts: Knockouts, val zone: ZoneItem, val layer: Layer) {
     /** Pads and vias that are joined by spokes. */
     val spoked = ArrayList<PlacedItem>()
 
@@ -76,25 +77,28 @@ internal class ThermalReliefs(
     private fun sort(pad: PadItem, fill: PolygonSet, seen: HashSet<Key>) {
         val hasBareHole = pad.item.kind == Pad.Kind.HOLE && pad.hole != null
         if (layer !in pad.layers && !hasBareHole) return
-        val isJoined = pad.net == zone.net && (zone.isTeardrop || (zone.net != 0 && !frame.rings.isPassed(pad, layer)))
-        if (!isJoined || frame.rings.isCleared(pad, layer)) {
+        if (!isJoined(pad) || frame.rings.isCleared(pad, layer)) {
             loose += pad
             return
         }
         if (zone.isTeardrop && !isHatched) return
         val asked = knockouts.judge.zoneJoin(pad, zone, layer).zoneJoin
         when (if (asked == ZoneJoin.SPOKES && !frame.rings.canHaveRing(pad, layer)) ZoneJoin.NONE else asked) {
-            ZoneJoin.SPOKES -> if (fill.collides(pad.shape(layer), 0)) {
-                val gap = gap(pad)
-                val key = Key(pad.placed.at, pad.placed.angle, pad.item.stack.shape(layer), pad.net, gap)
-                if (key.shape.kind == PadShape.Kind.CUSTOM || seen.add(key)) {
-                    spoked += pad
-                    knockouts.addCopper(pad, layer, gap, holes)
-                }
-            }
+            ZoneJoin.SPOKES -> if (fill.collides(pad.shape(layer), 0)) addRelief(pad, seen)
             ZoneJoin.NONE -> if (isHatched) loose += pad else knockouts.addLoosePad(zone, pad, layer, holes)
             else -> Unit
         }
+    }
+
+    private fun isJoined(pad: PadItem): Boolean =
+        pad.net == zone.net && (zone.isTeardrop || (zone.net != 0 && !frame.rings.isPassed(pad, layer)))
+
+    private fun addRelief(pad: PadItem, seen: HashSet<Key>) {
+        val gap = gap(pad)
+        val key = Key(pad.placed.at, pad.placed.angle, pad.item.stack.shape(layer), pad.net, gap)
+        if (key.shape.kind != PadShape.Kind.CUSTOM && !seen.add(key)) return
+        spoked += pad
+        knockouts.addCopper(pad, layer, gap, holes)
     }
 
     private fun sort(via: ViaItem, seen: HashSet<Key>) {
@@ -199,10 +203,7 @@ internal class ThermalReliefs(
     /** Adds the spokes that a custom pad says itself, by lines from the pad through its edge. */
     private fun addGuidedSpokes(pad: PadItem, gap: Int, halfWidth: Int, spokes: MutableList<Spoke>) {
         val copper = pad.placed.area(layer, 0, error, ErrorSide.OUTSIDE)
-        val edge = copper.outline(0)
         val relief = pad.placed.area(layer, gap, error, ErrorSide.OUTSIDE).polygons.firstOrNull()?.outline ?: return
-        fun trimmed(line: Segment): Segment? =
-            if (edge.crosses(line)) relief.crossings(line).firstOrNull()?.let { Segment(line.a, it.at) } else null
         for (guide in pad.item.stack.shape(layer).primitives) {
             val figure = guide.figure
             if (!guide.isGuide || figure !is Figure.Segment) continue
@@ -211,17 +212,25 @@ internal class ThermalReliefs(
             val line = when {
                 copper.polygons.any { it.contains(a) } -> Segment(a, b)
                 copper.polygons.any { it.contains(b) } -> Segment(b, a)
-                else -> continue
+                else -> null
             }
-            val middle = trimmed(line) ?: continue
-            val along = (middle.b - middle.a).resized(halfWidth)
-            val side = along.perpendicular.resized(halfWidth)
-            val left = trimmed(Segment(middle.a - along - side, middle.b + along - side)) ?: continue
-            val right = trimmed(Segment(middle.a - along + side, middle.b + along + side)) ?: continue
-            val past = along.resized(style.minWidth)
-            val corners = listOf(middle.a + side, middle.a - side, left.b + past, middle.b + past, right.b + past)
-            spokes += Spoke(Polyline(corners, closed = true))
+            line?.let { guidedSpoke(it, copper.outline(0), relief, halfWidth) }?.let { spokes += it }
         }
+    }
+
+    /** The spoke along [line] from inside [edge] to [relief]; null where one of its sides does not lead from one to the other. */
+    private fun guidedSpoke(line: Segment, edge: Polyline, relief: Polyline, halfWidth: Int): Spoke? {
+        fun trimmed(line: Segment): Segment? =
+            if (edge.crosses(line)) relief.crossings(line).firstOrNull()?.let { Segment(line.a, it.at) } else null
+        val middle = trimmed(line) ?: return null
+        val along = (middle.b - middle.a).resized(halfWidth)
+        val side = along.perpendicular.resized(halfWidth)
+        val left = trimmed(Segment(middle.a - along - side, middle.b + along - side))
+        val right = trimmed(Segment(middle.a - along + side, middle.b + along + side))
+        if (left == null || right == null) return null
+        val past = along.resized(style.minWidth)
+        val corners = listOf(middle.a + side, middle.a - side, left.b + past, middle.b + past, right.b + past)
+        return Spoke(Polyline(corners, closed = true))
     }
 
     /** Adds a ring about each relief to [fill], so that the lines of a hatched zone have something to end at, and gives the rings. */
@@ -230,27 +239,26 @@ internal class ThermalReliefs(
         for (item in spoked) {
             val width = spokeWidth(item, isLimited = false)
             if (width == 0 || layer !in item.layers) continue
-            val gap = gap(item)
-            val ring = PolygonSet()
-            if (item is PadItem && !item.item.stack.shape(layer).isRound) {
-                item.addTo(ring, layer, gap + width, error, ErrorSide.OUTSIDE)
-                ring.subtract(PolygonSet().also { item.addTo(it, layer, gap, error, ErrorSide.OUTSIDE) })
-            } else {
-                val center = if (item is PadItem) item.placed.center(layer) else item.place
-                val radius = if (item is PadItem) {
-                    item.placed.size(layer).let { max(it.x, it.y) } / 2
-                } else {
-                    (item as ViaItem).item.width(layer) /
-                        2
-                }
-                ring.addRing(center, radius + gap + width / 2, width, error, ErrorSide.OUTSIDE)
-            }
+            val ring = ring(item, gap(item), width)
             ring.intersect(outline)
             rings.add(ring)
         }
         fill.unite(rings)
         rings.unite(PolygonSet())
         return rings
+    }
+
+    private fun ring(item: PlacedItem, gap: Int, width: Int): PolygonSet {
+        val ring = PolygonSet()
+        if (item is PadItem && !item.item.stack.shape(layer).isRound) {
+            item.addTo(ring, layer, gap + width, error, ErrorSide.OUTSIDE)
+            ring.subtract(PolygonSet().also { item.addTo(it, layer, gap, error, ErrorSide.OUTSIDE) })
+        } else {
+            val center = if (item is PadItem) item.placed.center(layer) else item.place
+            val size = if (item is PadItem) item.placed.size(layer).let { max(it.x, it.y) } else (item as ViaItem).item.width(layer)
+            ring.addRing(center, size / 2 + gap + width / 2, width, error, ErrorSide.OUTSIDE)
+        }
+        return ring
     }
 
     private companion object {

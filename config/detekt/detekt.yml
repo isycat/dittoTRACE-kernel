@@ -1,10 +1,4 @@
 # Overrides on top of detekt's default rule set (buildUponDefaultConfig = true in the root build).
-#
-# Ported code keeps the shape of the KiCad function it came from, so that a fix made there can be found here
-# (upstream/port-map.tsv). The rules that measure shape are therefore off; the rules that find mistakes stay on.
-#
-# TODO: turn the rules that measure shape back on soon, and bring the ported code in line with them: all of `complexity`
-# below, and LoopWithTooManyJumpStatements, MagicNumber and ReturnCount under `style`.
 
 naming:
   MatchingDeclarationName:
@@ -12,30 +6,34 @@ naming:
     active: false
 
 complexity:
-  ComplexCondition:
-    active: false
   CyclomaticComplexMethod:
-    active: false
-  LargeClass:
-    active: false
-  LongMethod:
-    active: false
+    ignoreSimpleWhenEntries: true
   LongParameterList:
-    active: false
-  NestedBlockDepth:
-    active: false
+    # Parameters with defaults are optional configuration, not a burden on the caller.
+    ignoreDefaultParameters: true
   TooManyFunctions:
-    active: false
+    # Private helpers (a parser's steps) are how a file stays readable.
+    ignorePrivate: true
+    ignoreOverridden: true
+    excludes: &tests
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
 
 style:
   DestructuringDeclarationWithTooManyEntries:
     maxDestructuringEntries: 4
   LoopWithTooManyJumpStatements:
-    active: false
+    maxJumpCount: 2
   MagicNumber:
-    active: false
+    # Numbers are fine where they are named: property, local and constant declarations, and named arguments (the default).
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true
+    ignoreRanges: true
+    excludes: *tests
   MaxLineLength:
     # ktlint enforces line length (max_line_length in .editorconfig): one limit, one tool.
     active: false
   ReturnCount:
-    active: false
+    # Early returns are idiomatic Kotlin: `?: return` guard clauses don't count, and a function may have three.
+    max: 3
+    excludeGuardClauses: true

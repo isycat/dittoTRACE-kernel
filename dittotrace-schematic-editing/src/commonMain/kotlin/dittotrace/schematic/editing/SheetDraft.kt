@@ -5,13 +5,10 @@ import dittotrace.geometry.Point
 import dittotrace.model.Uuid
 import dittotrace.schematic.Group
 import dittotrace.schematic.LibrarySymbol
-import dittotrace.schematic.Line
 import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.SheetFile
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.connectionBox
-import dittotrace.schematic.isConnectedAt
-import dittotrace.schematic.isWired
 import kotlin.random.Random
 
 /**
@@ -22,16 +19,16 @@ class SheetDraft(file: SheetFile, seed: Uuid) {
     /** The sheet as it was, with the library symbols that were added. */
     var file: SheetFile = file
         private set
-    private val items = file.items.edit()
-    private var places = file.places.connections
+    internal val items = file.items.edit()
+    internal var places = file.places.connections
     private val groups = file.places.groups.toMutableSet()
-    private val groupOf: MutableMap<Uuid, Int> by lazy {
+    internal val groupOf: MutableMap<Uuid, Int> by lazy {
         groups.flatMap { handle -> (items[handle] as Group).members.map { it to handle } }.toMap(HashMap())
     }
     private val random = Random(seed.high xor seed.low)
 
     /** Where items were changed, before and after. */
-    private val changed = ArrayList<Box>()
+    internal val changed = ArrayList<Box>()
 
     /** The library symbols that items changed or removed no longer use. */
     private val left = HashSet<String>()
@@ -78,24 +75,6 @@ class SheetDraft(file: SheetFile, seed: Uuid) {
         leaveGroup(item.id)
     }
 
-    /** Takes [item] out of its group, and the group away where nothing else is in it. */
-    fun leaveGroup(item: Uuid) {
-        val inside = groupOf.remove(item) ?: return
-        val group = items.find(inside) as Group? ?: return
-        if (group.members.size > 1) items[inside] = group.copy(members = group.members - item) else remove(inside)
-    }
-
-    /** Puts [item] into the group of [other], where that is in one. */
-    fun joinGroup(item: Uuid, other: Uuid) {
-        val handle = groupOf[other] ?: return
-        val group = items[handle] as Group
-        items[handle] = group.copy(members = group.members + item)
-        groupOf[item] = handle
-    }
-
-    /** The group that [item] is in itself. */
-    fun groupOf(item: Uuid): Group? = groupOf[item]?.let { items[it] as Group }
-
     private fun placed(handle: Int, item: SchematicItem) {
         val box = file.connectionBox(item)
         if (box.isEmpty) return
@@ -110,32 +89,12 @@ class SheetDraft(file: SheetFile, seed: Uuid) {
         changed += box
     }
 
-    /** The items that can be connected whose points span a box that meets [box], in the order they came to the sheet. */
-    fun near(box: Box): List<Int> {
-        val found = ArrayList<Int>()
-        places.forEach(box) { found += it }
-        found.sort()
-        return found
-    }
-
-    fun near(p: Point): List<Int> = near(Box(p.x, p.y, p.x, p.y))
-
-    /** What is connected at [p], not lines that pass it. */
-    fun connectedAt(p: Point): List<Int> = near(p).filter { file.isConnectedAt(items[it], p) }
-
-    /** The wires and buses that meet [box]. */
-    fun linesNear(box: Box): List<Int> = near(box).filter { (items[it] as? Line)?.isWired == true }
-
     /** The boxes of the changes since the last call. */
     fun takeChanged(): List<Box> = changed.toList().also { changed.clear() }
 
     /** Counts what is at [p] as changed. */
     fun touch(p: Point) {
         changed += Box(p.x, p.y, p.x, p.y)
-    }
-
-    fun touchAll() {
-        places.forEach { handle -> changed += file.connectionBox(items[handle]) }
     }
 
     /** Has the sheet keep a copy of [symbol], and gives the name that it goes by there. */

@@ -5,7 +5,10 @@ import dittotrace.board.Pad
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
+import dittotrace.board.rules.canChangeOthers
 import dittotrace.board.rules.isConnected
+import dittotrace.board.rules.readsItems
+import dittotrace.board.rules.readsPlaces
 import dittotrace.board.shape
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
@@ -30,9 +33,13 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.resized
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toReal
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Severity
+import dittotrace.model.copperStack
 import dittotrace.work.mapInParallel
 import kotlin.math.max
 import kotlin.math.min
@@ -192,34 +199,39 @@ internal class LayerCreepages(
     }
 
     private fun landingsOn(bend: Bend): Map<Int, List<Landing>> {
+        val free = HashMap<Int, List<Landing>>()
+        for ((net, landings) in candidates(bend)) freeOf(landings, bend).let { if (it.isNotEmpty()) free[net] = it }
+        return free
+    }
+
+    /** Those that nothing is in the way of. Where a shorter way leads to the same place, one is of no use. */
+    private fun freeOf(landings: List<Landing>, bend: Bend): List<Landing> {
+        val kept = ArrayList<Landing>()
+        for (landing in landings.sortedWith(NEAREST)) {
+            val isFurther = kept.any {
+                it.length + bend.walk(it.to, landing.to) <= landing.length && ways.walk(bend, it.to, landing.to) != null
+            }
+            if (!isFurther && isFree(Leg(landing.from, landing.to, landing.length), landing.item, null)) kept += landing
+        }
+        return kept
+    }
+
+    /** The straight ways to [bend] that are short enough, by net. */
+    private fun candidates(bend: Bend): Map<Int, List<Landing>> {
         val candidates = HashMap<Int, ArrayList<Landing>>()
+        fun add(net: Int, piece: Piece, from: RealPoint, to: RealPoint) {
+            val length = max(0.0, (to - from).length - piece.halfWidth)
+            if (length >= longest) return
+            val start = from.rounded().towards(to.rounded(), piece.halfWidth)
+            candidates.getOrPut(net) { ArrayList() } += Landing(piece.item, start, to.rounded(), length)
+        }
         for (copper in nets) {
             copper.tree.forEach(bend.box.inflated(longest.toInt())) { i ->
                 val piece = copper.pieces[i]
-                for ((from, to) in legs(piece, bend)) {
-                    val length = max(0.0, (to - from).length - piece.halfWidth)
-                    if (length >= longest) continue
-                    val start = from.rounded().towards(to.rounded(), piece.halfWidth)
-                    candidates.getOrPut(copper.net) { ArrayList() } += Landing(piece.item, start, to.rounded(), length)
-                }
+                for ((from, to) in legs(piece, bend)) add(copper.net, piece, from, to)
             }
         }
-        val free = HashMap<Int, List<Landing>>()
-        for ((net, landings) in candidates) {
-            val kept = ArrayList<Landing>()
-            for (landing in landings.sortedWith(NEAREST)) {
-                // Where a shorter way leads to the same place, this one is of no use.
-                if (kept.any {
-                        it.length + bend.walk(it.to, landing.to) <= landing.length && ways.walk(bend, it.to, landing.to) != null
-                    }
-                ) {
-                    continue
-                }
-                if (isFree(Leg(landing.from, landing.to, landing.length), landing.item, null)) kept += landing
-            }
-            if (kept.isNotEmpty()) free[net] = kept
-        }
-        return free
+        return candidates
     }
 
     private fun legs(piece: Piece, bend: Bend): List<Pair<RealPoint, RealPoint>> {
@@ -254,43 +266,50 @@ internal class LayerCreepages(
 
     /** Adds the ways by the edge from [net] to all nets after it that are shorter than what is [known]. */
     private fun addBent(net: Int, landings: Map<Int, Map<Int, List<Landing>>>, shortest: Shortest, known: Shortest) {
-        val own = landings.getValue(net)
-        val starts = HashMap<Int, Pair<Double, Landing>>()
-        for ((bend, list) in own) {
-            for (landing in list) {
-                for (spot in ways.spotsOn[bend].toIntArray()) {
-                    val walk = ways.walk(ways.bends[bend], landing.to, ways.spots[spot]) ?: continue
-                    val length = landing.length + walk
-                    if (length < longest && length < (starts[spot]?.first ?: Double.MAX_VALUE)) starts[spot] = length to landing
-                }
+        val from = BentWays(landings.getValue(net), shortest, known)
+        for ((other, others) in landings) if (other > net) for ((bend, list) in others) list.forEach { from.addTo(bend, it) }
+    }
+
+    /** The ways that start at [own] landings and go along the edge. */
+    private inner class BentWays(private val own: Map<Int, List<Landing>>, private val shortest: Shortest, private val known: Shortest) {
+        private val starts = starts()
+        private val reached = ways.reach(starts.mapValues { it.value.first })
+
+        /** The shortest way to each spot on the bends that the landings are on. */
+        private fun starts(): Map<Int, Pair<Double, Landing>> {
+            val starts = HashMap<Int, Pair<Double, Landing>>()
+            fun add(bend: Int, landing: Landing, spot: Int) {
+                val length = landing.length + (ways.walk(ways.bends[bend], landing.to, ways.spots[spot]) ?: return)
+                if (length < min(longest, starts[spot]?.first ?: longest)) starts[spot] = length to landing
             }
+            for ((bend, list) in own) {
+                val spots = ways.spotsOn[bend].toIntArray()
+                for (landing in list) for (spot in spots) add(bend, landing, spot)
+            }
+            return starts
         }
-        val reached = ways.reach(starts.mapValues { it.value.first })
-        fun startOf(spot: Int): Landing {
+
+        private fun startOf(spot: Int): Landing {
             var at = spot
             while (reached.before[at] != EdgeWays.START) at = reached.before[at]
             return starts.getValue(at).second
         }
-        for ((other, others) in landings) {
-            if (other <= net) continue
-            for ((bend, list) in others) {
-                for (landing in list) {
-                    fun offer(start: Landing, length: Double) {
-                        if (length > shortest.limit(start.item, landing.item) || length >= known.limit(start.item, landing.item)) return
-                        shortest.add(Creepage(start.item, landing.item, layer, length, start.from, landing.from))
-                    }
-                    for (start in own[bend].orEmpty()) {
-                        val walk = ways.walk(ways.bends[bend], start.to, landing.to) ?: continue
-                        offer(start, start.length + walk + landing.length)
-                    }
-                    for (spot in ways.spotsOn[bend].toIntArray()) {
-                        val before = reached.distances[spot] + landing.length
-                        if (before >= longest) continue
-                        val walk = ways.walk(ways.bends[bend], ways.spots[spot], landing.to) ?: continue
-                        if (before + walk < longest) offer(startOf(spot), before + walk)
-                    }
-                }
+
+        fun addTo(bend: Int, landing: Landing) {
+            for (start in own[bend].orEmpty()) {
+                val walk = ways.walk(ways.bends[bend], start.to, landing.to) ?: continue
+                offer(start, landing, start.length + walk + landing.length)
             }
+            for (spot in ways.spotsOn[bend].toIntArray()) {
+                val before = reached.distances[spot] + landing.length
+                val walk = (if (before < longest) ways.walk(ways.bends[bend], ways.spots[spot], landing.to) else null) ?: continue
+                if (before + walk < longest) offer(startOf(spot), landing, before + walk)
+            }
+        }
+
+        private fun offer(start: Landing, end: Landing, length: Double) {
+            if (length > shortest.limit(start.item, end.item) || length >= known.limit(start.item, end.item)) return
+            shortest.add(Creepage(start.item, end.item, layer, length, start.from, end.from))
         }
     }
 
@@ -355,7 +374,13 @@ internal object CreepageCheck : BoardWideCheck() {
     fun find(scope: CheckScope, older: CheckScope?): Map<Layer, List<Creepage>> {
         if (!isNeeded(scope) || scope.settings.severity(BoardCheck.CREEPAGE) == Severity.IGNORED) return emptyMap()
         val longest = scope.reach(ConstraintKind.CREEPAGE).toDouble()
-        val touched = if (older == null || scope.book.readsOthers(ConstraintKind.CREEPAGE)) scope.copper else touched(scope, older)
+        val touched = if (older == null ||
+            scope.book.canChangeOthers(ConstraintKind.CREEPAGE, scope.changed)
+        ) {
+            scope.copper
+        } else {
+            touched(scope, older)
+        }
         val ways by lazy(LazyThreadSafetyMode.NONE) { EdgeWays(scope, longest) }
         return scope.copper.copperStack().associateWith { layer ->
             older?.creepages?.get(layer)?.takeIf { layer !in touched }

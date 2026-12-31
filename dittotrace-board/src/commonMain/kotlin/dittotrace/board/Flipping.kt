@@ -6,8 +6,10 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.mirrored
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.flipped
 
 /** How a board is turned over: which way, and how many copper layers it has. */
 class TurnOver(val flip: Flip, val copperLayers: Int) {
@@ -156,19 +158,22 @@ fun BoardTextBox.flipped(center: Point, turn: TurnOver): BoardTextBox = copy(
 internal fun TableBody.flipped(center: Point, turn: TurnOver): TableBody {
     val columns = columnWidths.size
     val turned = cells.map { it.copy(box = it.box.flipped(center, turn)) }.toMutableList()
-    val before = turned.toList()
-    for (first in turned.indices step maxOf(columns, 1)) {
-        var column = 0
-        while (column < columns && first + column < before.size) {
-            val span = before[first + column].columnSpan.coerceIn(1, columns - column)
-            for (i in 0 until span) {
-                val target = first + columns - column - span + i
-                if (target < turned.size && first + column + i < before.size) turned[target] = before[first + column + i]
-            }
-            column += span
-        }
-    }
+    for (first in turned.indices step maxOf(columns, 1)) turnRow(turned.subList(first, minOf(first + columns, turned.size)), columns)
     return copy(columnWidths = columnWidths.reversed(), cells = turned)
+}
+
+/** Puts the cells of a row of [columns] the other way round, but those that one of them spans as they were. */
+private fun turnRow(row: MutableList<BoardTableCell>, columns: Int) {
+    val before = row.toList()
+    var column = 0
+    while (column < before.size) {
+        val span = before[column].columnSpan.coerceIn(1, columns - column)
+        for (i in column until minOf(column + span, before.size)) {
+            val target = columns - 2 * column - span + i
+            if (target < row.size) row[target] = before[i]
+        }
+        column += span
+    }
 }
 
 private fun Dimension.flipped(center: Point, turn: TurnOver): Dimension = copy(

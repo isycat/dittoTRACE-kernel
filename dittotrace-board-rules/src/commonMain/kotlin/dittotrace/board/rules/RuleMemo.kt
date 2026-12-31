@@ -4,8 +4,9 @@ import dittotrace.board.ItemKey
 import dittotrace.board.rules.RuleFunctions.Selector
 import dittotrace.board.view.ZoneItem
 import dittotrace.geometry.CornerStyle
-import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.RowIndex
 import dittotrace.geometry.deflate
+import dittotrace.geometry.forgetArcs
 import dittotrace.model.LayerSet
 import dittotrace.model.matchesWildcards
 
@@ -16,7 +17,7 @@ class RuleMemo(val facts: BoardFacts, internal val isFilled: (ZoneItem) -> Boole
     private val answers = HashMap<Selector, HashMap<Asked, Boolean>>()
     private val layers = HashMap<String, LayerSet>()
     private val areas = HashMap<String, List<ZoneItem>>()
-    private val shrunkAreas = HashMap<ItemKey, PolygonSet>()
+    private val shrunkAreas = HashMap<ItemKey, RowIndex>()
     private val routes = HashMap<Pair<String, String>, Set<ItemKey>>()
     private val padRoutes by lazy(LazyThreadSafetyMode.NONE) { PadRoutes(facts.connectivity.value) }
 
@@ -38,11 +39,11 @@ class RuleMemo(val facts: BoardFacts, internal val isFilled: (ZoneItem) -> Boole
         areas.getOrPut(pattern) { facts.zones.filter { matchesWildcards(pattern, it.item.name) } }
 
     /** The outline of [area] a little smaller, so that what only touches it is outside. */
-    internal fun shrunk(area: ZoneItem): PolygonSet = shrunkAreas.getOrPut(area.key) {
-        area.outline.copy().also {
-            it.forgetArcs()
-            it.deflate(TOUCH, CornerStyle.SPIKED, ERROR)
-        }
+    internal fun shrunk(area: ZoneItem): RowIndex = shrunkAreas.getOrPut(area.key) {
+        val outline = area.outline.copy()
+        outline.forgetArcs()
+        outline.deflate(TOUCH, CornerStyle.SPIKED, ERROR)
+        RowIndex(outline)
     }
 
     internal fun routes(from: String, to: String): Set<ItemKey> = routes.getOrPut(from to to) { padRoutes.between(from, to) }

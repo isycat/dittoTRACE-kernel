@@ -15,34 +15,37 @@ private const val ALMOST_NOTHING = 1e-20
 /** Finds the values of this part that make its errors 0, by steps between the steepest descent and the one that would do for lines. */
 internal fun Part.solve(): Outcome {
     var x = position()
-    var errors = errors()
-    var slopes = slopes()
-    var gradient = slopes.transposedTimes(errors * -1.0)
-    var error = errors.dot(errors) / 2
-    val tooMuch = 1e6 * error + 1e12
+    var place = Place(this, errors())
+    val tooMuch = 1e6 * place.error + 1e12
     val reach = Reach()
     var rounds = 0
-    while (!(errors.largest() <= CLOSE)) {
-        val isStuck = gradient.largest() == 0.0 || reach.length == 0.0 || rounds++ == MOST_ROUNDS
-        if (isStuck || error > tooMuch || error.isNaN()) break
-        val step = reach.step(slopes, errors, gradient)
+    while (!(place.errors.largest() <= CLOSE)) {
+        val isStuck = place.gradient.largest() == 0.0 || reach.length == 0.0 || rounds++ == MOST_ROUNDS
+        if (isStuck || !(place.error <= tooMuch)) break
+        val step = reach.step(place)
         if (step.largest() == 0.0) break
         moveTo(x + step)
         val nextErrors = errors()
-        val expected = error - (errors + slopes * step).let { it.dot(it) } / 2
-        val gained = error - nextErrors.dot(nextErrors) / 2
+        val expected = place.error - (place.errors + place.slopes * step).halfSquare()
+        val gained = place.error - nextErrors.halfSquare()
         val isBetter = gained > 0 && expected > 0
         if (isBetter) {
             x += step
-            errors = nextErrors
-            error = errors.dot(errors) / 2
-            slopes = slopes()
-            gradient = slopes.transposedTimes(errors * -1.0)
+            place = Place(this, nextErrors)
         }
         reach.adapt(if (isBetter) expected / gained else -1.0, step.norm())
     }
     moveTo(x)
-    return if (errors.largest() <= CLOSE) Outcome.SOLVED else Outcome.FAILED
+    return if (place.errors.largest() <= CLOSE) Outcome.SOLVED else Outcome.FAILED
+}
+
+private fun DoubleArray.halfSquare() = dot(this) / 2
+
+/** The [errors] of a [part] where it is now, and how they change around there. */
+private class Place(part: Part, val errors: DoubleArray) {
+    val slopes: Matrix = part.slopes()
+    val gradient: DoubleArray = slopes.transposedTimes(errors * -1.0)
+    val error: Double = errors.halfSquare()
 }
 
 /** How far a step goes at most. */
@@ -51,10 +54,11 @@ private class Reach {
     private var shrinking = 2.0
     private var patience = 0
 
-    fun step(slopes: Matrix, errors: DoubleArray, gradient: DoubleArray): DoubleArray {
-        val factor = gradient.dot(gradient) / (slopes * gradient).let { it.dot(it) }
+    fun step(place: Place): DoubleArray {
+        val gradient = place.gradient
+        val factor = gradient.dot(gradient) / (place.slopes * gradient).let { it.dot(it) }
         val steepest = gradient * factor
-        val straight = solved(slopes, errors * -1.0)
+        val straight = solved(place.slopes, place.errors * -1.0)
         if (straight.norm() < length) return straight
         val down = steepest.norm()
         if (down >= length) return steepest * (length / down)
@@ -68,17 +72,23 @@ private class Reach {
 
     /** [ratio]: how much of an improvement was expected for that which came. */
     fun adapt(ratio: Double, step: Double) = when {
-        abs(ratio - 1) < 0.2 && step > length / 3 && patience <= 0 -> {
-            length *= 3
+        abs(ratio - 1) < AS_EXPECTED && step > length / GROWTH && patience <= 0 -> {
+            length *= GROWTH
             shrinking = 2.0
             patience = 0
         }
-        ratio < 0.25 -> {
+        ratio < FAR_LESS -> {
             length /= shrinking
             shrinking *= 2
             patience = 2
         }
         else -> patience--
+    }
+
+    private companion object {
+        const val AS_EXPECTED = 0.2
+        const val FAR_LESS = 0.25
+        const val GROWTH = 3
     }
 }
 
@@ -127,7 +137,7 @@ private class BoundDescent(private val hard: Part, private val soft: Part) {
             if (round > 1) learn(way, gradient - slopes.transposedTimes(forces) - before)
             moved = way.norm()
             val error = hard.error()
-            if ((moved <= CLOSE && error <= ALMOST_NOTHING) || error > tooMuch || error.isNaN()) return
+            if ((moved <= CLOSE && error <= ALMOST_NOTHING) || !(error <= tooMuch)) return
         }
     }
 

@@ -21,6 +21,7 @@ import dittotrace.handles.ItemHandles
 import dittotrace.model.Uuid
 import dittotrace.routing.Router
 import dittotrace.routing.RoutingSettings
+import dittotrace.routing.startDrag
 
 /** Why a block can not be dragged, or not to where it is wanted. */
 enum class BlockRefusal {
@@ -126,9 +127,10 @@ class BlockDrag private constructor(private val parts: Parts, private val option
     fun finish(way: Point, isForced: Boolean = false): BlockResult {
         val result = moveBy(way)
         val moved = result.board ?: return result
-        check.fault(moved)?.let { return BlockResult(null, it) }
         val router = router
-        if (router != null && !router.fix(at + way, isLast = isForced)) return BlockResult(null, BlockRefusal.BREAKS_RULES)
+        val isRefused = { router != null && !router.fix(at + way, isLast = isForced) }
+        val fault = check.fault(moved) ?: if (isRefused()) BlockRefusal.BREAKS_RULES else null
+        if (fault != null) return BlockResult(null, fault)
         val routed = router?.commit() ?: board
         return BlockResult(
             routed.edited {

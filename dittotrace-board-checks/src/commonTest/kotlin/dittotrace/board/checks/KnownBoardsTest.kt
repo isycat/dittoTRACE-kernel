@@ -13,6 +13,7 @@ import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.widest
 import dittotrace.files.with
 import dittotrace.geometry.Point
 import dittotrace.model.Layer

@@ -19,67 +19,11 @@ internal class Matrix(val rows: Int, val columns: Int) {
 
     fun copy() = Matrix(rows, columns).also { data.copyInto(it.data) }
 
-    operator fun times(vector: DoubleArray) = DoubleArray(rows) { row ->
-        var sum = 0.0
-        val start = row * columns
-        for (column in 0 until columns) sum += data[start + column] * vector[column]
-        sum
-    }
-
-    /** The transposed of this times [vector]. */
-    fun transposedTimes(vector: DoubleArray): DoubleArray {
-        val product = DoubleArray(columns)
-        for (row in 0 until rows) {
-            val factor = vector[row]
-            if (factor == 0.0) continue
-            val start = row * columns
-            for (column in 0 until columns) product[column] += data[start + column] * factor
-        }
-        return product
-    }
-
-    /** The transposed of this times [other]. */
-    fun transposedTimes(other: Matrix): Matrix {
-        val product = Matrix(columns, other.columns)
-        for (row in 0 until rows) {
-            for (column in 0 until columns) {
-                val factor = this[row, column]
-                if (factor != 0.0) product.addRow(column, other, row, factor)
-            }
-        }
-        return product
-    }
-
-    operator fun times(other: Matrix): Matrix {
-        val product = Matrix(rows, other.columns)
-        for (row in 0 until rows) {
-            for (column in 0 until columns) {
-                val factor = this[row, column]
-                if (factor != 0.0) product.addRow(row, other, column, factor)
-            }
-        }
-        return product
-    }
-
     /** Adds [factor] times row [from] of [other] to [row]. */
     fun addRow(row: Int, other: Matrix, from: Int, factor: Double, start: Int = 0) {
         val to = row * columns
         val source = from * columns
         for (column in start until columns) data[to + column] += factor * other.data[source + column]
-    }
-
-    fun transposed() = Matrix(columns, rows).also {
-        for (row in 0 until rows) {
-            for (column in 0 until columns) {
-                it[column, row] =
-                    this[row, column]
-            }
-        }
-    }
-
-    /** Adds [factor] times the product of the column [a] and the row [b]. */
-    fun addProduct(a: DoubleArray, b: DoubleArray, factor: Double) {
-        for (row in 0 until rows) for (column in 0 until columns) this[row, column] += factor * a[row] * b[column]
     }
 
     fun isFinite(): Boolean = data.all { it.isFinite() }

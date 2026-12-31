@@ -29,6 +29,8 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
 import dittotrace.geometry.Transform
+import dittotrace.geometry.corners
+import dittotrace.geometry.reflect
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId

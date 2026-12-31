@@ -12,13 +12,19 @@ import dittotrace.schematic.PinNumberDisplay
 /** 1.5 mm. */
 private const val LARGEST_ICON = 15000
 
+/** The parts of the size of an icon. */
+private const val THICKNESS = 0.125
+private const val PITCH = 0.3
+private const val WIDTH = 0.8
+private const val DROP = 0.2
+
 /** The icon that stands for the pins at one place: three bars, one above the other in the way the text beside it reads. */
 internal object StackIcon {
-    private fun thickness(size: Int) = maxOf(size / 8, 1)
+    private fun thickness(size: Int) = maxOf((size * THICKNESS).toInt(), 1)
 
-    private fun pitch(size: Int) = size * 3 / 10
+    private fun pitch(size: Int) = (size * PITCH).toInt()
 
-    private fun width(size: Int) = size * 4 / 5
+    private fun width(size: Int) = (size * WIDTH).toInt()
 
     fun extent(size: Int): Point = Point(width(size), 2 * pitch(size) + thickness(size))
 
@@ -84,7 +90,7 @@ internal class SummaryLayout(summary: StackSummary, textSize: Int, iconSize: Int
         val hasCount = count.x > 0
         val width = firstSpan + icon.x + if (hasCount) count.x + gap else 0
         countSize = if (hasCount) small else 0
-        countDrop = if (hasCount) textSize / 5 else 0
+        countDrop = if (hasCount) (textSize * DROP).toInt() else 0
         extent = Point(width, maxOf(maxOf(first.y, icon.y, textSize), if (hasCount) 2 * (countDrop + count.y / 2) else 0))
         firstStart = -width / 2
         iconCenter = firstStart + firstSpan + icon.x / 2

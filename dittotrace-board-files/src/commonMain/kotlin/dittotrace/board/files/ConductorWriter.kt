@@ -14,6 +14,10 @@ import dittotrace.files.text
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.flag
+import dittotrace.syntax.list
+
+private const val TENTHS = 10.0
 
 internal fun SyntaxWriter.conductor(item: Conductor, frame: WriteFrame) {
     when (item) {
@@ -115,7 +119,7 @@ private fun SyntaxWriter.mouth(name: String, mouth: HoleMouth) = list(name) {
     word(if (mouth.isCone) "countersink" else "counterbore")
     if (mouth.size > 0) lengths("size", mouth.size)
     if (mouth.depth > 0) lengths("depth", mouth.depth)
-    if (mouth.tenthDegrees > 0) number("angle", mouth.tenthDegrees / 10.0)
+    if (mouth.tenthDegrees > 0) number("angle", mouth.tenthDegrees / TENTHS)
 }
 
 internal fun SyntaxWriter.teardrops(style: TeardropStyle) {

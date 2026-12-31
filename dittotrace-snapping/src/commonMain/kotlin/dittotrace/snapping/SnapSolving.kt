@@ -9,6 +9,9 @@ import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.meetings
 import dittotrace.geometry.nearestOnLine
+import dittotrace.geometry.rounded
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toReal
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -19,41 +22,30 @@ fun meetingPlace(from: Point, places: List<SnapPlace>): SnapResult? {
     val first = equations.firstOrNull()
     val second = equations.firstOrNull { abs(first!!.crossWith(it)) > PARALLEL }
     val bends = places.mapNotNull { place -> (place as? SnapPlace.On)?.curve?.takeUnless(Curve::isStraight) }
-    val at: Point
-    val freedom: Int
-    if (second == null && bends.isNotEmpty()) {
-        at = if (first == null && bends.size == 1) {
-            bends[0].nearestOnLine(from)
+    val (at, freedom) = (
+        if (second == null && bends.isNotEmpty()) {
+            meetingOnBends(from, first, bends)
         } else {
-            (
-                if (first ==
-                    null
-                ) {
-                    bends[0].meetings(bends[1])
-                } else {
-                    bends[0].crossings(first.line())
-                }
-                ).minWithOrNull(compareBy({ it.squaredDistanceTo(from) }, { it.x }, { it.y }))
-                ?: return null
+            meetingOfLines(from, first, second)
         }
-        freedom = if (first == null && bends.size == 1) 1 else 0
-    } else {
-        val exact = when {
-            first == null -> from.toReal()
-            second == null -> first.nearestTo(from)
-            else -> first.meeting(second)
-        }
-        if (!exact.isInRange()) return null
-        at = exact.rounded()
-        freedom = if (first == null) {
-            2
-        } else if (second == null) {
-            1
-        } else {
-            0
-        }
-    }
+        ) ?: return null
     return if (places.all { it.isMetBy(at) }) SnapResult(SnapResult.Status.OK, at, freedom) else null
+}
+
+/** The nearest point where the first of [bends] meets the line [first], or the other bend if there is no line. */
+private fun meetingOnBends(from: Point, first: Equation?, bends: List<Curve>): Pair<Point, Int>? {
+    if (first == null && bends.size == 1) return bends[0].nearestOnLine(from) to 1
+    val meetings = if (first == null) bends[0].meetings(bends[1]) else bends[0].crossings(first.line())
+    return meetings.minWithOrNull(compareBy({ it.squaredDistanceTo(from) }, { it.x }, { it.y }))?.let { it to 0 }
+}
+
+private fun meetingOfLines(from: Point, first: Equation?, second: Equation?): Pair<Point, Int>? {
+    val (exact, freedom) = when {
+        first == null -> from.toReal() to 2
+        second == null -> first.nearestTo(from) to 1
+        else -> first.meeting(second) to 0
+    }
+    return if (exact.isInRange()) exact.rounded() to freedom else null
 }
 
 /** Whether [p] is in this place: exactly where that is a point or a coordinate, and to within two units on a line or a curve. */

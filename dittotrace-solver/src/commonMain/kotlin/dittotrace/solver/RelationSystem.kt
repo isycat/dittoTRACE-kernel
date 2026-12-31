@@ -16,8 +16,8 @@ data class Diagnosis(
  * the others let them, by their weights; all others must hold.
  */
 class RelationSystem {
-    private var values = DoubleArray(16)
-    private val relations = ArrayList<Relation>()
+    internal var values = DoubleArray(16)
+    internal val relations = ArrayList<Relation>()
     private var isUnknown = BooleanArray(16)
 
     /** What the relations that must hold were found to be, until one of them changes. */
@@ -46,8 +46,6 @@ class RelationSystem {
         return size++
     }
 
-    fun addPoint(x: Double, y: Double) = PointAt(add(x), add(y))
-
     /** Lets a solution change just the [numbers]. */
     fun free(numbers: Iterable<Int>) {
         isUnknown.fill(false)
@@ -74,21 +72,6 @@ class RelationSystem {
         val isChanged = relations.removeAll { it.tag == tag }
         if (isChanged && tag != WISH) known = null
     }
-
-    fun snapshot(): DoubleArray = values.copyOf(size)
-
-    /** Sets the first numbers to those of [snapshot]. */
-    fun restore(snapshot: DoubleArray) {
-        snapshot.copyInto(values)
-    }
-
-    /** How far off the relations of [tag] are on the whole, null where there are none. */
-    fun error(tag: Int): Double? {
-        val errors = relations.filter { it.tag == tag }.map { it.weight * it.error(values) }
-        return if (errors.isEmpty()) null else sqrt(errors.sumOf { it * it } / errors.size)
-    }
-
-    fun isFinite(): Boolean = (0 until size).all { values[it].isFinite() }
 
     /** Changes the unknown numbers so that the relations hold, or come as near to it as was found. */
     fun solve(): Outcome {
@@ -242,3 +225,20 @@ class RelationSystem {
         private const val SMALL = 1e-10
     }
 }
+
+fun RelationSystem.addPoint(x: Double, y: Double) = PointAt(add(x), add(y))
+
+fun RelationSystem.snapshot(): DoubleArray = values.copyOf(size)
+
+/** Sets the first numbers to those of [snapshot]. */
+fun RelationSystem.restore(snapshot: DoubleArray) {
+    snapshot.copyInto(values)
+}
+
+/** How far off the relations of [tag] are on the whole, null where there are none. */
+fun RelationSystem.error(tag: Int): Double? {
+    val errors = relations.filter { it.tag == tag }.map { it.weight * it.error(values) }
+    return if (errors.isEmpty()) null else sqrt(errors.sumOf { it * it } / errors.size)
+}
+
+fun RelationSystem.isFinite(): Boolean = (0 until size).all { values[it].isFinite() }

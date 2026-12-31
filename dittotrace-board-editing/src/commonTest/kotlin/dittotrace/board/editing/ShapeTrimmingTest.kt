@@ -11,6 +11,8 @@ import dittotrace.geometry.Arc
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.contains
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import kotlin.math.abs

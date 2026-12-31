@@ -4,6 +4,8 @@ import dittotrace.drawing.Bounds
 import dittotrace.drawing.GlyphSink
 import dittotrace.drawing.Placement
 import dittotrace.drawing.RunStyle
+import dittotrace.drawing.TextOutput
+import dittotrace.drawing.TextRun
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
@@ -40,11 +42,11 @@ class OutlineFontTest {
                 glyphs += outline
             }
         }
-        font.layOut(text, 0, text.length, Point.ZERO, size, style, placement, sink)
+        font.layOut(TextRun(text), Point.ZERO, size, style, TextOutput(placement, sink))
         return glyphs
     }
 
-    private fun end(text: String) = noto.layOut(text, 0, text.length, Point.ZERO, size, RunStyle.PLAIN).x
+    private fun end(text: String) = noto.layOut(TextRun(text), Point.ZERO, size, RunStyle.PLAIN).x
 
     private fun assertNear(expected: Box, box: Box, tolerance: Int = 200) {
         val far = listOf(expected.left - box.left, expected.top - box.top, expected.right - box.right, expected.bottom - box.bottom)
@@ -70,7 +72,7 @@ class OutlineFontTest {
         assertEquals(end("P") + end("T"), end("PT"), 300)
         assertTrue(end("AV") < end("A") + end("V") - 1000)
         val bounds = Bounds()
-        noto.layOut("Ag", 0, 2, Point.ZERO, size, RunStyle.PLAIN, bounds = bounds)
+        noto.layOut(TextRun("Ag"), Point.ZERO, size, RunStyle.PLAIN, TextOutput(bounds = bounds))
         assertNear(Box(0, -149_660, end("Ag"), 41_020), bounds.box, tolerance = 600)
         assertEquals(end("\tA"), 240_000 + end("A"))
         assertEquals(end("A\tA"), 240_000 + end("A"))

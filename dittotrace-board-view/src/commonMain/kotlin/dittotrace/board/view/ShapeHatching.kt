@@ -18,10 +18,17 @@ fun BoardView.hatching(key: ItemKey): Hatching? {
     if (!graphic.fill.kind.isHatched) return null
     val layer = item.layers.single() ?: return null
     val spacing = graphic.stroke.width * LINES_APART
+    val holes = holes(item, layer, spacing / 2)
+    holes.simplify()
+    return graphic.hatching(graphic.stroke.width, spacing, COARSE_ERROR, holes)
+}
+
+/** What is left out of the hatching of [item], texts with a [space] around them. */
+private fun BoardView.holes(item: DrawnItem, layer: Layer, space: Int): PolygonSet {
     val holes = PolygonSet()
     forEach(layer, item.box) { other ->
         if (other !== item && other is DrawnItem && other.isLeftOut) {
-            val margin = if (other.item is BoardTextBox) 0 else spacing / 2
+            val margin = if (other.item is BoardTextBox) 0 else space
             other.addTo(holes, layer, margin, COARSE_ERROR, ErrorSide.OUTSIDE)
         }
     }
@@ -30,8 +37,7 @@ fun BoardView.hatching(key: ItemKey): Hatching? {
             if (footprint !== item.parent) holes.add(footprint.form.run { if (layer.isFront) frontCourtyard else backCourtyard }.area)
         }
     }
-    holes.simplify()
-    return graphic.hatching(graphic.stroke.width, spacing, COARSE_ERROR, holes)
+    return holes
 }
 
 /** Hatch lines are ten times as far apart as they are wide. */

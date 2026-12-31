@@ -123,44 +123,9 @@ class Schematic private constructor(
     fun withNumbering(numbering: Numbering): Schematic =
         Schematic(files, tops, settings.copy(numbering = numbering), embedded, netChains, sheets)
 
-    /** This knowing the references its symbols have as used, for when the symbols are gone. */
-    fun rememberingReferences(): Schematic {
-        val references = PlacedSymbols(this).all.map { it.baseReference }.filter { !it.endsWith('?') }
-        return withNumbering(settings.numbering.copy(used = settings.numbering.used + references))
-    }
-
     fun withEmbedded(embedded: EmbeddedFiles): Schematic = Schematic(files, tops, settings, embedded, netChains, sheets)
 
     fun withNetChains(chains: List<NetChain>): Schematic = Schematic(files, tops, settings, embedded, chains, sheets)
-
-    /** This with the sheet at [place] numbered [page]. */
-    fun withPage(place: SheetPlace, page: String): Schematic = withPages(mapOf(place to page))
-
-    fun withPages(pages: Map<SheetPlace, String>): Schematic {
-        val ofTops = pages.entries.filter { it.key.sheet == null }.associate { it.key.top.id to it.value }
-        val inFiles = pages.entries.filter { it.key.sheet != null }.groupBy { it.key.parent?.file }
-        val changed = files.toMutableMap()
-        for ((path, entries) in inFiles) {
-            if (path == null) continue
-            val bySheet = entries.groupBy { it.key.sheet?.id }
-            changed[path] = files.getValue(path).mapItems { item ->
-                val own = bySheet[item.id]
-                if (own != null &&
-                    item is Sheet
-                ) {
-                    own.fold(item) { sheet, (place, page) -> sheet.withPage(checkNotNull(place.parent).path, page) }
-                } else {
-                    item
-                }
-            }
-        }
-        return Schematic(changed, tops.map { top -> ofTops[top.id]?.let { top.copy(page = it) } ?: top }, settings, embedded, netChains)
-    }
-
-    private fun Sheet.withPage(path: UuidPath, page: String): Sheet {
-        val known = instance(path) ?: SheetInstance(path, "", settings.project)
-        return copy(instances = instances.filter { it.path != path } + known.copy(page = page))
-    }
 }
 
 /** The file with the item that has the id of [item] replaced by it. */
@@ -187,3 +152,36 @@ inline fun SheetFile.mapItems(crossinline change: (SchematicItem) -> SchematicIt
 
 /** The path of what stands on the sheet at this path. */
 internal operator fun UuidPath.plus(item: SchematicItem): UuidPath = this + item.id
+
+/** This with the sheet at [place] numbered [page]. */
+fun Schematic.withPage(place: SheetPlace, page: String): Schematic = withPages(mapOf(place to page))
+
+fun Schematic.withPages(pages: Map<SheetPlace, String>): Schematic {
+    val ofTops = pages.entries.filter { it.key.sheet == null }.associate { it.key.top.id to it.value }
+    val inFiles = pages.entries.filter { it.key.sheet != null }.groupBy { it.key.parent?.file }
+    val changed = files.toMutableMap()
+    for ((path, entries) in inFiles) {
+        if (path == null) continue
+        val bySheet = entries.groupBy { it.key.sheet?.id }
+        changed[path] = files.getValue(path).mapItems { item ->
+            val own = bySheet[item.id]
+            if (own != null && item is Sheet) {
+                own.fold(item) { sheet, (place, page) -> sheet.withPage(checkNotNull(place.parent).path, page, settings.project) }
+            } else {
+                item
+            }
+        }
+    }
+    return Schematic(changed, tops.map { top -> ofTops[top.id]?.let { top.copy(page = it) } ?: top }, settings, embedded, netChains)
+}
+
+/** This knowing the references its symbols have as used, for when the symbols are gone. */
+fun Schematic.rememberingReferences(): Schematic {
+    val references = PlacedSymbols(this).all.map { it.baseReference }.filter { !it.endsWith('?') }
+    return withNumbering(settings.numbering.copy(used = settings.numbering.used + references))
+}
+
+private fun Sheet.withPage(path: UuidPath, page: String, project: String): Sheet {
+    val known = instance(path) ?: SheetInstance(path, "", project)
+    return copy(instances = instances.filter { it.path != path } + known.copy(page = page))
+}

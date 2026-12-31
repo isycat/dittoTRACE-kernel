@@ -2,12 +2,14 @@ package dittotrace.board.sync
 
 import dittotrace.board.Board
 import dittotrace.board.Footprint
+import dittotrace.files.text
 import dittotrace.model.LibraryId
 import dittotrace.model.Severity
 import dittotrace.model.StackedPins
 import dittotrace.netlist.NetlistSource
 import dittotrace.netlist.NetlistUse
 import dittotrace.netlist.netlist
+import dittotrace.netlist.text
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
 import dittotrace.schematic.PinMapChoice

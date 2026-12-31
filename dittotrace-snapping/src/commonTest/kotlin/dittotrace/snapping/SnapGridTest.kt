@@ -4,6 +4,8 @@ import dittotrace.geometry.Arc
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.toReal
 import dittotrace.model.Uuid
 import kotlin.test.Test
 import kotlin.test.assertEquals

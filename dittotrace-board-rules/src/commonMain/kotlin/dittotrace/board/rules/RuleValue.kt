@@ -6,12 +6,12 @@ import dittotrace.nets.NetClassSum
 
 /** What a measure in a rule is of. */
 enum class RuleUnit(val symbol: String, internal val scale: Double) {
-    MIL("mil", 25_400.0),
-    MILLIMETRE("mm", 1e6),
-    INCH("in", 25_400_000.0),
-    DEGREE("deg", 1.0),
-    FEMTOSECOND("fs", 1e3),
-    PICOSECOND("ps", 1e6),
+    MIL("mil", scale = 25_400.0),
+    MILLIMETRE("mm", scale = 1e6),
+    INCH("in", scale = 25_400_000.0),
+    DEGREE("deg", scale = 1.0),
+    FEMTOSECOND("fs", scale = 1e3),
+    PICOSECOND("ps", scale = 1e6),
     ;
 
     val isTime: Boolean get() = this == FEMTOSECOND || this == PICOSECOND

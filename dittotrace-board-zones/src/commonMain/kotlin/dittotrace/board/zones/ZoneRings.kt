@@ -27,6 +27,19 @@ internal val PlacedItem.stack: PadStack get() = if (this is ViaItem) item.stack 
 
 internal val PlacedItem.place: Point get() = if (this is ViaItem) item.at else (this as PadItem).placed.at
 
+/** Tells which of [zones] lie over the middle of a hole. */
+private class ZonesOver(private val zones: List<ZoneItem>) {
+    private val indexes = zones.map { lazy { RowIndex(it.outline) } }
+
+    inline fun cover(hole: PlacedItem, layer: Layer, accuracy: Int, isOfInterest: (ZoneItem) -> Boolean): Boolean {
+        for ((i, zone) in zones.withIndex()) {
+            val isNear = layer in zone.layers && zone.box.intersects(hole.box)
+            if (isNear && isOfInterest(zone) && indexes[i].value.contains(hole.place, accuracy)) return true
+        }
+        return false
+    }
+}
+
 /** Which holes have a ring on which layers, where that depends on whether a zone joins them there. */
 internal class ZoneRings(private val board: Board, private val connectivity: Connectivity, val joined: Map<ItemKey, LayerSet>) {
     /** Whether zones pass the hole of [item] on [layer] without joining it, as it is left without a ring for them. */
@@ -83,20 +96,19 @@ internal class ZoneRings(private val board: Board, private val connectivity: Con
         /** Takes the rings that a zone of the same net would reach over the middle of the hole. */
         fun of(board: Board, connectivity: Connectivity, holes: List<PlacedItem>, zones: List<ZoneItem>): ZoneRings {
             val whole = zones.filter { it.hasArea }
-            val indexes = whole.associate { it.key to lazy { RowIndex(it.outline) } }
-            fun covers(zone: ZoneItem, box: Box, p: Point, accuracy: Int) =
-                zone.box.intersects(box) && indexes.getValue(zone.key).value.contains(p, accuracy)
+            val barring = ZonesOver(whole.filter { it.item.rule?.forbidsFills == true })
+            val filled = ZonesOver(whole.filter { it.item.rule == null })
+            val copper = LayerSet.ALL_COPPER and board.layers.enabled
             val joined = holes.associate { item ->
+                val isAtEnd = item is ViaItem && item.stack.unusedRings == UnusedRings.ONLY_ENDS
                 val accuracy = if (item is ViaItem) item.item.drill / 2 + 1 else 0
-                val layers = item.layers.filter { layer ->
-                    val isAtEnd = item is ViaItem && item.stack.unusedRings == UnusedRings.ONLY_ENDS
-                    layer.isCopper && layer in board.layers.enabled && item.stack.isRingOptional(layer) && !isAtEnd &&
-                        whole.none { it.item.rule?.forbidsFills == true && layer in it.layers && covers(it, item.box, item.place, 0) } &&
-                        whole.any {
-                            it.item.rule == null && it.net == item.net && layer in it.layers && covers(it, item.box, item.place, accuracy)
-                        }
-                }
-                item.key to LayerSet.of(layers)
+                val optional = (item.layers and copper).filter { !isAtEnd && item.stack.isRingOptional(it) }
+                item.key to LayerSet.of(
+                    optional.filter { layer ->
+                        !barring.cover(item, layer, 0) { true } &&
+                            filled.cover(item, layer, accuracy) { it.net == item.net }
+                    },
+                )
             }
             return ZoneRings(board, connectivity, joined)
         }

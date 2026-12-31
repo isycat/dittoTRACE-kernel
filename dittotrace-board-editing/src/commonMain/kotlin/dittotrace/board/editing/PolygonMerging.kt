@@ -8,6 +8,7 @@ import dittotrace.drawing.box
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.addCircle
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.fracture
 import dittotrace.geometry.intersect
 import dittotrace.geometry.subtract

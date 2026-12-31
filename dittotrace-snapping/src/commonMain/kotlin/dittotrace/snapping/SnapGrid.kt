@@ -5,7 +5,12 @@ import dittotrace.geometry.Line
 import dittotrace.geometry.Point
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.first
+import dittotrace.geometry.lineCrossing
 import dittotrace.geometry.meetings
+import dittotrace.geometry.rounded
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toReal
 import dittotrace.maths.atan2
 import dittotrace.maths.cos
 import dittotrace.maths.rounded

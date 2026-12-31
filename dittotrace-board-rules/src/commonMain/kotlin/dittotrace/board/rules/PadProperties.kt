@@ -4,6 +4,7 @@ import dittotrace.board.HoleMouth
 import dittotrace.board.Pad
 import dittotrace.board.PadShape
 import dittotrace.board.PadStack
+import dittotrace.board.SideFinish
 import dittotrace.board.Track
 import dittotrace.board.UnusedRings
 import dittotrace.board.Via
@@ -13,40 +14,34 @@ import dittotrace.board.view.PadItem
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 
-/** How the holes of pads and vias are finished. Only [hasRoundHole] can have a widened mouth or be drilled again. */
-private fun <T> PropertySection<T>.addHoleFinish(
-    front: String,
-    back: String,
-    bore: String,
-    sink: String,
-    stack: (T) -> PadStack,
-    hasRoundHole: (PadStack) -> Boolean,
-) {
-    fun addMouth(side: String, mouth: (PadStack) -> HoleMouth?) {
-        say("$side Post-machining") {
-            given(hasRoundHole(stack(it))) {
-                of(
-                    when (mouth(stack(it))?.isCone) {
-                        null -> "Not post-machined"
-                        true -> "Countersink"
-                        false -> "Counterbore"
-                    },
-                )
-            }
-        }
-        fun measure(name: String, isOf: (HoleMouth) -> Boolean, value: (HoleMouth) -> RuleValue) = say("$side $name") {
-            mouth(stack(it))?.takeIf { mouth -> isOf(mouth) && hasRoundHole(stack(it)) }?.let(value) ?: RuleValue.Missing
-        }
-        measure("Post-machining Size", { true }) { of(it.size) }
-        measure(bore, { !it.isCone }) { of(it.depth) }
-        measure(sink, { it.isCone }) { of(it.tenthDegrees / TENTHS) }
+/** How the properties of holes are called for a kind of item: its two sides, and the measures of a bore and of a sink. */
+private class HoleWords(val front: String, val back: String, val bore: String, val sink: String)
+
+private fun <T> PropertySection<T>.addHoleFinish(words: HoleWords, stack: (T) -> PadStack, hasRoundHole: (PadStack) -> Boolean) {
+    fun roundStack(item: T) = stack(item).takeIf(hasRoundHole)
+    addMouth(words.front, words) { item -> roundStack(item)?.front }
+    addMouth(words.back, words) { item -> roundStack(item)?.back }
+    addBackdrills(stack)
+}
+
+/** What a hole is like on one [side]: [finish] gives that, and null for items without a round hole. */
+private fun <T> PropertySection<T>.addMouth(side: String, words: HoleWords, finish: (T) -> SideFinish?) {
+    say("$side Post-machining") { item ->
+        finish(item)?.let { of(it.mouth?.run { if (isCone) "Countersink" else "Counterbore" } ?: "Not post-machined") } ?: RuleValue.Missing
     }
-    addMouth(front) { it.front.mouth }
-    addMouth(back) { it.back.mouth }
-    fun drill(stack: PadStack, side: Layer) = listOfNotNull(stack.secondDrill, stack.thirdDrill).find { it.size.x > 0 && it.first == side }
+    fun measure(name: String, isOf: (HoleMouth) -> Boolean, value: (HoleMouth) -> RuleValue) =
+        say("$side $name") { finish(it)?.mouth?.takeIf(isOf)?.let(value) ?: RuleValue.Missing }
+    measure("Post-machining Size", { true }) { of(it.size) }
+    measure(words.bore, { !it.isCone }) { of(it.depth) }
+    measure(words.sink, { it.isCone }) { of(it.tenthDegrees / TENTHS) }
+}
+
+private fun PadStack.backdrill(side: Layer) = listOfNotNull(secondDrill, thirdDrill).find { it.size.x > 0 && it.first == side }
+
+private fun <T> PropertySection<T>.addBackdrills(stack: (T) -> PadStack) {
     say("Backdrill Mode") {
-        val isOnFront = drill(stack(it), Layer.FRONT_COPPER) != null
-        val isOnBack = drill(stack(it), Layer.BACK_COPPER) != null
+        val isOnFront = stack(it).backdrill(Layer.FRONT_COPPER) != null
+        val isOnBack = stack(it).backdrill(Layer.BACK_COPPER) != null
         of(
             when {
                 isOnFront && isOnBack -> "Backdrill both"
@@ -57,9 +52,9 @@ private fun <T> PropertySection<T>.addHoleFinish(
         )
     }
     for ((name, side) in listOf("Top" to Layer.FRONT_COPPER, "Bottom" to Layer.BACK_COPPER)) {
-        say("$name Backdrill Size") { drill(stack(it), side)?.let { drill -> of(drill.size.x) } ?: RuleValue.Missing }
+        say("$name Backdrill Size") { stack(it).backdrill(side)?.let { drill -> of(drill.size.x) } ?: RuleValue.Missing }
         ask("$name Backdrill Must-Cut") { item, facts ->
-            drill(stack(item), side)?.let { drill -> of(facts.layerName(drill.last)) } ?: RuleValue.Missing
+            stack(item).backdrill(side)?.let { drill -> of(facts.layerName(drill.last)) } ?: RuleValue.Missing
         }
     }
 }
@@ -91,7 +86,7 @@ internal fun PropertyList.addPads() {
         say("Corner Radius Ratio") { given(it.stack.hasRoundCorners) { of(it.stack.main.cornerRatio) } }
         say("Hole Size X") { of(it.stack.drill?.size?.x ?: 0) }
         say("Hole Size Y") { given(!it.stack.hasRoundHole) { of(it.stack.drill?.size?.y ?: 0) } }
-        addHoleFinish("Top", "Bottom", "Counterbore Depth", "Countersink Angle", { it.stack }, { it.hasRoundHole })
+        addHoleFinish(HoleWords("Top", "Bottom", "Counterbore Depth", "Countersink Angle"), { it.stack }, { it.hasRoundHole })
         say("Pad To Die Length") { given(it.kind != Pad.Kind.HOLE) { of(it.lengthInPart) } }
         say("Pad To Die Delay") { given(it.kind != Pad.Kind.HOLE) { of(it.delayInPart) } }
         say("Clearance Override") { of(it.clearance) }
@@ -215,5 +210,5 @@ internal fun PropertyList.addVias() = section(ItemKind.VIA, cast = { it.item as 
     finish("Back Plugging", "Plugged") { it.back.isPlugged }
     finish("Capping", "Capped") { it.isCapped }
     finish("Filling", "Filled") { it.isFilled }
-    addHoleFinish("Front", "Back", "Post-machining Depth", "Post-machining Angle", { it.stack }, { true })
+    addHoleFinish(HoleWords("Front", "Back", "Post-machining Depth", "Post-machining Angle"), { it.stack }, { true })
 }

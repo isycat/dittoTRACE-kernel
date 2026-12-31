@@ -95,13 +95,16 @@ private fun StringBuilder.quoted(text: String) {
         if (escape != null) {
             append(escape)
         } else if (c < ' ') {
-            append("\\u" + c.code.toString(16).padStart(4, '0'))
+            append("\\u" + c.code.toString(HEX).padStart(ESCAPED_DIGITS, '0'))
         } else {
             append(c)
         }
     }
     append('"')
 }
+
+private const val HEX = 16
+private const val ESCAPED_DIGITS = 4
 
 /** Reads JSON, and passes over comments as KiCad does. */
 private class JsonParser(private val text: String) {
@@ -121,14 +124,16 @@ private class JsonParser(private val text: String) {
 
     private fun space() {
         while (at < text.length) {
-            when {
-                text[at] in " \t\r\n\uFEFF" -> at++
-                text.startsWith("//", at) -> at = text.indexOf('\n', at).let { if (it < 0) text.length else it }
-                text.startsWith("/*", at) -> at = text.indexOf("*/", at).let { if (it < 0) fail("open comment") else it + 2 }
+            at = when {
+                text[at] in " \t\r\n\uFEFF" -> at + 1
+                text.startsWith("//", at) -> end("\n") ?: text.length
+                text.startsWith("/*", at) -> (end("*/") ?: fail("open comment")) + 2
                 else -> return
             }
         }
     }
+
+    private fun end(mark: String): Int? = text.indexOf(mark, at).takeIf { it >= 0 }
 
     private fun next(): Char {
         space()
@@ -214,7 +219,7 @@ private class JsonParser(private val text: String) {
         val code = text.substring(at, minOf(at + CODE_DIGITS, text.length))
         if (code.length < CODE_DIGITS) fail("unknown escape")
         at += CODE_DIGITS
-        return code.toIntOrNull(16)?.toChar() ?: fail("unknown escape")
+        return code.toIntOrNull(HEX)?.toChar() ?: fail("unknown escape")
     }
 
     private companion object {

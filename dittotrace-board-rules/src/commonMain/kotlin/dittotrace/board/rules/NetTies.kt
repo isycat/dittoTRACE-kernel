@@ -30,15 +30,14 @@ internal fun tiedNets(footprint: FootprintItem, enabled: LayerSet): Map<ItemKey,
         val all = pads.mapTo(HashSet()) { it.net }
         for (pad in pads) {
             nets[pad.key] = all
-            for (shape in shapes) {
-                val common = shape.layers and enabled and LayerSet.ALL_COPPER
-                val isTouched = common.any { layer ->
-                    val copper = shape.shape(layer)
-                    copper != null && pad.placed.shape(layer).collides(copper, 0, null)
-                }
-                if (isTouched) nets.getOrPut(shape.key, ::HashSet) += all
-            }
+            shapes.filter { pad.touches(it, enabled) }.forEach { nets.getOrPut(it.key, ::HashSet) += all }
         }
     }
     return nets
 }
+
+private fun PadItem.touches(shape: PlacedItem, enabled: LayerSet): Boolean =
+    (shape.layers and enabled and LayerSet.ALL_COPPER).any { layer ->
+        val copper = shape.shape(layer)
+        copper != null && placed.shape(layer).collides(copper, 0, null)
+    }

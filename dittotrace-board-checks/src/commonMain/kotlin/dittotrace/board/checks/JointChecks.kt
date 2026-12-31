@@ -30,6 +30,10 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.covers
+import dittotrace.geometry.crossings
+import dittotrace.geometry.outline
+import dittotrace.geometry.toReal
 import dittotrace.model.Layer
 
 /** Ends of tracks, and vias, that nothing is joined to. */
@@ -95,16 +99,19 @@ internal object NetJointsCheck : NetCheck() {
             desk.report(BoardCheck.UNCONNECTED, items, Place(gap.from.at, Violation.Span(gap.from.at, gap.to.at)))
         }
         if (net == Nets.NONE || !desk.wants(BoardCheck.ISOLATED_COPPER)) return
-        val zones = HashSet<Int>()
-        for (cluster in wiring.clusters) cluster.nodes.forEach { node -> if (node is Node.Island) zones += node.key.handle }
+        val zones = wiring.clusters.flatMap { it.nodes }.filterIsInstance<Node.Island>().mapTo(HashSet()) { it.key.handle }
         for (handle in zones.sorted()) {
             val zone = scope.view[ItemKey(handle)] as? ZoneItem ?: continue
-            if (zone.item.style.mode == ZoneStyle.Mode.THIEVING || zone.item.teardrop != null) continue
-            for ((layer, islands) in desk.looseIslands(handle)) {
-                for (number in islands.unconnected) {
-                    val fill = zone.item.fills[layer]?.polygons ?: continue
-                    desk.report(BoardCheck.ISOLATED_COPPER, listOf(zone), Place(fill.outline(number)[0]), layer)
-                }
+            val isWhole = zone.item.style.mode != ZoneStyle.Mode.THIEVING && zone.item.teardrop == null
+            if (isWhole) reportIslands(zone, desk)
+        }
+    }
+
+    private fun reportIslands(zone: ZoneItem, desk: Desk) {
+        for ((layer, islands) in desk.looseIslands(zone.key.handle)) {
+            val fill = zone.item.fills[layer]?.polygons ?: continue
+            for (number in islands.unconnected) {
+                desk.report(BoardCheck.ISOLATED_COPPER, listOf(zone), Place(fill.outline(number)[0]), layer)
             }
         }
     }
@@ -121,10 +128,10 @@ internal object TrackAngleCheck : ItemCheck() {
     override fun check(item: PlacedItem, desk: Desk) {
         val track = item.item as? TrackSegment ?: return
         for (key in desk.connectivity.joinedTo(item.key)) {
-            val other = desk.scope.view[key] ?: continue
-            val otherTrack = other.item as? TrackSegment ?: continue
-            val at = Segment(track.start, track.end).crossing(Segment(otherTrack.start, otherTrack.end)) ?: continue
-            if (!isOnPad(at, track.layer, desk)) check(item, track, other, otherTrack, at, desk)
+            val other = desk.scope.view[key]
+            val otherTrack = other?.item as? TrackSegment ?: continue
+            val at = Segment(track.start, track.end).crossing(Segment(otherTrack.start, otherTrack.end))
+            if (at != null && !isOnPad(at, track.layer, desk)) check(item, other, at, desk)
         }
     }
 
@@ -134,7 +141,10 @@ internal object TrackAngleCheck : ItemCheck() {
         return isOnPad
     }
 
-    private fun check(item: PlacedItem, track: TrackSegment, other: PlacedItem, otherTrack: TrackSegment, at: Point, desk: Desk) {
+    /** Looks at the angle between two straight tracks that meet at [at]. */
+    private fun check(item: PlacedItem, other: PlacedItem, at: Point, desk: Desk) {
+        val track = item.item as TrackSegment
+        val otherTrack = other.item as TrackSegment
         val verdict = desk.verdict(ConstraintKind.TRACK_ANGLE, item, other, track.layer)
         if (verdict.isIgnored) return
         val from = track.directionFrom(at)
@@ -185,47 +195,59 @@ internal object ThermalCheck : ItemCheck() {
     private fun check(pad: PadItem, zone: ZoneItem, layer: Layer, desk: Desk) {
         if (desk.judge.zoneJoin(pad, zone, layer).zoneJoin != ZoneJoin.SPOKES) return
         val verdict = desk.verdict(ConstraintKind.LEAST_SPOKES, pad, zone, layer)
-        val least = verdict.floor
-        val fill = zone.item.fills[layer]?.polygons ?: return
-        if (verdict.isIgnored || least <= 0) return
+        val fill = zone.item.fills[layer]?.polygons?.takeIf { verdict.asksForRoom } ?: return
         val gap = desk.verdict(ConstraintKind.THERMAL_GAP, pad, zone, layer).floor
         val ring = pad.placed.area(layer, gap / 2, ROUGH_ERROR, ErrorSide.OUTSIDE).outline(0)
-        val once = desk.looseIslands(zone.key.handle)[layer]?.joinedOnce.orEmpty()
-        var spokes = 0
+        val spokes = Spokes(ring, fill, desk.looseIslands(zone.key.handle)[layer]?.joinedOnce.orEmpty())
+        if (spokes.joining == 0 && spokes.lost == 0) return
+        val drawn = pad.placed.pad.stack.shape(layer).primitives.count { it.isGuide && it.figure is Figure.Segment }
+        val wanted = if (drawn > 0) drawn else verdict.floor
+        if (drawn == 0 && spokes.joining < wanted) {
+            spokes.joining += drawnSpokes(pad, ring, fill, layer, desk)
+            spokes.countLostIfNoOther()
+        }
+        if (spokes.joining >= wanted) return
+        val what = if (drawn > 0) "custom spoke count" else "min spoke count"
+        val name = desk.scope.facts.layerName(layer)
+        val detail = if (spokes.lost > 0) {
+            "layer $name; ${spokes.lost} spokes connected to isolated island"
+        } else {
+            "layer $name; ${verdict.title} $what $wanted; actual ${spokes.joining}"
+        }
+        val place = Place(if (spokes.lost > 0) spokes.lostAt else pad.place)
+        desk.report(BoardCheck.STARVED_THERMAL, listOf(zone, pad), place, layer, detail, verdict.rule)
+    }
+
+    /** How often a [fill] crosses the [ring] about a pad, where the outlines in [once] join nothing but the pad. */
+    private class Spokes(ring: Polyline, fill: PolygonSet, once: Collection<Int>) {
+        var joining = 0
         var lost = 0
-        var lostAt = pad.place
-        for (i in 0 until fill.outlineCount) {
-            val outline = fill.outline(i)
-            if (!outline.box.intersects(ring.box)) continue
-            val crossings = outline.crossings(ring).map { it.at }.distinct()
-            if (crossings.size < 2) continue
-            if (i in once) {
+            private set
+        var lostAt = Point.ZERO
+            private set
+
+        init {
+            for (i in 0 until fill.outlineCount) {
+                val outline = fill.outline(i)
+                val crossings = if (outline.box.intersects(ring.box)) outline.crossings(ring).map { it.at }.distinct() else emptyList()
+                if (crossings.size >= 2) add(crossings, isLost = i in once)
+            }
+        }
+
+        private fun add(crossings: List<Point>, isLost: Boolean) {
+            if (isLost) {
                 lost += crossings.size / 2
                 lostAt = Segment(crossings[0], crossings[1]).center
             } else {
-                spokes += crossings.size / 2
+                joining += crossings.size / 2
             }
         }
-        if (spokes == 0 && lost == 0) return
-        val drawn = pad.placed.pad.stack.shape(layer).primitives.count { it.isGuide && it.figure is Figure.Segment }
-        val name = desk.scope.facts.layerName(layer)
-        val wanted = if (drawn > 0) drawn else least
-        if (spokes >= wanted) return
-        if (drawn == 0) {
-            spokes += drawnSpokes(pad, ring, fill, layer, desk)
-            if (spokes == 0) {
-                spokes = lost
-                lost = 0
-            }
-            if (spokes >= wanted) return
+
+        fun countLostIfNoOther() {
+            if (joining > 0) return
+            joining = lost
+            lost = 0
         }
-        val what = if (drawn > 0) "custom spoke count" else "min spoke count"
-        val detail = if (lost > 0) {
-            "layer $name; $lost spokes connected to isolated island"
-        } else {
-            "layer $name; ${verdict.title} $what $wanted; actual $spokes"
-        }
-        desk.report(BoardCheck.STARVED_THERMAL, listOf(zone, pad), Place(if (lost > 0) lostAt else pad.place), layer, detail, verdict.rule)
     }
 
     /** How many tracks and drawn lines go from the inside of the [ring] about the pad to the [fill]. */

@@ -12,17 +12,7 @@ object StrokeFont : Font {
 
     override fun interline(height: Double): Double = height * INTERLINE * INTERLINE_FIT
 
-    override fun layOut(
-        text: String,
-        start: Int,
-        end: Int,
-        at: Point,
-        size: Point,
-        style: RunStyle,
-        placement: Placement,
-        sink: GlyphSink?,
-        bounds: Bounds?,
-    ): Point {
+    override fun layOut(run: TextRun, at: Point, size: Point, style: RunStyle, output: TextOutput): Point {
         var width = size.x.toDouble()
         var height = size.y.toDouble()
         var x = at.x
@@ -32,11 +22,11 @@ object StrokeFont : Font {
             height *= SCRIPT_SIZE
             y = (y + height * if (style.script == RunStyle.Script.SUBSCRIPT) SUBSCRIPT_DROP else SUPERSCRIPT_DROP).toInt()
         }
-        val pen = sink?.let { Pen(it, width, height, if (style.isItalic) ITALIC_TILT else 0.0, placement) }
+        val pen = output.sink?.let { Pen(it, width, height, if (style.isItalic) ITALIC_TILT else 0.0, output.placement) }
         var column = 0
-        var i = start
-        while (i < end) {
-            val code = text.codePointAt(i)
+        var i = run.start
+        while (i < run.end) {
+            val code = run.text.codePointAt(i)
             i += if (code > LAST_SHORT_CODE) 2 else 1
             when (code) {
                 TAB -> {
@@ -57,7 +47,7 @@ object StrokeFont : Font {
             }
             column++
         }
-        bounds?.add(at, Point(x - (width * GAP).rounded(), (y - height).toInt()))
+        output.bounds?.add(at, Point(x - (width * GAP).rounded(), (y - height).toInt()))
         return Point(x, at.y)
     }
 

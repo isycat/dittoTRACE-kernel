@@ -9,8 +9,11 @@ import dittotrace.files.id
 import dittotrace.files.properties
 import dittotrace.files.text
 import dittotrace.geometry.Point
+import dittotrace.geometry.isNotEmpty
 import dittotrace.model.Layer
+import dittotrace.model.displayOrder
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.list
 
 internal val ZONE_EDGES = mapOf(
     ZoneStyle.Edge.PLAIN to "none",
@@ -18,15 +21,28 @@ internal val ZONE_EDGES = mapOf(
     ZoneStyle.Edge.FULLY_HATCHED to "full",
 )
 
+private val PAD_JOINS = mapOf(ZoneJoin.SPOKES_FOR_HOLES to "thru_hole_only", ZoneJoin.SOLID to "yes", ZoneJoin.NONE to "no")
+
 internal fun SyntaxWriter.zone(zone: Zone, frame: WriteFrame): Unit = list("zone") {
-    val style = zone.style
     val rule = zone.rule
     if (zone.isOnCopper && rule == null && frame.isOnNet(zone.net)) text("net", frame.netName(zone.net))
     lockedFlag(zone)
-    val layers = frame.board?.let { zone.layers and it.layers.enabled } ?: zone.layers
-    if (layers.size > 1) layers(layers, frame, zone.isOnCopper) else layer(zone.layers.displayOrder().firstOrNull() ?: Layer.UNDEFINED)
-    if (zone.teardrop == null) id(zone.id)
-    if (zone.name.isNotEmpty() && zone.teardrop == null) text("name", zone.name)
+    layersOf(zone, frame)
+    if (zone.teardrop == null) {
+        id(zone.id)
+        if (zone.name.isNotEmpty()) text("name", zone.name)
+    }
+    style(zone)
+    if (rule != null) rule(rule)
+    fill(zone)
+    for (layer in zone.hatchOffsets.keys.sorted()) hatchOffset(layer, zone.hatchOffsets.getValue(layer))
+    for (line in zone.outline?.contours.orEmpty()) if (line.isNotEmpty()) list("polygon") { outline(line) }
+    fills(zone)
+    properties(zone.properties)
+}
+
+private fun SyntaxWriter.style(zone: Zone) {
+    val style = zone.style
     list("hatch") {
         word(ZONE_EDGES.getValue(style.edge))
         length(style.edgePitch)
@@ -36,19 +52,13 @@ internal fun SyntaxWriter.zone(zone: Zone, frame: WriteFrame): Unit = list("zone
         list("attr") { list("teardrop") { word("type", if (kind == Zone.Teardrop.AT_PAD) "padvia" else "track_end") } }
     }
     list("connect_pads") {
-        when (style.padJoin) {
-            ZoneJoin.SPOKES -> {}
-            ZoneJoin.SPOKES_FOR_HOLES -> word("thru_hole_only")
-            ZoneJoin.SOLID -> word("yes")
-            ZoneJoin.NONE -> word("no")
-        }
+        PAD_JOINS[style.padJoin]?.let { word(it) }
         lengths("clearance", style.clearance)
     }
     lengths("min_thickness", style.minWidth)
-    if (rule != null) rule(rule)
-    fill(zone)
-    for (layer in zone.hatchOffsets.keys.sorted()) hatchOffset(layer, zone.hatchOffsets.getValue(layer))
-    for (line in zone.outline?.contours.orEmpty()) if (line.isNotEmpty()) list("polygon") { outline(line) }
+}
+
+private fun SyntaxWriter.fills(zone: Zone) {
     for (layer in zone.layers) {
         val fill = zone.fills[layer] ?: continue
         fill.polygons.polygons.forEachIndexed { i, polygon ->
@@ -59,7 +69,6 @@ internal fun SyntaxWriter.zone(zone: Zone, frame: WriteFrame): Unit = list("zone
             }
         }
     }
-    properties(zone.properties)
 }
 
 internal fun SyntaxWriter.hatchOffset(layer: Layer, offset: Point) = list("property") {
@@ -144,4 +153,9 @@ private fun SyntaxWriter.thieving(thieving: ZoneStyle.Thieving) = list("thieving
     lengths("width", thieving.lineWidth)
     flag("stagger", thieving.isStaggered)
     number("orientation", thieving.angle.degrees)
+}
+
+private fun SyntaxWriter.layersOf(zone: Zone, frame: WriteFrame) {
+    val layers = frame.board?.let { zone.layers and it.layers.enabled } ?: zone.layers
+    if (layers.size > 1) layers(layers, frame, zone.isOnCopper) else layer(zone.layers.displayOrder().firstOrNull() ?: Layer.UNDEFINED)
 }

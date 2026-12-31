@@ -32,22 +32,21 @@ fun SheetDraft.withPinsMoved(symbol: Symbol, places: Map<LibraryPin, LibraryPin>
 data class SwapPins(override val path: String, val item: Int, val numbers: List<String>, override val seed: Uuid) : SheetCommand {
     override val name get() = "Swap Pins"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(listOf(item))?.let { return it }
-        val symbol = draft[item] as? Symbol ?: return Outcome.Refused("The item is not a symbol", listOf(item))
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(listOf(item))?.let(::refuse)
+        val symbol = draft[item] as? Symbol ?: refuse("The item is not a symbol", listOf(item))
         val project = schematic.settings.project
-        if (schematic.hierarchy.showing(path).size > 1) return Outcome.Refused("Several sheets show the symbol", listOf(item))
+        if (schematic.hierarchy.showing(path).size > 1) refuse("Several sheets show the symbol", listOf(item))
         if (symbol.instances.any { it.project.isNotEmpty() && it.project != project }) {
-            return Outcome.Refused("Other projects use the symbol", listOf(item))
+            refuse("Other projects use the symbol", listOf(item))
         }
         val pins = draft.file.pinsOf(symbol)
         val chosen = numbers.map { number ->
-            pins.find { it.number == number } ?: return Outcome.Refused("The symbol has no pin $number", listOf(item))
+            pins.find { it.number == number } ?: refuse("The symbol has no pin $number", listOf(item))
         }
-        if (chosen.distinct().size < 2) return Outcome.Refused("There are no two pins to swap", listOf(item))
+        if (chosen.distinct().size < 2) refuse("There are no two pins to swap", listOf(item))
         draft[item] = draft.withPinsMoved(symbol, chosen.indices.associate { chosen[it] to chosen[(it + 1) % chosen.size] })
         draft.settle(listOf(item))
-        return null
     }
 }
 
@@ -58,16 +57,16 @@ data class PinOf(val item: Int, val number: String)
 data class SwapPinLabels(override val path: String, val pins: List<PinOf>, override val seed: Uuid) : SheetCommand {
     override val name get() = "Swap Pin Labels"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
         val items = pins.map { it.item }.distinct()
-        draft.missing(items)?.let { return it }
-        if (pins.size < 2) return Outcome.Refused("There are no two pins")
+        draft.missing(items)?.let(::refuse)
+        if (pins.size < 2) refuse("There are no two pins")
         val labels = PinLabels(draft.file)
         val found = pins.map { (item, number) ->
-            val symbol = draft[item] as? Symbol ?: return Outcome.Refused("The item is not a symbol", listOf(item))
-            labels.of(symbol).find { (pin, _) -> pin.pin?.number == number }?.second ?: return PinLabels.refusal(listOf(item))
+            val symbol = draft[item] as? Symbol ?: refuse("The item is not a symbol", listOf(item))
+            labels.of(symbol).find { (pin, _) -> pin.pin?.number == number }?.second ?: refuse(PinLabels.refusal(listOf(item)))
         }
-        return draft.changeTexts(found.indices.associate { found[it] to found[(it + 1) % found.size].text })
+        draft.changeTexts(found.indices.associate { found[it] to found[(it + 1) % found.size].text })?.let(::refuse)
     }
 }
 
@@ -78,21 +77,21 @@ data class SwapPinLabels(override val path: String, val pins: List<PinOf>, overr
 data class SwapUnitLabels(override val path: String, val units: List<Int>, override val seed: Uuid) : SheetCommand {
     override val name get() = "Swap Unit Labels"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.missing(units)?.let { return it }
-        val symbols = units.map { draft[it] as? Symbol ?: return Outcome.Refused("The item is not a symbol", listOf(it)) }
-        if (!schematic.isOnePart(symbols)) return Outcome.Refused("The items are not units of one part", units)
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.missing(units)?.let(::refuse)
+        val symbols = units.map { draft[it] as? Symbol ?: refuse("The item is not a symbol", listOf(it)) }
+        if (!schematic.isOnePart(symbols)) refuse("The items are not units of one part", units)
         val all = PinLabels(draft.file)
         val labels = symbols.mapIndexed { i, symbol ->
-            all.of(symbol).sortedBy { (pin, _) -> pin.at }.map { (_, label) -> label ?: return PinLabels.refusal(listOf(units[i])) }
+            all.of(symbol).sortedBy { (pin, _) -> pin.at }.map { (_, label) -> label ?: refuse(PinLabels.refusal(listOf(units[i]))) }
         }
-        if (labels.any { it.size != labels[0].size }) return Outcome.Refused("The units have different numbers of pins", units)
+        if (labels.any { it.size != labels[0].size }) refuse("The units have different numbers of pins", units)
         val texts = LinkedHashMap<Label, String>()
         labels.forEachIndexed { i, own ->
             val before = labels[(i + labels.size - 1) % labels.size]
             own.forEachIndexed { pin, label -> texts[label] = before[pin].text }
         }
-        return draft.changeTexts(texts)
+        draft.changeTexts(texts)?.let(::refuse)
     }
 
     private fun Schematic.isOnePart(symbols: List<Symbol>): Boolean {

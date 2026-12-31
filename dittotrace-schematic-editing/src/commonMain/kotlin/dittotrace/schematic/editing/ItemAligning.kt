@@ -23,15 +23,15 @@ data class AlignItems(
     val alignment: Alignment,
     override val seed: Uuid,
     val target: Int? = null,
-    val grid: Point = Point(12700, 12700),
+    val grid: Point = Point(x = 12700, y = 12700),
     val wires: WireMoves = WireMoves(),
 ) : SheetCommand {
     override val name get() = "Align"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
         val missing = items.filter { draft.find(it) == null }
-        if (missing.isNotEmpty()) return Outcome.Refused("Some items are not on the sheet", missing)
-        val view = schematic.viewOf(path) ?: return Outcome.Refused("No sheet shows $path")
+        if (missing.isNotEmpty()) refuse("Some items are not on the sheet", missing)
+        val view = schematic.viewOf(path) ?: refuse("No sheet shows $path")
         val inGroups = items.flatMapTo(HashSet()) { draft.withMembers(setOf(it)) - it }
         val blocks = (items - inGroups).map { handle ->
             val all = draft.withMembers(setOf(handle))
@@ -42,9 +42,9 @@ data class AlignItems(
                 all.any { draft.file.connectionPoints(draft[it]).isNotEmpty() },
             )
         }.filter { !it.box.isEmpty }
-        val goal = goalOf(blocks) ?: return null
+        val goal = goalOf(blocks) ?: return@edited
         val moves = blocks.filter { !it.isLocked }.associate { it.handle to step(goal - valueOf(it.box), it.isWired) }
-        return MoveItems(path, moves.filterValues { it != Point.ZERO }, seed, wires).edit(draft, schematic)
+        MoveItems(path, moves.filterValues { it != Point.ZERO }, seed, wires).edit(draft, schematic)?.let(::refuse)
     }
 
     private fun goalOf(blocks: List<Block>): Int? {

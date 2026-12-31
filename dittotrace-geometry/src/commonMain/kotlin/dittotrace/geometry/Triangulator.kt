@@ -39,11 +39,8 @@ internal class Triangulator(private val sourceOutline: Int) {
         if (holes.isEmpty()) first = ring.removeSpikes(first).orElse(first)
         ring.updateOrder(first)
         first = ring.straighten(first).orElse(first)
-        if (!clip(first, 0)) return null
-        return refined(mesh())
+        return if (clip(first, 0)) refined(mesh()) else null
     }
-
-    private fun Int.orElse(other: Int) = if (this == NONE) other else this
 
     private fun mesh() = TriangleMesh(points, triangles.toIntArray(), sourceOutline)
 
@@ -92,53 +89,62 @@ internal class Triangulator(private val sourceOutline: Int) {
     }
 
     /** The corner of the outline that the leftmost corner of a hole can see. */
+    private class Sight(var corner: Int, var x: Double)
+
     private fun bridgeTo(hole: Int, outer: Int): Int {
+        val sight = lookLeft(hole, outer)
+        return if (sight.corner == NONE || sight.x == ring.x[hole]) sight.corner else nearestToRay(hole, sight)
+    }
+
+    /** The side that is seen when looking left from [hole]: its right end, or the corner itself that is there. */
+    private fun lookLeft(hole: Int, outer: Int): Sight {
         val hx = ring.x[hole]
         val hy = ring.y[hole]
-        var qx = Double.NEGATIVE_INFINITY
-        var best = NONE
+        val sight = Sight(NONE, Double.NEGATIVE_INFINITY)
         ring.forEach(outer) { p ->
             val n = ring.next[p]
-            if (hy <= ring.y[p] && hy >= ring.y[n] && ring.y[n] != ring.y[p]) {
-                val at = ring.x[p] + (hy - ring.y[p]) * (ring.x[n] - ring.x[p]) / (ring.y[n] - ring.y[p])
-                if (at <= hx && at > qx) {
-                    qx = at
-                    if (at == hx) {
-                        if (hy == ring.y[p]) return p
-                        if (hy == ring.y[n]) return n
-                    }
-                    best = if (ring.x[p] < ring.x[n]) p else n
-                }
-            }
+            val isLevel = ring.y[n] == ring.y[p]
+            if (isLevel || hy > ring.y[p] || hy < ring.y[n]) return@forEach
+            val at = ring.x[p] + (hy - ring.y[p]) * (ring.x[n] - ring.x[p]) / (ring.y[n] - ring.y[p])
+            if (at > hx || at <= sight.x) return@forEach
+            if (at == hx && hy == ring.y[p]) return Sight(p, hx)
+            if (at == hx && hy == ring.y[n]) return Sight(n, hx)
+            sight.x = at
+            sight.corner = if (ring.x[p] < ring.x[n]) p else n
         }
-        if (best == NONE || hx == qx) return best
-        // Something may be in the way of that corner; then the one at the least angle to the ray is seen.
-        val mx = ring.x[best]
-        val my = ring.y[best]
+        return sight
+    }
+
+    /** Something may be in the way of the corner in [sight]; then the one at the least angle to the ray is seen. */
+    private fun nearestToRay(hole: Int, sight: Sight): Int {
+        val hx = ring.x[hole]
+        val hy = ring.y[hole]
+        var best = sight.corner
+        val corner = RealPoint(ring.x[best], ring.y[best])
+        val start = RealPoint(hx, hy)
+        val end = RealPoint(sight.x, hy)
+        val first = if (hy < corner.y) start else end
+        val last = if (hy < corner.y) end else start
         var least = Double.POSITIVE_INFINITY
         ring.forEach(best) { p ->
             val px = ring.x[p]
             val py = ring.y[p]
-            if (px < hx && px >= mx) {
-                val isInside = if (hy < my) {
-                    turn(hx, hy, mx, my, px, py) >= 0 && turn(mx, my, qx, hy, px, py) >= 0 && turn(qx, hy, hx, hy, px, py) >= 0
-                } else {
-                    turn(qx, hy, mx, my, px, py) >= 0 && turn(mx, my, hx, hy, px, py) >= 0 && turn(hx, hy, qx, hy, px, py) >= 0
-                }
-                if (isInside) {
-                    val slope = abs(hy - py) / (hx - px)
-                    val isBetter = slope < least || (slope == least && (px > ring.x[best] || (px == ring.x[best] && sectorHolds(best, p))))
-                    if (isBetter && ring.isLocallyInside(p, hole)) {
-                        best = p
-                        least = slope
-                    }
-                }
+            if (px >= hx || px < corner.x) return@forEach
+            val isInside = turn(first, corner, px, py) >= 0 && turn(corner, last, px, py) >= 0 && turn(last, first, px, py) >= 0
+            val slope = abs(hy - py) / (hx - px)
+            val isBetter = isInside && (slope < least || (slope == least && isNearer(p, best)))
+            if (isBetter && ring.isLocallyInside(p, hole)) {
+                best = p
+                least = slope
             }
         }
         return best
     }
 
-    private fun turn(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double) = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    /** Whether, of two corners at one angle to the ray, [p] is the one that is seen. */
+    private fun isNearer(p: Int, best: Int) = ring.x[p] > ring.x[best] || (ring.x[p] == ring.x[best] && sectorHolds(best, p))
+
+    private fun turn(a: RealPoint, b: RealPoint, x: Double, y: Double) = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
 
     private fun sectorHolds(m: Int, p: Int) =
         ring.area(ring.previous[m], m, ring.previous[p]) < 0 && ring.area(ring.next[p], m, ring.next[m]) < 0
@@ -160,57 +166,53 @@ internal class Triangulator(private val sourceOutline: Int) {
         val usesBlockers = ring.hasAtLeast(start, LEAST_TO_INDEX)
         while (ring.previous[p] != ring.next[p]) {
             if (usesBlockers && !ring.hasBlockers) ring.indexBlockers(p)
-            val ear = bestEar(p)
-            if (ear != NONE) {
-                val before = ring.previous[ear]
-                val after = ring.next[ear]
-                addTriangle(before, ear, after)
-                ring.remove(ear)
-                if (ring.isNewBlocker(before) || ring.isNewBlocker(after)) ring.dropBlockers()
-                // One corner is passed over, so that the triangles do not all fan out from the same one.
-                p = ring.next[after]
-                stop = p
-                continue
-            }
-            val before = ring.previous[p]
-            val after = ring.next[p]
-            val second = ring.next[after]
-            if (!ring.isSame(before, second) && ring.crosses(before, p, after, second) &&
-                ring.isLocallyInside(before, second) && ring.isLocallyInside(second, before)
-            ) {
-                addTriangle(before, p, second)
-                ring.remove(after)
-                ring.remove(p)
+            val rest = clipAt(p)
+            p = rest.orElse(ring.next[p])
+            if (rest != NONE) {
+                stop = rest
+            } else if (p == stop && ring.previous[p] != ring.next[p]) {
+                // A whole round found no ear.
                 ring.dropBlockers()
-                p = second
-                stop = second
-                continue
-            }
-            p = after
-            if (p != stop || ring.previous[p] == ring.next[p]) continue
-            // A whole round found no ear.
-            ring.dropBlockers()
-            if (pass == 2) {
                 // Points put in along the sides in the first pass are in line and go again here.
-                val left = ring.removeFlat(p)
+                val left = if (pass == 2) ring.removeFlat(p) else NONE
                 if (left != NONE) {
-                    if (ring.next[left] == ring.previous[left]) {
-                        p = left
-                        break
-                    }
                     p = left
                     stop = left
-                    continue
+                } else if (++pass < LAST_PASS) {
+                    divideSides(p, pass)
+                } else {
+                    return split(p, depth + 1) && isUsedUp(p)
                 }
             }
-            if (++pass < LAST_PASS) {
-                divideSides(p, pass)
-                continue
-            }
-            if (!split(p, depth + 1)) return false
-            break
         }
         return isUsedUp(p)
+    }
+
+    /** Cuts off an ear at [p] or two sides that cross there, and returns the corner to go on from, or [NONE]. */
+    private fun clipAt(p: Int): Int {
+        val ear = bestEar(p)
+        if (ear != NONE) return cutEar(ear)
+        val before = ring.previous[p]
+        val after = ring.next[p]
+        val second = ring.next[after]
+        val isCrossed = !ring.isSame(before, second) && ring.crosses(before, p, after, second) &&
+            ring.isLocallyInside(before, second) && ring.isLocallyInside(second, before)
+        if (!isCrossed) return NONE
+        addTriangle(before, p, second)
+        ring.remove(after)
+        ring.remove(p)
+        ring.dropBlockers()
+        return second
+    }
+
+    private fun cutEar(ear: Int): Int {
+        val before = ring.previous[ear]
+        val after = ring.next[ear]
+        addTriangle(before, ear, after)
+        ring.remove(ear)
+        if (ring.isNewBlocker(before) || ring.isNewBlocker(after)) ring.dropBlockers()
+        // One corner is passed over, so that the triangles do not all fan out from the same one.
+        return ring.next[after]
     }
 
     /** Whether what is left of a ring is nothing, or so little that it does not matter. */
@@ -330,13 +332,17 @@ internal class Triangulator(private val sourceOutline: Int) {
     private fun isGoodSplit(a: Int, b: Int): Boolean {
         if (ring.hasTwinInOrder(a) || ring.hasTwinInOrder(b)) return false
         if (ring.number[ring.next[a]] == ring.number[b] || ring.number[ring.previous[a]] == ring.number[b]) return false
-        if (!ring.isLocallyInside(a, b) || !ring.isLocallyInside(b, a)) return false
+        if (!ring.isLocallyInside(a, b) || !ring.isLocallyInside(b, a) || !hasExtent(a, b)) return false
+        return ring.isMiddleInside(a, b) && ring.ringArea(a, b) > 0 && ring.ringArea(b, a) > 0 && !crossesRing(a, b)
+    }
+
+    /** Whether a cut between the two corners leaves something on either side. */
+    private fun hasExtent(a: Int, b: Int): Boolean {
         val beforeA = ring.previous[a]
         val beforeB = ring.previous[b]
         val hasWidth = ring.area(beforeA, a, beforeB) != 0.0 || ring.area(a, beforeB, b) != 0.0
-        val hasLength = ring.isSame(a, b) && ring.area(beforeA, a, ring.next[a]) > 0 && ring.area(beforeB, b, ring.next[b]) > 0
-        if (!hasWidth && !hasLength) return false
-        return ring.isMiddleInside(a, b) && ring.ringArea(a, b) > 0 && ring.ringArea(b, a) > 0 && !crossesRing(a, b)
+        return hasWidth ||
+            (ring.isSame(a, b) && ring.area(beforeA, a, ring.next[a]) > 0 && ring.area(beforeB, b, ring.next[b]) > 0)
     }
 
     /** Whether the line between two corners crosses a side of the polygon as it was given. */
@@ -344,8 +350,8 @@ internal class Triangulator(private val sourceOutline: Int) {
         val number = ring.number
         for (p in 0 until ringVertices) {
             val q = if (p + 1 == ringVertices) 0 else p + 1
-            if (number[p] == number[a] || number[p] == number[b] || number[q] == number[a] || number[q] == number[b]) continue
-            if (ring.crosses(p, q, a, b)) return true
+            val sharesEnd = number[p] == number[a] || number[p] == number[b] || number[q] == number[a] || number[q] == number[b]
+            if (!sharesEnd && ring.crosses(p, q, a, b)) return true
         }
         return false
     }

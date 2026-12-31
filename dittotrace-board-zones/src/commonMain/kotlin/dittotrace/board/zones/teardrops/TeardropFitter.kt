@@ -94,24 +94,31 @@ internal class TeardropFitter(
 
         fun tried(widest: Int) = checked(outlines.outline(style.copy(widest = widest), place.track, place.source, target))
         val whole = outlines.outline(style, place.track, place.source, target) ?: return null
-        checked(whole)?.let { return FittedOutline(it, areas) }
-        var widest = (target.width * style.widthRatio).rounded().let { if (style.widest > 0) min(style.widest, it) else it }
-        var width = place.track.width
-        if (width >= widest) return null
-        var best = tried(width) ?: return null
+        val best = checked(whole) ?: widest(place.track.width, target.widest(style), ::tried)
+        return best?.let { FittedOutline(it, areas) }
+    }
+
+    /** The widest outline that [tried] gives for a width from [least] on and below [most]. */
+    private fun widest(least: Int, most: Int, tried: (Int) -> Polyline?): Polyline? {
+        var best = (if (least < most) tried(least) else null) ?: return null
+        var width = least
+        var tooWide = most
         repeat(WIDTH_STEPS) {
-            if (widest - width <= 1) return@repeat
-            val middle = width + (widest - width) / 2
+            if (tooWide - width <= 1) return best
+            val middle = width + (tooWide - width) / 2
             val outline = tried(middle)
             if (outline == null) {
-                widest = middle
+                tooWide = middle
             } else {
                 width = middle
                 best = outline
             }
         }
-        return FittedOutline(best, areas)
+        return best
     }
+
+    private fun TeardropEnd.widest(style: TeardropStyle): Int =
+        (width * style.widthRatio).rounded().let { if (style.widest > 0) min(style.widest, it) else it }
 
     /** Whether one of [areas], teardrops at [place], comes too near to copper that was [added]. */
     fun touches(place: TeardropPlace, areas: List<PolygonSet>, added: AddedCopper): Boolean =

@@ -4,6 +4,7 @@ import dittotrace.drawing.Figure
 import dittotrace.drawing.Graphic
 import dittotrace.drawing.StyledText
 import dittotrace.geometry.Point
+import dittotrace.geometry.toList
 import dittotrace.model.compareNatural
 import kotlin.math.abs
 
@@ -88,16 +89,20 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
         is LibraryGraphic -> 0
         is LibraryText -> 1
         is LibraryTextBox -> 2
-        is LibraryPin -> 3
+        is LibraryPin -> LAST_KIND
     }
 
     private val GRAPHICS: Comparator<LibraryGraphic> = compareBy<LibraryGraphic> { it.isPrivate }
         .thenBy { it.graphic.figure.anchor }
-        .thenComparator { a, b -> compareGraphics(a.graphic, b.graphic) }
+        .thenComparator(::compareProperties)
+        .thenComparator { a, b -> BY_GRAPHIC.compare(a.graphic, b.graphic) }
 
-    private val TEXTS: Comparator<LibraryText> = compareBy<LibraryText> { it.at }.thenBy { it.content.text }
+    private val TEXTS: Comparator<LibraryText> = compareBy<LibraryText> {
+        it.at
+    }.thenComparator(::compareProperties).thenBy { it.content.text }
 
     private val BOXES: Comparator<LibraryTextBox> = compareBy<LibraryTextBox> { it.box.start }
+        .thenComparator(::compareProperties)
         .thenBy { it.box.margins.left }
         .thenBy { it.box.margins.top }
         .thenBy { it.box.margins.right }
@@ -105,6 +110,7 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
         .thenBy { it.box.content.text }
 
     private val PINS: Comparator<LibraryPin> = compareBy<LibraryPin> { it.isPrivate }
+        .thenComparator(::compareProperties)
         .thenComparator { a, b -> compareNatural(a.number, b.number) }
         .thenBy { it.at }
         .thenBy { it.length }
@@ -119,6 +125,17 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
         .thenBy { it.alternates.size }
         .thenComparator { a, b -> compareAlternates(a.alternates.values.sortedBy { it.name }, b.alternates.values.sortedBy { it.name }) }
 
+    /** Items without properties of their own come first, and of others those whose first property that differs is the later one. */
+    private fun compareProperties(a: LibraryItem, b: LibraryItem): Int {
+        if (a.properties == b.properties) return 0
+        val mine = a.setProperties()
+        val theirs = b.setProperties()
+        val i = mine.indices.firstOrNull { it >= theirs.size || mine[it] != theirs[it] } ?: return mine.size.compareTo(theirs.size)
+        return if (i >= theirs.size) 1 else compareValuesBy(theirs[i], mine[i], { it.first }, { it.second })
+    }
+
+    private fun LibraryItem.setProperties() = properties.toList().filter { it.second.isNotEmpty() }.sortedBy { it.first }
+
     private fun compareAlternates(a: List<PinAlternate>, b: List<PinAlternate>): Int = a.zip(b) { mine, theirs ->
         compareValuesBy(mine, theirs, PinAlternate::name, PinAlternate::type, PinAlternate::shape)
     }.firstOrNull { it != 0 } ?: 0
@@ -128,28 +145,26 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
 
     private fun compareNear(a: Point, b: Point): Int = compareNear(a.x, b.x).let { if (it != 0) it else compareNear(a.y, b.y) }
 
-    private fun compareGraphics(a: Graphic, b: Graphic): Int {
-        val mine = marksOf(a.figure)
-        val theirs = marksOf(b.figure)
-        for (i in 0 until ENDS) compareNear(mine[i], theirs[i]).let { if (it != 0) return it }
-        val rank = rankOf(a.figure).compareTo(rankOf(b.figure))
-        if (rank != 0) return rank
-        val rounding = compareValuesBy(a, b) { (it.figure as? Figure.Rectangle)?.cornerRadius ?: 0 }
-        if (rounding != 0) return rounding
-        if (mine.size != theirs.size) return mine.size.compareTo(theirs.size)
-        for (i in ENDS until mine.size) compareNear(mine[i], theirs[i]).let { if (it != 0) return it }
-        val byWidth = compareNear(a.stroke.width, b.stroke.width)
-        return if (byWidth != 0) byWidth else compareValuesBy(a, b, { it.stroke.style }, { it.fill.kind })
-    }
+    private val BY_GRAPHIC = Comparator<Graphic> { a, b -> compareMarks(marksOf(a.figure).take(ENDS), marksOf(b.figure).take(ENDS)) }
+        .thenBy { rankOf(it.figure) }
+        .thenBy { (it.figure as? Figure.Rectangle)?.cornerRadius ?: 0 }
+        .thenBy { marksOf(it.figure).size }
+        .thenComparator { a, b -> compareMarks(marksOf(a.figure), marksOf(b.figure)) }
+        .thenComparator { a, b -> compareNear(a.stroke.width, b.stroke.width) }
+        .thenBy { it.stroke.style }
+        .thenBy { it.fill.kind }
 
-    private fun rankOf(figure: Figure): Int = when (figure) {
-        is Figure.Segment -> 0
-        is Figure.Rectangle -> 1
-        is Figure.Arc -> 2
-        is Figure.Circle -> 3
-        is Figure.Polygon -> 4
-        is Figure.Bezier -> 5
-        is Figure.Ellipse -> if (figure.isArc) 7 else 6
+    private fun compareMarks(a: List<Point>, b: List<Point>): Int =
+        a.indices.firstNotNullOfOrNull { i -> compareNear(a[i], b[i]).takeIf { it != 0 } } ?: 0
+
+    private fun rankOf(figure: Figure): Int = FIGURE_ORDER.indexOf(figure::class).let {
+        if (figure is Figure.Ellipse &&
+            figure.isArc
+        ) {
+            it + 1
+        } else {
+            it
+        }
     }
 
     /** The points that tell two figures of a kind apart, the two that tell any two apart first. */
@@ -171,4 +186,15 @@ internal object LibraryItemOrder : Comparator<LibraryItem> {
 
     private const val ENDS = 2
     private const val TOLERANCE = 2
+
+    private const val LAST_KIND = 3
+    private val FIGURE_ORDER = listOf(
+        Figure.Segment::class,
+        Figure.Rectangle::class,
+        Figure.Arc::class,
+        Figure.Circle::class,
+        Figure.Polygon::class,
+        Figure.Bezier::class,
+        Figure.Ellipse::class,
+    )
 }

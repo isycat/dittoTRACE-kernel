@@ -2,6 +2,7 @@ package dittotrace.routing
 
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
+import dittotrace.geometry.distanceTo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

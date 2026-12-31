@@ -5,6 +5,7 @@ import dittotrace.board.Constraint
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.toReal
 import dittotrace.maths.atan2
 import dittotrace.model.Uuid
 import kotlin.math.PI
@@ -30,16 +31,14 @@ private const val SAME_DIRECTION = 10 * PI / 180
 fun ConstraintPlaces.suggestedFor(shape: BoardShape, withAxis: Boolean = false): List<SuggestedConstraint> = Suggestions(this, shape).run {
     when (val figure = shape.figure) {
         is Figure.Circle -> bindCenter(figure.center)
-        is Figure.Ellipse -> if (figure.isArc) figure.curve().run { bindEnds(start, end) } else bindCenter(figure.center)
-        is Figure.Segment -> {
-            bindEnds(figure.start, figure.end)
-            if (withAxis) keepOnAxis(figure)
-        }
+        is Figure.Ellipse -> bind(figure)
+        is Figure.Segment -> bindEnds(figure.start, figure.end)
         is Figure.Arc -> bindEnds(figure.start, figure.end)
         is Figure.Bezier -> bindEnds(figure.start, figure.end)
         is Figure.Rectangle -> bindEnds(figure.start, figure.end)
         is Figure.Polygon -> Unit
     }
+    if (withAxis) (shape.figure as? Figure.Segment)?.let(::keepOnAxis)
     found
 }
 
@@ -70,6 +69,10 @@ private class Suggestions(private val places: ConstraintPlaces, private val shap
         }
     }
 
+    fun bind(ellipse: Figure.Ellipse) {
+        if (ellipse.isArc) ellipse.curve().run { bindEnds(start, end) } else bindCenter(ellipse.center)
+    }
+
     fun bindEnds(start: Point, end: Point) {
         val ends = listOf(Constraint.Anchor.START to start, Constraint.Anchor.END to end)
         val bindings = places.bindings(shape.id, start, end, AT)
@@ -78,10 +81,8 @@ private class Suggestions(private val places: ConstraintPlaces, private val shap
             touched += ends.first { it.first == anchor }.second to target.id
             suggest(Constraint.Kind.COINCIDENT, false, Constraint.Member(shape.id, anchor), target)
         }
-        for ((anchor, at) in ends) {
-            if (bindings.any { it.end == anchor }) continue
-            val outline = places.nearestOutline(at, AT, withCurves = true) ?: continue
-            if (outline.id == shape.id) continue
+        for ((anchor, at) in ends.filter { end -> bindings.none { it.end == end.first } }) {
+            val outline = places.nearestOutline(at, AT, withCurves = true)?.takeIf { it.id != shape.id } ?: continue
             val kind = if (outline.figure.isMiddle(at)) Constraint.Kind.MIDPOINT else Constraint.Kind.POINT_ON_LINE
             touched += at to outline.id
             suggest(kind, false, Constraint.Member(shape.id, anchor), Constraint.Member(outline.id))

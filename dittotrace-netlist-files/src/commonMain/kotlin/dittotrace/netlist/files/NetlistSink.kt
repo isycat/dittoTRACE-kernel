@@ -1,6 +1,7 @@
 package dittotrace.netlist.files
 
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.list
 
 /** Takes the elements of a netlist: the attributes of each come before its text and the elements in it. */
 internal interface NetlistSink {

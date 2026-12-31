@@ -20,12 +20,15 @@ internal fun netNameOf(pin: SymbolPin, owner: PinOwner, isAlone: Boolean): Strin
     } + ")"
 }
 
+private const val SPREAD_UP = 6
+private const val SPREAD_DOWN = 2
+
 /** Eight digits that tell the id from others, the same that KiCad has in the names of nets. */
 internal fun Uuid.hash32(): String {
     var hash = 0L
     for (word in longArrayOf(high, low)) {
         for (shift in LAST_BYTE downTo 0 step Byte.SIZE_BITS) {
-            hash = hash xor ((word ushr shift and BYTE) + GOLDEN + (hash shl 6) + (hash ushr 2))
+            hash = hash xor ((word ushr shift and BYTE) + GOLDEN + (hash shl SPREAD_UP) + (hash ushr SPREAD_DOWN))
         }
     }
     return hash.toUInt().toString(HEX).padStart(HEX_DIGITS, '0')

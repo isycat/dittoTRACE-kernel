@@ -17,7 +17,10 @@ import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
 import dittotrace.geometry.Transform
+import dittotrace.geometry.angleTo
+import dittotrace.geometry.lineDistance
 import dittotrace.geometry.mirrored
+import dittotrace.geometry.toReal
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId

@@ -4,6 +4,13 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.lengthTo
+import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.nearlyOverlaps
+import dittotrace.geometry.pointAlong
+import dittotrace.geometry.simplifyOnce
+import dittotrace.geometry.splitAt
+import dittotrace.geometry.squaredDistanceTo
 import kotlin.math.max
 
 /**
@@ -74,13 +81,15 @@ class TrackSpreader(private val board: World, private val settings: RoutingSetti
     override fun move(to: Point, end: RoutedItem?): Boolean {
         val world = base.branch()
         val nearest = root.path.nearestPoint(to)
-        if (nearest == start) return false
-        val head = world.cut(root, start, nearest) ?: return false
-        for (lane in lanes) world.takeOut(lane.part)
-        val away = moveAway(world, head) ?: return false
-        spread = settle(world, head, away) ?: return false
+        val head = if (nearest == start) null else world.cut(root, start, nearest)
+        spread = head?.let { spreadBeside(world, it) } ?: return false
         this.end = nearest
         return true
+    }
+
+    private fun spreadBeside(world: World, head: Line): World? {
+        for (lane in lanes) world.takeOut(lane.part)
+        return moveAway(world, head)?.let { settle(world, head, it) }
     }
 
     /** Leads each track around those before it with the distance they are to have, the nearest first. Null where one can not. */

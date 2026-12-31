@@ -4,6 +4,12 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point
 import dittotrace.geometry.collides
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isNotEmpty
+import dittotrace.geometry.last
+import dittotrace.geometry.resized
+import dittotrace.geometry.simplifyOnce
 
 /** What the shover may do with a line that is put in by [Shove.add]. */
 data class HeadPolicy(
@@ -105,11 +111,15 @@ internal class ShoveRun(
         }
         val item = hit.item
         if (item.isOf(Kinds.TRACK)) unwind(item as LinkedItem)
-        val rank = item.rank
-        if (rank >= 0 && rank > current.rank) {
-            if (item is RoutedVia) return yieldTo(current, item, hit)
-            if (item is RoutedSegment || item is RoutedArc) return yieldTo(current, item, hit)
+        val isStronger = item.rank >= 0 && item.rank > current.rank
+        return when {
+            isStronger && item is RoutedVia -> yieldTo(current, item, hit)
+            isStronger && item is LinkedItem -> yieldTo(current, item, hit)
+            else -> pushOrWalk(current, item, hit)
         }
+    }
+
+    private fun pushOrWalk(current: Line, item: RoutedItem, hit: Hit): Step {
         val step = when (item) {
             is RoutedSegment, is RoutedArc -> push(current, item)
             is RoutedVia -> pushVia(current, item, hit, current.rank - 1)
@@ -150,12 +160,14 @@ internal class ShoveRun(
         if (found.hasLockedPieces) return Step.WALK
         val old = tidied(found)
         val new = aside(current, old) ?: return Step.STUCK
-        if (obstacle is RoutedArc && new.path.length > MOST_ARC_GROWTH * old.path.length) return Step.WALK
-        new.rank = current.rank - 1
-        new.path = new.path.simplifyOnce()
-        unwind(old)
-        replace(old, new)
-        return pushed(new)
+        val isTooLong = obstacle is RoutedArc && new.path.length > MOST_ARC_GROWTH * old.path.length
+        if (!isTooLong) {
+            new.rank = current.rank - 1
+            new.path = new.path.simplifyOnce()
+            unwind(old)
+            replace(old, new)
+        }
+        return if (isTooLong) Step.WALK else pushed(new)
     }
 
     /** [line] without needless corners, which is changed in the world too. */
@@ -180,21 +192,29 @@ internal class ShoveRun(
 
     /** The way that [via] has to go to be out of the way of [by]. */
     private fun forceOn(via: RoutedVia, by: RoutedItem, hit: Hit): Point {
-        val needed = shover.clearance(by, via)
-        if (by is Solid) {
-            val shape = by.shape(0) ?: return Point.ZERO
-            return pushOut(via.shape(maxOf(by.layers.start, via.layers.start)).circle, shape, needed) ?: Point.ZERO
+        val force = when (by) {
+            is Solid -> by.shape(0)?.let {
+                pushOut(via.shape(maxOf(by.layers.start, via.layers.start)).circle, it, shover.clearance(by, via))
+            }
+
+            is Line -> forceOfLine(via, by, hit.fanoutWidth)
+
+            else -> null
         }
-        if (by !is Line) return Point.ZERO
+        return force ?: Point.ZERO
+    }
+
+    private fun forceOfLine(via: RoutedVia, by: Line, fanoutWidth: Int): Point? {
+        val needed = shover.clearance(by, via)
         val layer = by.layers.start
-        val wide = if (hit.fanoutWidth > via.diameter(layer)) via.with(form = via.form.withDiameter(layer, hit.fanoutWidth)) else via
+        val wide = if (fanoutWidth > via.diameter(layer)) via.with(form = via.form.withDiameter(layer, fanoutWidth)) else via
         val byVia = by.via?.let { other ->
             val viaClearance = shover.clearance(other, wide)
             other.shapeLayersWith(wide).mapNotNull { pushOut(wide.shape(it).circle, other.shape(it), viaClearance) }
                 .maxByOrNull { it.squaredLength }
         }
         if (byVia != null) return byVia
-        return if (by.segmentCount == 0) Point.ZERO else pushOut(wide.shape(layer).circle, by.path, needed + by.width / 2) ?: Point.ZERO
+        return if (by.segmentCount == 0) null else pushOut(wide.shape(layer).circle, by.path, needed + by.width / 2)
     }
 
     private fun move(via: RoutedVia, force: Point, rank: Int, isFirst: Boolean = false): Step {
@@ -202,27 +222,28 @@ internal class ShoveRun(
             isIdle = true
             return Step.DONE
         }
-        val joint = world.joint(via.at, via) ?: return Step.STUCK
-        if (!settings.shovesVias || via.isLocked) return Step.WALK
-        if (joint.isLocked) return Step.STUCK
+        val joint = world.joint(via.at, via)
+        if (joint != null && (!settings.shovesVias || via.isLocked)) return Step.WALK
+        if (joint == null || joint.isLocked) return Step.STUCK
         var to = via.at + force
         while (world.joint(to, via) != null) to += force.resized(2)
 
-        val fanout = ArrayList<Pair<Line, Line>>()
-        for (item in joint.links) {
-            if (!item.isOf(Kinds.TRACK)) continue
-            val found = world.assembleLine(item as LinkedItem, stopsAtLockedJoints = true)
+        val lines = joint.links.filter { it.isOf(Kinds.TRACK) }.map { world.assembleLine(it as LinkedItem, stopsAtLockedJoints = true) }
+        val isStuck = lines.any { it.line.hasLockedPieces }
+        return if (isStuck) Step.WALK else move(via, via.with(at = to).also { it.rank = rank }, lines, isFirst)
+    }
+
+    /** Puts [moved] in place of [via], and lets the [lines] from there end at it. */
+    private fun move(via: RoutedVia, moved: RoutedVia, lines: List<AssembledLine>, isFirst: Boolean): Step {
+        val fanout = lines.map { found ->
             val old = found.line
-            if (old.hasLockedPieces) return Step.WALK
             if (found.originIndex == 0) old.reverse()
             val new = old.copy()
             new.clearLinks()
-            new.dragCorner(to, new.path.indexOf(via.at))
+            new.dragCorner(moved.at, new.path.indexOf(via.at))
             new.path = new.path.simplifyOnce()
-            fanout += old to new
+            old to new
         }
-
-        val moved = via.with(at = to).also { it.rank = rank }
         if (!isFirst) unwind(via)
         replace(via, moved)
         if (fanout.isEmpty()) return pushed(Line.of(moved).also { it.link(moved) })
@@ -235,7 +256,7 @@ internal class ShoveRun(
             val origin = replace(old, new, allowsTwins = true)
             new.linkVia(moved)
             if (!isFirst) unwind(new)
-            new.rank = rank
+            new.rank = moved.rank
             origin.line = new.copy()
             if (!push(new)) return Step.STUCK
         }
@@ -270,13 +291,8 @@ internal class ShoveRun(
     private fun yieldTo(current: Line, via: RoutedVia, hit: Hit): Step {
         takeHitVia(current)
         val ownVia = current.via
-        if (ownVia != null) {
-            if (world.isInWay(via, ownVia, via.layers.start, ObstacleSearch.ALL, null)) return pushVia(current, via, hit, via.rank + 1)
-            val needed = shover.clearance(ownVia, via)
-            if (ownVia.shapeLayersWith(via).any { ownVia.shape(it).collides(via.shape(it), needed) }) {
-                return pushVia(current, via, hit, current.rank - 1)
-            }
-        }
+        val rankOfVia = if (ownVia == null) null else pushedRank(current, ownVia, via)
+        if (rankOfVia != null) return pushVia(current, via, hit, rankOfVia)
         unwind(current)
         val bare = current.copy()
         bare.clearLinks()
@@ -285,9 +301,17 @@ internal class ShoveRun(
         ownVia?.let(new::appendVia)
         val rank = current.rank
         replace(current, new)
-        if (!push(new)) return Step.STUCK
-        new.rank = rank
-        return Step.DONE
+        val isPushed = push(new)
+        if (isPushed) new.rank = rank
+        return if (isPushed) Step.DONE else Step.STUCK
+    }
+
+    /** The rank that [via] gets if the via at the end of [current] has to push it; null where the two do not touch. */
+    private fun pushedRank(current: Line, ownVia: RoutedVia, via: RoutedVia): Int? {
+        if (world.isInWay(via, ownVia, via.layers.start, ObstacleSearch.ALL, null)) return via.rank + 1
+        val needed = shover.clearance(ownVia, via)
+        val isTouching = ownVia.shapeLayersWith(via).any { ownVia.shape(it).collides(via.shape(it), needed) }
+        return if (isTouching) current.rank - 1 else null
     }
 
     /** [line] out of the way of [via] and of all that ends at it. */
@@ -307,32 +331,35 @@ internal class ShoveRun(
     /** Leads [current] around what does not move. */
     private fun walk(current: Line, hit: Hit): Step {
         val obstacle = hit.item
-        current.via?.let { end ->
-            val joint = world.joint(end.at, current) ?: return Step.STUCK
-            val via = joint.via
-            if (via != null && world.isInWay(via, obstacle, obstacle.layers.start, ObstacleSearch.ALL, null)) {
-                return pushVia(obstacle, via, hit, obstacle.rank - 1)
-            }
+        val end = current.via
+        val joint = end?.let { world.joint(it.at, current) }
+        val via = joint?.via
+        if (via != null && world.isInWay(via, obstacle, obstacle.layers.start, ObstacleSearch.ALL, null)) {
+            return pushVia(obstacle, via, hit, obstacle.rank - 1)
         }
-        val cluster = world.clusterAround(obstacle, current.layers.start, MOST_CLUSTER_GROWTH)
-        val walkaround = Walkaround(world, settings.walkaroundSteps)
-        walkaround.onlyAround = (cluster.items + cluster.items.mapNotNull { it.hole }).toSet()
-        val walk = walkaround.route(current, listOf(Walkaround.Way.SHORTEST)).getValue(Walkaround.Way.SHORTEST)
-        if (walk.state != Walkaround.State.DONE) return Step.STUCK
-        val new = walk.line
-        new.clearLinks()
-        new.unmark()
-        new.path = new.path.simplifyOnce()
-        if (new.hasLoops) return Step.STUCK
-        // The line that is being shoved has to have a way out still.
-        val first = pending.firstOrNull() ?: return Step.STUCK
-        val isFree = !world.isInWay(first, new, first.layers.start, ObstacleSearch.ALL, null) || aside(new, first) != null
-        if (!isFree) return Step.STUCK
+        val new = (if (end != null && joint == null) null else wayAround(current, obstacle)) ?: return Step.STUCK
         val rank = if (settings.jumpsOverObstacles) current.rank - 1 else current.rank + SOLID_RANK
         replace(current, new)
         new.rank = rank
         drop(pending.lastIndex)
         return pushed(new)
+    }
+
+    /** [current] led around [obstacle] and what is next to that, where the line that is being shoved has a way out still. */
+    private fun wayAround(current: Line, obstacle: RoutedItem): Line? {
+        val cluster = world.clusterAround(obstacle, current.layers.start, MOST_CLUSTER_GROWTH)
+        val walkaround = Walkaround(world, settings.walkaroundSteps)
+        walkaround.onlyAround = (cluster.items + cluster.items.mapNotNull { it.hole }).toSet()
+        val walk = walkaround.route(current, listOf(Walkaround.Way.SHORTEST)).getValue(Walkaround.Way.SHORTEST)
+        if (walk.state != Walkaround.State.DONE) return null
+        val new = walk.line
+        new.clearLinks()
+        new.unmark()
+        new.path = new.path.simplifyOnce()
+        val first = pending.firstOrNull()
+        if (new.hasLoops || first == null) return null
+        val isFree = !world.isInWay(first, new, first.layers.start, ObstacleSearch.ALL, null) || aside(new, first) != null
+        return if (isFree) new else null
     }
 
     // Bookkeeping.

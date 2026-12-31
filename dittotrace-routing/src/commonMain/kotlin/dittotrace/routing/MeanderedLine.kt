@@ -3,7 +3,13 @@ package dittotrace.routing
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
 import dittotrace.geometry.collides
+import dittotrace.geometry.contains
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.isNearlyParallelTo
+import dittotrace.geometry.last
+import dittotrace.geometry.resized
 import dittotrace.routing.MeanderShape.Kind
 import kotlin.math.abs
 
@@ -61,19 +67,18 @@ internal class MeanderedLine(
             val shape = newShape()
             val left = left
             val goesBothWays = !host.settings.isSingleSided
-            val spacing = shape.spacing
-            when {
-                goesBothWays && left > 3.0 * spacing -> when {
-                    isTurning -> goOn(shape)
-                    !start(shape) && !single(shape) -> return skip()
-                }
-                goesBothWays && hasStarted -> {
-                    if (shape.fit(Kind.FINISH, along, last, side)) add(shape)
-                    return false
-                }
-                isTurning || left <= 2.0 * spacing || !single(shape) -> return skip()
+            val hasRoom = left > 2.0 * shape.spacing
+            val isLong = goesBothWays && left > 3.0 * shape.spacing
+            if (!isLong && goesBothWays && hasStarted) {
+                if (shape.fit(Kind.FINISH, along, last, side)) add(shape)
+                return false
             }
-            return true
+            if (isLong && isTurning) {
+                goOn(shape)
+                return true
+            }
+            val isAdded = if (isLong) start(shape) || single(shape) else !isTurning && hasRoom && single(shape)
+            return isAdded || skip()
         }
 
         private fun start(shape: MeanderShape): Boolean {
@@ -157,22 +162,19 @@ internal class MeanderedLine(
         var most = 0L
         var least = 0L
         var isDone = false
-        for (shape in shapes) {
-            if (shape.kind == Kind.CORNER) continue
+        for (shape in shapes.filter { it.kind != Kind.CORNER }) {
             val lastKind = if (shape.kind == Kind.START || shape.kind == Kind.SINGLE) Kind.SINGLE else Kind.FINISH
             val asLast = shape.copy()
             asLast.kind = lastKind
             asLast.rebuild()
-            if (most + asLast.gain > wanted) {
-                if (isDone) {
-                    shape.empty()
-                } else {
-                    shape.kind = lastKind
-                    shape.rebuild()
-                    if (lastKind == Kind.SINGLE && least + shape.leastGain() >= wanted) shape.empty()
-                    isDone = true
-                }
+            val isBeyond = most + asLast.gain > wanted
+            if (isBeyond && !isDone) {
+                shape.kind = lastKind
+                shape.rebuild()
             }
+            val isOneTooMany = lastKind == Kind.SINGLE && least + shape.leastGain() >= wanted
+            if (isBeyond && (isDone || isOneTooMany)) shape.empty()
+            isDone = isDone || isBeyond
             most += shape.gain
             least += shape.leastGain()
         }

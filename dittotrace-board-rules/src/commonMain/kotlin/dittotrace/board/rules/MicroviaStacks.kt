@@ -3,6 +3,7 @@ package dittotrace.board.rules
 import dittotrace.board.Board
 import dittotrace.board.Via
 import dittotrace.model.Layer
+import dittotrace.model.copperStack
 import kotlin.math.floor
 import kotlin.math.sqrt
 

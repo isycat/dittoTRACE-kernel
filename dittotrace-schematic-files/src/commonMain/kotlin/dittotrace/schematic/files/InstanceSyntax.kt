@@ -3,13 +3,18 @@ package dittotrace.schematic.files
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
 import dittotrace.files.flag
+import dittotrace.files.lists
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyText
 import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.model.LibraryId
 import dittotrace.model.UuidPath
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.PinMapChoice
 import dittotrace.schematic.Variant
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.list
 
 /** Reads the lists of an item's places in each project. [read] takes the rest of the list that starts with a path. */
 internal inline fun KicadReader.instances(read: (project: String, path: UuidPath) -> Unit) = lists { list ->
@@ -63,7 +68,7 @@ private fun KicadReader.variantField(fields: MutableMap<String, String>) {
     fields[name] = value
 }
 
-/** Writes instances in a list for each project, which is the one that the first step of their paths names. */
+/** Writes instances in a list for each project, which is the one that the first step of their paths names, and in their order there. */
 internal inline fun <T> SyntaxWriter.instances(
     instances: List<T>,
     crossinline path: (T) -> UuidPath,
@@ -73,11 +78,10 @@ internal inline fun <T> SyntaxWriter.instances(
     val groups = instances.filter { path(it).steps.isNotEmpty() }.groupBy { path(it).steps.first() }
     if (groups.isEmpty()) return
     list("instances") {
-        for (root in groups.keys.sorted()) {
-            val group = groups.getValue(root)
+        for (group in groups.values) {
             list("project") {
                 string(project(group.first()))
-                for (instance in group.sortedBy { path(it) }) {
+                for (instance in group) {
                     list("path") {
                         string(path(instance).toString())
                         write(instance)

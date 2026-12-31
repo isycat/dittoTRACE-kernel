@@ -8,6 +8,7 @@ import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.toList
 import dittotrace.handles.HandleId
 import dittotrace.model.Command
 import dittotrace.model.Outcome

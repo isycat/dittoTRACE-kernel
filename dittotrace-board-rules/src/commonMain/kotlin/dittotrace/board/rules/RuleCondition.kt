@@ -19,14 +19,14 @@ internal fun interface ItemTerm {
 }
 
 /** When a rule holds: an expression in the language of KiCad's rules, ready to be asked. */
-class RuleCondition private constructor(val text: String, private val term: Term?, use: Use) {
+class RuleCondition private constructor(val text: String, private val term: Term?, private val lead: Term?, use: Use) {
     /** What a condition asks for, by which it can be told when to ask it again. */
     internal class Use {
         var pair = false
         var secondItem = false
         var places = false
         var moreThanNets = false
-        var others = false
+        val others = HashSet<OtherThings>()
     }
 
     /** Whether it can only be asked about two items. */
@@ -41,8 +41,8 @@ class RuleCondition private constructor(val text: String, private val term: Term
     /** Whether the answer is the same for all items of the same nets. */
     val readsOnlyNets: Boolean = !use.moreThanNets
 
-    /** Whether the answer can depend on more than the items it is about, such as on areas or groups. */
-    val readsOthers: Boolean = use.others
+    /** What the answer can depend on beside the items it is about. */
+    internal val others: Set<OtherThings> = use.others
 
     /** Whether the condition holds, for the items in either order. */
     fun holds(question: RuleQuestion): Boolean = term == null || term.value(question).isTrue ||
@@ -50,6 +50,9 @@ class RuleCondition private constructor(val text: String, private val term: Term
 
     /** Whether the condition holds for the items in their order. */
     internal fun holdsInOrder(question: RuleQuestion): Boolean = term == null || term.value(question).isTrue
+
+    /** False where the condition holds for no pair in which the item of [question] comes first, whatever the other one is. */
+    internal fun mayHoldFirst(question: RuleQuestion): Boolean = lead == null || lead.value(question).isTrue
 
     /** The value for the items in their order, for expressions that are no conditions. */
     internal fun value(question: RuleQuestion): RuleValue = term?.value(question) ?: RuleValue.YES
@@ -69,7 +72,18 @@ class RuleCondition private constructor(val text: String, private val term: Term
             val compiler = RuleCompiler(units)
             val term = tree?.let(compiler::compile)
             return Parsed(
-                if (compiler.faults.isEmpty()) RuleCondition(text, term, compiler.use) else null,
+                if (compiler.faults.isEmpty()) {
+                    RuleCondition(
+                        text,
+                        term,
+                        tree?.let {
+                            RuleCompiler(units).lead(it)
+                        },
+                        compiler.use,
+                    )
+                } else {
+                    null
+                },
                 compiler.faults,
                 compiler.doubts,
             )
@@ -122,6 +136,23 @@ internal class RuleCompiler(private val units: RuleUnits) {
         return term
     }
 
+    /** What [tree] asks of the first item alone, all of which has to be so for the whole to hold; null where it asks nothing. */
+    fun lead(tree: Syntax): Term? {
+        if (tree !is Syntax.Pair || tree.sign != Syntax.Sign.AND) return if (tree.isAboutFirst) term(tree) else null
+        val left = lead(tree.left) ?: return lead(tree.right)
+        val right = lead(tree.right) ?: return left
+        return Term { RuleValue.of(left.value(it).isTrue && right.value(it).isTrue) }
+    }
+
+    /** Whether it reads nothing but properties of the first item. */
+    private val Syntax.isAboutFirst: Boolean get() = when (this) {
+        is Syntax.Measure, is Syntax.Quoted -> true
+        is Syntax.Name -> path.size > 1 && path[0].text == "A"
+        is Syntax.Not -> of.isAboutFirst
+        is Syntax.Pair -> left.isAboutFirst && right.isAboutFirst
+        is Syntax.Call -> false
+    }
+
     private fun term(tree: Syntax): Term = when (tree) {
         is Syntax.Measure -> {
             if (tree.text.isNotEmpty()) numbers += tree
@@ -146,10 +177,14 @@ internal class RuleCompiler(private val units: RuleUnits) {
         val words = name.path.map { it.text }
         if (words.size == 1) return lone(name)
         val field = name.path.last()
-        if (words[0] == "L" && words.size == 2 && field.text.equals("layer", ignoreCase = true)) return layer()
-        val owner = name.path.dropLast(1)
-        val item = if (words[0] == "A" || words[0] == "B") item(owner) else null
-        if (item == null) return fault(name.at, "Unrecognized item '${owner.joinToString(".") { it.text }}'")
+        val isLayer = words[0] == "L" && words.size == 2 && field.text.equals("layer", ignoreCase = true)
+        return if (isLayer) layer() else property(name.path.dropLast(1), field, name.at)
+    }
+
+    /** The property [field] of the item that [owner] names. */
+    private fun property(owner: List<Syntax.Word>, field: Syntax.Word, at: Int): Term {
+        val item = if (owner[0].text == "A" || owner[0].text == "B") item(owner) else null
+        if (item == null) return fault(at, "Unrecognized item '${owner.joinToString(".") { it.text }}'")
         val property = RuleProperty.find(field.text) ?: return fault(field.at, "Unrecognized property '${field.text}'")
         val isOfNet = owner.size == 1 && NET_FIELDS.any { it.equals(field.text, ignoreCase = true) }
         if (!isOfNet) use.moreThanNets = true
@@ -204,7 +239,7 @@ internal class RuleCompiler(private val units: RuleUnits) {
         }
         if (!function.isAboutNets) {
             use.moreThanNets = true
-            use.others = true
+            use.others += function.othersFor(call.arguments)
         }
         if (function.isAboutPlaces) use.places = true
         val arguments = call.arguments.map(::term)
@@ -218,6 +253,12 @@ internal class RuleCompiler(private val units: RuleUnits) {
             val asked = item.item(question)
             if (missing != null || asked == null) function.nothing else function.answer(question, asked, texts)
         }
+    }
+
+    /** A class of parts can come from anywhere, and so can what an argument that is worked out names. */
+    private fun RuleFunction.othersFor(arguments: List<Syntax>): OtherThings {
+        val isPlain = arguments.all { it is Syntax.Quoted && !it.text.startsWith(CLASS_SELECTOR, ignoreCase = true) }
+        return if (isPlain || others == OtherThings.NONE) others else OtherThings.ANYTHING
     }
 
     private fun RuleValue.asText(): String = if (this is RuleValue.Number) number.toString() else text

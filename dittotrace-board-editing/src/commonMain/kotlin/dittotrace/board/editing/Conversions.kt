@@ -32,8 +32,11 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.resized
 import dittotrace.geometry.simplify
 import dittotrace.geometry.unite
 import dittotrace.maths.rounded

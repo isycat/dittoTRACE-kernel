@@ -14,8 +14,12 @@ import dittotrace.board.Via
 import dittotrace.board.Zone
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.IntList
+import dittotrace.geometry.outline
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.Table
+import dittotrace.work.forEachInParallel
+import dittotrace.work.mapInParallel
 
 /**
  * What the copper of [board] joins. It does not change: [after] makes that of an edited board from it, for which only what
@@ -23,16 +27,17 @@ import dittotrace.model.Table
  */
 class Connectivity private constructor(
     val board: Board,
-    private val nodes: Table<Node>,
-    private val links: Table<IntArray>,
-    private val tree: BoxTree,
-    /** The nodes of an item of the board, by its handle. */
-    private val byItem: Table<IntArray>,
+    private val graph: Graph,
     private val byNet: Table<IntArray>,
     private val wirings: Table<NetWiring>,
     /** Nodes whose nets may not suit what they are joined to. */
     private val unsettled: IntArray,
 ) {
+    private val nodes: Table<Node> get() = graph.nodes
+    private val links: Table<IntArray> get() = graph.links
+    private val tree: BoxTree get() = graph.tree
+    private val byItem: Table<IntArray> get() = graph.byItem
+
     /** What is joined on [net], and the shortest lines that would join the rest. */
     fun wiring(net: Int): NetWiring = wirings.find(net) ?: NetWiring.NONE
 
@@ -40,18 +45,25 @@ class Connectivity private constructor(
     fun forEachChangedNet(older: Connectivity, action: (Int) -> Unit) = wirings.changesSince(older.wirings) { net, _, _ -> action(net) }
 
     /** How many lines are still to be routed. */
-    val gapCount: Int get() = wirings.items.sumOf { it.gaps.size }
+    val gapCount: Int get() {
+        val all = wirings.items.toList()
+        return mapInParallel(all.chunked(CHUNK)) { chunk -> chunk.sumOf { it.gaps.size } }.sum()
+    }
 
     fun nodes(key: ItemKey): List<Node> = ids(key).map(nodes::get)
 
     /** The nodes of the item of the board under [handle]: those of all pads of a footprint. */
     fun nodesOfItem(handle: Int): List<Node> = byItem.find(handle)?.map(nodes::get).orEmpty()
 
-    private fun ids(key: ItemKey): List<Int> = byItem.find(key.handle)?.filter { nodes[it].key == key }.orEmpty()
+    private fun ids(key: ItemKey): List<Int> {
+        val ids = byItem.find(key.handle) ?: return emptyList()
+        if (key.part == ItemKey.Part.WHOLE) return ids.asList()
+        return listOfNotNull(ids.search { nodes[it].key.compareTo(key) })
+    }
 
     /** The nodes whose copper meets [node]'s, whatever their nets. */
     fun neighbours(node: Node): List<Node> {
-        val id = byItem.find(node.key.handle)?.firstOrNull { nodes[it].compareTo(node) == 0 } ?: return emptyList()
+        val id = byItem.find(node.key.handle)?.search { nodes[it].compareTo(node) } ?: return emptyList()
         return links.find(id)?.map(nodes::get).orEmpty().sorted()
     }
 
@@ -106,7 +118,7 @@ class Connectivity private constructor(
             if (!hasSameCopper(before, after)) changed.add(handle)
         }
         return Update(board).run {
-            changed.forEach(::replace)
+            replace(changed)
             result()
         }
     }
@@ -136,37 +148,60 @@ class Connectivity private constructor(
         /** The nodes of the nets that change. */
         private fun idsOf(net: Int) = nets.getOrPut(net) { HashSet(byNet.find(net)?.asList().orEmpty()) }
 
-        fun replace(handle: Int) {
-            byItem.find(handle)?.forEach(::remove)
-            byItem.remove(handle)
-            val added = nodesOf(board, handle)
-            if (added.isEmpty()) return
-            val ids = IntArray(added.size) { nodes.add(added[it]) }
-            byItem.put(handle, ids)
-            for (id in ids) add(id)
-            (board.items.find(handle) as? Footprint)?.let { linkJumpers(it, ids) }
+        /** Makes the nodes of all items under [handles] anew. */
+        fun replace(handles: IntList) {
+            val gone = HashSet<Int>()
+            handles.forEach { handle -> byItem.find(handle)?.forEach(gone::add) }
+            for (id in gone) links[id].forEach { if (it !in gone) touched += it }
+            for (id in touched) links[id] = links[id].filter { it !in gone }.toIntArray()
+            gone.forEach(::remove)
+            val added = IntList()
+            val footprints = ArrayList<Pair<Footprint, IntArray>>()
+            handles.forEach { handle ->
+                byItem.remove(handle)
+                val news = nodesOf(board, handle)
+                if (news.isEmpty()) return@forEach
+                val ids = IntArray(news.size) { nodes.add(news[it]) }
+                byItem.put(handle, ids)
+                for (id in ids) add(id)
+                ids.forEach(added::add)
+                (board.items.find(handle) as? Footprint)?.let { footprints += it to ids }
+            }
+            linkAll(added.toIntArray())
+            for ((footprint, ids) in footprints) linkJumpers(footprint, ids)
         }
 
         private fun remove(id: Int) {
             val node = nodes[id]
-            links.find(id)?.forEach { other ->
-                links[other] = links[other].without(id)
-                touched += other
-            }
             links.remove(id)
             tree = tree.without(id, node.box)
             idsOf(node.net) -= id
             nodes.remove(id)
-            touched -= id
         }
 
         private fun add(id: Int) {
             val node = nodes[id]
             links.put(id, NO_LINKS)
-            tree.forEach(node.box) { other -> if (meet(node, nodes[other])) link(id, other) }
             tree = tree.with(id, node.box)
             idsOf(node.net) += id
             touched += id
+        }
+
+        /** Links all of [ids], which have no links yet, with what they meet. */
+        private fun linkAll(ids: IntArray) {
+            val table = nodes.table()
+            val met = metBy(ids.asList(), table::get, tree)
+            val added = HashMap<Int, IntList>()
+            ids.forEachIndexed { i, id ->
+                met[i].forEach { other ->
+                    added.getOrPut(id) { IntList() }.add(other)
+                    added.getOrPut(other) { IntList() }.add(id)
+                }
+            }
+            for ((id, others) in added) {
+                links[id] = links[id] + others.toIntArray().distinct().sorted()
+                touched += id
+            }
         }
 
         private fun link(a: Int, b: Int) {
@@ -203,20 +238,27 @@ class Connectivity private constructor(
             if (zones.isNotEmpty() && via.net !in zones) setNet(id, zones.min())
         }
 
+        /** All that is joined to [id] other than by zones, itself among them. */
+        private fun joinedTo(id: Int, seen: MutableSet<Int>): IntArray {
+            val group = IntList().apply { add(id) }
+            var next = 0
+            while (next < group.size) {
+                for (other in links[group[next++]]) if (nodes[other] !is Node.Island && seen.add(other)) group.add(other)
+            }
+            return group.toIntArray()
+        }
+
         /** Spreads the nets of pads over all that is joined to them other than by zones, around each of [ids]. */
         fun followPads(ids: IntArray) {
             val seen = HashSet<Int>()
             for (id in ids) {
                 if (nodes.find(id).let { it == null || it is Node.Island } || !seen.add(id)) continue
-                val group = IntList().apply { add(id) }
-                var next = 0
-                while (next < group.size) {
-                    for (other in links[group[next++]]) if (nodes[other] !is Node.Island && seen.add(other)) group.add(other)
-                }
-                val members = group.toIntArray()
-                val net = Cluster(members.map(nodes::get).sorted()).takeUnless { it.isConflicting }?.net ?: continue
-                if (net == Nets.NONE) continue
-                for (member in members) if (nodes[member].let { it.followsNet && it.net != net }) setNet(member, net)
+                val members = joinedTo(id, seen)
+                val cluster = Cluster(members.map(nodes::get).sorted())
+                if (cluster.isConflicting || cluster.net == Nets.NONE) continue
+                members.filter { member ->
+                    nodes[member].let { it.followsNet && it.net != cluster.net }
+                }.forEach { setNet(it, cluster.net) }
             }
         }
 
@@ -237,9 +279,12 @@ class Connectivity private constructor(
             }
             val newBoard = if (isBoardEdited) board.copy(items = items.table()) else board
             val rest = if (isSettled) NO_LINKS else (touched + unsettled.filter { it in newNodes }).toIntArray().also { it.sort() }
-            return Connectivity(newBoard, newNodes, newLinks, tree, byItem.table(), byNet, wirings, rest)
+            return Connectivity(newBoard, Graph(newNodes, newLinks, tree, byItem.table()), byNet, wirings, rest)
         }
     }
+
+    /** The [nodes], which of them are joined by [links], and those of an item of the board, by its handle. */
+    private class Graph(val nodes: Table<Node>, val links: Table<IntArray>, val tree: BoxTree, val byItem: Table<IntArray>)
 
     companion object {
         internal val NO_LINKS = IntArray(0)
@@ -256,12 +301,10 @@ class Connectivity private constructor(
             val nodes = Table.of(all)
             val tree = BoxTree.of(all.map { it.box })
             val found = Array(all.size) { IntList(2) }
-            for ((id, node) in all.withIndex()) {
-                tree.forEach(node.box) { other ->
-                    if (other < id && meet(node, all[other])) {
-                        found[id].add(other)
-                        found[other].add(id)
-                    }
+            metBy(all.indices.toList(), all::get, tree).forEachIndexed { id, others ->
+                others.forEach { other ->
+                    found[id].add(other)
+                    found[other].add(id)
                 }
             }
             byItem.forEach { handle, ids ->
@@ -281,8 +324,32 @@ class Connectivity private constructor(
             val wirings = Table<NetWiring>().edited {
                 byNet.forEach { net, ids -> if (net != Nets.NONE) put(net, NetWiring(net, ids, nodes, links)) }
             }
-            return Connectivity(board, nodes, links, tree, byItem, byNet, wirings, IntArray(all.size) { it })
+            return Connectivity(board, Graph(nodes, links, tree, byItem), byNet, wirings, IntArray(all.size) { it })
         }
+
+        /** The nodes in [tree] that each of [ids] meets, those of two of them that meet only for one. */
+        private fun metBy(ids: List<Int>, node: (Int) -> Node, tree: BoxTree): List<IntList> {
+            // The indexes of the largest islands take longest, and all threads would wait for each of them.
+            val islands = ids.map(node).filterIsInstance<Node.Island>().sortedByDescending { it.area.cornerCount }
+            forEachInParallel(islands.size, {}) { _, i -> islands[i].index }
+            val own = ids.toHashSet()
+            fun metBy(id: Int): IntList {
+                val met = IntList(2)
+                val mine = node(id)
+                tree.forEach(mine.box) { other ->
+                    val isOther = other < id || (other != id && other !in own)
+                    if (isOther && meet(mine, node(other))) met.add(other)
+                }
+                return met
+            }
+            return mapInParallel(ids.chunked(CHUNK)) { chunk -> chunk.map(::metBy) }.flatten()
+        }
+
+        private inline fun <T, R : Any> mapInParallel(all: List<T>, crossinline change: (T) -> R): List<R> =
+            mapInParallel(all.size) { change(all[it]) }
+
+        /** So much goes to a thread at once. */
+        private const val CHUNK = 64
 
         /** Calls [link] with each two pads that a jumper joins, or that are joined inside the part. */
         private inline fun forEachJumper(footprint: Footprint, ids: IntArray, node: (Int) -> Node, link: (Int, Int) -> Unit) {
@@ -305,6 +372,19 @@ class Connectivity private constructor(
 
         private fun BoardItem?.hasCopper() = this is Track || this is Via || this is Footprint || this is Zone || this is BoardShape
     }
+}
+
+/** The one of these numbers for which [order] gives 0, where it rises from one to the next. */
+private inline fun IntArray.search(order: (Int) -> Int): Int? {
+    var from = 0
+    var to = lastIndex
+    while (from <= to) {
+        val middle = (from + to) ushr 1
+        val side = order(this[middle])
+        if (side == 0) return this[middle]
+        if (side < 0) from = middle + 1 else to = middle - 1
+    }
+    return null
 }
 
 private fun IntArray.without(value: Int): IntArray = indexOf(value).let { at ->

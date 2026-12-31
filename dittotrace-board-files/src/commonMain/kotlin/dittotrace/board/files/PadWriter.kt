@@ -12,8 +12,10 @@ import dittotrace.files.properties
 import dittotrace.files.text
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.list
 
 internal val PAD_KINDS = mapOf(
     Pad.Kind.PLATED_HOLE to "thru_hole",
@@ -62,18 +64,30 @@ internal fun SyntaxWriter.pad(pad: Pad, frame: WriteFrame): Unit = list("pad") {
     pad.role?.let { word("property", PAD_ROLES.getValue(it)) }
     pad.terminal?.let { word("sim_electrical_type", it.name.lowercase()) }
     layers(pad.layers, frame)
-    if (pad.kind == Pad.Kind.PLATED_HOLE) {
-        val removes = stack.unusedRings != UnusedRings.KEEP
-        flag("remove_unused_layers", removes)
-        if (removes) {
-            flag("keep_end_layers", stack.unusedRings == UnusedRings.KEEP_ENDS)
-            if (frame.board != null) zoneLayers(pad.zoneLayers, frame)
-        }
-    }
+    if (pad.kind == Pad.Kind.PLATED_HOLE) unusedRings(pad, frame)
     corners(main)
     if (frame.isOnNet(pad.net)) text("net", frame.netName(pad.net))
     if (pad.pinName.isNotEmpty()) text("pinfunction", pad.pinName)
     if (pad.pinType.isNotEmpty()) text("pintype", pad.pinType)
+    distances(pad)
+    if (main.kind == PadShape.Kind.CUSTOM) customShape(main, pad.isHullInZones)
+    teardrops(pad.teardrops)
+    sides("tenting", stack.front.hasMask, stack.back.hasMask)
+    id(pad.id)
+    if (stack.mode != PadStack.Mode.SAME) otherShapes(pad, frame)
+    properties(pad.properties)
+}
+
+private fun SyntaxWriter.unusedRings(pad: Pad, frame: WriteFrame) {
+    val rings = pad.stack.unusedRings
+    flag("remove_unused_layers", rings != UnusedRings.KEEP)
+    if (rings == UnusedRings.KEEP) return
+    flag("keep_end_layers", rings == UnusedRings.KEEP_ENDS)
+    if (frame.board != null) zoneLayers(pad.zoneLayers, frame)
+}
+
+private fun SyntaxWriter.distances(pad: Pad) {
+    val main = pad.stack.main
     if (pad.lengthInPart != 0) lengths("die_length", pad.lengthInPart)
     if (pad.delayInPart != 0) list("die_delay") { units(pad.delayInPart, DELAY_PLACES) }
     pad.maskMargin?.let { lengths("solder_mask_margin", it) }
@@ -84,12 +98,6 @@ internal fun SyntaxWriter.pad(pad: Pad, frame: WriteFrame): Unit = list("pad") {
     main.spokeWidth?.let { lengths("thermal_bridge_width", it) }
     if (main.spokeAngle != main.usualSpokeAngle) angle("thermal_bridge_angle", main.spokeAngle)
     main.thermalGap?.let { lengths("thermal_gap", it) }
-    if (main.kind == PadShape.Kind.CUSTOM) customShape(main, pad.isHullInZones)
-    teardrops(pad.teardrops)
-    sides("tenting", stack.front.hasMask, stack.back.hasMask)
-    id(pad.id)
-    if (stack.mode != PadStack.Mode.SAME) otherShapes(pad, frame)
-    properties(pad.properties)
 }
 
 /** How many decimal places of a picosecond a delay has. */

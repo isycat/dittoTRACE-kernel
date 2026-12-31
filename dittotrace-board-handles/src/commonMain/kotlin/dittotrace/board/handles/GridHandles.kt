@@ -5,7 +5,9 @@ import dittotrace.board.LocalGrid
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.RealPoint
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
+import dittotrace.geometry.rounded
 import dittotrace.handles.PointHandles
 import dittotrace.maths.cos
 import dittotrace.maths.rounded

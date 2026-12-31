@@ -13,7 +13,7 @@ import kotlin.math.sqrt
  * points. This is Bridson's method.
  */
 fun scatteredPoints(distance: Double, seed: Int): List<RealPoint> {
-    if (distance <= 0.0 || distance > 0.5) return emptyList()
+    if (distance <= 0.0 || distance > HALF) return emptyList()
     return Scatter(distance, MersenneTwister(seed)).points()
 }
 
@@ -63,8 +63,8 @@ private class Scatter(private val distance: Double, private val random: Mersenne
     private fun isFree(p: RealPoint): Boolean {
         val column = cellOf(p.x)
         val row = cellOf(p.y)
-        for (dy in -2..2) {
-            for (dx in -2..2) {
+        for (dy in -REACH..REACH) {
+            for (dx in -REACH..REACH) {
                 val other = cells[(row + dy).mod(side) * side + (column + dx).mod(side)]
                 if (other >= 0 && isNear(points[other], p)) return false
             }
@@ -75,8 +75,8 @@ private class Scatter(private val distance: Double, private val random: Mersenne
     private fun isNear(a: RealPoint, b: RealPoint): Boolean {
         fun gap(from: Double, to: Double) = (to - from).let {
             when {
-                it > 0.5 -> it - 1.0
-                it < -0.5 -> it + 1.0
+                it > HALF -> it - 1.0
+                it < -HALF -> it + 1.0
                 else -> it
             }
         }
@@ -87,6 +87,9 @@ private class Scatter(private val distance: Double, private val random: Mersenne
 
     private companion object {
         const val TRIES = 30
+
+        /** How many cells away a point that is too near can be. */
+        const val REACH = 2
     }
 }
 
@@ -97,16 +100,21 @@ class MersenneTwister(seed: Int) {
 
     init {
         state[0] = seed
-        for (i in 1 until SIZE) state[i] = SEED_FACTOR * (state[i - 1] xor (state[i - 1] ushr 30)) + i
+        for (i in 1 until SIZE) {
+            val before = state[i - 1]
+            val mixed = before xor (before ushr 30)
+            state[i] = SEED_FACTOR * mixed + i
+        }
     }
 
     private fun nextBits(): Long {
         if (next == SIZE) refill()
-        var y = state[next++]
-        y = y xor (y ushr 11)
-        y = y xor ((y shl 7) and FIRST_MASK)
-        y = y xor ((y shl 15) and SECOND_MASK)
-        return (y xor (y ushr 18)).toLong() and MOST
+        val bits = state[next++]
+        val first = bits xor (bits ushr 11)
+        val second = first xor ((first shl 7) and FIRST_MASK)
+        val third = second xor ((second shl 15) and SECOND_MASK)
+        val fourth = third xor (third ushr 18)
+        return fourth.toLong() and MOST
     }
 
     private fun refill() {

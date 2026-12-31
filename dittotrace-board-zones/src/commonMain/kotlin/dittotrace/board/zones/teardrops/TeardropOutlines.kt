@@ -19,10 +19,19 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
 import dittotrace.geometry.collides
 import dittotrace.geometry.convexHull
+import dittotrace.geometry.crossings
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.forEach
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
+import dittotrace.geometry.rounded
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import kotlin.math.abs
 import kotlin.math.max
@@ -41,15 +50,31 @@ private const val LEAST_COSINE = 0.5
 /** The part of the radius that a track may pass the middle at and count as going there. */
 private const val OFF_CENTER = 0.1
 
+/** Puts the longest track last, of those of one length the one with the lowest id. */
+private val LONGEST_LAST = compareBy(Track::length).thenByDescending(Track::id)
+
 private fun RealPoint.truncated() = Point(x.toInt(), y.toInt())
 
 private fun direction(from: Point, to: Point): RealPoint = (to - from).toReal().let { it / it.length }
 
+/** Where a teardrop starts: on [track], [length] after [start] towards [end]. The way enters the pad at [entry]. */
+private class Way(val track: Track, val start: Point, val end: Point, val entry: Point, val length: Int, val isOnSecond: Boolean) {
+    val ahead: RealPoint get() = direction(start, end)
+
+    /** The direction in which the way goes into the pad. */
+    val toPad: RealPoint get() = if (isOnSecond && start != entry) direction(entry, start) else ahead
+
+    fun halfWidth(maxError: Int): Int {
+        val half = track.width / 2
+        return if (track is TrackArc) max(half / 2, half - maxError) else half
+    }
+}
+
+/** A way along [track] from [start] to [end], and whether that is against the direction of the track. */
+private class Lead(val track: Track, val start: Point, val end: Point, val isTurned: Boolean)
+
 /** Finds the outlines of teardrops, on the way of the tracks of [view]. */
 internal class TeardropOutlines(private val view: BoardView, private val maxError: Int) {
-    /** Where a teardrop starts: on [track], [length] after [start] towards [end]. The way enters the pad at [entry]. */
-    private class Way(val track: Track, val start: Point, val end: Point, val entry: Point, val length: Int, val isOnSecond: Boolean)
-
     /** The two sides of a teardrop: its corners on the track [a] and [b], those at the pad [c] and [e], and the [tip] in it. */
     private class Sides(val a: Point, val b: Point, val tip: Point) {
         var c = Point.ZERO
@@ -75,20 +100,19 @@ internal class TeardropOutlines(private val view: BoardView, private val maxErro
 
     private fun corners(style: TeardropStyle, track: Track, source: TrackItem, target: TeardropEnd): List<Point>? {
         val way = way(style, track, source, target)?.takeIf { it.start != it.end } ?: return null
-        val ahead = direction(way.start, way.end)
-        val toPad = if (way.isOnSecond && way.start != way.entry) direction(way.entry, way.start) else ahead
-        val width = way.track.width
-        val half = if (way.track is TrackArc) max(width / 4, width / 2 - maxError) else width / 2
+        val ahead = way.ahead
+        val toPad = way.toPad
+        val half = way.halfWidth(maxError)
         val b = way.start + RealPoint(ahead.x * way.length + ahead.y * half, ahead.y * way.length - ahead.x * half).truncated()
         val a = way.start + RealPoint(ahead.x * way.length - ahead.y * half, ahead.y * way.length + ahead.x * half).truncated()
-        if (!target.isRound && (target.coversHere(a) || target.coversHere(b))) return null
         val tip = way.entry - (toPad * (depth(way.entry, toPad, target) + OVERSHOOT)).rounded()
         fun side(of: RealPoint) = (RealPoint(of.y, -of.x) * half.toDouble()).rounded()
         val nearB = way.start + side(toPad)
         val nearA = way.start - side(toPad)
         val sides = if (way.isOnSecond) Sides(nearA, nearB, tip) else Sides(a, b, tip)
-        if (!setCorners(style, sides, target)) return null
-        if (target.isRound) alignCorners(style, sides, way.entry, toPad, half, target)
+        val isInside = !target.isRound && (target.coversHere(a) || target.coversHere(b))
+        if (isInside || !setCorners(style, sides, target)) return null
+        if (target.isRound) alignCorners(style, sides, way, target)
         val outline = when {
             !style.isCurved -> listOf(sides.a, sides.b, sides.c, sides.tip, sides.e)
             target.isRound -> roundCurves(style, sides, half, toPad, target)
@@ -99,72 +123,63 @@ internal class TeardropOutlines(private val view: BoardView, private val maxErro
         fun isAhead(far: Point, near: Point, start: Point) = (far - near).toReal().dot((start - near).toReal()) >= 0
         val farB = (way.start + side(ahead)).takeIf { isAhead(it, nearB, b) }
         val farA = (way.start - side(ahead)).takeIf { isAhead(it, nearA, a) }
-        return if (style.isCurved) {
-            listOfNotNull(b, farB) + outline + listOfNotNull(farA, a)
-        } else {
-            listOfNotNull(a, b, farB) + outline.drop(1) + listOfNotNull(outline.first(), farA)
-        }
+        val atB = if (style.isCurved) listOfNotNull(b, farB) + outline else listOfNotNull(a, b, farB) + outline.drop(1)
+        return atB + if (style.isCurved) listOfNotNull(farA, a) else listOfNotNull(outline.first(), farA)
     }
 
     private fun way(style: TeardropStyle, track: Track, source: TrackItem, target: TeardropEnd): Way? {
         val wanted = (target.width * style.lengthRatio).rounded().let { if (style.longest > 0) min(style.longest, it) else it }
-        var isTurned = !target.covers(track.start)
-        var end = if (isTurned) track.start else track.end
+        val isTurned = !target.covers(track.start)
+        val end = if (isTurned) track.start else track.end
         val inside = if (isTurned) track.end else track.start
         val outline = target.area.outline(0)
         val crossings = if (track is TrackArc) {
-            outline.crossings(
-                track.arc().toPolyline(maxError),
-            )
+            outline.crossings(track.arc().toPolyline(maxError))
         } else {
             outline.crossings(Segment(inside, end))
         }
         val entry = crossings.firstOrNull()?.at ?: return null
-        var start = entry
-        var length = min(wanted, Segment(start, end).length)
-        var last = track
-        if (length < wanted && style.spansTwoTracks) {
-            next(track, source, end)?.let { (next, fromStart) ->
-                val nextEnd = if (fromStart) next.end else next.start
-                val nextStart = if (fromStart) next.start else next.end
-                // A track that only just enters the pad has no direction of its own there.
-                if (entry == end || direction(entry, end).dot(direction(nextStart, nextEnd)) >= LEAST_COSINE) {
-                    length = min(wanted - length, next.length.toInt())
-                    last = next
-                    start = nextStart
-                    end = nextEnd
-                    isTurned = !fromStart
-                }
-            }
-        }
-        if (last is TrackArc) {
-            val arc = last.arc().let { if (isTurned) it.reversed else it }
-            val points = arc.toPolyline(maxError).points.toList().map(arc::nearestPoint)
-            if (points.size > 2) {
-                val i = points.indices.last { it == 0 || (points[it] - start).length < length }
-                start = points[i]
-                if (i < points.lastIndex) end = points[i + 1]
-                length = min(max(0, length - (start - entry).length), (end - start).length)
-            }
-        }
-        return Way(last, start, end, entry, length, last !== track)
+        val length = min(wanted, Segment(entry, end).length)
+        val second = if (length < wanted && style.spansTwoTracks) next(track, source, end)?.takeIf { it.goesOn(entry, end) } else null
+        if (second == null) return along(Lead(track, entry, end, isTurned), entry, length, isOnSecond = false)
+        return along(second, entry, min(wanted - length, second.track.length.toInt()), isOnSecond = true)
+    }
+
+    /** Whether this goes on in about the direction from [entry] to [end]; a track that only just enters the pad has none there. */
+    private fun Lead.goesOn(entry: Point, end: Point): Boolean =
+        entry == end || direction(entry, end).dot(direction(start, this.end)) >= LEAST_COSINE
+
+    /** The way of [length] along [lead]; on an arc, along the piece of its polyline where the length is reached. */
+    private fun along(lead: Lead, entry: Point, length: Int, isOnSecond: Boolean): Way {
+        val way = Way(lead.track, lead.start, lead.end, entry, length, isOnSecond)
+        val track = lead.track as? TrackArc ?: return way
+        val arc = track.arc().let { if (lead.isTurned) it.reversed else it }
+        val points = arc.toPolyline(maxError).points.toList().map(arc::nearestPoint)
+        if (points.size <= 2) return way
+        val i = points.indices.last { it == 0 || (points[it] - lead.start).length < length }
+        val start = points[i]
+        val end = if (i < points.lastIndex) points[i + 1] else lead.end
+        return Way(track, start, end, entry, min(max(0, length - (start - entry).length), (end - start).length), isOnSecond)
     }
 
     private fun TrackArc.arc() = Arc(start, mid, end, width)
 
     /** The track that goes on from the end of [track] at [p], the longest where there are more, and whether it starts there. */
-    private fun next(track: Track, source: TrackItem, p: Point): Pair<Track, Boolean>? {
+    private fun next(track: Track, source: TrackItem, p: Point): Lead? {
         val shape = track.shape()
         var found: Track? = null
-        view.forEach(track.layer, Box(p.x, p.y, p.x, p.y).inflated(TRACK_GAP)) { item ->
-            if (item !is TrackItem || item === source || !(item.item.start.isNear(p) || item.item.end.isNear(p))) return@forEach
-            if (!checkNotNull(item.shape(track.layer)).collides(shape)) return@forEach
-            val best = found
-            val order = best?.let { compareValuesBy(item.item, it, Track::length) } ?: 1
-            if (order > 0 || (order == 0 && best != null && item.item.id < best.id)) found = item.item
+        fun offer(other: Track) {
+            found = found?.let { maxOf(it, other, LONGEST_LAST) } ?: other
         }
-        return found?.let { it to (it.start.isNear(p) && !it.end.isNear(p)) }
+        view.forEach(track.layer, Box(p.x, p.y, p.x, p.y).inflated(TRACK_GAP)) { item ->
+            val isBeside = item is TrackItem && item !== source && (item.item.start.isNear(p) || item.item.end.isNear(p))
+            if (isBeside && checkNotNull(item.shape(track.layer)).collides(shape)) offer(item.item)
+        }
+        return found?.leadFrom(p)
     }
+
+    private fun Track.leadFrom(p: Point): Lead =
+        if (start.isNear(p) && !end.isNear(p)) Lead(this, start, end, isTurned = false) else Lead(this, end, start, isTurned = true)
 
     /** How far the tip is behind [entry], which the way leaves in the direction [ahead], at most to the other side of the copper. */
     private fun depth(entry: Point, ahead: RealPoint, target: TeardropEnd): Double {
@@ -207,7 +222,9 @@ internal class TeardropOutlines(private val view: BoardView, private val maxErro
     }
 
     /** Makes the teardrop even on both sides of a track that does not go to the middle of round copper. */
-    private fun alignCorners(style: TeardropStyle, sides: Sides, entry: Point, ahead: RealPoint, half: Int, target: TeardropEnd) {
+    private fun alignCorners(style: TeardropStyle, sides: Sides, way: Way, target: TeardropEnd) {
+        val entry = way.entry
+        val ahead = way.toPad
         val radius = target.width / 2
         val across = ahead.perpendicular
         val toMiddle = (target.at - entry).toReal()
@@ -215,7 +232,7 @@ internal class TeardropOutlines(private val view: BoardView, private val maxErro
         if (off <= radius * OFF_CENTER || off >= radius) return
         val widest = ((target.width * style.widthRatio).rounded() / 2).let { if (style.widest > 0) min(it, style.widest / 2) else it }
         val reach = min(radius - off, widest.toDouble())
-        if (reach <= half) return
+        if (reach <= way.halfWidth(maxError)) return
         fun onCircle(side: Double): Point {
             val origin = entry.toReal() + ahead * toMiddle.dot(ahead) + across * side
             val from = origin - target.at.toReal()
@@ -267,14 +284,16 @@ internal class TeardropOutlines(private val view: BoardView, private val maxErro
         val inwards = entry - sides.middle
         fun byPad(p: Point, length: Int): Point {
             val center = roundingCenter(p, target) ?: return (p + entry) / 2
-            return alongRounding(p, center, 0.5 * length, -inwards)
+            return alongRounding(p, center, length / 2.0, -inwards)
         }
         val ofB = (sides.c - sides.b).length
         val ofA = (sides.e - sides.a).length
+        val byB = sides.b + inwards.resized(ofB / 4)
+        val byA = sides.a + inwards.resized(ofA / 4)
         return buildList {
-            addCurve(sides.b, sides.b + inwards.resized(ofB / 4), byPad(sides.c, ofB), sides.c)
+            addCurve(sides.b, byB, byPad(sides.c, ofB), sides.c)
             add(sides.tip)
-            addCurve(sides.e, byPad(sides.e, ofA), sides.a + inwards.resized(ofA / 4), sides.a)
+            addCurve(sides.e, byPad(sides.e, ofA), byA, sides.a)
         }
     }
 
@@ -292,21 +311,22 @@ internal class TeardropOutlines(private val view: BoardView, private val maxErro
         val halfX = target.size.x / 2
         val halfY = target.size.y / 2
         val own = (p - target.at).rotated(pad.angle)
+        val isOval = shape.kind == PadShape.Kind.OVAL
         val radius = when (shape.kind) {
-            PadShape.Kind.ROUNDED_RECTANGLE -> pad.cornerRadius(shape, target.size).takeIf { it > 0 } ?: return null
+            PadShape.Kind.ROUNDED_RECTANGLE -> pad.cornerRadius(shape, target.size)
             PadShape.Kind.OVAL -> min(halfX, halfY)
-            else -> return null
+            else -> 0
         }
         val x = halfX - radius
         val y = halfY - radius
         val isBesideX = abs(own.x) > x
         val isBesideY = abs(own.y) > y
         val isRounded = when {
-            shape.kind == PadShape.Kind.ROUNDED_RECTANGLE -> isBesideX && isBesideY
+            !isOval -> isBesideX && isBesideY
             halfX > halfY -> isBesideX
             else -> isBesideY
         }
-        if (!isRounded) return null
+        if (!isRounded || (radius <= 0 && !isOval)) return null
         return target.at + Point(if (own.x > 0) x else -x, if (own.y > 0) y else -y).rotated(-pad.angle)
     }
 }

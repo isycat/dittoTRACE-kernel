@@ -13,6 +13,7 @@ import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.geometry.Point
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Uuid
 import kotlin.test.Test
 import kotlin.test.assertContains

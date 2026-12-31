@@ -20,6 +20,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Transform
 import dittotrace.geometry.intersect
+import dittotrace.geometry.nearestPoint
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite
 import dittotrace.model.Layer

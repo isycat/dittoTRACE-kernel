@@ -5,20 +5,17 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.last
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.remove
+import dittotrace.geometry.simplify
 import kotlin.math.abs
 
 /** Routes both tracks of a differential pair together. */
 class PairPlacer(private val board: World, private val settings: RoutingSettings, private var sizes: RouteSizes) : Placement {
     /** What is needed to take a fix back. */
-    private class Stage(
-        val fixed: World,
-        val begin: PairEnds,
-        val last: PairEnds?,
-        val isDiagonal: Boolean,
-        val hasFixed: Boolean,
-        val layer: Int,
-        val at: Point,
-    )
+    private class Stage(val fixed: World, val begin: PairEnds, val last: PairEnds?, val isDiagonal: Boolean, val layer: Int, val at: Point)
 
     private val rules = board.rules
 
@@ -58,8 +55,7 @@ class PairPlacer(private val board: World, private val settings: RoutingSettings
     override var layer: Int = 0
         private set
     override var placesVia: Boolean = false
-    override var hasFixed: Boolean = false
-        private set
+    override val hasFixed: Boolean get() = stages.isNotEmpty()
     override val nets: List<Int> get() = listOf(positiveNet, negativeNet)
     override val world: World get() = last ?: current
     override val traces: List<Line> get() = listOf(trace.positiveLine, trace.negativeLine)
@@ -122,29 +118,22 @@ class PairPlacer(private val board: World, private val settings: RoutingSettings
     override fun fix(at: Point, end: RoutedItem?, isLast: Boolean): Boolean {
         if ((!isFit && !settings.allowsViolations) || trace.isEmpty) return false
         val latest = last ?: return false
+        stages += Stage(fixed, begin, ending, isDiagonal, layer, start)
         if (trace.positive.segmentCount > 1) {
             val side = trace.positive.segment(trace.positive.segmentCount - 2)
             startsDiagonal = Direction.of(side)?.isDiagonal != true
         }
-        stages += Stage(fixed, begin, ending, isDiagonal, hasFixed, layer, start)
-        val isAtTarget = target != null
-        if (!isAtTarget && !trace.hasVias && !isLast && !settings.fixesAllSegments) dropLastSides()
-        val first = trace.positiveLine
-        val second = trace.negativeLine
-        for (via in listOfNotNull(first.via, second.via)) latest.add(via.with(lineage = Lineage()))
-        isChained = !trace.hasVias && !isAtTarget && !isLast
-        latest.add(first)
-        latest.add(second)
-        trace.setLines(first, second)
-        val ends = trace.ends()
+        val isComplete = target != null || isLast
+        isChained = !trace.hasVias && !isComplete
+        if (isChained && !settings.fixesAllSegments) dropLastSides()
+        val ends = put(trace, latest)
         ending = ends
         fixed = latest
-        hasFixed = true
         trace = newTrace()
         hasTrace = false
         placesVia = false
         start = (ends.positiveAt + ends.negativeAt) / 2
-        if (isAtTarget || isLast) {
+        if (isComplete) {
             isIdle = true
             return true
         }
@@ -167,7 +156,6 @@ class PairPlacer(private val board: World, private val settings: RoutingSettings
         begin = stage.begin
         ending = stage.last
         startsDiagonal = stage.isDiagonal
-        hasFixed = stage.hasFixed
         layer = stage.layer
         start = stage.at
         trace = newTrace()
@@ -184,8 +172,7 @@ class PairPlacer(private val board: World, private val settings: RoutingSettings
             return true
         }
         val ends = ending ?: begin
-        val first = ends.positive
-        if (isChained || (first != null && !(first.isOf(Kinds.VIA or Kinds.SOLID) && layer in first.layers))) return false
+        if (isChained || ends.positive?.leadsTo(layer) == false) return false
         this.layer = layer
         begin = ends
         begin()
@@ -330,6 +317,16 @@ class PairPlacer(private val board: World, private val settings: RoutingSettings
         return isFit
     }
 
+    private fun put(pair: DiffPair, latest: World): PairEnds {
+        val first = pair.positiveLine
+        val second = pair.negativeLine
+        for (via in listOfNotNull(first.via, second.via)) latest.add(via.with(lineage = Lineage()))
+        latest.add(first)
+        latest.add(second)
+        pair.setLines(first, second)
+        return pair.ends()
+    }
+
     private fun isClear(line: Line, kinds: Int): Boolean =
         current.firstObstacle(line, ObstacleSearch(kinds, limit = 1, filter = isOther)) == null
 
@@ -358,26 +355,31 @@ class PairPlacer(private val board: World, private val settings: RoutingSettings
         val walkaround = Walkaround(current, settings.walkaroundSteps)
         walkaround.kinds = kinds
         walkaround.filter = isOther
-        val shover = LineShover(current) { _, _ -> trace.form.gap - 2 * HULL_MARGIN }
         val pair = trace.copy()
         var isPositive = startsWithPositive
         repeat(AROUND_STEPS) {
-            if (isClear(if (isPositive) pair.positiveLine else pair.negativeLine, kinds)) {
-                isPositive = !isPositive
-                if (isClear(if (isPositive) pair.positiveLine else pair.negativeLine, kinds)) return pair
-            }
-            val first = if (isPositive) pair.positiveLine else pair.negativeLine
-            val second = if (isPositive) pair.negativeLine else pair.positiveLine
-            val walk = walkaround.route(first, listOf(Walkaround.Way.SHORTEST)).getValue(Walkaround.Way.SHORTEST)
-            if (walk.state != Walkaround.State.DONE) return null
-            val beside = shover.aside(walk.line, second) ?: return null
-            val path = walk.line.path.copy().also { it.simplify() }
-            val other = beside.path.copy().also { it.simplify() }
-            if (isPositive) pair.setPaths(path, other) else pair.setPaths(other, path)
-            if (isClear(if (isPositive) pair.negativeLine else pair.positiveLine, kinds)) return pair
+            val isOneClear = isClear(pair.line(isPositive), kinds)
+            if (isOneClear) isPositive = !isPositive
+            val isDone = isOneClear && isClear(pair.line(isPositive), kinds)
+            if (!isDone && !leadAround(pair, isPositive, walkaround)) return null
+            if (isDone || isClear(pair.line(!isPositive), kinds)) return pair
             isPositive = !isPositive
         }
         return null
+    }
+
+    private fun DiffPair.line(isPositive: Boolean): Line = if (isPositive) positiveLine else negativeLine
+
+    /** Leads one track of [pair] around what is in its way, and the other beside it. Whether there is a way. */
+    private fun leadAround(pair: DiffPair, isPositive: Boolean, walkaround: Walkaround): Boolean {
+        val walk = walkaround.route(pair.line(isPositive), listOf(Walkaround.Way.SHORTEST)).getValue(Walkaround.Way.SHORTEST)
+        if (walk.state != Walkaround.State.DONE) return false
+        val shover = LineShover(current) { _, _ -> trace.form.gap - 2 * HULL_MARGIN }
+        val beside = shover.aside(walk.line, pair.line(!isPositive)) ?: return false
+        val path = walk.line.path.copy().also { it.simplify() }
+        val other = beside.path.copy().also { it.simplify() }
+        if (isPositive) pair.setPaths(path, other) else pair.setPaths(other, path)
+        return true
     }
 
     private companion object {
@@ -401,17 +403,12 @@ private fun World.looseEnds(item: RoutedItem, at: Point, nets: NetPair): PairEnd
     val reach = if (item is LinkedItem && item.isOf(Kinds.TRACK)) item.width / 2 else FARTHEST_PAD
     if (own.distanceTo(at) > reach) return null
     val isPositive = item.net == nets.positive
-    var best: PairEnds? = null
-    var least = Double.MAX_VALUE
-    for (other in itemsOfNet(if (isPositive) nets.negative else nets.positive, item.kind)) {
-        if (item.isOf(Kinds.SOLID or Kinds.VIA) && other.layers != item.layers) continue
-        val place = looseEnd(other) ?: continue
-        val distance = place.distanceTo(own)
-        if (distance >= least) continue
-        least = distance
-        best = if (isPositive) PairEnds(item, other, own, place) else PairEnds(other, item, place, own)
-    }
-    return best
+    val isHole = item.isOf(Kinds.SOLID or Kinds.VIA)
+    return itemsOfNet(if (isPositive) nets.negative else nets.positive, item.kind)
+        .filter { !isHole || it.layers == item.layers }
+        .mapNotNull { other -> looseEnd(other)?.let { other to it } }
+        .minByOrNull { (_, place) -> place.distanceTo(own) }
+        ?.let { (other, place) -> if (isPositive) PairEnds(item, other, own, place) else PairEnds(other, item, place, own) }
 }
 
 /** Where a pair can go on from [item]: at a pad or via, or the end of a track where nothing else is. */

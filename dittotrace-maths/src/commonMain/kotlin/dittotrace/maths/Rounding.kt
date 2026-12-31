@@ -28,6 +28,14 @@ fun Double.roundedToLong(): Long {
     }
 }
 
+/**
+ * The nearest whole number, halves to the even one, of a value below 2^51 either way. Adding a number so large that no fraction
+ * fits beside it rounds in one step, where `round` and `toLong` are calls on some targets.
+ */
+fun Double.nearestEven(): Long = (this + ROUNDER).toRawBits() - ROUNDER.toRawBits()
+
+private const val ROUNDER = 6755399441055744.0
+
 /** This value, or the end of the range of [Int] it is past. */
 fun Long.clampedToInt(): Int = coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
 
@@ -62,6 +70,19 @@ fun rescale(numerator: Long, value: Long, denominator: Long): Long {
 
 /** The low 64 bits of the unsigned 128-bit value [hi]:[lo] over the unsigned [divisor], rounded down. */
 private fun divideWide(hi: Long, lo: Long, divisor: Long): Long {
+    val estimate = (hi.toDouble() * WORD + lo.toULong().toDouble()) / divisor
+    // The estimate of a quotient this small is off by one at most, which the rest tells.
+    if (estimate < SMALL_QUOTIENT && divisor in 1..SMALL_DIVISOR) {
+        val quotient = estimate.toLong()
+        val rest = lo - quotient * divisor
+        return if (rest < 0) {
+            quotient - 1
+        } else if (rest >= divisor) {
+            quotient + 1
+        } else {
+            quotient
+        }
+    }
     var rest = hi.toULong() % divisor.toULong()
     var quotient = 0L
     for (i in SIGN_BIT downTo 0) {
@@ -75,6 +96,10 @@ private fun divideWide(hi: Long, lo: Long, divisor: Long): Long {
     }
     return quotient
 }
+
+private const val WORD = 18446744073709551616.0
+private const val SMALL_QUOTIENT = 1125899906842624.0
+private const val SMALL_DIVISOR = 1L shl 61
 
 /** The square root of [x] rounded down; the largest root a [Long] has for a value below zero, as KiCad gives. */
 fun squareRootFloor(x: Long): Long {
@@ -137,20 +162,3 @@ private const val LARGEST_ROOT = 3037000499L
 
 /** The gap between 1 and the next double. */
 const val DOUBLE_EPSILON: Double = 2.220446049250313e-16
-
-/**
- * [a]·[b] + [c], rounded once. The parts are added up exactly, and the last bit of the smaller one is made odd where
- * it lost anything, so that the last sum cannot round the wrong way.
- */
-fun fusedMultiplyAdd(a: Double, b: Double, c: Double): Double {
-    val product = a * b
-    val productRest = productRest(a, b, product)
-    val low = productRest + c
-    val lowRest = sumRest(productRest, c, low)
-    val high = product + low
-    val highRest = sumRest(product, low, high)
-    val rest = highRest + lowRest
-    val lost = sumRest(highRest, lowRest, rest)
-    if (lost == 0.0 || rest.toRawBits() and 1L != 0L) return high + rest
-    return high + Double.fromBits(rest.toRawBits() + if ((lost > 0) == (rest > 0)) 1 else -1)
-}

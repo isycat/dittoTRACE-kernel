@@ -6,6 +6,8 @@ import dittotrace.syntax.SyntaxError
 import dittotrace.syntax.SyntaxReader
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** The names that a design gives to libraries, and where each library is. */
 data class LibraryTable(val kind: Kind, val rows: List<Row> = emptyList()) {

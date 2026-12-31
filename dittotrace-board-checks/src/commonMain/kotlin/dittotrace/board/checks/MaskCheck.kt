@@ -35,7 +35,7 @@ internal enum class MaskSide(val copper: Layer, val mask: Layer, val silk: Layer
 }
 
 /** Whether silkscreen keeps off the solder mask as it will be made, where strips narrower than the least are left out. */
-internal object SilkOnMaskCheck : ItemCheck() {
+internal object SilkOnMaskCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.SILK_OVER_MASK)
     override val kinds = listOf(ConstraintKind.SILK_CLEARANCE, ConstraintKind.MASK_EXPANSION)
 
@@ -59,9 +59,9 @@ internal object SilkOnMaskCheck : ItemCheck() {
         val least = verdict.floor
         if (verdict.isIgnored || least < 0) return
         val shape = item.shape(side.silk) ?: return
-        val openings = openings(item, shape, least, side, desk) ?: return
         val contact = desk.contact
-        if (!AreaIndex(openings).collides(shape, least, contact)) return
+        val isOver = openings(item, shape, least, side, desk)?.let { AreaIndex(it).collides(shape, least, contact) }
+        if (isOver != true) return
         val detail = if (least > 0) verdict.broken("clearance", least, contact.distance) else ""
         desk.report(BoardCheck.SILK_OVER_MASK, listOf(item), Place(contact.at), side.silk, detail, verdict.rule)
     }
@@ -102,18 +102,23 @@ internal object MaskBridgeCheck : ItemCheck() {
         val near = item.box.inflated(reach(desk.scope))
         for (side in MaskSide.entries) {
             val seen = HashSet<ItemKey>()
-            for (layer in listOf(side.mask, side.copper)) {
-                if (side.mask !in item.layers && (layer == side.copper || side.copper !in item.layers)) continue
-                desk.scope.view.forEach(layer, near) { other ->
-                    if (other.isDrawn && desk.isMine(other) && seen.add(other.key)) MaskPair(desk, side, item, other).check()
-                }
+            fun look(other: PlacedItem) {
+                if (other.isDrawn && desk.isMine(other) && seen.add(other.key)) MaskPair(desk, side, item, other).check()
             }
+            for (layer in layersNear(item, side)) desk.scope.view.forEach(layer, near, ::look)
         }
+    }
+
+    /** Where the other is that matters: what is only copper matters where the other is open. */
+    private fun layersNear(item: PlacedItem, side: MaskSide): List<Layer> = when {
+        side.mask in item.layers -> listOf(side.mask, side.copper)
+        side.copper in item.layers -> listOf(side.mask)
+        else -> emptyList()
     }
 }
 
 /** Whether an opening in the solder mask that belongs to no copper lays bare copper of different nets. */
-internal object MaskApertureCheck : ItemCheck() {
+internal object MaskApertureCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.MASK_BRIDGE)
     override val kinds = listOf(ConstraintKind.BRIDGED_MASK, ConstraintKind.MASK_EXPANSION)
 
@@ -124,8 +129,6 @@ internal object MaskApertureCheck : ItemCheck() {
 
     override fun reach(scope: CheckScope): Int = MaskBridgeCheck.reach(scope)
 
-    private class Bared(val item: PlacedItem, val at: Point)
-
     override fun check(item: PlacedItem, desk: Desk) {
         if (!item.isDrawn || !item.isAperture(desk.scope) || item.parent?.item?.allowsMaskBridges == true) return
         for (side in MaskSide.entries) check(item, side, desk)
@@ -133,23 +136,26 @@ internal object MaskApertureCheck : ItemCheck() {
 
     private fun check(aperture: PlacedItem, side: MaskSide, desk: Desk) {
         if (side.mask !in aperture.layers && side.copper !in aperture.layers) return
-        val bared = ArrayList<Bared>()
-        desk.scope.view.forEach(side.copper, aperture.box.inflated(reach(desk.scope))) { other ->
-            if (other.isDrawn && other.isConnected && other.net > Nets.NONE && other.key != aperture.key) {
-                MaskPair(desk, side, aperture, other).baredByFirst()?.let { bared += Bared(other, it) }
-            }
-        }
+        val bared = bared(aperture, side, desk)
         if (bared.size < 2) return
-        bared.sortWith(compareBy({ it.item.item.id }, { it.item.key }))
-        val first = bared.first().item
+        val first = bared.first()
         val reported = HashSet<Set<ItemKey>>()
-        for (one in bared.map { it.item }) {
-            if (one.net == first.net || isOfTie(aperture, first, one)) continue
-            for (two in bared.map { it.item }) {
-                if (two.net == one.net || isOfTie(aperture, two, one)) continue
-                if (reported.add(setOf(one.key, two.key))) desk.reportBridge(side, two, one, side.mask, aperture)
+        fun isBridged(one: PlacedItem, two: PlacedItem) = one.net != two.net && !isOfTie(aperture, one, two)
+        for (one in bared.filter { isBridged(first, it) }) {
+            for (two in bared) {
+                if (isBridged(two, one) && reported.add(setOf(one.key, two.key))) desk.reportBridge(side, two, one, side.mask, aperture)
             }
         }
+    }
+
+    /** The items whose copper the [aperture] lays bare, in the order of their ids. */
+    private fun bared(aperture: PlacedItem, side: MaskSide, desk: Desk): List<PlacedItem> {
+        val bared = ArrayList<PlacedItem>()
+        desk.scope.view.forEach(side.copper, aperture.box.inflated(reach(desk.scope))) { other ->
+            val hasNet = other.isDrawn && other.isConnected && other.net > Nets.NONE && other.key != aperture.key
+            if (hasNet && MaskPair(desk, side, aperture, other).baredByFirst() != null) bared += other
+        }
+        return bared.sortedWith(compareBy({ it.item.id }, { it.key }))
     }
 
     /** Whether the parts [a] and [b] of the footprint of the [aperture] may be bridged. */
@@ -169,9 +175,8 @@ private class MaskPair(private val desk: Desk, private val side: MaskSide, priva
     private val scope = desk.scope
 
     fun check() {
-        if (itemsTouch() != null && !a.isAperture(scope) && !b.isAperture(scope) && a.canBridge(b) && b.canBridge(a)) {
-            desk.reportBridge(side, a, b, side.mask)
-        }
+        val isBridge = itemsTouch() != null && !a.isAperture(scope) && !b.isAperture(scope) && a.canBridge(b) && b.canBridge(a)
+        if (isBridge) desk.reportBridge(side, a, b, side.mask)
         val zone = a as? ZoneItem ?: b as? ZoneItem ?: return
         val other = if (zone === a) b else a
         if (!other.isAperture(scope) && copperTouches(other, zone) != null) desk.reportBridge(side, other, zone, side.copper)
@@ -189,14 +194,17 @@ private class MaskPair(private val desk: Desk, private val side: MaskSide, priva
         val isOpenA = a.isOpen
         val isOpenB = b.isOpen
         if (!isOpenA && !isOpenB) return null
-        val shapeA = (if (isOpenA) desk.openings.shape(a, side.mask) else a.bareCopper) ?: return null
-        val shapeB = (if (isOpenB) desk.openings.shape(b, side.mask) else b.bareCopper) ?: return null
+        val shapeA = a.shapeInMask(isOpenA) ?: return null
         val least = if (isOpenA && isOpenB) scope.board.setup.minMaskWidth else scope.settings.maskToCopper
-        if (!shapeA.collides(shapeB, least, desk.contact)) return null
-        val at = desk.contact.at
+        val isNear = b.shapeInMask(isOpenB)?.let { shapeA.collides(it, least, desk.contact) }
+        return if (isNear == true) desk.contact.at.takeUnless { mayTouch(isOpenA, isOpenB) } else null
+    }
+
+    /** Whether rules allow the one that is a mere opening, or both, to be bridged. */
+    private fun mayTouch(isOpenA: Boolean, isOpenB: Boolean): Boolean {
         val mayA = a.mayBridge(isOpenA)
         val mayB = b.mayBridge(isOpenB)
-        return at.takeUnless { (a.isAperture(scope) && mayA) || (b.isAperture(scope) && mayB) || (mayA && mayB) }
+        return (mayA && (mayB || a.isAperture(scope))) || (mayB && b.isAperture(scope))
     }
 
     /** Where the opening of [item] is too near to the copper of [zone]. */
@@ -210,13 +218,11 @@ private class MaskPair(private val desk: Desk, private val side: MaskSide, priva
 
     /** Whether the two can be bridged without harm. */
     private fun isFine(): Boolean {
-        if (a.isConnected && b.isConnected && a.net > Nets.NONE && a.net == b.net) return true
-        val footprint = a.parent
-        if (footprint != null && footprint === b.parent) {
-            if (scope.board.setup.allowsMaskBridges || footprint.item.allowsMaskBridges) return true
-        }
-        if (a is PadItem && b is PadItem && (a.isSamePadAs(b) || a.isTiedTo(b))) return true
-        return a.isTiedToNetOf(b) || b.isTiedToNetOf(a)
+        val isOneNet = a.isConnected && b.isConnected && a.net > Nets.NONE && a.net == b.net
+        val footprint = a.parent?.takeIf { it === b.parent }
+        val isAllowed = footprint != null && (scope.board.setup.allowsMaskBridges || footprint.item.allowsMaskBridges)
+        val isOnePad = a is PadItem && b is PadItem && (a.isSamePadAs(b) || a.isTiedTo(b))
+        return isOneNet || isAllowed || isOnePad || a.isTiedToNetOf(b) || b.isTiedToNetOf(a)
     }
 
     private fun PlacedItem.isTiedToNetOf(other: PlacedItem): Boolean =
@@ -224,12 +230,11 @@ private class MaskPair(private val desk: Desk, private val side: MaskSide, priva
 
     private val PlacedItem.isOpen: Boolean get() = side.mask in layers && !(this is PadItem && isBareHole)
 
-    private val PlacedItem.bareCopper: Shape? get() = if (side.copper in layers &&
-        this !is ZoneItem
-    ) {
-        scope.shape(this, side.copper)
-    } else {
-        null
+    /** Its opening in the mask if it [isOpen], or else its copper. */
+    private fun PlacedItem.shapeInMask(isOpen: Boolean): Shape? = when {
+        isOpen -> desk.openings.shape(this, side.mask)
+        side.copper in layers && this !is ZoneItem -> scope.shape(this, side.copper)
+        else -> null
     }
 
     private fun PlacedItem.mayBridge(isOpen: Boolean): Boolean =

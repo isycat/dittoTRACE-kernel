@@ -90,6 +90,21 @@ internal class BoardUpdater(
                     "'Library:Footprint' format to avoid repeated update notifications.",
             )
         }
+        val ofPart = slotsOf(part)
+        for (slot in ofPart.all) {
+            slot.footprint = updates.updated(slot.footprint, part)
+            if (options.updatesGroups) groups.put(slot.footprint, design.groupOf(part))
+        }
+        if (!part.footprint.isEmpty) VariantUpdate(part, ofPart.all, ofPart.base, options, log).run()
+        return ofPart.base
+    }
+
+    /** The footprint of a part, and the [others] that its variants ask for. */
+    private class PartSlots(val base: Slot?, val others: List<Slot>) {
+        val all = listOfNotNull(base) + others
+    }
+
+    private fun slotsOf(part: DesignPart): PartSlots {
         val candidates = candidates(part)
         val wanted = wantedFootprints(part)
         fun take(id: LibraryId) = candidates.find { it !in used && isSameFootprint(it.footprint.source, id) }
@@ -98,16 +113,9 @@ internal class BoardUpdater(
             ?: leftOver()?.also { if (options.exchangesFootprints) exchange(it, part) }
             ?: if (!part.footprint.isEmpty || wanted.isEmpty()) add(part, part.footprint) else null
         base?.let(used::add)
-        val ofPart = listOfNotNull(base) + wanted.mapNotNull { id ->
-            if (isSameFootprint(id, part.footprint) || isSameFootprint(part.footprint, id)) return@mapNotNull null
-            (take(id) ?: add(part, id))?.also(used::add)
-        }
-        for (slot in ofPart) {
-            slot.footprint = updates.updated(slot.footprint, part)
-            if (options.updatesGroups) groups.put(slot.footprint, design.groupOf(part))
-        }
-        if (!part.footprint.isEmpty) VariantUpdate(part, ofPart, base, options, log).run()
-        return base
+        val others = wanted.filterNot { isSameFootprint(it, part.footprint) || isSameFootprint(part.footprint, it) }
+            .mapNotNull { id -> (take(id) ?: add(part, id))?.also(used::add) }
+        return PartSlots(base, others)
     }
 
     private fun candidates(part: DesignPart): List<Slot> {
@@ -194,26 +202,29 @@ internal class BoardUpdater(
         return if (edge.width > 0 || edge.height > 0) Point(edge.center.x, edge.bottom + BELOW) else Point.ZERO
     }
 
+    private fun isRemovable(footprint: Footprint, isStale: Boolean): Boolean {
+        val isUnwanted = (options.removesUnusedFootprints || isStale) && Footprint.Attribute.BOARD_ONLY !in footprint
+        val isKeptByLock = isUnwanted && footprint.isLocked && !options.changesLockedFootprints
+        if (isKeptByLock) log.warn("Could not remove unused footprint ${footprint.reference} (footprint is locked).")
+        return isUnwanted && !isKeptByLock
+    }
+
+    private fun partOf(footprint: Footprint) =
+        if (options.matchesBySymbol) design.part(footprint.origin.path) else design.part(footprint.reference)
+
     /** The footprints that no part needs and that go away. The path of those that stay leads to nothing, so they lose it. */
     private fun unused(): Set<Slot> {
         val removed = HashSet<Slot>()
-        for (slot in slots) {
-            if (slot in used) continue
+        for (slot in slots.filter { it !in used }) {
             val footprint = slot.footprint
-            val part = if (options.matchesBySymbol) design.part(footprint.origin.path) else design.part(footprint.reference)
-            val isOfPart = part != null && !part.part.attributes.isExcludedFromBoard
+            val part = partOf(footprint)?.takeIf { !it.part.attributes.isExcludedFromBoard }
             // A footprint that no variant asks for any longer is not needed, though its part is still there.
-            val isStale = isOfPart && options.exchangesFootprints && part.part.variants.isNotEmpty()
-            if (isOfPart && !isStale) continue
-            val isRemoved = (options.removesUnusedFootprints || isStale) && Footprint.Attribute.BOARD_ONLY !in footprint
-            if (isRemoved && footprint.isLocked && !options.changesLockedFootprints) {
-                log.warn("Could not remove unused footprint ${footprint.reference} (footprint is locked).")
-            } else if (isRemoved) {
+            val isStale = part != null && options.exchangesFootprints && part.part.variants.isNotEmpty()
+            if (part != null && !isStale) continue
+            if (isRemovable(footprint, isStale)) {
                 log.did("Removed unused footprint ${footprint.reference}.")
                 removed += slot
-                continue
-            }
-            if (footprint.origin.path.steps.isNotEmpty()) {
+            } else if (footprint.origin.path.steps.isNotEmpty()) {
                 slot.footprint = footprint.copy(origin = footprint.origin.copy(path = UuidPath()))
             }
         }
@@ -227,12 +238,13 @@ internal class BoardUpdater(
     private fun connected(): Map<Int, BoardItem> {
         val changed = HashMap<Int, BoardItem>()
         board.items.forEach { handle, item ->
-            when (item) {
-                is Via -> via(item)?.let { changed[handle] = it }
-                is Zone -> if (item.isOnCopper && item.rule == null) zone(handle, item)?.let { changed[handle] = it }
-                is Generator -> generator(item).takeIf { it !== item }?.let { changed[handle] = it }
-                else -> {}
+            val new = when (item) {
+                is Via -> via(item)
+                is Zone -> item.takeIf { it.isOnCopper && it.rule == null }?.let { zone(handle, it) }
+                is Generator -> generator(item).takeIf { it !== item }
+                else -> null
             }
+            if (new != null) changed[handle] = new
         }
         return changed
     }

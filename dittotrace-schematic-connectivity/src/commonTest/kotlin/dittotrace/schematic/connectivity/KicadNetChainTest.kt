@@ -2,6 +2,7 @@ package dittotrace.schematic.connectivity
 
 import dittotrace.drawing.Color
 import dittotrace.geometry.Point
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.nets.NetClass

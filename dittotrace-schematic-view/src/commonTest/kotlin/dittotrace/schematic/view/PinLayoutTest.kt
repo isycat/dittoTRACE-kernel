@@ -248,9 +248,8 @@ class PinLayoutTest {
         for (turn in listOf(SymbolOrientation.TURN_0, SymbolOrientation.TURN_90)) {
             val boxes = pins.map { it.layout(by = turn) }.map { listOf(assertNotNull(it.nameBox), assertNotNull(it.numberBox)) }
             for (i in boxes.indices) {
-                for (j in 0 until i) {
-                    for (a in boxes[i]) for (b in boxes[j]) assertFalse(a.intersects(b))
-                }
+                val before = boxes.take(i).flatten()
+                assertTrue(boxes[i].none { box -> before.any(box::intersects) })
             }
         }
     }

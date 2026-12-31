@@ -41,33 +41,35 @@ data class AlignToGrid(
     override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
         val all = draft.withMembers(items)
         draft.refusal(all)?.let { return it }
+        val changes = Changes()
+        for (handle in all) align(draft, handle, all, changes)
+        draft.move(changes.moved, changes.tugs, wires) { for ((handle, sheet) in changes.sheets) set(handle, sheet) }
+        return null
+    }
+
+    private fun align(draft: SheetDraft, handle: Int, all: Set<Int>, changes: Changes) {
+        when (val item = draft[handle]) {
+            is Line -> item.wireEnds().filterNot { draft.staysAt(it, all) }.forEach { changes.pull(handle, it, grid.nearest(it)) }
+            is Sheet -> {
+                val aligned = item.aligned()
+                item.pins.zip(aligned.pins) { before, after -> changes.pull(handle, before.at, after.at) }
+                changes.sheets[handle] = aligned
+            }
+            else -> shift(draft, item).let { if (it != Point.ZERO) changes.moved[handle] = it }
+        }
+    }
+
+    private class Changes {
         val moved = LinkedHashMap<Int, Point>()
         val tugs = ArrayList<Tug>()
         val sheets = LinkedHashMap<Int, Sheet>()
+
         fun pull(handle: Int, from: Point, to: Point) {
             if (from != to) tugs += Tug(handle, from, to - from)
         }
-        for (handle in all) {
-            when (val item = draft[handle]) {
-                is Line -> if (item.isWired) {
-                    for (p in listOf(
-                        item.start,
-                        item.end,
-                    )) {
-                        if (!draft.staysAt(p, all)) pull(handle, p, grid.nearest(p))
-                    }
-                }
-                is Sheet -> {
-                    val aligned = item.aligned()
-                    item.pins.zip(aligned.pins) { before, after -> pull(handle, before.at, after.at) }
-                    sheets[handle] = aligned
-                }
-                else -> shift(draft, item).let { if (it != Point.ZERO) moved[handle] = it }
-            }
-        }
-        draft.move(moved, tugs, wires) { for ((handle, sheet) in sheets) set(handle, sheet) }
-        return null
     }
+
+    private fun Line.wireEnds(): List<Point> = if (isWired) listOf(start, end) else emptyList()
 
     private fun Sheet.aligned(): Sheet {
         val start = grid.nearest(at)

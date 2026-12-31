@@ -5,18 +5,30 @@ import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyText
 import dittotrace.files.color
+import dittotrace.files.currentName
 import dittotrace.files.embeddedFiles
 import dittotrace.files.flag
 import dittotrace.files.id
+import dittotrace.files.int
+import dittotrace.files.knowBars
+import dittotrace.files.lists
+import dittotrace.files.onlyColor
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyId
+import dittotrace.files.onlyText
+import dittotrace.files.open
 import dittotrace.files.paper
 import dittotrace.files.text
 import dittotrace.files.titleBlock
+import dittotrace.files.unexpected
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.model.withBracedOverbars
+import dittotrace.netlist.text
 import dittotrace.schematic.BusAlias
 import dittotrace.schematic.Group
 import dittotrace.schematic.LibrarySymbol
@@ -27,6 +39,9 @@ import dittotrace.schematic.SheetInstance
 import dittotrace.schematic.SymbolInstance
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
+import dittotrace.syntax.flag
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** What files before version 7 of KiCad kept of a symbol's place in the hierarchy, all in the outermost file. */
 data class OldSymbolInstance(val instance: SymbolInstance, val value: String, val footprint: String)

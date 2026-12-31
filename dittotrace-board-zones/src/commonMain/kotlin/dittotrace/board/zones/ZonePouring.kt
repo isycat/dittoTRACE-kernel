@@ -16,12 +16,16 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.RowIndex
+import dittotrace.geometry.add
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.collides
+import dittotrace.geometry.contentHash
 import dittotrace.geometry.deflate
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
+import dittotrace.geometry.resized
 import dittotrace.geometry.simplify
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite
@@ -32,6 +36,25 @@ import kotlin.math.max
 
 /** The fill of a zone on a layer, null where it has none. */
 internal typealias Fills = (Pair<ZoneItem, Layer>) -> PolygonSet?
+
+/** How far the fill of a zone on one layer has come. */
+internal sealed interface Step
+
+/** A fill that waits for those of the zones that go first. */
+internal class Started(
+    val outline: ZoneFrame.Smoothed,
+    val reliefs: ThermalReliefs,
+    val fill: PolygonSet,
+    val rings: PolygonSet,
+    val holes: PolygonSet,
+) : Step {
+    val zone: ZoneItem get() = reliefs.zone
+    val layer: Layer get() = reliefs.layer
+    val spokes: List<Spoke> = reliefs.spokes()
+
+    /** The fill of a hatched zone before the holes of the grid were cut. */
+    var solid = PolygonSet()
+}
 
 /** The fill of a zone on one layer, and what it takes to fit it anew to zones that go first without starting over. */
 internal class Pour(
@@ -47,10 +70,30 @@ internal class Pour(
     val spokeCopper: PolygonSet = PolygonSet(),
     /** The fill of a hatched zone before the holes of the grid were cut. */
     val solid: PolygonSet = PolygonSet(),
-)
+    /** The space of the other nets that was cut out, a number for each fill that it is made of, and what that left. */
+    val others: PolygonSet = PolygonSet(),
+    val othersCause: List<Long> = emptyList(),
+    val cut: PolygonSet = fill,
+) : Step
 
-/** A [fill] made anew, and a number for the zones that it keeps off, which is the same as long as they are. */
-internal class Fitted(val fill: PolygonSet, val cause: Pair<Long, Long>)
+/** A [fill] made anew, and numbers for the fills that it keeps off, which are the same as long as those are. */
+internal class Fitted(val fill: PolygonSet, val cause: Pair<List<Long>, List<Long>>)
+
+/** The fills of other nets that go first, with the space about each. */
+private class Others(val gaps: List<Pair<PolygonSet, Int>>) {
+    val cause: List<Long> = gaps.map { it.first.contentHash() }
+
+    fun space(error: Int): PolygonSet {
+        val space = PolygonSet()
+        for ((fill, gap) in gaps) space.add(fill.grown(gap + MARGIN + error, error))
+        return space
+    }
+}
+
+/** What the zones that go first take from the fill of a zone: the space about those of [others], and [own], which is of its net. */
+private class Before(val others: Others, val own: PolygonSet, ownCause: List<Long>) {
+    val cause = others.cause to ownCause
+}
 
 /** Fills zones, one layer at a time. Each thread needs its own. */
 internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) {
@@ -60,33 +103,63 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
     /** Half the least width of [zone], a bit less so that copper of just that width stays; 0 where it is not worth it. */
     private fun halfWidth(zone: ZoneItem): Int = (zone.item.style.minWidth / 2 - SPARE).let { if (it > SPARE) it else 0 }
 
-    /** Fills [zone] on [layer], with room for the fills that [filled] gives for the zones that go first. */
-    fun pour(zone: ZoneItem, layer: Layer, filled: Fills): Pour {
+    /** Does as much of the fill of [zone] on [layer] as other zones have no part in. Of those only the teardrops must be [filled]. */
+    fun start(zone: ZoneItem, layer: Layer, filled: Fills): Step {
         stop.check()
         val outline = frame.smoothed(zone, layer)
-        return if (zone.item.isOnCopper) {
-            pourCopper(
-                zone,
-                layer,
-                outline,
-                filled,
-            )
-        } else {
-            Pour(zone, layer, pourOther(zone, layer, outline.withApron))
-        }
-    }
-
-    private fun pourCopper(zone: ZoneItem, layer: Layer, outline: ZoneFrame.Smoothed, filled: Fills): Pour {
-        val style = zone.item.style
-        val half = halfWidth(zone)
+        if (!zone.item.isOnCopper) return Pour(zone, layer, pourOther(zone, layer, outline.withApron))
         val fill = outline.withApron.copy()
         val reliefs = ThermalReliefs(frame, knockouts, zone, layer).also { it.cut(fill) }
-        val rings = if (style.mode == ZoneStyle.Mode.HATCH) reliefs.addRings(outline.withApron, fill) else PolygonSet()
+        val rings = if (zone.item.style.mode == ZoneStyle.Mode.HATCH) reliefs.addRings(outline.withApron, fill) else PolygonSet()
         stop.check()
-        val holes = knockouts.clearances(zone, layer, reliefs.loose, filled)
-        val others = zonesBefore(zone, layer, filled)
+        val started = Started(outline, reliefs, fill, rings, knockouts.clearances(zone, layer, reliefs.loose, filled))
+        if (started.spokes.isEmpty()) cut(started)
+        return started
+    }
+
+    /** Ends what [start] began, with room for the fills that [filled] gives for the zones that go first. */
+    fun finish(step: Step, filled: Fills): Pour {
+        if (step !is Started) return step as Pour
         stop.check()
-        val rejected = addSpokes(fill, reliefs.spokes(), holes, others, half, keepRejected = style.mode == ZoneStyle.Mode.SOLID)
+        val zone = step.zone
+        val holes = step.holes
+        val before = zonesBefore(zone, step.layer, filled)
+        val others = before.space(error).also { it.simplify() }
+        var rejected = emptyList<Spoke>()
+        if (step.spokes.isNotEmpty()) {
+            val isSolid = zone.item.style.mode == ZoneStyle.Mode.SOLID
+            val useless = addSpokes(step, others, halfWidth(zone))
+            if (isSolid && others.isNotEmpty()) rejected = useless.filter { it.end in others.box }
+            cut(step)
+        }
+        val copper = PolygonSet()
+        for (spoke in rejected) copper.addOutline(spoke.outline.copy())
+        if (rejected.isNotEmpty()) {
+            copper.intersect(step.outline.area)
+            copper.subtract(holes)
+        }
+        val apron = step.outline.withApron.copy()
+        apron.subtract(step.outline.area)
+        apron.subtract(holes)
+        val cut = step.fill.copy()
+        if (others.isNotEmpty()) {
+            cut.subtract(others)
+            prune(zone, cut, apron.copy().also { it.subtract(others) })
+        }
+        val fill = withoutOwn(zone, step.layer, cut)
+        return Pour(zone, step.layer, fill, step.fill, apron, rejected, copper, step.solid, others, before.cause, cut)
+    }
+
+    /** Cuts the holes and all that is too narrow out of the fill. */
+    private fun cut(started: Started) {
+        val zone = started.zone
+        val layer = started.layer
+        val outline = started.outline
+        val fill = started.fill
+        val holes = started.holes
+        val rings = started.rings
+        val style = zone.item.style
+        val half = halfWidth(zone)
         fill.subtract(holes)
         if (half > 0) {
             fill.deflate(half, CornerStyle.CHAMFERED, error)
@@ -94,14 +167,14 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         }
         fill.dropSmallerThan(style.minWidth)
         stop.check()
-        var solid = PolygonSet()
         when (style.mode) {
             ZoneStyle.Mode.HATCH -> {
-                solid = fill.copy()
-                if (half > 0) solid.inflate(half, CornerStyle.ROUNDED, error, mergeTouching = true)
-                solid.intersect(outline.area)
-                solid.subtract(holes)
-                frame.hatch(zone, layer, fill, ringsToKeep(rings, holes, reliefs.solid, layer, outline.withApron))
+                started.solid = fill.copy().also {
+                    if (half > 0) it.inflate(half, CornerStyle.ROUNDED, error, mergeTouching = true)
+                    it.intersect(outline.area)
+                    it.subtract(holes)
+                }
+                frame.hatch(zone, layer, fill, ringsToKeep(rings, holes, started.reliefs.solid, layer, outline.withApron))
             }
             ZoneStyle.Mode.THIEVING -> frame.thieve(zone, layer, fill)
             ZoneStyle.Mode.SOLID -> {
@@ -112,74 +185,51 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
         }
         if (half > 0) fill.inflate(half, CornerStyle.ROUNDED, error, mergeTouching = true)
         fill.unite(rings)
-        for (item in reliefs.spoked) if (item is PadItem) knockouts.addHole(item, holes)
+        for (item in started.reliefs.spoked) if (item is PadItem) knockouts.addHole(item, holes)
         fill.intersect(outline.area)
         fill.subtract(holes)
-        val copper = PolygonSet()
-        for (spoke in rejected) copper.addOutline(spoke.outline.copy())
-        if (rejected.isNotEmpty()) {
-            copper.intersect(outline.area)
-            copper.subtract(holes)
-        }
-        val apron = outline.withApron.copy()
-        apron.subtract(outline.area)
-        apron.subtract(holes)
-        return Pour(zone, layer, finished(zone, layer, fill, apron, others), fill, apron, rejected, copper, solid)
     }
 
-    private fun finished(zone: ZoneItem, layer: Layer, whole: PolygonSet, wholeApron: PolygonSet, others: PolygonSet): PolygonSet {
-        val fill = whole.copy()
-        if (others.isNotEmpty()) {
-            fill.subtract(others)
-            prune(zone, fill, wholeApron.copy().also { it.subtract(others) })
-        }
+    /** What is left of [cut] outside the zones of the same net that go first. */
+    private fun withoutOwn(zone: ZoneItem, layer: Layer, cut: PolygonSet): PolygonSet {
+        val fill = cut.copy()
         val own = PolygonSet()
         for (other in frame.zonesOn(layer)) {
             val goesFirst = other.net == zone.net && other.item.priority > zone.item.priority && !other.isTeardrop
             if (goesFirst && other.box.intersects(zone.box)) own.add(frame.outlineOf(other))
         }
         if (own.isNotEmpty()) fill.subtract(own)
-        return fill.also(::finish)
+        return fill.also(::fracture)
     }
 
-    private fun finish(fill: PolygonSet) {
+    private fun fracture(fill: PolygonSet) {
         fill.polygons.removeAll { it.outline.area < error.toDouble() * error }
         fill.fracture()
     }
 
-    /** The fills of other nets that go first, with the space about them. */
-    private fun zonesBefore(zone: ZoneItem, layer: Layer, filled: Fills): PolygonSet {
-        val holes = PolygonSet()
+    private fun zonesBefore(zone: ZoneItem, layer: Layer, filled: Fills): Others {
+        val gaps = ArrayList<Pair<PolygonSet, Int>>()
         for (other in frame.zonesOn(layer)) {
-            if (other.isTeardrop || !frame.hasToAvoid(zone, other)) continue
-            val gap = knockouts.zoneGap(zone, other, layer)
-            if (gap >= 0) filled(other to layer)?.let { holes.add(it.grown(gap + MARGIN + error, error)) }
+            val gap = (if (other.isTeardrop) null else gapTo(zone, other, layer)) ?: continue
+            filled(other to layer)?.takeIf { it.isNotEmpty() }?.let { gaps += it to gap }
         }
-        holes.simplify()
-        return holes
+        return Others(gaps)
     }
 
-    /** Adds the spokes that end on copper, or that meet another one, and gives those that end where another zone is. */
-    private fun addSpokes(
-        fill: PolygonSet,
-        spokes: List<Spoke>,
-        holes: PolygonSet,
-        others: PolygonSet,
-        half: Int,
-        keepRejected: Boolean,
-    ): List<Spoke> {
+    /** How far [zone] has to keep off the fill of [other]; null where it does not. */
+    private fun gapTo(zone: ZoneItem, other: ZoneItem, layer: Layer): Int? =
+        if (frame.hasToAvoid(zone, other)) knockouts.zoneGap(zone, other, layer).takeIf { it >= 0 } else null
+
+    /** Adds the spokes that end on copper, or that meet another one, to the fill, and gives the rest. */
+    private fun addSpokes(started: Started, others: PolygonSet, half: Int): List<Spoke> {
+        val fill = started.fill
+        val spokes = started.spokes
         if (spokes.isEmpty()) return emptyList()
-        val copper = fill.copy()
-        copper.subtract(holes)
-        copper.subtract(others)
-        if (half > 0) {
-            copper.deflate(half, CornerStyle.CHAMFERED, error)
-            copper.inflate(half, CornerStyle.CHAMFERED, error)
-        }
-        val index = RowIndex(copper)
+        val ends = spokes.map { it.end }
+        val isOnCopper = SpokeEnds(fill, started.holes, others, half, error).areOnCopper(ends)
         val tree = BoxTree.of(spokes.map { it.outline.box })
-        return spokes.filter { spoke ->
-            var isOfUse = index.contains(spoke.end, 1)
+        return spokes.filterIndexed { i, spoke ->
+            var isOfUse = isOnCopper[i]
             if (!isOfUse) {
                 tree.forEach(Box.ofCorners(spoke.end, spoke.end).inflated(1)) {
                     val other = spokes[it]
@@ -187,7 +237,7 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
                 }
             }
             if (isOfUse) fill.addOutline(spoke.outline.copy())
-            !isOfUse && keepRejected && others.isNotEmpty() && spoke.end in others.box
+            !isOfUse
         }
     }
 
@@ -261,49 +311,25 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
     /** What [Pour.whole] comes to between the [fills] that go first as they are now; the [last] one if those are the same as for that. */
     fun refit(pour: Pour, fills: Map<Pair<ZoneItem, Layer>, PolygonSet>, last: Fitted?): Fitted {
         stop.check()
+        val before = zonesBefore(pour, fills)
+        if (last?.cause == before.cause) return last
         val zone = pour.zone
-        val layer = pour.layer
-        val others = PolygonSet()
-        val own = PolygonSet()
-        val reach = zone.box.inflated(frame.widest + MARGIN)
-        for (other in frame.zonesOn(layer)) {
-            if (other === zone || other.isRuleArea || other.isTeardrop || !other.isBefore(zone)) continue
-            val isOwn = other.net == zone.net
-            if (if (isOwn) {
-                    other.item.priority == zone.item.priority || !other.box.intersects(
-                        reach,
-                    )
-                } else {
-                    !frame.hasToAvoid(zone, other)
-                }
-            ) {
-                continue
-            }
-            val copper = fills[other to layer]?.takeIf { it.isNotEmpty() } ?: continue
-            if (isOwn) {
-                own.add(if (other.item.style.mode == ZoneStyle.Mode.HATCH) frame.outlineOf(other) else copper)
-            } else {
-                val gap = knockouts.zoneGap(zone, other, layer)
-                if (gap >= 0) others.add(copper.grown(gap + MARGIN + error, error))
-            }
+        val isHatched = zone.item.style.mode == ZoneStyle.Mode.HATCH
+        val isKnown = !isHatched && before.others.cause == pour.othersCause
+        val others = if (isKnown) pour.others else before.others.space(error)
+        val landed = landed(pour, others)
+        val fill: PolygonSet
+        if (isKnown && landed.isEmpty()) {
+            fill = pour.cut.copy()
+        } else {
+            fill = pour.whole.copy()
+            if (landed.isNotEmpty()) fill.unite(landed)
+            fill.subtract(others)
+            if (landed.isNotEmpty() || others.isNotEmpty()) prune(zone, fill, pour.apron.copy().also { it.subtract(others) })
         }
-        val cause = others.contentHash() to own.contentHash()
-        if (last?.cause == cause) return last
-        val fill = pour.whole.copy()
-        val landed = PolygonSet()
-        for (spoke in pour.spokes) {
-            val isOnCopper = fill.polygons.any { it.contains(spoke.end, 1) }
-            if (isOnCopper && !others.collides(spoke.end, zone.item.style.minWidth / 2)) landed.addOutline(spoke.outline.copy())
-        }
-        if (landed.isNotEmpty()) {
-            landed.intersect(pour.spokeCopper)
-            fill.unite(landed)
-        }
-        fill.subtract(others)
-        if (landed.isNotEmpty() || others.isNotEmpty()) prune(zone, fill, pour.apron.copy().also { it.subtract(others) })
-        fill.subtract(own)
-        if (zone.item.style.mode == ZoneStyle.Mode.HATCH) {
-            others.add(own)
+        fill.subtract(before.own)
+        if (isHatched) {
+            others.add(before.own)
             if (pour.solid.isNotEmpty() && others.isNotEmpty()) {
                 val border = others.grown(zone.item.style.minWidth, error)
                 border.subtract(others)
@@ -311,8 +337,41 @@ internal class Pourer(private val frame: ZoneFrame, private val stop: StopSign) 
                 fill.unite(border)
             }
         }
-        finish(fill)
-        return Fitted(fill, cause)
+        fracture(fill)
+        return Fitted(fill, before.cause)
+    }
+
+    private fun zonesBefore(pour: Pour, fills: Map<Pair<ZoneItem, Layer>, PolygonSet>): Before {
+        val zone = pour.zone
+        val layer = pour.layer
+        val gaps = ArrayList<Pair<PolygonSet, Int>>()
+        val own = PolygonSet()
+        val ownCause = ArrayList<Long>()
+        val reach = zone.box.inflated(frame.widest + MARGIN)
+        for (other in frame.zonesOn(layer)) {
+            val isPlain = other !== zone && !other.isRuleArea && !other.isTeardrop
+            val copper = if (isPlain && other.isBefore(zone)) fills[other to layer] else null
+            if (copper == null || copper.isEmpty()) continue
+            if (other.net != zone.net) {
+                gapTo(zone, other, layer)?.let { gaps += copper to it }
+            } else if (other.item.priority != zone.item.priority && other.box.intersects(reach)) {
+                val area = if (other.item.style.mode == ZoneStyle.Mode.HATCH) frame.outlineOf(other) else copper
+                own.add(area)
+                ownCause += area.contentHash()
+            }
+        }
+        return Before(Others(gaps), own, ownCause)
+    }
+
+    /** The copper of the spokes that end on the fill after all, now that the zones that go first have come to be [others]. */
+    private fun landed(pour: Pour, others: PolygonSet): PolygonSet {
+        val landed = PolygonSet()
+        for (spoke in pour.spokes) {
+            val isOnCopper = pour.whole.polygons.any { it.contains(spoke.end, 1) }
+            if (isOnCopper && !others.collides(spoke.end, pour.zone.item.style.minWidth / 2)) landed.addOutline(spoke.outline.copy())
+        }
+        if (landed.isNotEmpty()) landed.intersect(pour.spokeCopper)
+        return landed
     }
 
     /** Fills a zone that is not copper: it only keeps off texts that are cut out and off areas without fills. */

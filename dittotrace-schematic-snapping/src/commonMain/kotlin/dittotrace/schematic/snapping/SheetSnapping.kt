@@ -6,6 +6,7 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Curve
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.nearestOnLine
 import dittotrace.schematic.Drawing
 import dittotrace.schematic.Line

@@ -11,6 +11,7 @@ import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleFile
 import dittotrace.board.rules.RuleSettings
+import dittotrace.board.rules.layers
 import dittotrace.board.view.BoardTexts
 import dittotrace.board.view.BoardView
 import dittotrace.board.view.FootprintItem
@@ -39,7 +40,7 @@ internal object StillWorld : Surroundings {
 internal class KicadCase(private val path: String) {
     val board: Board = readBoard(kicadFile("$FOLDER$path.kicad_pcb")).value
     private val project = text("kicad_pro")?.let { Json.parse(it) as Json.Object } ?: Json.Object(emptyMap())
-    private val rules = text("kicad_dru")
+    val rules: String? = text("kicad_dru")
 
     private fun text(ending: String): String? = runCatching { kicadText("$FOLDER$path.$ending") }.getOrNull()
 

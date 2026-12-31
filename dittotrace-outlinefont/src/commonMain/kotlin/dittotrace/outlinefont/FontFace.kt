@@ -1,5 +1,7 @@
 package dittotrace.outlinefont
 
+import dittotrace.drawing.TextRun
+
 /** One font of a TrueType or OpenType file. */
 class FontFace private constructor(file: FontTable, private val places: Map<String, Int>, private val sizes: Map<String, Int>) {
     private val whole = file
@@ -50,10 +52,10 @@ class FontFace private constructor(file: FontTable, private val places: Map<Stri
     private fun embedding(): Embedding {
         val rights = system.u16(8)
         return when {
-            system.size == 0 || rights and 0x200 != 0 -> Embedding.RESTRICTED
-            rights and 0xf == 0 -> Embedding.INSTALLABLE
-            rights and 0x8 != 0 -> Embedding.EDITABLE
-            rights and 0x4 != 0 -> Embedding.PREVIEW_AND_PRINT
+            system.size == 0 || rights and OUTLINES_KEPT != 0 -> Embedding.RESTRICTED
+            rights and RIGHTS == 0 -> Embedding.INSTALLABLE
+            rights and EDITABLE != 0 -> Embedding.EDITABLE
+            rights and PREVIEW_AND_PRINT != 0 -> Embedding.PREVIEW_AND_PRINT
             else -> Embedding.RESTRICTED
         }
     }
@@ -63,32 +65,38 @@ class FontFace private constructor(file: FontTable, private val places: Map<Stri
     private fun shapes(): GlyphShapes {
         val compact = table("CFF ")
         if (compact.size > 0) return CompactShapes.of(compact) ?: GlyphShapes { _, _ -> false }
-        return TrueTypeShapes(table("loca"), table("glyf"), head.i16(50) == 1, glyphCount) { leftBearing(it) }
+        val hasLongLocations = head.i16(50) == 1
+        return TrueTypeShapes(table("loca"), table("glyf"), hasLongLocations, glyphCount) { leftBearing(it) }
     }
 
+    /** The first glyphs have an advance and a bearing of two bytes each, and the others only a bearing. */
     private fun leftBearing(glyph: Int) =
-        if (glyph < advanceCount) across.i16(4 * glyph + 2) else across.i16(4 * advanceCount + 2 * (glyph - advanceCount))
+        across.i16(if (glyph < advanceCount) 2 * (2 * glyph + 1) else 2 * (2 * advanceCount + glyph - advanceCount))
 
-    internal fun advance(glyph: Int): Int = across.u16(4 * minOf(glyph, advanceCount - 1))
+    internal fun advance(glyph: Int): Int = across.u16(2 * 2 * minOf(glyph, advanceCount - 1))
 
     internal fun draw(glyph: Int, pen: GlyphPen): Boolean = shapes.draw(glyph, pen)
 
     private fun names(vararg kinds: Int): Set<String> {
         val table = table("name")
         val texts = table.u16(4)
-        return (0 until table.u16(2)).map { 6 + 12 * it }.filter { table.u16(it + 6) in kinds }.mapNotNullTo(LinkedHashSet()) { at ->
-            table.text(texts + table.u16(at + 10), table.u16(at + 8), isWide = table.u16(at) != MACINTOSH).ifEmpty { null }
+        return (0 until table.u16(2)).mapNotNullTo(LinkedHashSet()) {
+            val at = 6 + 12 * it
+            val kind = table.u16(at + 6)
+            val length = table.u16(at + 8)
+            val start = texts + table.u16(at + 10)
+            if (kind in kinds) table.text(start, length, isWide = table.u16(at) != MACINTOSH).ifEmpty { null } else null
         }
     }
 
-    /** The glyphs that [text] is written with from [start] to [end], in the order that they stand in from left to right. */
-    internal fun shape(text: String, start: Int, end: Int): List<ShapedGlyph> {
-        val glyphs = ArrayList<ShapedGlyph>(end - start)
-        var i = start
-        while (i < end) {
-            val high = text[i++]
-            val isPair = high.isHighSurrogate() && i < end && text[i].isLowSurrogate()
-            val code = if (isPair) ((high.code - 0xD800) shl 10) + (text[i++].code - 0xDC00) + 0x10000 else high.code
+    /** The glyphs that [run] is written with, in the order that they stand in from left to right. */
+    internal fun shape(run: TextRun): List<ShapedGlyph> {
+        val glyphs = ArrayList<ShapedGlyph>(run.end - run.start)
+        var i = run.start
+        while (i < run.end) {
+            val high = run.text[i++]
+            val isPair = high.isHighSurrogate() && i < run.end && run.text[i].isLowSurrogate()
+            val code = if (isPair) ((high.code - 0xD800) shl 10) + (run.text[i++].code - 0xDC00) + 0x10000 else high.code
             val id = characters.glyphOf(code)
             glyphs += ShapedGlyph(id, code, definitions.kindOf(id, code))
         }
@@ -129,16 +137,17 @@ class FontFace private constructor(file: FontTable, private val places: Map<Stri
             val isPlain = kerning.u16(at + 4) and 0xff07 == 1
             if (isPlain) {
                 val count = kerning.u16(at + 6)
+                val pairs = at + 14
                 for ((left, right) in glyphs.zipWithNext()) {
                     val pair = (left.id.toLong() shl 16) or right.id.toLong()
                     val k = search(count) {
-                        val entry = at + 14 + 6 * it
+                        val entry = pairs + KERN_PAIR * it
                         ((kerning.u16(entry).toLong() shl 16) or kerning.u16(entry + 2).toLong()).compareTo(pair)
                     }
-                    if (k >= 0) left.advance += kerning.i16(at + 14 + 6 * k + 4)
+                    if (k >= 0) left.advance += kerning.i16(pairs + KERN_PAIR * k + 2 * 2)
                 }
             }
-            at += maxOf(kerning.u16(at + 2), 6)
+            at += maxOf(kerning.u16(at + 2), KERN_HEADER)
         }
     }
 
@@ -147,15 +156,21 @@ class FontFace private constructor(file: FontTable, private val places: Map<Stri
         private const val REGULAR = 400
         private const val BOLD = 700
         private const val MACINTOSH = 1
+        private const val KERN_HEADER = 6
+        private const val KERN_PAIR = 6
+
+        // What the maker of a font allows, in bits.
+        private const val PREVIEW_AND_PRINT = 0x4
+        private const val EDITABLE = 0x8
+        private const val RIGHTS = 0xf
+        private const val OUTLINES_KEPT = 0x200
         private const val COLLECTION = "ttcf"
         private val KINDS = setOf("\u0000\u0001\u0000\u0000", "true", "OTTO")
 
         /** The fonts of a file; none if it is not one of fonts that can be read. */
         fun read(bytes: ByteArray): List<FontFace> {
             val file = FontTable(bytes, 0, bytes.size)
-            val starts = if (file.tag(0) ==
-                COLLECTION
-            ) {
+            val starts = if (file.tag(0) == COLLECTION) {
                 (0 until minOf(file.u32(8), bytes.size)).map { file.u32(12 + 4 * it) }
             } else {
                 listOf(0)

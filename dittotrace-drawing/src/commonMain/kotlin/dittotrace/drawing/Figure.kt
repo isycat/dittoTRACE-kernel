@@ -7,9 +7,17 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.arcCenter
+import dittotrace.geometry.corners
+import dittotrace.geometry.first
 import dittotrace.geometry.isStraightArc
 import dittotrace.geometry.mirrored
+import dittotrace.geometry.normalized
+import dittotrace.geometry.normalized720
+import dittotrace.geometry.reflect
+import dittotrace.geometry.reflected
 import dittotrace.geometry.rotated
+import dittotrace.geometry.samePoints
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import kotlin.math.sqrt
 import dittotrace.geometry.Ellipse as EllipseCurve
@@ -81,7 +89,7 @@ sealed interface Figure {
 
         /** The curve itself, its larger radius first. */
         fun curve(): EllipseCurve = if (startAngle != null && endAngle != null) {
-            EllipseCurve.arc(center, majorRadius, minorRadius, rotation, startAngle, endAngle)
+            EllipseCurve.arc(center, majorRadius, minorRadius, rotation, startAngle to endAngle)
         } else {
             EllipseCurve.of(center, majorRadius, minorRadius, rotation)
         }

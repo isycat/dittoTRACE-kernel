@@ -24,22 +24,27 @@ import dittotrace.schematic.connectivity.SheetNets
 import dittotrace.schematic.simulation.SymbolModels
 import dittotrace.simulation.ModelLibraries
 
+/** What is connected, with the [totals] of nets that were worked out so far. */
+internal class Wiring(val nets: Nets, val chains: NetChains, private val totals: MutableMap<Int, NetTotals>) {
+    fun totalsOf(net: Net): NetTotals = totals[net.id]?.takeIf { it.net === net } ?: NetTotals(net).also { totals[net.id] = it }
+}
+
 /** The schematic as it is checked. */
 internal class Design(
-    val nets: Nets,
-    val chains: NetChains,
+    private val wiring: Wiring,
     val settings: CheckSettings,
     val symbols: PlacedSymbols,
     val texts: SchematicTexts,
     val libraries: Libraries?,
     models: ModelLibraries?,
-    private val totals: MutableMap<Int, NetTotals>,
 ) {
+    val nets: Nets get() = wiring.nets
+    val chains: NetChains get() = wiring.chains
     val schematic: Schematic get() = symbols.schematic
     val models: SymbolModels? = models?.let { SymbolModels(texts, it) }
     val areas: RuleAreas by lazy(LazyThreadSafetyMode.NONE) { RuleAreas(texts) }
 
-    fun totalsOf(net: Net): NetTotals = totals[net.id]?.takeIf { it.net === net } ?: NetTotals(net).also { totals[net.id] = it }
+    fun totalsOf(net: Net): NetTotals = wiring.totalsOf(net)
 
     fun reference(it: PlacedSymbol, withUnit: Boolean = false): String = symbols.reference(it, withUnit)
 

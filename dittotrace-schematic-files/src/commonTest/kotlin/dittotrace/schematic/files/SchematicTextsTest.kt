@@ -1,10 +1,17 @@
 package dittotrace.schematic.files
 
+import dittotrace.drawing.Figure
+import dittotrace.drawing.Graphic
 import dittotrace.drawing.Margins
+import dittotrace.drawing.StyledText
+import dittotrace.drawing.TextFormat
 import dittotrace.drawing.TitleBlock
 import dittotrace.expressions.TextUse
 import dittotrace.geometry.Point
+import dittotrace.geometry.PointList
+import dittotrace.geometry.Polyline
 import dittotrace.model.LibraryId
+import dittotrace.model.Table
 import dittotrace.model.Uuid
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.FieldKind
@@ -14,14 +21,17 @@ import dittotrace.schematic.NetName
 import dittotrace.schematic.PageReferences
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.PlacedSymbols
+import dittotrace.schematic.RuleArea
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicTexts
+import dittotrace.schematic.SheetFile
 import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.TableCell
 import dittotrace.schematic.TextBoxContent
 import dittotrace.schematic.TextOwner
 import dittotrace.schematic.TextTable
+import dittotrace.schematic.TopSheet
 import dittotrace.schematic.Variant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +53,21 @@ class SchematicTextsTest {
 
     private fun Schematic.withText(id: Uuid, field: String, text: String) =
         changingSymbol(id) { symbol -> symbol.copy(fields = symbol.fields.map { if (it.name == field) it.withText(text) else it }) }
+
+    @Test
+    fun aDirectiveLabelTellsWhatTheAreasBelowItLeaveOut() {
+        val corners = PointList.of(listOf(Point(0, 0), Point(1000, 0), Point(1000, 1000)))
+        val area = RuleArea(Uuid(2, 1), Graphic(Figure.Polygon(Polyline(corners, closed = true))), Attributes(isNotFitted = true))
+        val on = Label(Uuid(2, 2), Label.Kind.DIRECTIVE, StyledText("", TextFormat(Point(1000, 1000))), Point(500, 0))
+        val beside = on.copy(id = Uuid(2, 3), at = Point(500, 100))
+        val file = SheetFile(Uuid(2, 4), items = Table.of(listOf(area, on, beside)))
+        val schematic = Schematic(mapOf("a" to file), listOf(TopSheet(file.id, "a")))
+        val place = schematic.hierarchy.places.first()
+        val texts = texts(schematic)
+        val text = "\${DNP}/\${EXCLUDE_FROM_BOM}"
+        assertEquals("DNP/", texts.shown(text, TextOwner.OfLabel(place, on)))
+        assertEquals("/", texts.shown(text, TextOwner.OfLabel(place, beside)))
+    }
 
     @Test
     fun variantFieldResolution() {

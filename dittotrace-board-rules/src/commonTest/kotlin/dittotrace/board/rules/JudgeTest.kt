@@ -39,7 +39,8 @@ private class Judged(rules: String = "", settings: RuleSettings = RuleSettings()
     )
     val asked = Asked(facts(board(ITEMS.replace("%PAD", pad)), classes))
     val file = RuleFile.read(rules, asked.facts::layers)
-    private val judge = Judge(RuleBook(asked.facts, settings, file.rules))
+    val book = RuleBook(asked.facts, settings, file.rules)
+    private val judge = Judge(book)
     private val tracks = asked.items.filterIsInstance<TrackItem>()
     val vias = asked.items.filterIsInstance<ViaItem>()
     val pads = asked.items.filterIsInstance<PadItem>()
@@ -95,6 +96,22 @@ class JudgeTest {
             assertEquals(100_000, withVia.least)
             assertEquals(Severity.WARNING, withVia.severity)
         }
+    }
+
+    @Test
+    fun aChangeReachesOthersOnlyWhereRulesAskForItsKind() {
+        fun reaches(condition: String, changed: PlacedItem, isByNet: Boolean = false): Boolean {
+            val rules = "(version 1) (rule r (constraint track_width (min 1mm)) (condition \"$condition\"))"
+            return Judged(rules).book.canChangeOthers(ConstraintKind.TRACK_WIDTH, listOf(changed), isByNet)
+        }
+        val judged = Judged()
+        val zone = judged.asked.item(ItemKind.ZONE)
+        val part = judged.asked.item(ItemKind.FOOTPRINT)
+        assertEquals(listOf(true, false), listOf(zone, part).map { reaches("A.intersectsArea('no vias')", it) })
+        assertEquals(listOf(false, true), listOf(zone, part).map { reaches("A.insideCourtyard('R1')", it) })
+        assertEquals(listOf(true, false), listOf(false, true).map { reaches("A.fromTo('R1-1', 'R1-2')", part, isByNet = it) })
+        assertTrue(reaches("A.memberOfGroup('g')", judged.a) && reaches("A.insideCourtyard('\${CLASS:x}')", judged.a))
+        assertTrue(!reaches("A.NetClass == 'Wide' && A.memberOfFootprint('R1')", part))
     }
 
     @Test

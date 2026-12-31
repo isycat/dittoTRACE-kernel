@@ -104,8 +104,8 @@ private class ParityCheck(private val book: RuleBook, private val design: Design
         footprint.variant(variant)?.let { own.putAll(it.fields) }
         for ((name, wanted) in part.fields(part.variant(variant))) {
             val text = own[name] ?: return "Missing symbol field '$name' in footprint"
-            if (text == wanted || (name == FootprintField.DATASHEET && text.isBlankSheet && wanted.isBlankSheet)) continue
-            return "Field '$name' differs (PCB: '$text', Schematic: '$wanted')"
+            val isNoSheet = name == FootprintField.DATASHEET && text.isBlankSheet && wanted.isBlankSheet
+            if (text != wanted && !isNoSheet) return "Field '$name' differs (PCB: '$text', Schematic: '$wanted')"
         }
         return null
     }

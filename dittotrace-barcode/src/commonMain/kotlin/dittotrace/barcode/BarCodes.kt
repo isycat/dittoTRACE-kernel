@@ -75,14 +75,15 @@ private class Code128(private val bytes: IntArray) {
             if (length >= LONG) high.fill(High.STRETCH, i - LONG + 1, i + 1)
             if (length >= needed) high.fill(High.STRETCH, i - needed + 1, i + 1)
         }
-        for (i in 1 until bytes.size) {
-            if (high[i - 1] != High.STRETCH || high[i] != High.NO) continue
-            var end = i
-            while (end < bytes.size && high[end] == High.NO) end++
-            var next = end
-            while (next < bytes.size && high[next] != High.NO) next++
-            if (end - i < LONG_AT_END || (end - i < LONG && next - end > 2)) high.fill(High.LOW_IN_STRETCH, i, end)
-        }
+        for (i in 1 until bytes.size) if (high[i - 1] == High.STRETCH && high[i] == High.NO) joinStretches(i)
+    }
+
+    /** Leaves the low characters from [start] in the stretch before them where they are too few to end it. */
+    private fun joinStretches(start: Int) {
+        val end = (start until bytes.size).firstOrNull { high[it] != High.NO } ?: bytes.size
+        val next = (end until bytes.size).firstOrNull { high[it] == High.NO } ?: bytes.size
+        val count = end - start
+        if (count < LONG_AT_END || (count < LONG && next - end > 2)) high.fill(High.LOW_IN_STRETCH, start, end)
     }
 
     private fun runs(): MutableList<Run> {
@@ -121,13 +122,14 @@ private class Code128(private val bytes: IntArray) {
             val last = if (index > 0) runs[index - 1].set else null
             val next = runs.getOrNull(index + 1)?.set
             val isLong = run.length >= DIGITS_FOR_C || (runs.size == 1 && run.length == 2)
+            val starts = run.length > 1 || last == null || last == CharacterSet.C
             run.set = when (run.set) {
                 CharacterSet.ANY -> if (isLong) CharacterSet.C else eitherSet(last, next)
                 CharacterSet.A_OR_B -> eitherSet(last, next)
                 CharacterSet.ONE_OF_A ->
-                    if (last == null || run.length > 1 || last.isLikeA || last == CharacterSet.C) CharacterSet.A else run.set
+                    if (starts || last.isLikeA) CharacterSet.A else run.set
                 CharacterSet.ONE_OF_B ->
-                    if (last == null || run.length > 1 || last.isLikeB || last == CharacterSet.C) CharacterSet.B else run.set
+                    if (starts || last.isLikeB) CharacterSet.B else run.set
                 else -> run.set
             }
         }
@@ -191,7 +193,7 @@ private class Code128(private val bytes: IntArray) {
 
     private fun writeCharacter(i: Int, set: CharacterSet): Int {
         if (set == CharacterSet.C) {
-            values += (bytes[i] - '0'.code) * 10 + bytes[i + 1] - '0'.code
+            values += (bytes[i] - '0'.code) * TEN + bytes[i + 1] - '0'.code
             return i + 2
         }
         if (set == CharacterSet.ONE_OF_A || set == CharacterSet.ONE_OF_B) values += SHIFT

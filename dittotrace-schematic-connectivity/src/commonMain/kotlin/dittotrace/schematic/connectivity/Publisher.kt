@@ -20,25 +20,21 @@ internal class Publisher(
 
     /** Finds for each group the one of the groups before that it has most of. */
     fun continueNets() {
-        val items = HashMap<PlacedId, PartGroup>()
-        for (part in removed) {
-            val group = part.group ?: continue
-            part.subnet?.let { subnet -> for (member in subnet.members) items[PlacedId(subnet.place, member.id)] = group }
+        val items = HashMap<PlacedId, PartGroup?>()
+        for (part in removed) part.subnet?.ids?.associateWithTo(items) { part.group }
+        val slots = removed.filter { it.slot != null }.associate { it.slot?.id to it.group }
+        fun origins(part: Part): List<Pair<PartGroup?, Int>> {
+            val before = part.before
+            return when {
+                before != null -> listOf(before to (part.subnet?.members?.size ?: 1))
+                part.subnet != null -> part.subnet.ids.map { items[it] to 1 }
+                else -> listOf(slots[part.slot?.id] to 1)
+            }
         }
-        val slots = removed.filter { it.slot != null }.associate { (it.slot?.item to it.slot?.index) to it.group }
         for (group in formed) {
             val weights = LinkedHashMap<PartGroup, Int>()
-
-            fun count(from: PartGroup?, weight: Int) {
+            for ((from, weight) in group.parts.flatMap(::origins)) {
                 if (from != null && from.state.isBus == group.state.isBus) weights[from] = (weights[from] ?: 0) + weight
-            }
-            for (part in group.parts) {
-                val before = part.before
-                when {
-                    before != null -> count(before, part.subnet?.members?.size ?: 1)
-                    part.subnet != null -> for (member in part.subnet.members) count(items[PlacedId(part.subnet.place, member.id)], 1)
-                    part.slot != null -> count(slots[part.slot.item to part.slot.index], 1)
-                }
             }
             overlaps[group] = weights
             val from = mostOf(weights) ?: continue
@@ -57,27 +53,18 @@ internal class Publisher(
         val kept = assignIds()
         val removedIds = dissolved.filter { it !in kept }.mapTo(HashSet()) { it.state.id }
         for (id in removedIds) editor.remove(id)
-        val stale = LinkedHashSet<PartGroup>()
-        for (group in formed) {
-            if (group.state.id < 0) group.state.id = editor.add(PLACEHOLDER)
-            stale += group
-            for (part in group.parts) part.bus?.let { stale += it }
-            for (slot in group.state.slots) stale += checkNotNull(slot.group)
-        }
+        for (group in formed) if (group.state.id < 0) group.state.id = editor.add(PLACEHOLDER)
+        val stale = formed.flatMapTo(LinkedHashSet()) { it.withBusesAndMembers() }
         stale += renamed
         for (group in stale) editor[group.state.id] = netOf(group)
         for (group in formed) {
-            for (part in group.parts) {
-                if (part.subnet != null &&
-                    part.before?.state?.id != group.state.id
-                ) {
-                    changedSheets += part.subnet.place.path
-                }
-            }
+            group.parts.filter { it.before?.state?.id != group.state.id }.mapNotNullTo(changedSheets) { it.subnet?.place?.path }
         }
         changes = describe(renamed, stale.mapTo(HashSet()) { it.state.id }, removedIds)
         return editor.table()
     }
+
+    private fun PartGroup.withBusesAndMembers() = listOf(this) + parts.mapNotNull { it.bus } + state.slots.map { checkNotNull(it.group) }
 
     /** Gives each group the id of the one it goes on from, or of two such groups the one that has more of it. */
     private fun assignIds(): Set<PartGroup> {
@@ -97,18 +84,17 @@ internal class Publisher(
         val members = state.slots.map { checkNotNull(it.group).state.id }
         return Net(
             state.id,
-            state.name.orEmpty(),
-            state.baseName.orEmpty(),
-            state.number,
+            NameParts(state.name.orEmpty(), state.baseName.orEmpty(), state.number, state.nameSlot?.slot?.nameInBus),
             state.best,
-            state.isBus,
             group.parts.mapNotNull { it.subnet },
             state.netClasses,
-            members.take(state.memberCount),
-            group.parts.mapNotNull { it.bus?.state?.id }.distinct(),
-            members.drop(state.memberCount),
-            group.parts.mapNotNull { it.slot?.let(::wayOf) },
-            state.nameSlot?.slot?.nameInBus,
+            NetInBuses(
+                state.isBus,
+                members.take(state.memberCount),
+                group.parts.mapNotNull { it.bus?.state?.id }.distinct(),
+                members.drop(state.memberCount),
+                group.parts.mapNotNull { it.slot?.let(::wayOf) },
+            ),
         )
     }
 
@@ -159,7 +145,6 @@ internal class Publisher(
     }
 
     private companion object {
-        val PLACEHOLDER =
-            Net(-1, "", "", 0, null, false, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), null)
+        val PLACEHOLDER = Net(-1, NameParts(), null, emptyList(), emptyList(), NetInBuses())
     }
 }

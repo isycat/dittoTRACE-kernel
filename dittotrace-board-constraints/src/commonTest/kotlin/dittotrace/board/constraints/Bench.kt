@@ -17,6 +17,7 @@ import dittotrace.files.with
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.Uuid

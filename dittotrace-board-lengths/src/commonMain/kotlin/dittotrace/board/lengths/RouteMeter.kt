@@ -17,9 +17,11 @@ import dittotrace.board.view.ViaItem
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
+import dittotrace.model.copperStack
 import kotlin.math.truncate
 
 /** Measures ways on the board of [facts]. */

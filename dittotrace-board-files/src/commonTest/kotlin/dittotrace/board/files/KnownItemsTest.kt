@@ -20,6 +20,7 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Flip
 import dittotrace.geometry.Point
 import dittotrace.geometry.Transform
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.simplify
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet

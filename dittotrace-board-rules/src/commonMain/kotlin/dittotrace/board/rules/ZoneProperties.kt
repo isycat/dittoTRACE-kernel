@@ -15,6 +15,17 @@ internal fun PropertyList.addZones() = section(ItemKind.ZONE, cast = { it.item a
     corner("Position Y") { it.y }
     say("Priority") { given(it.isCopperFill) { of(it.priority) } }
     say("Name") { of(it.name) }
+    addRuleArea()
+    addFill()
+    addHatch()
+    addThieving()
+    addJoins()
+}
+
+private fun PropertySection<Zone>.style(name: String, value: (ZoneStyle) -> RuleValue) =
+    say(name) { given(it.isCopperFill && !it.isThieving) { value(it.style) } }
+
+private fun PropertySection<Zone>.addRuleArea() {
     fun rule(name: String, value: (RuleArea) -> RuleValue) = say(name) { it.rule?.let(value) ?: RuleValue.Missing }
     rule("Keep Out Tracks") { of(it.forbidsTracks) }
     rule("Keep Out Vias") { of(it.forbidsVias) }
@@ -32,7 +43,9 @@ internal fun PropertyList.addZones() = section(ItemKind.ZONE, cast = { it.item a
         )
     }
     rule("Source Name") { of(it.source.name) }
-    fun style(name: String, value: (ZoneStyle) -> RuleValue) = say(name) { given(it.isCopperFill && !it.isThieving) { value(it.style) } }
+}
+
+private fun PropertySection<Zone>.addFill() {
     say("Fill Mode") {
         given(it.isCopperFill) {
             of(
@@ -46,6 +59,9 @@ internal fun PropertyList.addZones() = section(ItemKind.ZONE, cast = { it.item a
     }
     say("Clearance") { given(it.isCopperFill) { of(it.style.clearance) } }
     say("Minimum Width") { given(it.isCopperFill) { of(it.style.minWidth) } }
+}
+
+private fun PropertySection<Zone>.addHatch() {
     fun hatch(name: String, value: (ZoneStyle.Hatch) -> RuleValue) = style(name) { value(it.hatch) }
     hatch("Hatch Orientation") { of(it.angle.degrees) }
     hatch("Hatch Width") { of(it.width) }
@@ -53,6 +69,9 @@ internal fun PropertyList.addZones() = section(ItemKind.ZONE, cast = { it.item a
     hatch("Hatch Minimum Hole Ratio") { of(it.minHoleRatio) }
     hatch("Smoothing Effort") { of(it.smoothing) }
     hatch("Smoothing Amount") { of(it.smoothingValue) }
+}
+
+private fun PropertySection<Zone>.addThieving() {
     fun thieving(name: String, value: (ZoneStyle.Thieving) -> RuleValue) = say(name) { given(it.isThieving) { value(it.style.thieving) } }
     thieving("Thieving Pattern") {
         of(
@@ -68,6 +87,9 @@ internal fun PropertyList.addZones() = section(ItemKind.ZONE, cast = { it.item a
     thieving("Thieving Line Width") { of(it.lineWidth) }
     thieving("Thieving Stagger") { of(it.isStaggered) }
     thieving("Thieving Orientation") { of(it.angle.degrees) }
+}
+
+private fun PropertySection<Zone>.addJoins() {
     style("Remove Islands") {
         of(
             when (it.islands) {

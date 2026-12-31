@@ -1,6 +1,7 @@
 package dittotrace.schematic.editing
 
 import dittotrace.geometry.Point
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Command
 import dittotrace.model.Outcome
 import dittotrace.model.Uuid

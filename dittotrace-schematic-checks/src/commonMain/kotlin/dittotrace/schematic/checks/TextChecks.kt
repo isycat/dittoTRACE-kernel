@@ -8,6 +8,7 @@ import dittotrace.drawing.partsOn
 import dittotrace.drawing.textBox
 import dittotrace.expressions.TextUse
 import dittotrace.geometry.Point
+import dittotrace.geometry.rotated
 import dittotrace.model.Uuid
 import dittotrace.schematic.Field
 import dittotrace.schematic.Label

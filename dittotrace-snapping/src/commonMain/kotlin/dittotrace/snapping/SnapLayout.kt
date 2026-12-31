@@ -36,7 +36,7 @@ internal class SnapLayout(private val bounds: List<SnapBounds>, private val poin
                 sides[axis.ordinal][its].nearest(from, radius, MOST_ALIGNED, {
                     source.canUse(bounds[it].id, bounds[it].parent)
                 }) { index, at ->
-                    proposals += Proposal(bounds[index], side, its, affinity, at, here + at - from, abs(at - from))
+                    proposals += Proposal(bounds[index], side, its, affinity, at, at - from)
                 }
             }
         }
@@ -47,7 +47,7 @@ internal class SnapLayout(private val bounds: List<SnapBounds>, private val poin
                 id = it.target.id.derived(axis.boundsKind, it.side * SIDES + it.its),
                 tier = Tier.OBJECT,
                 nature = Nature.LAYOUT,
-                place = axis.place(it.resolved),
+                place = axis.place(here + it.shift),
                 offset = it.distance.toDouble() / maxOf(1, radius),
                 affinity = it.affinity,
                 guides = listOf(
@@ -153,15 +153,9 @@ internal class SnapLayout(private val bounds: List<SnapBounds>, private val poin
         private fun guide(from: Int, to: Int) = SnapGuide(axis.point(from, across), axis.point(to, across), isGap = true)
     }
 
-    private class Proposal(
-        val target: SnapBounds,
-        val side: Int,
-        val its: Int,
-        val affinity: Int,
-        val at: Int,
-        val resolved: Int,
-        val distance: Int,
-    )
+    private class Proposal(val target: SnapBounds, val side: Int, val its: Int, val affinity: Int, val at: Int, val shift: Int) {
+        val distance: Int get() = abs(shift)
+    }
 
     private companion object {
         const val SIDES = 3
@@ -189,23 +183,32 @@ private class Row(places: IntArray, id: (Int) -> SnapId) {
             val below = if (down > 0) from.toLong() - sorted[down - 1] else Long.MAX_VALUE
             val distance = minOf(above, below)
             if (distance > radius) return
-            for (step in 0..1) {
-                if ((if (step == 0) above else below) != distance) continue
-                val place = if (step == 0) sorted[up] else sorted[down - 1]
-                val start = if (step == 0) up else firstNotBelow(place.toLong())
-                val end = if (step == 0) firstNotBelow(place + 1L) else down
-                if (step == 0) up = end else down = start
-                var room = count
-                var at = start
-                while (at < end && room > 0) {
-                    val index = order[at++]
-                    if (!wanted(index)) continue
-                    visit(index, place)
-                    room--
-                    left--
-                }
+            if (above == distance) {
+                val end = firstNotBelow(sorted[up] + 1L)
+                left -= visitRun(up, end, count, wanted, visit)
+                up = end
+            }
+            if (below == distance) {
+                val start = firstNotBelow(sorted[down - 1].toLong())
+                left -= visitRun(start, down, count, wanted, visit)
+                down = start
             }
         }
+    }
+
+    /** Visits up to [most] that are [wanted] among the places in the order from [from] until [end], and gives how many it did. */
+    private inline fun visitRun(from: Int, end: Int, most: Int, wanted: (Int) -> Boolean, visit: (index: Int, at: Int) -> Unit): Int {
+        var visited = 0
+        var at = from
+        while (at < end && visited < most) {
+            val index = order[at]
+            if (wanted(index)) {
+                visit(index, sorted[at])
+                visited++
+            }
+            at++
+        }
+        return visited
     }
 
     private fun firstNotBelow(place: Long): Int {
@@ -255,10 +258,10 @@ private enum class Axis(
     /** Everything beside [box] along the axis, however far away. */
     fun strip(box: Box): Box =
         if (this == X) Box(Int.MIN_VALUE, box.top, Int.MAX_VALUE, box.bottom) else Box(box.left, Int.MIN_VALUE, box.right, Int.MAX_VALUE)
+}
 
-    fun affinity(held: SnapSource.Held?, side: Int, its: Int): Int = when (held) {
-        null -> 0
-        is SnapSource.Held.Bounds -> (if (this == X) held.x else held.y).let { if (side == it && its == it) 0 else 1 }
-        SnapSource.Held.Anchor -> 1
-    }
+private fun Axis.affinity(held: SnapSource.Held?, side: Int, its: Int): Int = when (held) {
+    null -> 0
+    is SnapSource.Held.Bounds -> (if (this == Axis.X) held.x else held.y).let { if (side == it && its == it) 0 else 1 }
+    SnapSource.Held.Anchor -> 1
 }

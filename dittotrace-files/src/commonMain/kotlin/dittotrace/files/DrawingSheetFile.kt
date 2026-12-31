@@ -14,6 +14,8 @@ import dittotrace.model.withBracedOverbars
 import dittotrace.syntax.SyntaxError
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 private const val WRITTEN = 20231118
 private const val BRACED_OVERBARS = 20210606
@@ -356,9 +358,23 @@ private fun SyntaxWriter.repeats(item: FrameItem) {
 
 private fun SyntaxWriter.look(item: FrameItem.Text) {
     numberUnlessZero("rotate", item.rotation.degrees)
+    font(item)
+    if (item.horizontal != HorizontalAlign.LEFT || item.vertical != VerticalAlign.CENTER) {
+        list("justify") {
+            if (item.horizontal != HorizontalAlign.LEFT) word(item.horizontal.name.lowercase())
+            if (item.vertical != VerticalAlign.CENTER) word(item.vertical.name.lowercase())
+        }
+    }
+    numberUnlessZero("maxlen", item.most.x)
+    numberUnlessZero("maxheight", item.most.y)
+}
+
+private fun SyntaxWriter.font(item: FrameItem.Text) {
     val hasSize = item.size != RealPoint(0.0, 0.0)
     val hasColor = item.color != Color.UNSPECIFIED
-    if (item.thickness != 0.0 || hasSize || item.isBold || item.isItalic || item.face != null || hasColor) {
+    val hasStyle = item.isBold || item.isItalic || item.face != null
+    val hasFont = hasSize || hasStyle || hasColor || item.thickness != 0.0
+    if (hasFont) {
         list("font") {
             item.face?.let { text("face", it) }
             numberUnlessZero("linewidth", item.thickness)
@@ -368,14 +384,6 @@ private fun SyntaxWriter.look(item: FrameItem.Text) {
             if (hasColor) color(item.color)
         }
     }
-    if (item.horizontal != HorizontalAlign.LEFT || item.vertical != VerticalAlign.CENTER) {
-        list("justify") {
-            if (item.horizontal != HorizontalAlign.LEFT) word(item.horizontal.name.lowercase())
-            if (item.vertical != VerticalAlign.CENTER) word(item.vertical.name.lowercase())
-        }
-    }
-    numberUnlessZero("maxlen", item.most.x)
-    numberUnlessZero("maxheight", item.most.y)
 }
 
 private const val USUAL = $$"""

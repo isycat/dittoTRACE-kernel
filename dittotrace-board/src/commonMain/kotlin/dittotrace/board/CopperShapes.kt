@@ -11,7 +11,11 @@ import dittotrace.geometry.Disc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Shape
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.cos
 import dittotrace.geometry.keyPoints
+import dittotrace.geometry.sin
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.maths.rounded
 import dittotrace.maths.tan
 import dittotrace.model.Layer
@@ -46,7 +50,8 @@ val Via.box: Box get() {
 
 /** The width of the hole that drilling and milling from the sides leaves on copper [layer] of [board]; 0 for none. */
 fun PadStack.clearedWidth(layer: Layer, board: Board): Int {
-    if (!layer.isCopper || (front.mouth == null && back.mouth == null && secondDrill == null && thirdDrill == null)) return 0
+    val isCleared = front.mouth != null || back.mouth != null || secondDrill != null || thirdDrill != null
+    if (!layer.isCopper || !isCleared) return 0
     fun drilled(drill: Drill?): Int = when {
         drill == null || drill.size.x <= 0 -> 0
         drill.first !in board.layers.enabled || drill.last !in board.layers.enabled -> 0

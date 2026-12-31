@@ -1,5 +1,6 @@
 package dittotrace.schematic.checks
 
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Severity
 import dittotrace.model.StackedPins
 import dittotrace.model.Uuid
@@ -227,6 +228,9 @@ private class PinConflicts(design: Design, private val pins: List<NetPin>, priva
     }
 }
 
+/** What settles a net without a driver. */
+private val SUPPLIES = setOf(PinType.POWER_OUTPUT, PinType.NO_CONNECT)
+
 private val DRIVERS = setOf(PinType.OUTPUT, PinType.POWER_OUTPUT, PinType.PASSIVE, PinType.TRI_STATE, PinType.BIDIRECTIONAL)
 
 /** Whether another net of the chain that [net] is in gives it power. */
@@ -238,14 +242,11 @@ private fun Design.checkDriver(net: Net, pins: List<NetPin>, findings: Findings)
     val isPower = pins.any { it.type == PinType.POWER_INPUT }
     val check = if (isPower) Check.POWER_NOT_DRIVEN else Check.PIN_NOT_DRIVEN
     if (!findings.isOn(check)) return
-    if (pins.any { it.type == PinType.POWER_OUTPUT || (!isPower && it.type in DRIVERS) || it.type == PinType.NO_CONNECT }) return
-    if (totalsOf(net).hasNoConnect || (isPower && isDrivenThroughChain(net))) return
-    val driven = if (isPower) {
-        pins.first { it.type == PinType.POWER_INPUT }
-    } else {
-        val inputs = pins.filter { it.type == PinType.INPUT }
-        inputs.find { it.item.pin?.library?.isVisible == true } ?: inputs.firstOrNull() ?: return
-    }
+    val settling = if (isPower) SUPPLIES else SUPPLIES + DRIVERS
+    val isSettled = pins.any { it.type in settling } || totalsOf(net).hasNoConnect
+    if (isSettled || (isPower && isDrivenThroughChain(net))) return
+    val inputs = pins.filter { it.type == if (isPower) PinType.POWER_INPUT else PinType.INPUT }
+    val driven = inputs.find { !isPower && it.item.pin?.library?.isVisible == true } ?: inputs.firstOrNull() ?: return
     val path = driven.place.path
     findings.add(Violation(check, path, driven.item.at, listOf(driven.item.id), check.title, listOf(path)))
 }

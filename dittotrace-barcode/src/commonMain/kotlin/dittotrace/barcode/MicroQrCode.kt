@@ -10,7 +10,7 @@ fun microQrCode(text: String, redundancy: Redundancy): Code {
         bytes.all { signValue(it) >= 0 } -> QrMode.SIGNS
         else -> QrMode.BYTES
     }
-    for (kind in MicroKind.entries) {
+    for (kind in MICRO_KINDS) {
         val room = kind.rooms[redundancy] ?: continue
         if (needed in kind.heads.unusable) continue
         val written = QrText(bytes, kind.heads)
@@ -24,28 +24,31 @@ private const val LONGEST = 35
 /** The room for data and checks of one kind of code with one redundancy, and the [number] of the two together. */
 private class MicroRoom(val number: Int, val dataBits: Int, val checkBytes: Int)
 
-private enum class MicroKind(val size: Int, val endBits: Int, val heads: QrHeads, val rooms: Map<Redundancy, MicroRoom>) {
-    M1(
-        11,
-        3,
+private class MicroKind(val size: Int, val endBits: Int, val heads: QrHeads, val rooms: Map<Redundancy, MicroRoom>)
+
+/** The four kinds, from the smallest. */
+private val MICRO_KINDS: List<MicroKind> = listOf(
+    MicroKind(
+        size = 11,
+        endBits = 3,
         QrHeads(intArrayOf(0, 0, 0), 0, intArrayOf(3, 0, 0), setOf(QrMode.SIGNS, QrMode.BYTES)),
         mapOf(Redundancy.LOW to MicroRoom(0, 20, 2)),
     ),
-    M2(
-        13,
-        5,
+    MicroKind(
+        size = 13,
+        endBits = 5,
         QrHeads(intArrayOf(0, 1, 0), 1, intArrayOf(4, 3, 0), setOf(QrMode.BYTES)),
         mapOf(Redundancy.LOW to MicroRoom(1, 40, 5), Redundancy.MEDIUM to MicroRoom(2, 32, 6)),
     ),
-    M3(
-        15,
-        7,
+    MicroKind(
+        size = 15,
+        endBits = 7,
         QrHeads(intArrayOf(0, 1, 2), 2, intArrayOf(5, 4, 4)),
         mapOf(Redundancy.LOW to MicroRoom(3, 84, 6), Redundancy.MEDIUM to MicroRoom(4, 68, 8)),
     ),
-    M4(
-        17,
-        9,
+    MicroKind(
+        size = 17,
+        endBits = 9,
         QrHeads(intArrayOf(0, 1, 2), 3, intArrayOf(6, 5, 5)),
         mapOf(
             Redundancy.LOW to MicroRoom(5, 128, 8),
@@ -53,7 +56,7 @@ private enum class MicroKind(val size: Int, val endBits: Int, val heads: QrHeads
             Redundancy.QUARTER to MicroRoom(7, 80, 14),
         ),
     ),
-}
+)
 
 private fun drawn(kind: MicroKind, room: MicroRoom, text: QrText): Modules {
     val bits = Bits()
@@ -69,7 +72,7 @@ private fun drawn(kind: MicroKind, room: MicroRoom, text: QrText): Modules {
     val size = kind.size
     val grid = QrGrid(size)
     grid.drawTiming(0)
-    grid.drawFinder(3, 3)
+    grid.drawFinder(FINDER_CENTER, FINDER_CENTER)
     drawFormat(grid, 0)
     grid.fill(bits.size, skipped = -1, top = 1) { bits[it] }
     val best = MASKS.indices.maxBy { index ->
@@ -86,16 +89,15 @@ private fun edgeScore(grid: QrGrid): Int {
     val end = grid.size - 1
     val right = (1..end).count { grid.dark[it * grid.size + end] }
     val bottom = (1..end).count { grid.dark[end * grid.size + it] }
-    return minOf(right, bottom) * 16 + maxOf(right, bottom)
+    return minOf(right, bottom) * WEIGHT_OF_LIGHTER_SIDE + maxOf(right, bottom)
 }
 
 private fun drawFormat(grid: QrGrid, format: Int) {
-    for (i in 0 until 8) {
-        grid.take(8, i + 1, format shr i and 1 != 0)
-        if (i < 7) grid.take(7 - i, 8, format shr i + 8 and 1 != 0)
-    }
+    for (i in 0 until BYTE) grid.take(FORMAT_LINE, i + 1, format shr i and 1 != 0)
+    for (i in 1 until BYTE) grid.take(BYTE - i, FORMAT_LINE, format shr i + BYTE - 1 and 1 != 0)
 }
 
 /** Which of the masks of the large codes these have. */
 private val MASKS = intArrayOf(1, 4, 6, 7)
 private const val FORMAT_MASK = 0x4445
+private const val WEIGHT_OF_LIGHTER_SIDE = 16

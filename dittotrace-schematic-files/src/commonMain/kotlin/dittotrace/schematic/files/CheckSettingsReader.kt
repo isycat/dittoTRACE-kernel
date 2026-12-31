@@ -30,6 +30,8 @@ fun checkSettings(file: Json.Object): CheckSettings {
 private const val UNITS_PER_MIL = 254
 private const val NANOMETRES_PER_UNIT = 100
 
+private val RULE_SEVERITIES = mapOf(0.0 to Severity.IGNORED, 1.0 to Severity.WARNING, 2.0 to Severity.ERROR, 3.0 to Severity.ERROR)
+
 private fun severity(json: Json): Severity = when ((json as? Json.Text)?.value) {
     "ignore" -> Severity.IGNORED
     "warning" -> Severity.WARNING
@@ -42,12 +44,7 @@ private fun pinRules(rows: List<Json>): PinRules {
     return types.zip(rows).fold(PinRules.USUAL) { rules, (a, row) ->
         val values = (row as? Json.Array)?.items?.takeIf { it.size == types.size } ?: return rules
         types.zip(values).fold(rules) { so, (b, value) ->
-            when ((value as? Json.Number)?.value) {
-                0.0 -> so.with(a, b, Severity.IGNORED)
-                1.0 -> so.with(a, b, Severity.WARNING)
-                2.0, 3.0 -> so.with(a, b, Severity.ERROR)
-                else -> so
-            }
+            RULE_SEVERITIES[(value as? Json.Number)?.value]?.let { so.with(a, b, it) } ?: so
         }
     }
 }
@@ -108,16 +105,16 @@ private fun exclusion(text: String, comment: String): Exclusion? {
     val check = Check.entries.find { it.key == parts[0] } ?: return null
     val first = Uuid.parse(parts[3])?.takeIf { it != Uuid.NIL }
     val isAboutText = first != null && (check == Check.NOTED_ERROR || check == Check.NOTED_WARNING || check == Check.UNRESOLVED_VARIABLE)
-    val second = Uuid.parse(parts[4])?.takeIf { it != Uuid.NIL && !isAboutText }
-
-    fun path(at: Int) = parts.getOrNull(at)?.split('/')?.mapNotNull(Uuid::parse)?.ifEmpty { null }?.let(::UuidPath)
+    val textOrId = parts[4]
+    val second = Uuid.parse(textOrId)?.takeIf { it != Uuid.NIL && !isAboutText }
+    val paths = parts.drop(SHORT).map { path -> path.split('/').mapNotNull(Uuid::parse).ifEmpty { null }?.let(::UuidPath) }
     return Exclusion(
         check,
         Point(parts[1].toIntOrNull() ?: 0, parts[2].toIntOrNull() ?: 0),
         listOfNotNull(first, second),
-        path(5),
-        listOfNotNull(path(6), path(7)),
-        if (isAboutText && parts[4] != Uuid.NIL.toString()) parts[4] else "",
+        paths.firstOrNull(),
+        paths.drop(1).filterNotNull(),
+        if (isAboutText && textOrId != Uuid.NIL.toString()) textOrId else "",
         comment,
     )
 }

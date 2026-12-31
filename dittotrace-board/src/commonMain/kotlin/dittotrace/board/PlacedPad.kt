@@ -22,14 +22,18 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.Transform
+import dittotrace.geometry.Trapezoid
 import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
 import dittotrace.geometry.addRoundedRectangle
 import dittotrace.geometry.addTrapezoid
 import dittotrace.geometry.fracture
 import dittotrace.geometry.inflate
+import dittotrace.geometry.normalized
+import dittotrace.geometry.outline
 import dittotrace.geometry.rotated
 import dittotrace.geometry.simplify
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import kotlin.math.abs
@@ -89,15 +93,14 @@ class PlacedPad(own: Pad, transform: Transform) {
     }
 
     private fun shapeOn(layer: Layer): Shape {
-        val own = pad.stack.shape(layer)
-        val size = size(layer)
-        val middle = center(layer)
+        val copper = Copper(pad.stack.shape(layer), size(layer), center(layer))
+        val (own, size, middle) = copper
         val base = when (if (own.kind == PadShape.Kind.CUSTOM) own.anchor else own.kind) {
             PadShape.Kind.CIRCLE -> listOf(Disc(Circle(middle, size.x / 2)))
             PadShape.Kind.OVAL -> listOf(oval(size, middle))
             PadShape.Kind.CHAMFERED_RECTANGLE ->
                 listOf(
-                    SimplePolygon(PolygonSet().also { it.addRectangle(own, size, middle, 0, CURVE_ERROR, ErrorSide.INSIDE) }.outline(0)),
+                    SimplePolygon(PolygonSet().also { it.addRectangle(copper, 0, CURVE_ERROR, ErrorSide.INSIDE) }.outline(0)),
                 )
             else -> rectangle(own, size, middle)
         }
@@ -121,26 +124,31 @@ class PlacedPad(own: Pad, transform: Transform) {
         val (dx, dy) = if (own.kind == PadShape.Kind.TRAPEZOID) own.delta / 2 else Point.ZERO
         val corners = listOf(Point(-x - dy, y + dx), Point(x + dy, y - dx), Point(x - dy, -y + dx), Point(-x + dy, -y - dx))
             .map { middle + it.rotated(angle) }
-        val (a, b, c, d) = corners
-        val isUpright = (a.y == b.y && b.x == c.x && c.y == d.y && d.x == a.x) || (a.x == b.x && b.y == c.y && c.x == d.x && d.y == a.y)
-        val inside = if (isUpright) {
+        val inside = if (isUpright(corners)) {
+            val (a, _, c) = corners
             Rectangle(Point(minOf(a.x, c.x), minOf(a.y, c.y)), Point(abs(c.x - a.x), abs(c.y - a.y)))
         } else {
             SimplePolygon(Polyline(corners, closed = true))
         }
-        return if (radius ==
-            0
-        ) {
-            listOf(inside)
-        } else {
-            listOf(inside) + corners.indices.map { ThickSegment(corners[it], corners[(it + 1) % 4], radius * 2) }
-        }
+        if (radius == 0) return listOf(inside)
+        return listOf(inside) + corners.indices.map { ThickSegment(corners[it], corners[(it + 1) % corners.size], radius * 2) }
     }
+
+    private fun isUpright(corners: List<Point>): Boolean {
+        val (a, b, c, d) = corners
+        val startsLevel = a.y == b.y && b.x == c.x && c.y == d.y && d.x == a.x
+        val startsUpright = a.x == b.x && b.y == c.y && c.x == d.x && d.y == a.y
+        return startsLevel || startsUpright
+    }
+
+    /** The shape of the pad on one layer, how large it is and where its middle is. */
+    private data class Copper(val own: PadShape, val size: Point, val middle: Point)
 
     /** The radius of the round corners of a shape of this pad that is of a [size]. */
     fun cornerRadius(own: PadShape, size: Point) = (minOf(size.x, size.y) * own.cornerRatio).rounded()
 
-    private fun PolygonSet.addRectangle(own: PadShape, size: Point, middle: Point, clearance: Int, error: Int, side: ErrorSide) {
+    private fun PolygonSet.addRectangle(copper: Copper, clearance: Int, error: Int, side: ErrorSide) {
+        val (own, size, middle) = copper
         val isCut = own.kind == PadShape.Kind.CHAMFERED_RECTANGLE
         addRoundedRectangle(
             middle,
@@ -171,9 +179,8 @@ class PlacedPad(own: Pad, transform: Transform) {
 
     /** The copper on [layer] grown by [clearance], off by [error] at most on the side [side]. */
     fun area(layer: Layer, clearance: Int, error: Int, side: ErrorSide): PolygonSet = PolygonSet().also { target ->
-        val own = pad.stack.shape(layer)
-        val size = size(layer)
-        val middle = center(layer)
+        val copper = Copper(pad.stack.shape(layer), size(layer), center(layer))
+        val (own, size, middle) = copper
         when (own.kind) {
             PadShape.Kind.CIRCLE, PadShape.Kind.OVAL -> if (own.kind == PadShape.Kind.CIRCLE || size.x == size.y) {
                 target.addCircle(middle, size.x / 2 + clearance, error, side, LEAST_SEGMENTS)
@@ -182,22 +189,16 @@ class PlacedPad(own: Pad, transform: Transform) {
                 val reach = Point(size.x / 2 - radius, size.y / 2 - radius).rotated(angle)
                 target.addOval(middle - reach, middle + reach, (radius + clearance) * 2, error, side, LEAST_SEGMENTS)
             }
-            PadShape.Kind.RECTANGLE -> target.addTrapezoid(middle, size, angle, 0, 0, clearance, error, side)
+            PadShape.Kind.RECTANGLE -> target.addTrapezoid(Trapezoid(middle, size, rotation = angle), clearance, error, side)
             PadShape.Kind.TRAPEZOID ->
-                target.addTrapezoid(middle, size, angle, own.delta.x / 2, own.delta.y / 2, clearance, error, side)
-            PadShape.Kind.ROUNDED_RECTANGLE, PadShape.Kind.CHAMFERED_RECTANGLE -> target.addRectangle(
-                own,
-                size,
-                middle,
-                clearance,
-                error,
-                side,
-            )
-            PadShape.Kind.CUSTOM -> target.add(customArea(own, size, middle, clearance, error, side))
+                target.addTrapezoid(Trapezoid(middle, size, own.delta / 2, angle), clearance, error, side)
+            PadShape.Kind.ROUNDED_RECTANGLE, PadShape.Kind.CHAMFERED_RECTANGLE -> target.addRectangle(copper, clearance, error, side)
+            PadShape.Kind.CUSTOM -> target.add(customArea(copper, clearance, error, side))
         }
     }
 
-    private fun customArea(own: PadShape, size: Point, middle: Point, clearance: Int, error: Int, side: ErrorSide): PolygonSet {
+    private fun customArea(copper: Copper, clearance: Int, error: Int, side: ErrorSide): PolygonSet {
+        val (own, size, middle) = copper
         val area = mergedPrimitives(own, size, side).rotated(angle).moved(middle)
         val growth = if (side == ErrorSide.OUTSIDE) clearance + error else clearance
         if (growth == 0) return area

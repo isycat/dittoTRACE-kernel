@@ -4,6 +4,7 @@ import dittotrace.board.BoardTextBox
 import dittotrace.drawing.Figure
 import dittotrace.drawing.FontSource
 import dittotrace.drawing.HorizontalAlign
+import dittotrace.drawing.RunStyle
 import dittotrace.drawing.VerticalAlign
 import dittotrace.drawing.box
 import dittotrace.drawing.wrapped
@@ -19,8 +20,10 @@ import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.addOval
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.subtract
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import kotlin.math.abs
 
@@ -39,7 +42,7 @@ class TextBoxForm(val source: BoardTextBox, text: String, fonts: FontSource) : F
         val margins = source.margins
         val room = if (format.angle.isHorizontal) margins.left + margins.right else margins.top + margins.bottom
         val width = (corners[1] - corners[0]).length - room
-        val lines = format.font(fonts).wrapped(text, width, format.size, format.penWidth(), format.isBold, format.isItalic)
+        val lines = format.font(fonts).wrapped(text, width, format.size, format.penWidth(), RunStyle(format.isItalic, format.isBold))
         TextForm(lines, textPlace(), format.copy(angle = angle), fonts, source.drawn)
     }
 

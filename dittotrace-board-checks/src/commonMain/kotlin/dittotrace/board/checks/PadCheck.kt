@@ -13,6 +13,8 @@ import dittotrace.drawing.covers
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.collides
+import dittotrace.geometry.covers
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
@@ -80,7 +82,8 @@ internal object PadCheck : ItemCheck() {
         val shape = pad.stack.shape(layer)
         val isCustom = shape.kind == PadShape.Kind.CUSTOM
         val size = if (isCustom) Point(item.box.width.toInt(), item.box.height.toInt()) else shape.size
-        if (!isCustom && (size.x <= 0 || (size.y <= 0 && shape.kind != PadShape.Kind.CIRCLE))) say.invalid("Pad must have a positive size")
+        val isFlat = size.x <= 0 || (size.y <= 0 && shape.kind != PadShape.Kind.CIRCLE)
+        if (!isCustom && isFlat) say.invalid("Pad must have a positive size")
         if (!pad.layers.copper.isEmpty() && pad.hole.x > 0) checkHole(item, layer, say)
         if ((pad.clearance ?: 0) < 0) say.questionable("negative local clearance values have no effect")
         checkMargins(item, shape, size, say)
@@ -149,21 +152,22 @@ internal object PadCheck : ItemCheck() {
     private fun checkRole(pad: Pad, say: Say) {
         val isPlated = pad.kind == Pad.Kind.PLATED_HOLE
         val isBare = pad.kind == Pad.Kind.HOLE
-        if (!pad.layers.intersects(FRONT) && !pad.layers.intersects(BACK) && pad.hole != Point.ZERO && !isBare) {
+        val isOnOuterLayer = pad.layers.intersects(FRONT) || pad.layers.intersects(BACK)
+        if (!isOnOuterLayer && pad.hole != Point.ZERO && !isBare) {
             say.questionable("plated through holes normally have a copper pad on at least one outer layer")
         }
-        when (pad.role) {
-            in FIDUCIALS -> if (isBare) say.questionable("'fiducial' pads are normally plated")
-            Pad.Role.TEST_POINT -> if (isBare) say.questionable("'testpoint' pads are normally plated")
-            Pad.Role.HEAT_SINK -> if (isBare) say.questionable("'heatsink' pads are normally plated")
-            Pad.Role.CASTELLATED -> if (!isPlated) say.questionable("'castellated' pads are normally PTH")
-            Pad.Role.BGA -> if (pad.kind != Pad.Kind.SURFACE) say.questionable("'BGA' property is for SMD pads")
-            Pad.Role.MECHANICAL -> if (!isPlated) say.questionable("'mechanical' pads are normally PTH")
-            Pad.Role.PRESS_FIT -> if (!isPlated || pad.hole.x <= 0 || pad.hole.x != pad.hole.y) {
-                say.questionable("'press-fit' pads are normally PTH with round holes")
-            }
-            else -> Unit
+        val isPressFit = isPlated && pad.hole.x > 0 && pad.hole.x == pad.hole.y
+        val fault = when (pad.role) {
+            in FIDUCIALS -> "'fiducial' pads are normally plated".takeIf { isBare }
+            Pad.Role.TEST_POINT -> "'testpoint' pads are normally plated".takeIf { isBare }
+            Pad.Role.HEAT_SINK -> "'heatsink' pads are normally plated".takeIf { isBare }
+            Pad.Role.CASTELLATED -> "'castellated' pads are normally PTH".takeIf { !isPlated }
+            Pad.Role.BGA -> "'BGA' property is for SMD pads".takeIf { pad.kind != Pad.Kind.SURFACE }
+            Pad.Role.MECHANICAL -> "'mechanical' pads are normally PTH".takeIf { !isPlated }
+            Pad.Role.PRESS_FIT -> "'press-fit' pads are normally PTH with round holes".takeIf { !isPressFit }
+            else -> null
         }
+        if (fault != null) say.questionable(fault)
     }
 
     private fun checkSurface(pad: Pad, say: Say) {

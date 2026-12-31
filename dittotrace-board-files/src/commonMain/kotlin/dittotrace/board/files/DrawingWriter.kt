@@ -24,14 +24,18 @@ import dittotrace.drawing.StyledText
 import dittotrace.files.effects
 import dittotrace.files.flag
 import dittotrace.files.id
+import dittotrace.files.int
 import dittotrace.files.lineEnding
 import dittotrace.files.properties
 import dittotrace.files.quotedBase64
 import dittotrace.files.stroke
 import dittotrace.files.text
 import dittotrace.geometry.Angle
+import dittotrace.geometry.normalized
 import dittotrace.model.Layer
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 internal fun SyntaxWriter.drawing(item: BoardDrawing, frame: WriteFrame) {
     when (item) {

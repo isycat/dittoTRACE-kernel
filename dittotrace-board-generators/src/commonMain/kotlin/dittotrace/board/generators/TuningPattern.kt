@@ -12,7 +12,12 @@ import dittotrace.board.find
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.lineDistance
 import dittotrace.geometry.nearestPoint
+import dittotrace.geometry.resized
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Layer
 import dittotrace.routing.MeanderSettings
 import dittotrace.routing.MeanderSettings.Side
@@ -160,40 +165,36 @@ data class TuningPattern(
         }
 
         /** The pattern that [generator] makes, or null where it makes something else. */
-        fun of(generator: Generator): TuningPattern? = if (generator.type != TYPE) {
-            null
-        } else {
-            with(generator) {
-                val usual = MeanderSettings()
-                val amplitude = length("max_amplitude") ?: usual.mostAmplitude
-                TuningPattern(
-                    mode = MODES.find(text("tuning_mode")) ?: TuneMode.TRACK,
-                    layer = layer,
-                    start = place("origin") ?: Point.ZERO,
-                    end = place("end") ?: Point.ZERO,
-                    settings = usual.copy(
-                        leastAmplitude = length("min_amplitude") ?: usual.leastAmplitude,
-                        mostAmplitude = amplitude,
-                        spacing = length("min_spacing") ?: usual.spacing,
-                        isRounded = flag("rounded") ?: false,
-                        cornerPercent = number("corner_radius_percent")?.toInt() ?: usual.cornerPercent,
-                        isSingleSided = flag("single_sided") ?: false,
-                        firstSide = SIDES.find(text("initial_side")) ?: usual.firstSide,
-                        length = target("target_length", usual.length),
-                        delay = target("target_delay", usual.delay),
-                        skew = target("target_skew", usual.skew),
-                        isInTime = flag("is_time_domain") ?: false,
-                    ),
-                    overridesRules = flag("override_custom_rules") ?: false,
-                    line = path("base_line"),
-                    partnerLine = path("base_line_coupled"),
-                    trackWidth = length("last_track_width") ?: 0,
-                    gap = length("last_diff_pair_gap") ?: 0,
-                    net = text("last_netname").orEmpty(),
-                    length = units("last_tuning_length") ?: 0,
-                    fit = FITS.find(text("last_status")) ?: TuneResult.Fit.TUNED,
-                )
-            }
+        fun of(generator: Generator): TuningPattern? = generator.takeIf { it.type == TYPE }?.run {
+            TuningPattern(
+                mode = MODES.find(text("tuning_mode")) ?: TuneMode.TRACK,
+                layer = layer,
+                start = place("origin") ?: Point.ZERO,
+                end = place("end") ?: Point.ZERO,
+                settings = meanders(MeanderSettings()),
+                overridesRules = flag("override_custom_rules") ?: false,
+                line = path("base_line"),
+                partnerLine = path("base_line_coupled"),
+                trackWidth = length("last_track_width") ?: 0,
+                gap = length("last_diff_pair_gap") ?: 0,
+                net = text("last_netname").orEmpty(),
+                length = units("last_tuning_length") ?: 0,
+                fit = FITS.find(text("last_status")) ?: TuneResult.Fit.TUNED,
+            )
         }
+
+        private fun Generator.meanders(usual: MeanderSettings) = usual.copy(
+            leastAmplitude = length("min_amplitude") ?: usual.leastAmplitude,
+            mostAmplitude = length("max_amplitude") ?: usual.mostAmplitude,
+            spacing = length("min_spacing") ?: usual.spacing,
+            isRounded = flag("rounded") ?: false,
+            cornerPercent = number("corner_radius_percent")?.toInt() ?: usual.cornerPercent,
+            isSingleSided = flag("single_sided") ?: false,
+            firstSide = SIDES.find(text("initial_side")) ?: usual.firstSide,
+            length = target("target_length", usual.length),
+            delay = target("target_delay", usual.delay),
+            skew = target("target_skew", usual.skew),
+            isInTime = flag("is_time_domain") ?: false,
+        )
     }
 }

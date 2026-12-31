@@ -2,13 +2,17 @@ package dittotrace.schematic.files
 
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.lists
 import dittotrace.files.oneOf
+import dittotrace.files.onlyText
 import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.model.LibraryId
 import dittotrace.schematic.AssociatedFootprint
 import dittotrace.schematic.PinMap
 import dittotrace.schematic.PinMapChoice
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.list
 
 private val MODES = mapOf(
     Word.LIBRARY_DEFAULT to PinMapChoice.Mode.LIBRARY_DEFAULT,

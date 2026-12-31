@@ -8,6 +8,10 @@ import dittotrace.board.Pad
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.angleTo
+import dittotrace.geometry.corners
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
 
 /** A place on an item that constraints can hold. [index] tells the corners of one item apart. */
 data class AnchorPoint(val anchor: Constraint.Anchor, val at: Point, val index: Int = 0) {

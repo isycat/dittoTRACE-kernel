@@ -19,10 +19,14 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.collides
+import dittotrace.geometry.contentHash
+import dittotrace.geometry.corners
 import dittotrace.geometry.deflate
 import dittotrace.geometry.exclude
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.inflate
 import dittotrace.geometry.intersect
+import dittotrace.geometry.rotated
 import dittotrace.geometry.subtract
 import dittotrace.geometry.unite
 import dittotrace.model.Layer
@@ -141,16 +145,16 @@ class ZoneFillerTest {
         )
         for ((book, layers) in books) {
             val filled = Filled(book)
-            var count = 0
-            for (pad in filled.pads) {
-                for (layer in layers.map { Layer.ofFileName(it) }) {
-                    if (pad.hole == null || !pad.item.stack.isRingOptional(layer) || layer !in pad.layers) continue
-                    if (filled.copper.none { it.net == pad.net && layer in it.layers && it.outline.contains(pad.placed.at) }) continue
-                    count++
-                    assertTrue(filled.connectivity.hasRing(pad.key, layer), "${pad.item.number} ${layer.fileName}")
-                }
+            fun isInOwnZone(pad: PadItem, layer: Layer): Boolean {
+                val hasOptionalRing = pad.hole != null && layer in pad.layers && pad.item.stack.isRingOptional(layer)
+                return hasOptionalRing &&
+                    filled.copper.any { it.net == pad.net && layer in it.layers && it.outline.contains(pad.placed.at) }
             }
-            assertTrue(count > 0)
+            val inZones = filled.pads.flatMap { pad ->
+                layers.map { pad to Layer.ofFileName(it) }
+            }.filter { (pad, layer) -> isInOwnZone(pad, layer) }
+            for ((pad, layer) in inZones) assertTrue(filled.connectivity.hasRing(pad.key, layer), "${pad.item.number} ${layer.fileName}")
+            assertTrue(inZones.isNotEmpty())
         }
     }
 
@@ -192,7 +196,9 @@ class ZoneFillerTest {
             val angle = pad.placed.angle + pad.item.stack.shape(THIRD_INNER).spokeAngle + Angle.QUARTER * i.toDouble()
             strips.addOutline(line.rotated(angle, Point.ZERO).moved(pad.placed.at))
         }
-        val fills = filled.zones.filter { filled.netOf(it) == "GND" }.flatMap { it.item.fills[THIRD_INNER]?.pieces.orEmpty() }
+        val fills = filled.zones.filter {
+            filled.netOf(it) == "GND"
+        }.flatMap { it.item.fills[THIRD_INNER]?.pieces.orEmpty().map { piece -> piece.area } }
         assertTrue(fills.any { piece -> strips.copy().also { it.subtract(piece) }.isEmpty() })
         val drill = pad.placed.holeArea(0, 1000, ErrorSide.INSIDE)
         drill.intersect(unionOf(fills))
@@ -267,16 +273,8 @@ class ZoneFillerTest {
         val zones = filled.copper.filter { it.net > 0 && FRONT in it.layers }
         var count = 0
         for ((i, a) in zones.withIndex()) {
-            for (b in zones.drop(i + 1)) {
-                if (a.net != b.net) continue
-                val shared = a.outline.copy().also { it.intersect(b.outline) }
-                for (other in filled.zones) {
-                    if (FRONT !in other.layers) continue
-                    if (other.item.rule?.forbidsFills == true) shared.subtract(other.outline)
-                    val goesFirst = other.item.priority > maxOf(a.item.priority, b.item.priority)
-                    if (!other.isRuleArea && other.net != a.net && goesFirst) shared.subtract(other.fill().grown(600_000))
-                }
-                shared.deflate(50_000, CornerStyle.CHAMFERED, FINE)
+            for (b in zones.drop(i + 1).filter { it.net == a.net }) {
+                val shared = filled.sharedByOnly(a, b)
                 if (shared.isEmpty()) continue
                 shared.subtract(unionOf(zones.filter { it.net == a.net }.map { it.fill() }))
                 assertTrue(shared.area < SQUARE_MM / 100)
@@ -284,6 +282,18 @@ class ZoneFillerTest {
             }
         }
         assertTrue(count >= 2)
+    }
+
+    /** What [a] and [b] share, but for narrow parts and what other zones take of it. */
+    private fun Filled.sharedByOnly(a: ZoneItem, b: ZoneItem): PolygonSet {
+        val shared = a.outline.copy().also { it.intersect(b.outline) }
+        for (other in zones.filter { FRONT in it.layers }) {
+            if (other.item.rule?.forbidsFills == true) shared.subtract(other.outline)
+            val goesFirst = other.item.priority > maxOf(a.item.priority, b.item.priority)
+            if (!other.isRuleArea && other.net != a.net && goesFirst) shared.subtract(other.fill().grown(600_000))
+        }
+        shared.deflate(50_000, CornerStyle.CHAMFERED, FINE)
+        return shared
     }
 
     @Test
@@ -302,16 +312,13 @@ class ZoneFillerTest {
     fun aHatchHasABorderAroundOtherZones() {
         val filled = Filled(kicadBook("issue24758/issue24758"))
         var count = 0
-        for (hatched in filled.copper) {
-            if (hatched.item.style.mode != ZoneStyle.Mode.HATCH || hatched.fill().isEmpty()) continue
-            for (other in filled.copper) {
-                if (other === hatched || FRONT !in other.layers || other.item.priority <= hatched.item.priority) continue
+        for (hatched in filled.copper.filter { it.item.style.mode == ZoneStyle.Mode.HATCH && it.fill().isNotEmpty() }) {
+            for (other in filled.copper.filter { FRONT in it.layers && it.item.priority > hatched.item.priority }) {
                 val shared = other.plainOutline().also { it.intersect(hatched.plainOutline()) }
-                if (shared.area < 1e10) continue
                 val border = shared.grown(350_000)
                 border.subtract(shared.grown(200_000))
                 border.intersect(hatched.plainOutline())
-                if (border.area <= 0) continue
+                if (shared.area < 1e10 || border.area <= 0) continue
                 val covered = border.copy().also { it.intersect(hatched.fill()) }
                 assertTrue(covered.area >= border.area * 0.85, "${hatched.item.name} ${other.item.name}")
                 count++

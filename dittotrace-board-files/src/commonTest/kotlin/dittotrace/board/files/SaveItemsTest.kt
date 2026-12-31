@@ -48,6 +48,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Transform
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId

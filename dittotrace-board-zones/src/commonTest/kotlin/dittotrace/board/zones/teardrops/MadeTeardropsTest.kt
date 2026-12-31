@@ -17,6 +17,8 @@ import dittotrace.board.zones.kicadBook
 import dittotrace.board.zones.nextId
 import dittotrace.board.zones.zoneText
 import dittotrace.geometry.Point
+import dittotrace.geometry.outline
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import kotlin.test.Test
 import kotlin.test.assertEquals

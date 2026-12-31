@@ -4,15 +4,27 @@ import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.currentName
 import dittotrace.files.effects
 import dittotrace.files.flag
+import dittotrace.files.flagOrBare
+import dittotrace.files.int
+import dittotrace.files.lists
+import dittotrace.files.onlyAngle
+import dittotrace.files.onlyFlag
+import dittotrace.files.point
 import dittotrace.files.properties
 import dittotrace.files.property
+import dittotrace.files.text
+import dittotrace.files.unexpected
 import dittotrace.geometry.Point
 import dittotrace.model.withBracedOverbars
+import dittotrace.netlist.text
 import dittotrace.schematic.Field
 import dittotrace.schematic.FieldKind
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** The size texts have where a file does not say, 50 thousandths of an inch. */
 internal val PLAIN_TEXT = TextFormat(Point(50 * MIL, 50 * MIL))
@@ -46,19 +58,12 @@ private val OLD_NAMES = mapOf(
     FieldOwner.GLOBAL_LABEL to mapOf("intersheet references" to FieldKind.INTERSHEET_REFERENCES),
 )
 
-/** Reads a field of [owner]. A second field of a fixed name is one of the user's: [taken] are the names used. */
+/**
+ * Reads a field of [owner], which has the fields [taken]. A second field of a fixed name is one of the user's and gets a name of its
+ * own, but for that of a global label, where the last counts.
+ */
 internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
-    next()
-    val isPrivate = word == Word.PRIVATE
-    if (isPrivate) next()
-    var name = currentName()
-    if (name.isEmpty()) fail("a field without a name")
-    val isOnLabel = owner == FieldOwner.LABEL || owner == FieldOwner.GLOBAL_LABEL
-    if (isOnLabel && name in NET_CLASS_NAMES) name = NET_CLASS_NAME
-    val kind = kindOf(owner, name)?.takeUnless { found -> taken.any { it.kind == found } }
-    val text = tildeText().let { if (kind == null) it else it.trim { c -> c <= ' ' } }
-    val plain = StyledText(text, PLAIN_TEXT)
-    var field = Field(kind ?: FieldKind.USER, kind?.fixedName ?: freeName(name, taken), plain, isPrivate = isPrivate && kind == null)
+    var field = emptyField(owner, taken)
     val properties = mutableMapOf<String, String>()
     val isInLibrary = owner == FieldOwner.LIBRARY_SYMBOL
     lists {
@@ -74,7 +79,7 @@ internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
             }
             Word.HIDE -> field.copy(isVisible = !onlyFlag())
             Word.EFFECTS -> {
-                val (content, isVisible) = schematicEffects(field.content, areOverbarsOld = kind == FieldKind.VALUE)
+                val (content, isVisible) = schematicEffects(field.content, areOverbarsOld = field.kind == FieldKind.VALUE)
                 field.copy(content = content, isVisible = isVisible ?: field.isVisible)
             }
             Word.SHOW_NAME -> field.copy(isNameShown = flagOrBare())
@@ -86,14 +91,30 @@ internal fun KicadReader.field(owner: FieldOwner, taken: List<Field>): Field {
     return if (properties.isEmpty()) field else field.copy(properties = properties)
 }
 
+/** Reads the name and the text of a field. */
+private fun KicadReader.emptyField(owner: FieldOwner, taken: List<Field>): Field {
+    next()
+    val isPrivate = word == Word.PRIVATE
+    if (isPrivate) next()
+    val given = currentName()
+    if (given.isEmpty()) fail("a field without a name")
+    val isOnLabel = owner == FieldOwner.LABEL || owner == FieldOwner.GLOBAL_LABEL
+    val name = if (isOnLabel && given in NET_CLASS_NAMES) NET_CLASS_NAME else given
+    val named = kindOf(owner, name)
+    val isTaken = owner != FieldOwner.GLOBAL_LABEL && named != null && taken.any { it.kind == named }
+    val text = StyledText(tildeText(), PLAIN_TEXT)
+    if (named == null || isTaken) return Field(FieldKind.USER, freeName(name, taken, isTaken), text, isPrivate = isPrivate)
+    return Field(named, named.fixedName ?: freeName(name, taken, isTaken), text.copy(text = text.text.trim { it <= ' ' }))
+}
+
 private fun kindOf(owner: FieldOwner, name: String): FieldKind? = owner.kinds.find { it.fixedName.equals(name, ignoreCase = true) }
     ?: OLD_NAMES[owner]?.get(name.lowercase())
     ?: FieldKind.REFERENCE_SUFFIX.takeIf { owner == FieldOwner.SHEET && name == it.fixedName }
 
-/** [name], or where a field has it already, the first of `name_1`, `name_2` and so on that is free. */
-private fun freeName(name: String, taken: List<Field>): String {
+/** [name], or where a field has it already or it [isTaken] in other letters, the first of `name_1`, `name_2` and so on that is free. */
+private fun freeName(name: String, taken: List<Field>, isTaken: Boolean): String {
     val names = taken.mapTo(HashSet()) { it.name }
-    return if (name !in names) name else generateSequence(1) { it + 1 }.map { "${name}_$it" }.first { it !in names }
+    return if (!isTaken && name !in names) name else generateSequence(1) { it + 1 }.map { "${name}_$it" }.first { it !in names }
 }
 
 internal fun SyntaxWriter.field(field: Field): Unit = list("property") {

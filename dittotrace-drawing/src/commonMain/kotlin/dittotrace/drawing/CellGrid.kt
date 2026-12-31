@@ -38,12 +38,10 @@ class CellGrid<C>(val columnWidths: List<Int>, val rowHeights: List<Int>, val ce
     private fun with(widths: List<Int>, heights: List<Int>, cells: List<C>, blocks: List<Block>): CellGrid<C> {
         val new = cells.toMutableList()
         for ((columns, rows) in blocks) {
-            for (row in rows) {
-                for (column in columns) {
-                    val i = row * widths.size + column
-                    val isFirst = row == rows.first && column == columns.first
-                    new[i] = if (isFirst) kind.with(new[i], columns.count(), rows.count()) else kind.with(new[i], 0, 0)
-                }
+            for ((row, column) in rows.flatMap { row -> columns.map { row to it } }) {
+                val i = row * widths.size + column
+                val isFirst = row == rows.first && column == columns.first
+                new[i] = if (isFirst) kind.with(new[i], columns.count(), rows.count()) else kind.with(new[i], 0, 0)
             }
         }
         return CellGrid(widths, heights, new, kind)
@@ -102,10 +100,7 @@ class CellGrid<C>(val columnWidths: List<Int>, val rowHeights: List<Int>, val ce
 
     /** This with the cells in [columns] and [rows] taken together, one text below the other. Null where they cut others that are. */
     fun merged(columns: IntRange, rows: IntRange): CellGrid<C>? {
-        if (columns.first !in columnWidths.indices || columns.last !in columnWidths.indices) return null
-        if (rows.first !in rowHeights.indices || rows.last !in rowHeights.indices || columns.count() * rows.count() < 2) return null
-        fun IntRange.holds(other: IntRange) = other.first in this && other.last in this
-        fun IntRange.meets(other: IntRange) = first <= other.last && other.first <= last
+        if (!columnWidths.indices.holds(columns) || !rowHeights.indices.holds(rows) || columns.count() * rows.count() < 2) return null
         val (met, others) = blocks().partition { it.columns.meets(columns) && it.rows.meets(rows) }
         if (met.any { !columns.holds(it.columns) || !rows.holds(it.rows) }) return null
         val text = rows.flatMap { row -> columns.map { kind.text(cell(row, it)) } }.filter { it.isNotEmpty() }.joinToString("\n")
@@ -120,6 +115,10 @@ class CellGrid<C>(val columnWidths: List<Int>, val rowHeights: List<Int>, val ce
         }
         return with(columnWidths, rowHeights, new, others + Block(columns, rows))
     }
+
+    private fun IntRange.holds(other: IntRange) = other.first in this && other.last in this
+
+    private fun IntRange.meets(other: IntRange) = first <= other.last && other.first <= last
 
     /** This with the cell in [row] and [column] covering only its own place. */
     fun unmerged(row: Int, column: Int): CellGrid<C> {

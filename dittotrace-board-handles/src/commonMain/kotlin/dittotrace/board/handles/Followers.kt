@@ -5,6 +5,7 @@ import dittotrace.board.BoardShape
 import dittotrace.board.view.BoardOutline
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Layer
 
 /** One end of the line or arc [handle], which is at [at]. */

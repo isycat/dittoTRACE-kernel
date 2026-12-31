@@ -1,8 +1,10 @@
 package dittotrace.schematic
 
 import dittotrace.geometry.Box
+import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
+import dittotrace.geometry.corners
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 
@@ -31,19 +33,16 @@ class RuleAreas(private val texts: SchematicTexts) {
     private val ofSheets = HashMap<UuidPath, Effect>()
 
     init {
-        val drawn = HashMap<String, List<RuleArea>>()
+        val drawn = HashMap<String?, List<RuleArea>>()
         val under = schematic.hierarchy.places.groupBy { it.parent }
         for (place in schematic.hierarchy.places) {
-            val path = place.file ?: continue
-            val file = schematic.files[path] ?: continue
-            val areas = drawn.getOrPut(path) {
-                file.items.items.filterIsInstance<RuleArea>()
-            }.ifEmpty { continue }.map { placed(it, place, file) }
+            val file = schematic.fileAt(place)
+            val own = file?.let { drawn.getOrPut(place.file) { it.items.items.filterIsInstance<RuleArea>() } }
+            if (own.isNullOrEmpty()) continue
+            val areas = own.map { placed(it, place, file) }
             for (item in file.items.items) {
-                if (item is Symbol) {
-                    val symbol = PlacedSymbol(place, item)
-                    effect(areas, texts.extent(symbol))?.let { ofSymbols[place.path to item.id] = it }
-                }
+                val symbol = PlacedSymbol(place, item as? Symbol ?: continue)
+                effect(areas, texts.extent(symbol))?.let { ofSymbols[place.path to item.id] = it }
             }
             for (below in under[place].orEmpty()) effect(areas, texts.extent(below))?.let { ofSheets[below.path] = it }
         }
@@ -51,15 +50,12 @@ class RuleAreas(private val texts: SchematicTexts) {
 
     private fun placed(area: RuleArea, place: SheetPlace, file: SheetFile): PlacedArea {
         val line = area.outline.line
-        val near = line.box.inflated(EDGE_WIDTH)
         val classes = LinkedHashSet<String>()
         for (item in file.items.items) {
-            if (item !is Label || item.kind != Label.Kind.DIRECTIVE || item.at !in near) continue
-            if (line.squaredDistanceTo(item.at, outlineOnly = true) > EDGE_WIDTH * EDGE_WIDTH) continue
+            if (item !is Label || item.kind != Label.Kind.DIRECTIVE || !area.hasOnEdge(item.at)) continue
             item.fields.filter { it.name == CLASS_FIELD }.mapTo(classes) { texts.shown(it.text, TextOwner.OfLabel(place, item)) }
         }
-        val varied = if (symbols.variant.isEmpty()) null else area.instances.find { it.path == place.path }?.variants?.get(symbols.variant)
-        return PlacedArea(varied?.attributes ?: area.attributes, classes - "", PolygonSet(line), line.box)
+        return PlacedArea(area.attributes(place, symbols.variant), classes - "", PolygonSet(line), line.box)
     }
 
     private fun effect(areas: List<PlacedArea>, box: Box): Effect? {
@@ -92,8 +88,19 @@ class RuleAreas(private val texts: SchematicTexts) {
 
     private companion object {
         const val CLASS_FIELD = "Component Class"
-
-        /** How near the edge of an area a directive label has to be to speak for it. */
-        const val EDGE_WIDTH = 5
     }
+}
+
+/** How near the edge of an area a directive label has to be to speak for it. */
+private const val EDGE_WIDTH = 5
+
+internal fun RuleArea.hasOnEdge(at: Point): Boolean {
+    val line = outline.line
+    return at in line.box.inflated(EDGE_WIDTH) && line.squaredDistanceTo(at, outlineOnly = true) <= EDGE_WIDTH * EDGE_WIDTH
+}
+
+/** What the area leaves out on the sheet at [place] in a [variant] of the design. */
+internal fun RuleArea.attributes(place: SheetPlace, variant: String): Attributes {
+    val varied = if (variant.isEmpty()) null else instances.find { it.path == place.path }?.variants?.get(variant)
+    return varied?.attributes ?: attributes
 }

@@ -3,6 +3,7 @@ package dittotrace.schematic.view
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.maths.rounded
 import dittotrace.schematic.Line
 import dittotrace.schematic.isWired
@@ -29,10 +30,10 @@ private val Line.rises: Boolean get() = ((end.x.toLong() - start.x) < 0) != ((en
 internal fun SheetView.hops(line: Line, handle: Int, radius: Double): List<Hop> {
     val own = Segment(line.start, line.end)
     val crossings = near(Box.ofCorners(line.start, line.end)).mapNotNull { other ->
-        val crossed = file.items[other] as? Line
-        if (other == handle || crossed == null || !crossed.isWired || !line.hopsOver(crossed)) return@mapNotNull null
-        own.crossing(Segment(crossed.start, crossed.end))
-            ?.takeIf { it != line.start && it != line.end && it != crossed.start && it != crossed.end }
+        val crossed = (file.items[other] as? Line)?.takeIf { it.isWired && other != handle }
+        if (crossed == null || !line.hopsOver(crossed)) return@mapNotNull null
+        val ends = setOf(line.start, line.end, crossed.start, crossed.end)
+        own.crossing(Segment(crossed.start, crossed.end))?.takeIf { it !in ends }
     }.distinct().sortedBy { it.squaredDistanceTo(line.start) }
     val dx = (line.end.x.toLong() - line.start.x).toDouble()
     val dy = (line.end.y.toLong() - line.start.y).toDouble()

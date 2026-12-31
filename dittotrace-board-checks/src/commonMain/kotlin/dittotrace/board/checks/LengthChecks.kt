@@ -9,6 +9,7 @@ import dittotrace.board.rules.Constraint
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Limits
 import dittotrace.board.rules.Rule
+import dittotrace.board.rules.partner
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
@@ -52,20 +53,22 @@ internal object LengthCheck : BoardWideCheck() {
     override fun check(desk: Desk) {
         for ((rule, routes) in desk.scope.routes.byRule) {
             val nets = routes.map { Measured(desk.scope.facts.netName(it.net), it.items, it.length.total, it.length.delay) }
-            for (constraint in rule.constraints) {
-                when (constraint.kind) {
-                    ConstraintKind.LENGTH -> checkLengths(rule, constraint, nets, desk)
-                    ConstraintKind.CHAIN_LENGTH -> checkLengths(rule, constraint, chains(routes, desk.scope), desk)
-                    ConstraintKind.SKEW -> if (constraint.isWithinPairs) {
-                        pairs(routes, desk.scope).forEach { (a, b) -> checkSkews(rule, constraint, listOf(nets[a], nets[b]), desk) }
-                    } else {
-                        checkSkews(rule, constraint, nets, desk)
-                    }
-                    ConstraintKind.VIA_COUNT -> checkVias(rule, constraint, routes, desk)
-                    ConstraintKind.STUB_LENGTH -> checkStubs(rule, constraint, routes, desk)
-                    else -> Unit
-                }
+            for (constraint in rule.constraints) check(rule, constraint, routes, nets, desk)
+        }
+    }
+
+    private fun check(rule: Rule, constraint: Constraint, routes: List<NetRoute>, nets: List<Measured>, desk: Desk) {
+        when (constraint.kind) {
+            ConstraintKind.LENGTH -> checkLengths(rule, constraint, nets, desk)
+            ConstraintKind.CHAIN_LENGTH -> checkLengths(rule, constraint, chains(routes, desk.scope), desk)
+            ConstraintKind.SKEW -> {
+                val groups =
+                    if (constraint.isWithinPairs) pairs(routes, desk.scope).map { (a, b) -> listOf(nets[a], nets[b]) } else listOf(nets)
+                for (group in groups) checkSkews(rule, constraint, group, desk)
             }
+            ConstraintKind.VIA_COUNT -> checkVias(rule, constraint, routes, desk)
+            ConstraintKind.STUB_LENGTH -> checkStubs(rule, constraint, routes, desk)
+            else -> Unit
         }
     }
 
@@ -193,33 +196,27 @@ internal object ReturnPathCheck : BoardWideCheck() {
     private class Bare(val track: TrackItem, val area: AreaIndex)
 
     override fun check(desk: Desk) {
+        for ((rule, routes) in desk.scope.routes.byRule) {
+            for (constraint in rule.constraints) if (constraint.kind == ConstraintKind.RETURN_PATH) check(rule, constraint, routes, desk)
+        }
+    }
+
+    private fun check(rule: Rule, constraint: Constraint, routes: List<NetRoute>, desk: Desk) {
         val scope = desk.scope
-        for ((rule, routes) in scope.routes.byRule) {
-            for (constraint in rule.constraints) {
-                if (constraint.kind != ConstraintKind.RETURN_PATH) continue
-                val layer = scope.board.layers.find(constraint.returnLayer) ?: Layer.ofFileName(constraint.returnLayer)
-                if (!layer.isOnBoard) continue
-                val copper = references(scope, layer, constraint.returnNet)
-                val boxes = BoxTree.of(copper.map { it.box })
-                val byChain = routes.groupBy { scope.board.nets[it.net].chain }.filterKeys { it.isNotEmpty() }
-                for (chain in byChain.keys.sorted()) {
-                    val tracks = byChain.getValue(chain).flatMap { it.items }.filterIsInstance<TrackItem>().sortedBy { it.item.id }
-                    val bare = tracks.flatMap { track -> bareParts(track, copper, boxes) }
-                    val net = if (constraint.returnNet.isEmpty()) "" else " (net '${constraint.returnNet}')"
-                    val message = "Net chain '$chain' has no copper return path on reference layer '${constraint.returnLayer}'.$net"
-                    for (group in groups(bare)) {
-                        val box = group.map { it.area.box }.reduce { a, b -> a.merged(b) }
-                        val items = group.map { it.track }.distinct()
-                        desk.report(
-                            BoardCheck.RETURN_PATH,
-                            items,
-                            Place(box.center),
-                            items.first().item.layer,
-                            rule = rule,
-                            message = message,
-                        )
-                    }
-                }
+        val layer = scope.board.layers.find(constraint.returnLayer) ?: Layer.ofFileName(constraint.returnLayer)
+        if (!layer.isOnBoard) return
+        val copper = references(scope, layer, constraint.returnNet)
+        val boxes = BoxTree.of(copper.map { it.box })
+        val byChain = routes.groupBy { scope.board.nets[it.net].chain }.filterKeys { it.isNotEmpty() }
+        val net = if (constraint.returnNet.isEmpty()) "" else " (net '${constraint.returnNet}')"
+        for (chain in byChain.keys.sorted()) {
+            val tracks = byChain.getValue(chain).flatMap { it.items }.filterIsInstance<TrackItem>().sortedBy { it.item.id }
+            val bare = tracks.flatMap { track -> bareParts(track, copper, boxes) }
+            val message = "Net chain '$chain' has no copper return path on reference layer '${constraint.returnLayer}'.$net"
+            for (group in groups(bare)) {
+                val place = Place(group.map { it.area.box }.reduce { a, b -> a.merged(b) }.center)
+                val items = group.map { it.track }.distinct()
+                desk.report(BoardCheck.RETURN_PATH, items, place, items.first().item.layer, rule = rule, message = message)
             }
         }
     }

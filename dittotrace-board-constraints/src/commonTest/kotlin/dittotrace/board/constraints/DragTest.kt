@@ -5,9 +5,11 @@ import dittotrace.board.Constraint
 import dittotrace.board.Dimension
 import dittotrace.board.shape
 import dittotrace.drawing.Figure
+import dittotrace.files.length
 import dittotrace.files.with
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.toReal
 import dittotrace.maths.hypot
 import dittotrace.model.Uuid
 import kotlin.math.abs

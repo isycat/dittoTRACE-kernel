@@ -15,7 +15,10 @@ import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Transform
+import dittotrace.geometry.covers
 import dittotrace.geometry.mirrored
+import dittotrace.geometry.normalized
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId
@@ -172,24 +175,24 @@ class FootprintPlacingTest {
 
     @Test
     fun turningOverTwiceChangesNothing() = places.forEach { start ->
-        for (flip in Flip.entries) {
-            for (center in listOf(start.at, Point(12 * MM, 5 * MM))) {
-                val once = start.turnedOver(center, flip)
-                assertNotEquals(start.drawings, once.drawings)
-                assertEquals(Layer.BACK_COPPER, once.layer)
-                val twice = once.turnedOver(center, flip)
-                assertEquals(start.transform.offset, twice.transform.offset)
-                assertEquals(start.transform.rotation.degrees, twice.transform.rotation.degrees, 1e-9)
-                assertEquals(start.marks(), twice.marks())
-                start.placed.drawings.zip(twice.placed.drawings).filter { it.first is BoardShape }.forEach { (before, after) ->
-                    val (a, b) = listOf(before, after).map { (it as BoardShape).figure.box() }
-                    assertNear(a.origin, b.origin)
-                    assertNear(a.end, b.end)
-                }
-                assertEquals(start.drawn<BoardTextBox>().content.format.angle, twice.drawn<BoardTextBox>().content.format.angle)
-                assertNear(Point.ZERO, Point(((start.drawn<Barcode>().angle - twice.drawn<Barcode>().angle).degrees * MM).toInt(), 0))
-            }
+        for (flip in Flip.entries) for (center in listOf(start.at, Point(12 * MM, 5 * MM))) assertComesBack(start, center, flip)
+    }
+
+    private fun assertComesBack(start: Footprint, center: Point, flip: Flip) {
+        val once = start.turnedOver(center, flip)
+        assertNotEquals(start.drawings, once.drawings)
+        assertEquals(Layer.BACK_COPPER, once.layer)
+        val twice = once.turnedOver(center, flip)
+        assertEquals(start.transform.offset, twice.transform.offset)
+        assertEquals(start.transform.rotation.degrees, twice.transform.rotation.degrees, 1e-9)
+        assertEquals(start.marks(), twice.marks())
+        start.placed.drawings.zip(twice.placed.drawings).filter { it.first is BoardShape }.forEach { (before, after) ->
+            val (a, b) = listOf(before, after).map { (it as BoardShape).figure.box() }
+            assertNear(a.origin, b.origin)
+            assertNear(a.end, b.end)
         }
+        assertEquals(start.drawn<BoardTextBox>().content.format.angle, twice.drawn<BoardTextBox>().content.format.angle)
+        assertNear(Point.ZERO, Point(((start.drawn<Barcode>().angle - twice.drawn<Barcode>().angle).degrees * MM).toInt(), 0))
     }
 
     @Test

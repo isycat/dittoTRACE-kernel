@@ -5,6 +5,7 @@ import dittotrace.geometry.BoxIndex
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
+import dittotrace.geometry.contains
 import dittotrace.geometry.sortByKeys
 import dittotrace.model.StackedPins
 import dittotrace.model.Uuid
@@ -64,15 +65,18 @@ class SheetWiring private constructor(
     /** All that can be connected, by id. */
     val items: List<Connectable>,
 
-    /** For each item the first of the pins that count as one with it, or itself. */
-    internal val groups: IntArray,
+    private val joins: Joins,
     val islands: List<Island>,
-    private val islandOf: IntArray,
     private val loose: ByteArray,
     val meetings: List<Meeting>,
     val areas: List<AreaWiring>,
-    private val joinedApart: Map<Int, IntArray>,
 ) {
+    /** For each item the first of the pins that count as one with it, or itself. */
+    internal val groups: IntArray get() = joins.groups
+
+    /** The [groups] and islands of items, and those that symbols join to an item though they lie elsewhere. */
+    private class Joins(val groups: IntArray, val islandOf: IntArray, val apart: Map<Int, IntArray>)
+
     private val meetingsOf: Array<IntArray> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val counts = IntArray(items.size)
         for (meeting in meetings) for (i in meeting.members) counts[i]++
@@ -94,7 +98,7 @@ class SheetWiring private constructor(
     /** The place of the item with [id], or -1. */
     fun find(id: Uuid): Int = items.binarySearchBy(id) { it.id }.coerceAtLeast(-1)
 
-    fun islandOf(item: Int): Int = islandOf[item]
+    fun islandOf(item: Int): Int = joins.islandOf[item]
 
     /** Whether end [end] of an item, 1 or 2, is connected to nothing. Things of one point have only the first end. */
     fun isLoose(item: Int, end: Int = 1): Boolean = loose[item].toInt() and end != 0
@@ -120,7 +124,7 @@ class SheetWiring private constructor(
     fun neighbours(item: Int): Set<Int> {
         val found = LinkedHashSet<Int>()
         forEachMet(item) { other, _, isJoined -> if (isJoined) found += other }
-        joinedApart[item]?.forEach { if (it != item) found += it }
+        joins.apart[item]?.forEach { if (it != item) found += it }
         return found
     }
 
@@ -163,7 +167,7 @@ class SheetWiring private constructor(
             for (area in wiredAreas) for (i in area.directives) loose[i] = 0
             val islandOf = IntArray(items.size)
             val islands = islands(islandOf)
-            return SheetWiring(items, groups, islands, islandOf, loose, meetings, wiredAreas, joinedApart)
+            return SheetWiring(items, Joins(groups, islandOf, joinedApart), islands, loose, meetings, wiredAreas)
         }
 
         private fun islands(islandOf: IntArray): List<Island> {
@@ -226,7 +230,7 @@ class SheetWiring private constructor(
             while (from < count) {
                 var to = from + 1
                 while (to < count && points[ends[to]] == points[ends[from]]) to++
-                meeting(Point(points[ends[from]]), ends, from, to, lines, index)?.let {
+                meeting(Point(points[ends[from]]), ends.copyOfRange(from, to), lines, index)?.let {
                     settle(it)
                     meetings += it
                 }
@@ -235,27 +239,27 @@ class SheetWiring private constructor(
             return meetings
         }
 
-        private fun meeting(at: Point, ends: IntArray, from: Int, to: Int, lines: List<Int>, index: BoxIndex): Meeting? {
-            var passing: MutableList<Int>? = null
+        private fun meeting(at: Point, ends: IntArray, lines: List<Int>, index: BoxIndex): Meeting? {
+            var passes: List<Int> = emptyList()
             index.forEach(Box.ofCorners(at, at).inflated(TOLERANCE)) { i ->
                 val line = items[lines[i]]
-                if (at != line.at && at != line.end && Segment(line.at, line.end).contains(at)) {
-                    passing = (passing ?: mutableListOf()).also { it += lines[i] }
-                }
+                if (at != line.at && at != line.end && Segment(line.at, line.end).contains(at)) passes += lines[i]
             }
-            val passes = passing.orEmpty()
-            val own = to - from
+            val own = ends.size
             if (own + passes.size < 2) return null
-            val members = IntArray(own + passes.size) { if (it < own) ends[from + it] / 2 else passes[it - own] }
-            val which = ByteArray(members.size) { if (it < own) (ends[from + it] % 2 + 1).toByte() else 0 }
+            val members = IntArray(own + passes.size) { if (it < own) ends[it] / 2 else passes[it - own] }
+            val which = ByteArray(members.size) { if (it < own) (ends[it] % 2 + 1).toByte() else 0 }
+            return Meeting(at, members, which, rolesOf(members))
+        }
+
+        private fun rolesOf(members: IntArray): Array<Meeting.Role> {
             val roles = Array(members.size) { roleOf(items[members[it]]) }
-            if (roles.any { it == Meeting.Role.BUS || it == Meeting.Role.BUS_ENTRY }) {
-                for (i in roles.indices) {
-                    if (roles[i] == Meeting.Role.WIRE_ENTRY) roles[i] = Meeting.Role.BUS_SIDE
-                    if (items[members[i]].kind == Connectable.Kind.JUNCTION) roles[i] = Meeting.Role.BUS
-                }
+            if (roles.none { it == Meeting.Role.BUS || it == Meeting.Role.BUS_ENTRY }) return roles
+            for (i in roles.indices) {
+                if (roles[i] == Meeting.Role.WIRE_ENTRY) roles[i] = Meeting.Role.BUS_SIDE
+                if (items[members[i]].kind == Connectable.Kind.JUNCTION) roles[i] = Meeting.Role.BUS
             }
-            return Meeting(at, members, which, roles)
+            return roles
         }
 
         private fun roleOf(item: Connectable) = when (item.kind) {
@@ -274,31 +278,23 @@ class SheetWiring private constructor(
             for (i in members.indices) meeting.roles[i].ordinal.let { if (first[it] < 0) first[it] = members[i] }
             for (i in members.indices) {
                 val role = meeting.roles[i]
-                for (other in Meeting.Role.entries) {
-                    if (first[other.ordinal] >= 0 &&
-                        role.joins(other)
-                    ) {
-                        sets.join(members[i], first[other.ordinal])
-                    }
-                }
-                val end = meeting.ends[i].toInt()
-                if (end == 0) continue
-                val item = items[members[i]]
-                if (item.kind.isEntry) {
-                    for (k in members.indices) {
-                        if (members[k] == members[i]) continue
-                        if (meeting.roles[k] ==
-                            Meeting.Role.WIRE
-                        ) {
-                            entryAtWire[members[i]] = (entryAtWire[members[i]].toInt() or end).toByte()
-                        }
-                        if (meeting.roles[k] == Meeting.Role.BUS || meeting.roles[k] == Meeting.Role.BUS_ENTRY) {
-                            entryAtBus[members[i]] = (entryAtBus[members[i]].toInt() or end).toByte()
-                        }
-                    }
-                } else if (members.any { it != members[i] && holds(item, items[it]) }) {
-                    loose[members[i]] = (loose[members[i]].toInt() and end.inv()).toByte()
-                }
+                for (k in first.indices) if (first[k] >= 0 && role.joins(Meeting.Role.entries[k])) sets.join(members[i], first[k])
+                if (meeting.ends[i].toInt() != 0) attach(meeting, i)
+            }
+        }
+
+        /** Notes that the end of member [i] is not loose if it is at something that holds it. */
+        private fun attach(meeting: Meeting, i: Int) {
+            val own = meeting.members[i]
+            val end = meeting.ends[i].toInt()
+            val others = meeting.members.indices.filter { meeting.members[it] != own }
+            if (items[own].kind.isEntry) {
+                val roles = others.map { meeting.roles[it] }
+                if (Meeting.Role.WIRE in roles) entryAtWire[own] = (entryAtWire[own].toInt() or end).toByte()
+                val isAtBus = Meeting.Role.BUS in roles || Meeting.Role.BUS_ENTRY in roles
+                if (isAtBus) entryAtBus[own] = (entryAtBus[own].toInt() or end).toByte()
+            } else if (others.any { holds(items[own], items[meeting.members[it]]) }) {
+                loose[own] = (loose[own].toInt() and end.inv()).toByte()
             }
         }
 
@@ -324,19 +320,15 @@ class SheetWiring private constructor(
                 val pin = items[i].pin
                 if (pin != null && pin.type != PinType.NO_CONNECT) pinsOf.getOrPut(pin.symbol) { mutableListOf() } += i
             }
-            for ((symbol, pins) in pinsOf) {
-                val library = libraryOf(symbol) ?: continue
-                if (pins.size < 2) continue
-                val same = HashMap<Pair<String, Point?>, MutableList<Int>>()
-                for (i in pins) {
-                    val place = if (library.joinsPinsOfOneNumber) null else items[i].at
-                    same.getOrPut(items[i].pin?.number.orEmpty() to place) { mutableListOf() } += i
-                }
-                for (group in same.values) if (group.size > 1) join(group, isOnePin = true)
-                for (numbers in library.joinedPins) {
-                    val group = pins.filter { i -> items[i].pin?.let { it.number in numbers || standsForAny(it, numbers) } == true }
-                    if (group.size > 1) join(group, isOnePin = false)
-                }
+            for ((symbol, pins) in pinsOf) if (pins.size > 1) libraryOf(symbol)?.let { joinPins(pins, it) }
+        }
+
+        private fun joinPins(pins: List<Int>, library: LibrarySymbol) {
+            val same = pins.groupBy { items[it].pin?.number.orEmpty() to if (library.joinsPinsOfOneNumber) null else items[it].at }
+            for (group in same.values) if (group.size > 1) join(group, isOnePin = true)
+            for (numbers in library.joinedPins) {
+                val group = pins.filter { i -> items[i].pin?.let { it.number in numbers || standsForAny(it, numbers) } == true }
+                if (group.size > 1) join(group, isOnePin = false)
             }
         }
 

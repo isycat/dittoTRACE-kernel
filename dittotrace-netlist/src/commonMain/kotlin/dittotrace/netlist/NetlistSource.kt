@@ -23,7 +23,9 @@ import dittotrace.schematic.connectivity.Nets
 import dittotrace.schematic.connectivity.SymbolPin
 import dittotrace.schematic.find
 import dittotrace.schematic.padOf
+import dittotrace.schematic.partSuffix
 import dittotrace.schematic.pinMap
+import dittotrace.schematic.variantOf
 
 /** What a netlist is for, which decides what is left out of it. */
 enum class NetlistUse { DESIGN, BOARD, PARTS_LIST, SIMULATION }
@@ -85,10 +87,6 @@ class NetlistSource(
         NetlistUse.SIMULATION -> areas.attributes(it).isExcludedFromSimulation
     }
 
-    /** The text of a field of a fixed kind as it is shown. */
-    fun text(it: PlacedSymbol, kind: FieldKind): String =
-        it.symbol.fields.find(kind)?.let { field -> texts.shown(TextOwner.OfSymbol(it), field) }.orEmpty()
-
     /** The parts, sheet by sheet and in the order of their references. A part on several sheets comes with the first, or with the sheet it is named after. */
     fun parts(use: NetlistUse): List<PartSymbols> {
         val taken = HashSet<String>()
@@ -103,19 +101,7 @@ class NetlistSource(
         }
     }
 
-    /**
-     * The symbols that stand for parts, sheet by sheet and in the order of their ids. With a [top], only what is on that sheet
-     * and those below it is looked at.
-     */
-    fun partsById(use: NetlistUse, top: SheetPlace? = null): List<PlacedSymbol> {
-        val taken = HashSet<String>()
-        fun isLeft(it: PlacedSymbol) = (top != null && !it.place.isWithin(top)) || isLeftOut(it, use)
-        return symbols.all.groupBy { it.place }.flatMap { (_, onSheet) ->
-            onSheet.filter { !isLeft(it) }.sortedBy { it.symbol.id }.filter { isPart(it, taken, ::isLeft) }
-        }
-    }
-
-    private fun isPart(it: PlacedSymbol, taken: MutableSet<String>, isLeftOut: (PlacedSymbol) -> Boolean): Boolean {
+    internal fun isPart(it: PlacedSymbol, taken: MutableSet<String>, isLeftOut: (PlacedSymbol) -> Boolean): Boolean {
         val reference = reference(it)
         if (reference.startsWith("#")) return false
         val drawn = symbols.drawn(it) ?: return false
@@ -159,7 +145,8 @@ class NetlistSource(
         val mapped = choice.padOf(pin, symbols.drawn(it)?.pinMap(choice, footprint))
         val known = footprint?.let { id -> pads.getOrPut(id) { padsOf(id) } }.orEmpty()
         val own = StackedPins.parse(mapped ?: pin).expanded()
-        return if (mapped == null && known.isNotEmpty() && pin !in known && own.none { it in known }) emptyList() else own
+        val isUnknown = mapped == null && known.isNotEmpty() && pin !in known
+        return if (isUnknown && own.none { it in known }) emptyList() else own
     }
 
     /** The choice that is made for the symbol, or for the first unit where the symbol leaves it to that. */
@@ -202,7 +189,8 @@ class NetlistSource(
             val others = left.iterator()
             while (others.hasNext()) {
                 val other = others.next()
-                if (best.net != other.net && best.pin.isNotEmpty() && other.pin.isNotEmpty() && best.pin != other.pin) continue
+                val isOtherPin = best.pin.isNotEmpty() && other.pin.isNotEmpty() && best.pin != other.pin
+                if (isOtherPin && best.net != other.net) continue
                 if (isUnnamed(best.net) && !isUnnamed(other.net)) best = other
                 others.remove()
             }
@@ -242,3 +230,19 @@ fun LibrarySymbol.pinsByNumber() = pins.sortedWith { a, b ->
         ignoreCase = true,
     )
 }.runsOf { a, b -> a.number == b.number }.map { it[0] }
+
+/**
+ * The symbols that stand for parts, sheet by sheet and in the order of their ids. With a [top], only what is on that sheet
+ * and those below it is looked at.
+ */
+fun NetlistSource.partsById(use: NetlistUse, top: SheetPlace? = null): List<PlacedSymbol> {
+    val taken = HashSet<String>()
+    fun isLeft(it: PlacedSymbol) = (top != null && !it.place.isWithin(top)) || isLeftOut(it, use)
+    return symbols.all.groupBy { it.place }.flatMap { (_, onSheet) ->
+        onSheet.filter { !isLeft(it) }.sortedBy { it.symbol.id }.filter { isPart(it, taken, ::isLeft) }
+    }
+}
+
+/** The text of a field of a fixed kind as it is shown. */
+fun NetlistSource.text(it: PlacedSymbol, kind: FieldKind): String =
+    it.symbol.fields.find(kind)?.let { field -> texts.shown(TextOwner.OfSymbol(it), field) }.orEmpty()

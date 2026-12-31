@@ -1,5 +1,6 @@
 package dittotrace.board.view
 
+import dittotrace.board.BoardItem
 import dittotrace.board.BoardPicture
 import dittotrace.board.BoardShape
 import dittotrace.board.BoardText
@@ -51,26 +52,33 @@ class FootprintForm(val footprint: Footprint, private val texts: BoardTexts) {
     /** [box] without texts, dimensions and what is drawn on the layers for notes. */
     val boxWithoutTexts: Box by lazy(LazyThreadSafetyMode.PUBLICATION) { box(withTexts = false) }
 
+    private fun BoardItem.isInBox(withTexts: Boolean): Boolean {
+        val isNote = this is Dimension || layers.any { it in NOTE_LAYERS }
+        return this !is BoardPicture && this !is BoardText && (withTexts || !isNote) && !isPrivate(layers)
+    }
+
     private fun box(withTexts: Boolean): Box {
         var box = Box(footprint.at.x, footprint.at.y, footprint.at.x, footprint.at.y).inflated(LEAST_REACH).merged(placed.padBox)
         placed.drawings.forEachIndexed { i, drawing ->
-            val isNote = drawing is Dimension || drawing.layers.any { it in NOTE_LAYERS }
-            val isLeftOut = drawing is BoardPicture || drawing is BoardText || (isNote && !withTexts) || isPrivate(drawing.layers)
-            if (!isLeftOut) drawings[i]?.let { box = box.merged(it.box) }
+            if (drawing.isInBox(withTexts)) drawings[i]?.let { box = box.merged(it.box) }
         }
         placed.zones.forEach { zone -> zone.outline?.let { box = box.merged(it.outline.box) } }
         placed.points.forEach { point -> box = box.merged(Box(point.at.x, point.at.y, point.at.x, point.at.y).inflated(point.size / 2)) }
         val isBare = footprint.drawings.isEmpty() && footprint.pads.isEmpty() && footprint.zones.isEmpty()
-        if (!withTexts && !isBare) return box
+        return if (withTexts || isBare) box.merged(textBox(isBare) ?: box) else box
+    }
+
+    private fun textBox(isBare: Boolean): Box? {
+        val boxes = ArrayList<Box>()
         placed.drawings.forEachIndexed { i, drawing ->
-            if (drawing is BoardText && !isPrivate(drawing.layers)) drawings[i]?.let { box = box.merged(it.box) }
+            if (drawing is BoardText && !isPrivate(drawing.layers)) drawings[i]?.let { boxes += it.box }
         }
         footprint.fields.forEachIndexed { i, field ->
             val isName = field.name == FootprintField.REFERENCE || field.name == FootprintField.VALUE
             val isSeen = if (isName) field.isVisible || isBare else field.isVisible && field.text.layer !in footprint.privateLayers
-            if (isSeen) box = box.merged(fields[i].box)
+            if (isSeen) boxes += fields[i].box
         }
-        return box
+        return boxes.reduceOrNull(Box::merged)
     }
 
     private fun isPrivate(layers: LayerSet) = layers.any { it in footprint.privateLayers }

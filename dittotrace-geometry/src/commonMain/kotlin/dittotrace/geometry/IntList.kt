@@ -2,7 +2,7 @@ package dittotrace.geometry
 
 /** A growing list of whole numbers in one array. */
 class IntList(capacity: Int = DEFAULT_CAPACITY) {
-    private var items = IntArray(capacity)
+    internal var items = IntArray(capacity)
 
     var size: Int = 0
         private set
@@ -18,12 +18,13 @@ class IntList(capacity: Int = DEFAULT_CAPACITY) {
         items[index] = value
     }
 
-    fun first(): Int = items[0]
-    fun last(): Int = items[size - 1]
-
     fun add(value: Int) {
-        if (size == items.size) items = items.copyOf(maxOf(DEFAULT_CAPACITY, size * 2))
+        if (size == items.size) grow()
         items[size++] = value
+    }
+
+    private fun grow() {
+        items = items.copyOf(maxOf(DEFAULT_CAPACITY, size * 2))
     }
 
     fun removeLast(): Int = items[--size]
@@ -41,11 +42,6 @@ class IntList(capacity: Int = DEFAULT_CAPACITY) {
         for (i in 0 until size) action(get(i))
     }
 
-    inline fun all(test: (Int) -> Boolean): Boolean {
-        for (i in 0 until size) if (!test(get(i))) return false
-        return true
-    }
-
     fun toIntArray(): IntArray = items.copyOf(size)
 
     private companion object {
@@ -60,9 +56,10 @@ fun IntArray.sortByKeys(keys: LongArray, count: Int = size) {
     var source = this
     var target = IntArray(count)
     var width = RUN
+    val runs = RunMerger(keys, count)
     while (width < count) {
         for (from in 0 until count step 2 * width) {
-            merge(source, target, keys, from, minOf(from + width, count), minOf(from + 2 * width, count))
+            runs.merge(source, target, from, width)
         }
         source = target.also { target = source }
         width *= 2
@@ -83,12 +80,26 @@ private fun IntArray.insertionSort(keys: LongArray, from: Int, to: Int) {
     }
 }
 
-private fun merge(source: IntArray, target: IntArray, keys: LongArray, from: Int, middle: Int, to: Int) {
-    var left = from
-    var right = middle
-    for (i in from until to) {
-        target[i] = if (left < middle && (right >= to || keys[source[left]] <= keys[source[right]])) source[left++] else source[right++]
+private class RunMerger(private val keys: LongArray, private val count: Int) {
+    /** Merges two sorted runs of up to [width] indices each. */
+    fun merge(source: IntArray, target: IntArray, from: Int, width: Int) {
+        val middle = minOf(from + width, count)
+        val to = minOf(from + 2 * width, count)
+        var left = from
+        var right = middle
+        for (i in from until to) {
+            target[i] = if (left < middle && (right >= to || keys[source[left]] <= keys[source[right]])) source[left++] else source[right++]
+        }
     }
 }
 
 private const val RUN = 16
+
+inline fun IntList.all(test: (Int) -> Boolean): Boolean {
+    for (i in 0 until size) if (!test(get(i))) return false
+    return true
+}
+
+fun IntList.first(): Int = items[0]
+
+fun IntList.last(): Int = items[size - 1]

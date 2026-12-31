@@ -11,6 +11,7 @@ import dittotrace.schematic.PinType
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.connectivity.Connectable.Kind
+import dittotrace.schematic.partSuffix
 
 /**
  * A check of things that belong together wherever they are in the design. Each sheet gives what it has of them under keys, and
@@ -31,14 +32,12 @@ internal abstract class GroupCheck<F : Any>(vararg val checks: Check) {
 /** A name that something on a sheet gives its net. */
 internal class NamedItem(val place: SheetPlace, val id: Uuid, val at: Point, val name: String, val kind: Kind, val isGlobal: Boolean)
 
+private val NAMING_LABELS = setOf(Kind.LOCAL_LABEL, Kind.GLOBAL_LABEL, Kind.HIERARCHICAL_LABEL)
+
 private fun SheetScope.forEachName(visit: (NamedItem) -> Unit) {
     for (item in wiring.items) {
-        val pin = item.pin
-        when {
-            pin != null -> if (pin.power == null) continue
-            item.kind != Kind.LOCAL_LABEL && item.kind != Kind.GLOBAL_LABEL && item.kind != Kind.HIERARCHICAL_LABEL -> continue
-        }
-        val claim = claimOf(item) ?: continue
+        val isNamed = item.pin?.let { it.power != null } ?: (item.kind in NAMING_LABELS)
+        val claim = claimOf(item).takeIf { isNamed } ?: continue
         visit(NamedItem(place, item.id, item.at, claim.name.replace("{slash}", "/"), item.kind, claim.source.isGlobal))
     }
 }

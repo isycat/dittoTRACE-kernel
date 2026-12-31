@@ -4,6 +4,7 @@ import dittotrace.board.Via
 import dittotrace.board.project.openBoard
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.RuleBook
+import dittotrace.board.rules.readsPlaces
 import dittotrace.board.view.ViaItem
 import dittotrace.geometry.CornerMode
 import dittotrace.geometry.Point

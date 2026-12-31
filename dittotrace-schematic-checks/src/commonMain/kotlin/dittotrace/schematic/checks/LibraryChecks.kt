@@ -16,6 +16,7 @@ import dittotrace.schematic.SymbolParity
 import dittotrace.schematic.mismatchesWith
 import dittotrace.schematic.padOf
 import dittotrace.schematic.pinMap
+import dittotrace.schematic.variantOf
 
 /** [Libraries] that remembers what it was asked. */
 internal class KnownLibraries(private val source: Libraries) : Libraries {
@@ -131,9 +132,9 @@ private fun SheetScope.checkPads(symbol: PlacedSymbol, footprint: LibraryId, nam
 private fun SheetScope.checkFootprintFilters() {
     if (!findings.isOn(Check.FOOTPRINT_FILTERED)) return
     for (symbol in symbols) {
-        val filters = design.symbols.drawn(symbol)?.footprintFilters.orEmpty().ifEmpty { null } ?: continue
+        val filters = design.symbols.drawn(symbol)?.footprintFilters.orEmpty()
         val footprint = design.footprintOf(symbol)
-        val name = LibraryId.parse(footprint)?.name ?: continue
+        val name = LibraryId.parse(footprint)?.name.takeIf { filters.isNotEmpty() } ?: continue
         if (filters.any { matchesWildcards(it.lowercase(), (if (':' in it) footprint else name).lowercase()) }) continue
         val text = "Assigned footprint ($name) doesn't match footprint filters (${filters.joinToString(" ")})"
         report(Check.FOOTPRINT_FILTERED, symbol.symbol.at, listOf(symbol.symbol.id), Placed.FIRST, text)
@@ -145,26 +146,25 @@ internal fun SheetScope.checkPinMaps() {
     if (!isFirstOfFile) return
     for (symbol in symbols) {
         val drawn = design.symbols.drawn(symbol) ?: continue
-        if (drawn.pinMaps.isEmpty()) continue
-        val numbers = drawn.pins.map { it.number }.toSet()
-
-        fun fault(check: Check, text: String) =
+        drawn.checkPinMaps(design.libraries) { check, text ->
             findings.add(Violation(check, place.path, symbol.symbol.at, listOf(symbol.symbol.id), text, isOfOnePlace = false))
-        for (map in drawn.pinMaps) {
-            for (pin in map.pads.keys) {
-                if (pin !in numbers) fault(Check.PIN_MAP_UNKNOWN_PIN, "Pin map '${map.name}' references unknown symbol pin '$pin'")
-            }
-            checkSharedPads(drawn, map, numbers) { fault(Check.PIN_MAP_DUPLICATE_PAD, it) }
         }
-        val libraries = design.libraries ?: continue
-        for (made in drawn.footprints) {
-            val map = drawn.pinMaps.find { it.name == made.map } ?: continue
-            val pads = libraries.padsOf(made.footprint).ifEmpty { null } ?: continue
-            for (pad in map.pads.values.flatMap { StackedPins.parse(it).expanded() }) {
-                if (pad in pads) continue
-                val text = "Pin map '${map.name}' references pad '$pad' not present on footprint '${made.footprint}'"
-                fault(Check.PIN_MAP_UNKNOWN_PAD, text)
-            }
+    }
+}
+
+private fun LibrarySymbol.checkPinMaps(libraries: Libraries?, fault: (Check, String) -> Unit) {
+    val numbers = pins.map { it.number }.toSet()
+    for (map in pinMaps) {
+        for (pin in map.pads.keys - numbers) fault(Check.PIN_MAP_UNKNOWN_PIN, "Pin map '${map.name}' references unknown symbol pin '$pin'")
+        checkSharedPads(this, map, numbers) { fault(Check.PIN_MAP_DUPLICATE_PAD, it) }
+    }
+    for (made in footprints) {
+        val map = pinMaps.find { it.name == made.map }
+        val pads = map?.let { libraries?.padsOf(made.footprint) }.orEmpty()
+        if (map == null || pads.isEmpty()) continue
+        for (pad in map.pads.values.flatMap { StackedPins.parse(it).expanded() }) {
+            val text = "Pin map '${map.name}' references pad '$pad' not present on footprint '${made.footprint}'"
+            if (pad !in pads) fault(Check.PIN_MAP_UNKNOWN_PAD, text)
         }
     }
 }
@@ -184,16 +184,22 @@ private fun SheetScope.checkVariants(libraries: Libraries) {
     for (symbol in symbols) {
         for ((variant, choice) in symbol.instance?.variants.orEmpty()) {
             val id = choice.symbol?.takeIf { it != symbol.symbol.source } ?: continue
-
-            fun fault(check: Check, text: String) = report(check, symbol.symbol.at, listOf(symbol.symbol.id), Placed.FIRST, text)
             val other = (libraries.symbol(id) as? Lookup.Found)?.item
             if (other == null) {
-                fault(Check.VARIANT_SYMBOL_MISSING, "Variant '$variant': symbol '$id' not found in libraries")
-            } else if (findings.isOn(Check.VARIANT_SYMBOL_DIFFERS)) {
-                val mismatches = design.symbols.drawn(symbol)?.mismatchesWith(other).orEmpty()
-                for (it in mismatches) fault(Check.VARIANT_SYMBOL_DIFFERS, "Variant '$variant', alternate '$id': ${textOf(it)}")
+                val text = "Variant '$variant': symbol '$id' not found in libraries"
+                report(Check.VARIANT_SYMBOL_MISSING, symbol.symbol.at, listOf(symbol.symbol.id), Placed.FIRST, text)
+            } else {
+                checkMismatches(symbol, other, "Variant '$variant', alternate '$id': ")
             }
         }
+    }
+}
+
+private fun SheetScope.checkMismatches(symbol: PlacedSymbol, other: LibrarySymbol, start: String) {
+    if (!findings.isOn(Check.VARIANT_SYMBOL_DIFFERS)) return
+    for (mismatch in design.symbols.drawn(symbol)?.mismatchesWith(other).orEmpty()) {
+        val text = start + textOf(mismatch)
+        report(Check.VARIANT_SYMBOL_DIFFERS, symbol.symbol.at, listOf(symbol.symbol.id), Placed.FIRST, text)
     }
 }
 

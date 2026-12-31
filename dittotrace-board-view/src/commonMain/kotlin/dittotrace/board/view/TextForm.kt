@@ -17,6 +17,7 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.inflate
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.simplifyInParts
 import dittotrace.geometry.subtract

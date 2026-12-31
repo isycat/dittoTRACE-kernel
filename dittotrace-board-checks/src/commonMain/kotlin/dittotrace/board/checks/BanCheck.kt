@@ -19,7 +19,7 @@ import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 
 /** Whether there is anything where a rule, or an area of the board, bans it. */
-internal object BanCheck : ItemCheck() {
+internal object BanCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.NOT_ALLOWED, BoardCheck.ON_BOARD_EDGE)
     override val kinds = listOf(ConstraintKind.DISALLOW)
 
@@ -57,7 +57,8 @@ internal object BanCheck : ItemCheck() {
 
     private fun report(item: PlacedItem, verdict: Verdict, desk: Desk) {
         val rule = verdict.rule ?: return
-        if (verdict.constraint?.banned.isNullOrEmpty() || verdict.isIgnored || (item is TrackItem && rule.isImplicit)) return
+        val isBanned = !verdict.constraint?.banned.isNullOrEmpty() && !verdict.isIgnored && !(item is TrackItem && rule.isImplicit)
+        if (!isBanned) return
         val layer = item.layers.singleOrNull() ?: Layer.UNDEFINED
         var at = item.place
         if (rule.origin == Rule.Origin.KEEPOUT) {

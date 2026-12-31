@@ -13,6 +13,7 @@ import dittotrace.schematic.Schematic
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.mapItems
 import dittotrace.schematic.named
+import dittotrace.schematic.ownAttributes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

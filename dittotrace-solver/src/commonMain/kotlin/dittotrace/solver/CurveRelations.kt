@@ -19,7 +19,10 @@ internal class Slope(val value: Double, val slopes: DoubleArray) {
         (slopes * other.value - other.slopes * value) * (1 / (other.value * other.value)),
     )
 
-    fun root() = sqrt(value).let { Slope(it, if (it > 0) slopes * (0.5 / it) else DoubleArray(slopes.size)) }
+    fun root(): Slope {
+        val root = sqrt(value)
+        return Slope(root, if (root > 0) slopes * (1 / (2 * root)) else DoubleArray(slopes.size))
+    }
 
     fun sine() = Slope(sin(value), slopes * cos(value))
 
@@ -54,6 +57,9 @@ class OnEllipse(point: PointAt, ellipse: EllipseAt) : CurveRelation(intArrayOf(p
     }
 }
 
+/** An ellipse has its center, a focus and its small radius. */
+private const val ELLIPSE_NUMBERS = 5
+
 private fun largeRadius(focusX: Slope, focusY: Slope, smallRadius: Slope) =
     (smallRadius * smallRadius + focusX * focusX + focusY * focusY).root()
 
@@ -61,7 +67,7 @@ private fun largeRadius(focusX: Slope, focusY: Slope, smallRadius: Slope) =
 class LineTouchesEllipse(line: LineAt, ellipse: EllipseAt) : CurveRelation(line.numbers + ellipse.numbers) {
     override fun formula(numbers: List<Slope>): Slope {
         val (startX, startY, endX, endY) = numbers
-        val (centerX, centerY, focusX, focusY) = numbers.drop(4)
+        val (centerX, centerY, focusX, focusY) = numbers.takeLast(ELLIPSE_NUMBERS)
         val dx = endX - startX
         val dy = endY - startY
         val length = length(dx, dy)
@@ -90,7 +96,7 @@ class OnEllipseAt(point: PointAt, ellipse: EllipseAt, angle: Int, private val is
     override fun formula(numbers: List<Slope>): Slope {
         val at = numbers.first()
         val (centerX, centerY, focusX, focusY) = numbers.drop(1)
-        val (small, angle) = numbers.drop(5)
+        val (small, angle) = numbers.takeLast(2)
         val dx = focusX - centerX
         val dy = focusY - centerY
         val large = largeRadius(dx, dy, small)

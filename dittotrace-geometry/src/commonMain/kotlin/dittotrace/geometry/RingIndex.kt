@@ -27,11 +27,10 @@ internal class RingIndex private constructor(
         for (i in starts[stripe] until starts[stripe + 1]) {
             val a = ends[edges[i]]
             val b = ends[if (edges[i] + 1 == ends.size) 0 else edges[i] + 1]
-            if ((a.y < p.y && b.y < p.y) || (a.y > p.y && b.y > p.y) || (a.x < p.x && b.x < p.x)) continue
-            val turn = orientation(a, b, p)
-            if (turn == 0 && p.x >= minOf(a.x, b.x)) return Side.ON
-            // An edge counts at one of its two ends only, so a level edge never changes the answer.
-            if ((a.y > p.y) != (b.y > p.y) && (if (b.y > p.y) turn > 0 else turn < 0)) inside = !inside
+            when (meeting(a, b, p)) {
+                ON_SIDE -> return Side.ON
+                CROSSED -> inside = !inside
+            }
         }
         return if (inside) Side.INSIDE else Side.OUTSIDE
     }
@@ -43,7 +42,7 @@ internal class RingIndex private constructor(
         /** An index of the closed ring through [ring], or null for one that is as fast to look through. */
         fun of(ring: PointList): RingIndex? {
             val box = ring.box
-            if (ring.size < 3 || box.height == 0L) return null
+            if (ring.size < LEAST_TO_TIDY || box.height == 0L) return null
             val count = sqrt(ring.size.toDouble()).toInt().coerceIn(1, MOST_STRIPES)
             val height = (box.height + count - 1) / count
             fun stripe(y: Int) = ((y.toLong() - box.top) / height).coerceIn(0L, count - 1L).toInt()
@@ -72,17 +71,32 @@ internal class RingIndex private constructor(
 
 /** Which side of a closed ring [p] is on, by looking at all of it. */
 internal fun PointList.sideOf(p: Point): Side {
-    if (size < 3) return Side.OUTSIDE
+    if (size < LEAST_TO_TIDY) return Side.OUTSIDE
     var inside = false
     var a = last()
     for (i in 0 until size) {
         val b = this[i]
-        if ((a.y >= p.y || b.y >= p.y) && (a.y <= p.y || b.y <= p.y) && (a.x >= p.x || b.x >= p.x)) {
-            val turn = orientation(a, b, p)
-            if (turn == 0 && p.x >= minOf(a.x, b.x)) return Side.ON
-            if ((a.y > p.y) != (b.y > p.y) && (if (b.y > p.y) turn > 0 else turn < 0)) inside = !inside
+        when (meeting(a, b, p)) {
+            ON_SIDE -> return Side.ON
+            CROSSED -> inside = !inside
         }
         a = b
     }
     return if (inside) Side.INSIDE else Side.OUTSIDE
 }
+
+/** How a line from [p] to the right meets the edge from [a] to [b]. */
+private fun meeting(a: Point, b: Point, p: Point): Int {
+    val isAside = (a.y < p.y && b.y < p.y) || (a.y > p.y && b.y > p.y) || (a.x < p.x && b.x < p.x)
+    if (isAside) return MISSED
+    val turn = orientation(a, b, p)
+    if (turn == 0 && p.x >= minOf(a.x, b.x)) return ON_SIDE
+    // An edge counts at one of its two ends only, so a level edge never changes the answer.
+    val isDown = b.y > p.y
+    val isCrossed = (a.y > p.y) != isDown && (if (isDown) turn > 0 else turn < 0)
+    return if (isCrossed) CROSSED else MISSED
+}
+
+private const val MISSED = 0
+private const val CROSSED = 1
+private const val ON_SIDE = 2

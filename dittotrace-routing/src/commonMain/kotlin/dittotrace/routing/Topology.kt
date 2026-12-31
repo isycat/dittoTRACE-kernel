@@ -4,6 +4,9 @@ import dittotrace.board.lengths.ledInto
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.ViaItem
 import dittotrace.geometry.Point
+import dittotrace.geometry.first
+import dittotrace.geometry.isNearlyParallelTo
+import dittotrace.geometry.last
 import kotlin.math.abs
 
 /** Where a track can go on to, to get closer to being complete. */
@@ -35,14 +38,9 @@ internal fun World.jointsJoinedTo(start: Joint): Collection<Joint> {
     found += start
     pending += start
     while (pending.isNotEmpty()) {
-        val current = pending.removeFirst()
-        for (item in current.links) {
-            if (!item.isOf(Kinds.TRACK)) continue
-            for (end in 0..1) {
-                val next = joint(item.anchor(end), item) ?: continue
-                if (found.add(next)) pending += next
-            }
-        }
+        val tracks = pending.removeFirst().links.filter { it.isOf(Kinds.TRACK) }
+        val next = tracks.flatMap { item -> (0..1).mapNotNull { joint(item.anchor(it), item) } }
+        next.filterTo(pending) { found.add(it) }
     }
     return found
 }
@@ -53,11 +51,10 @@ fun World.nextAnchor(track: Line): NextAnchor? {
     val trial = branch()
     trial.add(track.copy().also { it.clearLinks() })
     val joint = trial.joint(track.path.last(), track) ?: return null
-    if (joint.links.size >= (if (track.via == null) 2 else 3)) {
-        joint.links.find { it.home !== trial }?.let { return NextAnchor(joint.at, joint.layers, it) }
-    }
-    val (item, anchor) = trial.nearestUnjoined(joint) ?: return null
-    return NextAnchor(item.anchor(anchor), item.layers, item)
+    val isJoined = joint.links.size > (if (track.via == null) 1 else 2)
+    val here = if (isJoined) joint.links.find { it.home !== trial } else null
+    if (here != null) return NextAnchor(joint.at, joint.layers, here)
+    return trial.nearestUnjoined(joint)?.let { (item, anchor) -> NextAnchor(item.anchor(anchor), item.layers, item) }
 }
 
 /** A way that a signal takes from [start] to [end], pads or null where it does not get to one. The lines are cut to the length they count. */
@@ -112,11 +109,10 @@ private fun World.linesFrom(via: RoutedVia, isKnown: (RoutedItem) -> Boolean): L
     val search = ObstacleSearch(Kinds.TRACK, ignoresOwnNet = false, clearance = { _, _ -> 0 }, overridesExempt = true)
     val lines = ArrayList<Line>()
     val seen = HashSet<RoutedItem>()
-    for (obstacle in findObstacles(via, search)) {
-        val piece = obstacle.item as? LinkedItem ?: continue
-        if (piece.net != via.net || piece in seen || isKnown(piece)) continue
+    for (piece in findObstacles(via, search).mapNotNull { it.item as? LinkedItem }) {
         val ring = via.shape(piece.layers.start)
-        if (!ring.collides(piece.anchor(0)) && !ring.collides(piece.anchor(1))) continue
+        val isInRing = piece.net == via.net && (ring.collides(piece.anchor(0)) || ring.collides(piece.anchor(1)))
+        if (!isInRing || piece in seen || isKnown(piece)) continue
         val line = lineOf(piece, followsLocked = true)
         seen += line.links
         lines += line
@@ -140,73 +136,88 @@ private class WayStep(val before: WayStep?, val at: Point, val added: List<Route
 }
 
 /** The longest way on from [start] that does not go through [seen]. */
-private fun World.walk(start: Point, seen: List<LinkedItem>): PadWalk {
-    var best = PadWalk(emptyList(), null)
-    var longest = -1L
-    val pending = ArrayList<WayStep>()
-    pending += WayStep(null, start, emptyList(), 0, seen)
-    fun offer(step: WayStep, pad: Solid?, last: RoutedItem? = null) {
-        if (step.length <= longest) return
-        longest = step.length
-        best = PadWalk(step.items() + listOfNotNull(last), pad)
+private fun World.walk(start: Point, seen: List<LinkedItem>): PadWalk = PadSearch(this, seen[0].net).from(start, seen)
+
+/** Looks for the longest way along the tracks of [net] to a pad, or to where they end. */
+private class PadSearch(private val world: World, private val net: Int) {
+    private var best = PadWalk(emptyList(), null)
+    private var longest = -1L
+    private val pending = ArrayList<WayStep>()
+
+    fun from(start: Point, seen: List<LinkedItem>): PadWalk {
+        pending += WayStep(null, start, emptyList(), 0, seen)
+        var steps = 0
+        while (pending.isNotEmpty() && steps++ < MOST_STEPS) take(pending.removeLast())
+        return best
     }
 
-    fun goOn(step: WayStep, line: Line, through: RoutedVia?) {
-        val first = line.path.first()
-        val last = line.path.last()
-        val isForward = (first - step.at).squaredLength <= (last - step.at).squaredLength
-        val via = (through?.parent as? ViaItem)?.item
-        val counted = (if (via == null) line.path else line.path.ledInto(via, rules.boardLayer(line.layers.start))).length
-        pending += WayStep(step, if (isForward) last else first, listOfNotNull(through, line), step.length + counted, line.links)
-    }
-
-    var steps = 0
-    while (pending.isNotEmpty() && steps++ < MOST_STEPS) {
-        val step = pending.removeLast()
-        val here = at(step.at).filter { it.net == seen[0].net && it !in step }
+    private fun take(step: WayStep) {
+        val here = world.at(step.at).filter { it.net == net && it !in step }
         val pad = here.firstNotNullOfOrNull { it as? Solid }
         val via = here.find { it is RoutedVia && !it.isVirtual } as RoutedVia?
         if (pad != null) {
             offer(step, pad)
             step.see(pad)
-            for (item in here) if (item.isOf(Kinds.TRACK)) goOn(step, lineOf(item as LinkedItem, followsLocked = true), null)
+            for (item in here) if (item.isOf(Kinds.TRACK)) goOn(step, world.lineOf(item as LinkedItem, followsLocked = true), null)
         } else if (via != null) {
             step.see(via)
-            val lines = linesFrom(via) { it in step }
+            val lines = world.linesFrom(via) { it in step }
             for (line in lines) goOn(step, line, via)
             if (lines.isEmpty()) offer(step, null, via)
         } else {
             offer(step, null)
         }
     }
-    return best
+
+    private fun offer(step: WayStep, pad: Solid?, last: RoutedItem? = null) {
+        if (step.length <= longest) return
+        longest = step.length
+        best = PadWalk(step.items() + listOfNotNull(last), pad)
+    }
+
+    private fun goOn(step: WayStep, line: Line, through: RoutedVia?) {
+        val first = line.path.first()
+        val last = line.path.last()
+        val isForward = (first - step.at).squaredLength <= (last - step.at).squaredLength
+        val via = (through?.parent as? ViaItem)?.item
+        val counted = (if (via == null) line.path else line.path.ledInto(via, world.rules.boardLayer(line.layers.start))).length
+        pending += WayStep(step, if (isForward) last else first, listOfNotNull(through, line), step.length + counted, line.links)
+    }
 }
 
 /** The pair that [start] is a piece of, where the other track runs next to it. */
 fun World.pairOf(start: RoutedItem): DiffPair? {
     val other = rules.coupledNet(start.net)
     if (other == null || start !is LinkedItem || !start.isOf(Kinds.TRACK)) return null
+    val search = searchPartner(start, other)
+    val partner = search?.partner
+    val distance = if (partner == null) null else search.own?.let { middleDistance(it, partner) }
+    if (partner == null || distance == null) return null
     val line = lineOf(start, allowsWidthChange = false)
-    val candidates = itemsOfNet(other, Kinds.TRACK).filter { it.layers == start.layers }
+    val otherLine = lineOf(partner, allowsWidthChange = false)
+    val isNegative = rules.polarity(start.net) < 0
+    val form = PairForm(line.width, distance - line.width)
+    return DiffPair(if (isNegative) otherLine else line, if (isNegative) line else otherLine, form)
+}
+
+/** Looks for a track of [net] next to [start], or else next to a neighbour of that. */
+private fun World.searchPartner(start: LinkedItem, net: Int): PartnerSearch? {
     val target = start.shape(-1)?.center ?: return null
-    val search = PartnerSearch(candidates, target)
+    val search = PartnerSearch(itemsOfNet(net, Kinds.TRACK).filter { it.layers == start.layers }, target)
     search.offer(start)
     if (search.partner == null) {
         val neighbours = LinkedHashSet<RoutedItem>()
         for (end in 0..1) joint(start.anchor(end), start)?.links?.filterTo(neighbours) { it !== start }
         for (neighbour in neighbours) search.offer(neighbour)
     }
-    val own = search.own ?: return null
-    val partner = search.partner ?: return null
-    val otherLine = lineOf(partner, allowsWidthChange = false)
-    val isNegative = rules.polarity(start.net) < 0
-    val gap = when {
-        own is RoutedSegment -> own.segment.let { abs((it.b - it.a).cross(it.b - partner.anchor(1)) / it.length).toInt() }
-        own is RoutedArc && partner is RoutedArc -> abs(own.arc.radius - partner.arc.radius).toInt()
-        else -> return null
-    }
-    val form = PairForm(line.width, gap - line.width)
-    return DiffPair(if (isNegative) otherLine else line, if (isNegative) line else otherLine, form)
+    return search
+}
+
+/** How far the middles of two tracks next to each other are apart. */
+private fun middleDistance(own: LinkedItem, partner: LinkedItem): Int? = when {
+    own is RoutedSegment -> own.segment.let { abs((it.b - it.a).cross(it.b - partner.anchor(1)) / it.length).toInt() }
+    own is RoutedArc && partner is RoutedArc -> abs(own.arc.radius - partner.arc.radius).toInt()
+    else -> null
 }
 
 /** Looks for the track piece next to another that is closest to it and then to [target]. */
@@ -220,14 +231,15 @@ private class PartnerSearch(private val candidates: List<RoutedItem>, private va
 
     fun offer(item: RoutedItem) {
         for (candidate in candidates) {
-            val gap = squaredGap(item, candidate) ?: continue
-            if (gap > leastGap) continue
+            val gap = squaredGap(item, candidate)
+            if (gap == null || gap > leastGap) continue
             val toTarget = candidate.shape(-1)!!.squaredDistanceTo(target)
-            if (toTarget >= leastToTarget) continue
-            leastToTarget = toTarget
-            leastGap = gap
-            own = item as LinkedItem
-            partner = candidate as LinkedItem
+            if (toTarget < leastToTarget) {
+                leastToTarget = toTarget
+                leastGap = gap
+                own = item as LinkedItem
+                partner = candidate as LinkedItem
+            }
         }
     }
 

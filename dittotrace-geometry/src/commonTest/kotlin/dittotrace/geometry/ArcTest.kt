@@ -17,7 +17,7 @@ class ArcTest {
     fun nullCtor() {
         val arc = Arc(Point.ZERO, Point.ZERO, Point.ZERO)
         assertEquals(0, arc.width)
-        checkArc(arc, ArcProperties(Point(0, 0), Point(0, 0), Point(0, 0), 0.0, 0.0, 0.0, 0, Box(0, 0, 0, 0)))
+        checkArc(arc, ArcProperties(Point(0, 0), Point(0, 0), Point(0, 0), ArcAngles(0.0, 0.0, 0.0), 0, Box(0, 0, 0, 0)))
     }
 
     @Test
@@ -49,9 +49,7 @@ class ArcTest {
                         expected.centerPoint,
                         expected.endPoint,
                         expected.startPoint,
-                        -expected.centerAngle,
-                        expected.endAngle,
-                        expected.startAngle,
+                        ArcAngles(-expected.angles.center, expected.angles.end, expected.angles.start),
                         expected.radius,
                         expected.bbox,
                     )
@@ -82,7 +80,7 @@ class ArcTest {
     fun collideCircle() {
         for (c in arcCircleCollideCases) {
             val arc = Arc(c.geom.startPoint, c.geom.midPoint, c.geom.endPoint, 0)
-            var circle = Disc(c.circleCenter, c.circleRadius)
+            val circle = c.circle
             run {
                 val contact = Contact()
                 assertEquals(c.expResult, arc.collides(circle, c.arcClearance, contact))
@@ -119,18 +117,17 @@ class ArcTest {
             val arc = Arc.about(c.geom.centerPoint, c.geom.startPoint, Angle(c.geom.centerAngle))
             run {
                 val contact = Contact()
-                assertEquals(c.expResult, arc.collides(c.seg, c.arcClearance, contact))
-                if (c.expResult) assertEquals(c.expDistance, contact.distance)
+                assertEquals(c.expected.result, arc.collides(c.seg, c.arcClearance, contact))
+                if (c.expected.result) assertEquals(c.expected.distance, contact.distance)
             }
             run {
                 val contact = Contact()
-                assertEquals(c.expResult, arc.withWidth(c.arcClearance * 2).collides(c.seg, 0, contact))
-                if (c.expResult) assertEquals(0, contact.distance)
+                assertEquals(c.expected.result, arc.withWidth(c.arcClearance * 2).collides(c.seg, 0, contact))
+                if (c.expected.result) assertEquals(0, contact.distance)
             }
             run {
-                var collidePoint = Point.ZERO
                 val contact = Contact()
-                if (arc.collides(c.seg, c.arcClearance, contact)) assertEquals(c.collidePoint, contact.at)
+                if (arc.collides(c.seg, c.arcClearance, contact)) assertEquals(c.expected.point, contact.at)
             }
         }
     }
@@ -266,7 +263,7 @@ class ArcTest {
         val arcBuffer = PolygonSet()
         val clearance = (arc.width * 3) / 2
         val polygonApproximationError = Arc.FINE_ERROR
-        arcBuffer.addArc(arc.start, arc.mid, arc.end, arc.width + 2 * clearance, polygonApproximationError, ErrorSide.OUTSIDE)
+        arcBuffer.addArc(Arc(arc.start, arc.mid, arc.end, arc.width + 2 * clearance), polygonApproximationError, ErrorSide.OUTSIDE)
         assertEquals(1, arcBuffer.outlineCount)
         assertEquals(0, arcBuffer.holeCount(0))
         val arcbbox = arc.box.inflated(clearance * 4)
@@ -305,7 +302,7 @@ class ArcTest {
         val mid = Point(5000000, 5)
         val width = 250000
         val error = 5000
-        buffer.addArc(start, mid, end, width, error, ErrorSide.INSIDE)
+        buffer.addArc(Arc(start, mid, end, width), error, ErrorSide.INSIDE)
         assertTrue(buffer.outlineCount >= 1)
         if (buffer.outlineCount > 0) {
             val outline = buffer.outline(0)
@@ -325,7 +322,7 @@ class ArcTest {
         val mid = Point(25000000, 1)
         val width = 250000
         val error = 5000
-        buffer.addArc(start, mid, end, width, error, ErrorSide.INSIDE)
+        buffer.addArc(Arc(start, mid, end, width), error, ErrorSide.INSIDE)
         assertTrue(buffer.outlineCount >= 1)
         if (buffer.outlineCount > 0) {
             val outline = buffer.outline(0)
@@ -342,7 +339,7 @@ class ArcTest {
         val mid = Point(810000, 12960)
         val width = 200000
         val error = 5000
-        buffer.addArc(start, mid, end, width, error, ErrorSide.INSIDE)
+        buffer.addArc(Arc(start, mid, end, width), error, ErrorSide.INSIDE)
         assertTrue(buffer.outlineCount >= 1)
         val outline = buffer.outline(0)
         assertTrue(outline.isClosed)
@@ -581,13 +578,13 @@ class ArcTest {
     }
 }
 
+private class ArcAngles(val center: Double, val start: Double, val end: Double)
+
 private class ArcProperties(
     val centerPoint: Point,
     val startPoint: Point,
     val endPoint: Point,
-    val centerAngle: Double,
-    val startAngle: Double,
-    val endAngle: Double,
+    val angles: ArcAngles,
     val radius: Int,
     val bbox: Box,
 )
@@ -598,9 +595,9 @@ private fun checkArcGeom(arc: Arc, props: ArcProperties, synErrIU: Int = 1) {
     assertNear(props.startPoint, arc.start, posTol)
     assertNear(props.endPoint, arc.end, posTol)
     assertNear(props.centerPoint, arc.center, synErrIU)
-    assertTrue(abs((Angle(arc.sweep.degrees) - Angle(props.centerAngle)).normalized180().degrees) <= angleTolDeg)
-    assertTrue(abs((Angle(arc.startAngle.degrees) - Angle(props.startAngle)).normalized180().degrees) <= angleTolDeg)
-    assertTrue(abs((Angle(arc.endAngle.degrees) - Angle(props.endAngle)).normalized180().degrees) <= angleTolDeg)
+    assertTrue(abs((Angle(arc.sweep.degrees) - Angle(props.angles.center)).normalized180().degrees) <= angleTolDeg)
+    assertTrue(abs((Angle(arc.startAngle.degrees) - Angle(props.angles.start)).normalized180().degrees) <= angleTolDeg)
+    assertTrue(abs((Angle(arc.endAngle.degrees) - Angle(props.angles.end)).normalized180().degrees) <= angleTolDeg)
     assertTrue(abs(arc.radius - props.radius) <= synErrIU)
     assertTrue(arc.startAngle.degrees >= 0.0)
     assertTrue(arc.startAngle.degrees <= 360.0)
@@ -629,19 +626,26 @@ private val arcSmeCases = mutableListOf(
         "S(-100,0), M(0,100), E(100,0)",
         ArcStartMidEnd(Point(-100, 0), Point(0, 100), Point(100, 0)),
         0,
-        ArcProperties(Point(0, 0), Point(-100, 0), Point(100, 0), 180.0, 180.0, 0.0, 100, Box.ofSize(Point(-100, 0), 200, 100)),
+        ArcProperties(Point(0, 0), Point(-100, 0), Point(100, 0), ArcAngles(180.0, 180.0, 0.0), 100, Box.ofSize(Point(-100, 0), 200, 100)),
     ),
     ArcSmeCase(
         "S(100,0), M(0,100), E(-100,0) (reversed)",
         ArcStartMidEnd(Point(100, 0), Point(0, 100), Point(-100, 0)),
         0,
-        ArcProperties(Point(0, 0), Point(100, 0), Point(-100, 0), -180.0, 0.0, 180.0, 100, Box.ofSize(Point(-100, 0), 200, 100)),
+        ArcProperties(Point(0, 0), Point(100, 0), Point(-100, 0), ArcAngles(-180.0, 0.0, 180.0), 100, Box.ofSize(Point(-100, 0), 200, 100)),
     ),
     ArcSmeCase(
         "S(100,0), M(-100,0), E(0,100) (bad midpoint)",
         ArcStartMidEnd(Point(100, 0), Point(-100, 0), Point(0, 100)),
         0,
-        ArcProperties(Point(0, 0), Point(100, 0), Point(0, 100), -270.0, 0.0, 90.0, 100, Box.ofSize(Point(-100, -100), 200, 200)),
+        ArcProperties(
+            Point(0, 0),
+            Point(100, 0),
+            Point(0, 100),
+            ArcAngles(-270.0, 0.0, 90.0),
+            100,
+            Box.ofSize(Point(-100, -100), 200, 200),
+        ),
     ),
 )
 
@@ -658,9 +662,7 @@ private val arcCases = mutableListOf(
             Point(0, 0),
             Point(-306451, 687368),
             Point(-306451, 687368),
-            360.0,
-            113.95929,
-            113.95929,
+            ArcAngles(360.0, 113.95929, 113.95929),
             752587,
             Box.ofSize(Point(-752587, -752587), 1505174, 1505174),
         ),
@@ -669,19 +671,40 @@ private val arcCases = mutableListOf(
         "C(0,0) 180 + 360 degree",
         ArcCentrePtAngle(Point(0, 0), Point(-100, 0), 360.0),
         0,
-        ArcProperties(Point(0, 0), Point(-100, 0), Point(-100, 0), 360.0, 180.0, 180.0, 100, Box.ofSize(Point(-100, -100), 200, 200)),
+        ArcProperties(
+            Point(0, 0),
+            Point(-100, 0),
+            Point(-100, 0),
+            ArcAngles(360.0, 180.0, 180.0),
+            100,
+            Box.ofSize(Point(-100, -100), 200, 200),
+        ),
     ),
     ArcCpaCase(
         "C(0,0) 180 + 90 degree",
         ArcCentrePtAngle(Point(0, 0), Point(-100, 0), 90.0),
         0,
-        ArcProperties(Point(0, 0), Point(-100, 0), Point(0, -100), 90.0, 180.0, 270.0, 100, Box.ofSize(Point(-100, -100), 100, 100)),
+        ArcProperties(
+            Point(0, 0),
+            Point(-100, 0),
+            Point(0, -100),
+            ArcAngles(90.0, 180.0, 270.0),
+            100,
+            Box.ofSize(Point(-100, -100), 100, 100),
+        ),
     ),
     ArcCpaCase(
         "C(100,200)  0 - 30 degree",
         ArcCentrePtAngle(Point(100, 200), Point(300, 200), -30.0),
         0,
-        ArcProperties(Point(100, 200), Point(300, 200), Point(273, 100), -30.0, 0.0, 330.0, 200, Box.ofSize(Point(273, 100), 27, 100)),
+        ArcProperties(
+            Point(100, 200),
+            Point(300, 200),
+            Point(273, 100),
+            ArcAngles(-30.0, 0.0, 330.0),
+            200,
+            Box.ofSize(Point(273, 100), 27, 100),
+        ),
     ),
     ArcCpaCase(
         "C(0,0) 30 + 120 degree",
@@ -691,9 +714,7 @@ private val arcCases = mutableListOf(
             Point(0, 0),
             Point(17320, 10000),
             Point(-17320, 10000),
-            120.0,
-            30.0,
-            150.0,
+            ArcAngles(120.0, 30.0, 150.0),
             20000,
             Box.ofSize(
                 Point(-17320, 10000),
@@ -710,9 +731,7 @@ private val arcCases = mutableListOf(
             Point(0, 0),
             Point(-17320, 10000),
             Point(17320, 10000),
-            240.0,
-            150.0,
-            30.0,
+            ArcAngles(240.0, 150.0, 30.0),
             20000,
             Box.ofSize(Point(-20000, -20000), 40000, 30000),
         ),
@@ -725,9 +744,7 @@ private val arcCases = mutableListOf(
             Point(0, 0),
             Point(17320, 10000),
             Point(-17320, 10000),
-            -240.0,
-            30.0,
-            150.0,
+            ArcAngles(-240.0, 30.0, 150.0),
             20000,
             Box.ofSize(Point(-20000, -20000), 40000, 30000),
         ),
@@ -743,7 +760,14 @@ private val arcTtrCases = mutableListOf(
         "90 degree segments intersecting",
         ArcTanTanRadius(Segment(0, 0, 0, 1000), Segment(0, 0, 1000, 0), 1000),
         0,
-        ArcProperties(Point(1000, 1000), Point(0, 1000), Point(1000, 0), 90.0, 180.0, 270.0, 1000, Box.ofSize(Point(0, 0), 1000, 1000)),
+        ArcProperties(
+            Point(1000, 1000),
+            Point(0, 1000),
+            Point(1000, 0),
+            ArcAngles(90.0, 180.0, 270.0),
+            1000,
+            Box.ofSize(Point(0, 0), 1000, 1000),
+        ),
     ),
     ArcTtrCase(
         "45 degree segments intersecting",
@@ -753,9 +777,7 @@ private val arcTtrCases = mutableListOf(
             Point(1000, 2414),
             Point(0, 2414),
             Point(1707, 1707),
-            135.0,
-            180.0,
-            315.0,
+            ArcAngles(135.0, 180.0, 315.0),
             1000,
             Box.ofSize(Point(0, 1414), 1707, 1000),
         ),
@@ -764,7 +786,14 @@ private val arcTtrCases = mutableListOf(
         "135 degree segments intersecting",
         ArcTanTanRadius(Segment(0, 0, 0, 1000), Segment(0, 0, 1000, -1000), 1000),
         0,
-        ArcProperties(Point(1000, 414), Point(0, 414), Point(293, -293), 45.0, 180.0, 225.0, 1000, Box.ofSize(Point(0, -293), 293, 707)),
+        ArcProperties(
+            Point(1000, 414),
+            Point(0, 414),
+            Point(293, -293),
+            ArcAngles(45.0, 180.0, 225.0),
+            1000,
+            Box.ofSize(Point(0, -293), 293, 707),
+        ),
     ),
 )
 
@@ -785,8 +814,7 @@ private class ArcCicleCollideCase(
     val caseName: String,
     val geom: ArcStartMidEnd,
     val arcClearance: Int,
-    val circleCenter: Point,
-    val circleRadius: Int,
+    val circle: Disc,
     val expResult: Boolean,
     val expDistance: Int,
 )
@@ -796,8 +824,7 @@ private val arcCircleCollideCases = mutableListOf(
         " Issue 20336, large arc",
         ArcStartMidEnd(Point(183000000, 65710001), Point(150496913, 147587363), Point(116291153, 66406583)),
         2000000 / 2,
-        Point(116300000, 133100000),
-        300000,
+        Disc(Point(116300000, 133100000), 300000),
         true,
         53319,
     ),
@@ -870,14 +897,14 @@ private val arcPtCollideCases = mutableListOf(
     ),
 )
 
+private class ArcHit(val result: Boolean, val distance: Int, val point: Point)
+
 private class ArcSegCollideCase(
     val caseName: String,
     val geom: ArcCentrePtAngle,
     val arcClearance: Int,
     val seg: Segment,
-    val expResult: Boolean,
-    val expDistance: Int,
-    val collidePoint: Point,
+    val expected: ArcHit,
 )
 
 private val arcSegCollideCases = mutableListOf(
@@ -886,90 +913,70 @@ private val arcSegCollideCases = mutableListOf(
         ArcCentrePtAngle(Point(0, 0), Point(100, 0), 270.0),
         0,
         Segment(Point(100, 0), Point(50, 0)),
-        true,
-        0,
-        Point(100, 0),
+        ArcHit(true, 0, Point(100, 0)),
     ),
     ArcSegCollideCase(
         "90  deg    ",
         ArcCentrePtAngle(Point(0, 0), Point(100, 0), 270.0),
         0,
         Segment(Point(0, 100), Point(0, 50)),
-        true,
-        0,
-        Point(0, 100),
+        ArcHit(true, 0, Point(0, 100)),
     ),
     ArcSegCollideCase(
         "180 deg    ",
         ArcCentrePtAngle(Point(0, 0), Point(100, 0), 270.0),
         0,
         Segment(Point(-100, 0), Point(-50, 0)),
-        true,
-        0,
-        Point(-100, 0),
+        ArcHit(true, 0, Point(-100, 0)),
     ),
     ArcSegCollideCase(
         "270 deg    ",
         ArcCentrePtAngle(Point(0, 0), Point(100, 0), 270.0),
         0,
         Segment(Point(0, -100), Point(0, -50)),
-        true,
-        0,
-        Point(0, -100),
+        ArcHit(true, 0, Point(0, -100)),
     ),
     ArcSegCollideCase(
         "45  deg    ",
         ArcCentrePtAngle(Point(0, 0), Point(100, 0), 270.0),
         0,
         Segment(Point(71, 71), Point(35, 35)),
-        true,
-        0,
-        Point(70, 70),
+        ArcHit(true, 0, Point(70, 70)),
     ),
     ArcSegCollideCase(
         "-45 deg    ",
         ArcCentrePtAngle(Point(0, 0), Point(100, 0), 270.0),
         0,
         Segment(Point(71, -71), Point(35, -35)),
-        false,
-        -1,
-        Point(0, 0),
+        ArcHit(false, -1, Point(0, 0)),
     ),
     ArcSegCollideCase(
         "seg inside arc start",
         ArcCentrePtAngle(Point(0, 0), Point(71, -71), 90.0),
         10,
         Segment(Point(90, 0), Point(-35, 0)),
-        true,
-        10,
-        Point(100, 0),
+        ArcHit(true, 10, Point(100, 0)),
     ),
     ArcSegCollideCase(
         "seg inside arc end",
         ArcCentrePtAngle(Point(0, 0), Point(71, -71), 90.0),
         10,
         Segment(Point(-35, 0), Point(90, 0)),
-        true,
-        10,
-        Point(100, 0),
+        ArcHit(true, 10, Point(100, 0)),
     ),
     ArcSegCollideCase(
         "large diameter arc",
         ArcCentrePtAngle(Point(172367922, 82282076), Point(162530000, 92120000), -45.0),
         433300,
         Segment(Point(162096732, 92331236), Point(162096732, 78253268)),
-        true,
-        433268,
-        Point(162530000, 92120000),
+        ArcHit(true, 433268, Point(162530000, 92120000)),
     ),
     ArcSegCollideCase(
         "upside down collide",
         ArcCentrePtAngle(Point(26250000, 16520000), Point(28360000, 16520000), 90.0),
         0,
         Segment(Point(27545249, 18303444), Point(27545249, 18114500)),
-        true,
-        0,
-        Point(27545249, 18185662),
+        ArcHit(true, 0, Point(27545249, 18185662)),
     ),
 )
 

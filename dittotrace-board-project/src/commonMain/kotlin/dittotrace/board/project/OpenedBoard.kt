@@ -8,6 +8,7 @@ import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleFile
 import dittotrace.board.rules.RuleFileFault
+import dittotrace.board.rules.layers
 import dittotrace.board.view.BoardProject
 import dittotrace.board.view.BoardTexts
 import dittotrace.board.view.BoardView

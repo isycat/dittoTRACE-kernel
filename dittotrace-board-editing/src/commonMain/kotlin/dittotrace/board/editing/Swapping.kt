@@ -35,7 +35,7 @@ private fun Board.withSwapped(first: ItemKey, second: ItemKey, layer: Layer): Bo
         if (a is Footprint && b is Footprint) {
             change(first) { (it as Footprint).placedLike(b, layers.copperCount) }
             change(second) { (it as Footprint).placedLike(a, layers.copperCount) }
-        } else if (a is LayerItem && b is LayerItem && a::class == b::class && a.layer != b.layer) {
+        } else if (a is LayerItem && b is LayerItem && a::class == b::class) {
             change(first) { it.withLayer(b.layer) }
             change(second) { it.withLayer(a.layer) }
         }

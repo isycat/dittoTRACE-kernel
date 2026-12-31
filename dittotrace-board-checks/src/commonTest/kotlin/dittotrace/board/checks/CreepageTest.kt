@@ -6,6 +6,7 @@ import dittotrace.board.rules.RuleSettings
 import dittotrace.board.view.PadItem
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.distanceTo
 import dittotrace.model.Layer
 import kotlin.math.PI
 import kotlin.math.acos

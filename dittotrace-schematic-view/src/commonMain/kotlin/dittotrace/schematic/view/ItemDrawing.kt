@@ -1,11 +1,13 @@
 package dittotrace.schematic.view
 
+import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Fill
 import dittotrace.drawing.FontSource
 import dittotrace.drawing.Graphic
 import dittotrace.drawing.HorizontalAlign
 import dittotrace.drawing.LineEnding
+import dittotrace.drawing.RunStyle
 import dittotrace.drawing.Stroke
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
@@ -65,6 +67,7 @@ import dittotrace.schematic.pinMap
 import dittotrace.schematic.placed
 import dittotrace.schematic.textShift
 import dittotrace.schematic.turned
+import dittotrace.schematic.variantOf
 
 /** What the item of [handle] is drawn with, what lies below first. Lines that take their width from the design have it. */
 fun SheetView.drawn(handle: Int): List<Drawn> = drawn(file.items[handle], handle)
@@ -80,12 +83,13 @@ private fun Sketch.draw(item: SchematicItem, handle: Int, view: SheetView) {
     when (item) {
         is Line -> drawLine(item, handle, view)
         is Junction -> if (pens.style.junctionScale > 0 || item.diameter != 0) {
-            area(Layer.JUNCTION, Figure.Circle(item.at, pens.radius(item)))
+            val color = if (item.color == Color.UNSPECIFIED) pens.color(item.id) else item.color
+            area(Layer.JUNCTION, Figure.Circle(item.at, pens.radius(item)), color)
         }
         is NoConnect -> drawCross(Layer.NO_CONNECT, item.at, pens.cross, Stroke(pens.style.lineWidth))
         is BusEntry -> {
             val layer = if (item.joinsBuses) Layer.BUS else Layer.WIRE
-            line(layer, item.at, item.end, item.stroke.copy(width = pens.of(item)))
+            line(layer, item.at, item.end, pens.inked(item.stroke, item.id, pens.of(item)))
         }
         is Drawing -> drawGraphic(Layer.NOTE, Layer.NOTE_BACKGROUND, pens.of(item.graphic))
         is RuleArea -> drawGraphic(Layer.RULE_AREA, Layer.NOTE_BACKGROUND, pens.of(item.graphic))
@@ -131,11 +135,11 @@ private fun Sketch.drawGraphic(layer: Layer, background: Layer, graphic: Graphic
 }
 
 private fun Sketch.drawLine(line: Line, handle: Int, view: SheetView) {
-    val stroke = line.stroke.copy(width = view.pens.of(line))
     if (line.kind == Line.Kind.NOTE) {
-        add(Layer.NOTE, line.graphic.copy(stroke = stroke))
+        add(Layer.NOTE, line.graphic.copy(stroke = line.stroke.copy(width = view.pens.of(line))))
         return
     }
+    val stroke = view.pens.inked(line.stroke, line.id, view.pens.of(line))
     val layer = if (line.kind == Line.Kind.BUS) Layer.BUS else Layer.WIRE
     var from = line.start
     val style = view.pens.style
@@ -172,7 +176,7 @@ fun TextBoxContent.wrapped(text: String, fonts: FontSource = FontSource.NONE): S
     } else {
         box.width.toInt() - margins.left - margins.right
     }
-    return format.font(fonts).wrapped(text, width, format.size, format.penWidth(), format.isBold, format.isItalic)
+    return format.font(fonts).wrapped(text, width, format.size, format.penWidth(), RunStyle(format.isItalic, format.isBold))
 }
 
 /** The height that a box needs for its text, or the width where that stands. A box without a text needs none. */
@@ -229,32 +233,34 @@ private fun Sketch.drawTable(table: TextTable, view: SheetView) {
     }
     val border = table.border.copy(width = view.pens.of(table.border))
     val separator = table.separators.copy(width = view.pens.of(table.separators))
-    val angle = if (table.isUpright) SymbolOrientation.TURN_90 else SymbolOrientation.TURN_0
-
-    /** The corners of a cell from its first one along the way its text reads and on around it. */
-    fun corners(cell: TableCell): List<Point> {
-        val a = angle.undo(cell.box.start)
-        val b = angle.undo(cell.box.end)
-        return listOf(a, Point(b.x, a.y), b, Point(a.x, b.y)).map(angle::apply)
-    }
-    for (row in 0 until table.rowCount) {
-        for (column in 0 until table.columnCount) {
-            val cell = table.cell(row, column)
-            val corners = corners(cell)
-            val isHeader = row == 0 && table.hasHeaderLine
-            val beside = if (isHeader) border else separator.takeIf { table.hasColumnLines }
-            val under = if (isHeader) border else separator.takeIf { table.hasRowLines }
-            val hasRight = column < table.columnCount - 1 && cell.columnSpan != 0 && column + cell.columnSpan != table.columnCount
-            val hasBelow = row < table.rowCount - 1 && cell.rowSpan != 0 && row + cell.rowSpan != table.rowCount
-            if (hasRight && beside != null) line(Layer.NOTE, corners[1], corners[2], beside)
-            if (hasBelow && under != null) line(Layer.NOTE, corners[2], corners[3], under)
-        }
-    }
+    for (i in table.cells.indices) drawCellLines(table, i / table.columnCount, i % table.columnCount, border, separator)
     if (table.hasBorder && table.border.width >= 0) {
         val box = table.box
         add(Layer.NOTE, Figure.Rectangle(box.origin, box.end), border)
     }
 }
+
+/** The lines on the right of a cell and below it, where another one follows. */
+private fun Sketch.drawCellLines(table: TextTable, row: Int, column: Int, border: Stroke, separator: Stroke) {
+    val cell = table.cell(row, column)
+    // The corners from the first one along the way the text of the cell reads and on around it.
+    val angle = if (table.isUpright) SymbolOrientation.TURN_90 else SymbolOrientation.TURN_0
+    val a = angle.undo(cell.box.start)
+    val b = angle.undo(cell.box.end)
+    val corner = angle.apply(b)
+    val isHeader = row == 0 && table.hasHeaderLine
+    val hasRight = endsBefore(table.columnCount, column, cell.columnSpan)
+    val hasBelow = endsBefore(table.rowCount, row, cell.rowSpan)
+    if (hasRight && (isHeader || table.hasColumnLines)) {
+        line(Layer.NOTE, angle.apply(Point(b.x, a.y)), corner, if (isHeader) border else separator)
+    }
+    if (hasBelow && (isHeader || table.hasRowLines)) {
+        line(Layer.NOTE, corner, angle.apply(Point(a.x, b.y)), if (isHeader) border else separator)
+    }
+}
+
+/** Whether a cell at [at] over [span] columns or rows is shown and has others of the [count] after it. */
+private fun endsBefore(count: Int, at: Int, span: Int): Boolean = at < count - 1 && span != 0 && at + span != count
 
 private fun Sketch.drawLabel(label: Label, view: SheetView) {
     val layer = when (label.kind) {
@@ -275,11 +281,21 @@ private fun Sketch.drawLabel(label: Label, view: SheetView) {
     }
 }
 
-private fun Sketch.drawText(layer: Layer, label: Label, shown: String, view: SheetView) =
-    text(layer, shown, label.at + label.textShift(view.pens.style), label.content.format.inked(view.pens))
+private fun Sketch.drawText(layer: Layer, label: Label, shown: String, view: SheetView) = text(
+    layer,
+    shown,
+    label.at + label.textShift(view.pens.style),
+    label.content.format.inked(view.pens).copy(color = view.colorOf(label)),
+)
+
+/** The colour of a label: its own, or that of its net. */
+private fun SheetView.colorOf(label: Label): Color {
+    val own = label.content.format.color
+    return if (own == Color.UNSPECIFIED) pens.color(label.id) else own
+}
 
 private fun Sketch.drawFlag(layer: Layer, label: Label, shown: String, view: SheetView) {
-    val pen = Stroke(label.content.format.penWidth(view.pens.style.lineWidth))
+    val pen = Stroke(label.content.format.penWidth(view.pens.style.lineWidth), color = view.colorOf(label))
     val width = textBox(shown, Point.ZERO, label.content.format, view.texts.fonts).width.toInt()
     val corners = label.outline(view.pens.style, width)
     if (corners.isEmpty()) return
@@ -516,13 +532,13 @@ internal class SymbolDrawing(private val view: SheetView, private val symbol: Pl
         fun put(x: Double, y: Double) = Point((x * right).rounded(), (y * size).rounded()).let {
             at + if (isUpright) SymbolOrientation.TURN_90.apply(it) else it
         }
-        val tip = put(0.5, 0.0)
+        val tip = put(MIDDLE, 0.0)
         val left = put(0.0, HEAD)
         val end = put(1.0, HEAD)
-        sketch.add(Layer.VALUE, Figure.Bezier(tip, put(0.5, -0.25), put(0.0, -0.4), left), pen)
+        sketch.add(Layer.VALUE, Figure.Bezier(tip, put(MIDDLE, SHALLOW), put(0.0, DEEP), left), pen)
         sketch.add(Layer.VALUE, Figure.Bezier(left, put(0.0, TOP), put(1.0, TOP), end), pen)
-        sketch.add(Layer.VALUE, Figure.Bezier(end, put(1.0, -0.4), put(0.5, -0.25), tip), pen)
-        sketch.area(Layer.VALUE, Figure.Circle(put(0.5, HEAD), (size / EYE_SHARE).rounded()))
+        sketch.add(Layer.VALUE, Figure.Bezier(end, put(1.0, DEEP), put(MIDDLE, SHALLOW), tip), pen)
+        sketch.area(Layer.VALUE, Figure.Circle(put(MIDDLE, HEAD), (size / EYE_SHARE).rounded()))
     }
 
     private companion object {
@@ -534,6 +550,9 @@ internal class SymbolDrawing(private val view: SheetView, private val symbol: Pl
         const val EYE_SHARE = 15.0
         const val GOLDEN = 1.6180339887
         const val HEAD = -2.0 / 3.0
+        const val MIDDLE = 0.5
+        const val SHALLOW = -0.25
+        const val DEEP = -0.4
         const val TOP = -1.15
     }
 }

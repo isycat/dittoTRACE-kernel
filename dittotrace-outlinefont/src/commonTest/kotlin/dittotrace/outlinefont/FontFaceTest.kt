@@ -1,5 +1,7 @@
 package dittotrace.outlinefont
 
+import dittotrace.drawing.TextRun
+import dittotrace.geometry.RealPoint
 import dittotrace.testkit.kicadFile
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -12,7 +14,7 @@ class FontFaceTest {
     private val noto = FontFace.read(kicadFile("qa/resources/fonts/NotoSans-Regular.ttf")).single()
     private val source = FontFace.read(kicadFile("thirdparty/libwmf/fonts/SourceSans3-Regular.otf")).single()
 
-    private fun FontFace.shaped(text: String) = shape(text, 0, text.length).joinToString(" ") { "${it.id}:${it.advance}" }
+    private fun FontFace.shaped(text: String) = shape(TextRun(text)).joinToString(" ") { "${it.id}:${it.advance}" }
 
     private class Extent : GlyphPen {
         val x = ArrayList<Double>()
@@ -25,15 +27,14 @@ class FontFaceTest {
 
         override fun lineTo(x: Double, y: Double) = add(x, y)
 
-        override fun curveTo(controlX: Double, controlY: Double, x: Double, y: Double) = add(controlX, controlY, x, y)
+        override fun curveTo(control: RealPoint, end: RealPoint) = add(control.x, control.y, end.x, end.y)
 
-        override fun curveTo(firstX: Double, firstY: Double, secondX: Double, secondY: Double, x: Double, y: Double) =
-            add(firstX, firstY, secondX, secondY, x, y)
+        override fun curveTo(first: RealPoint, second: RealPoint, end: RealPoint) = add(first.x, first.y, second.x, second.y, end.x, end.y)
     }
 
     private fun FontFace.outline(text: String): List<Int> {
         val pen = Extent()
-        assertTrue(draw(shape(text, 0, text.length).single().id, pen))
+        assertTrue(draw(shape(TextRun(text)).single().id, pen))
         return listOf(pen.x.min(), pen.y.min(), pen.x.max(), pen.y.max()).map { it.roundToInt() } + pen.contours
     }
 
@@ -48,7 +49,7 @@ class FontFaceTest {
     fun someLettersAreWrittenAsOne() {
         assertEquals("1967:602 3:260 1970:946 3:260 1969:946", noto.shaped("fi ffl ffi"))
         assertEquals("687:577 39:255 1:200 42:542 687:577 36:246", source.shaped("ffl offi"))
-        assertEquals(2, noto.shape("f\u200Ci", 0, 3).size)
+        assertEquals(2, noto.shape(TextRun("f\u200Ci")).size)
     }
 
     @Test
@@ -74,7 +75,7 @@ class FontFaceTest {
     @Test
     fun symbolsAreFoundUnderLetters() {
         val symbols = FontFace.read(kicadFile("qa/resources/fonts/symbol_pua_test.ttf")).single()
-        assertTrue(symbols.shape("A", 0, 1).single().id > 0)
+        assertTrue(symbols.shape(TextRun("A")).single().id > 0)
     }
 
     @Test
@@ -82,12 +83,12 @@ class FontFaceTest {
         val bytes = kicadFile("qa/resources/fonts/NotoSans-Regular.ttf")
         assertEquals(emptyList(), FontFace.read(ByteArray(100)))
         for (size in listOf(12, 300, 5_000, 100_000)) {
-            for (face in FontFace.read(bytes.copyOf(size))) face.shape("AV fi", 0, 5).forEach { face.draw(it.id, Extent()) }
+            for (face in FontFace.read(bytes.copyOf(size))) face.shape(TextRun("AV fi")).forEach { face.draw(it.id, Extent()) }
         }
         for (step in listOf(97, 1009)) {
             val broken = bytes.copyOf()
             for (i in 1000 until broken.size step step) broken[i] = (broken[i] + 77).toByte()
-            for (face in FontFace.read(broken)) face.shape("AVATAR ffi é", 0, 12).forEach { face.draw(it.id, Extent()) }
+            for (face in FontFace.read(broken)) face.shape(TextRun("AVATAR ffi é")).forEach { face.draw(it.id, Extent()) }
         }
     }
 

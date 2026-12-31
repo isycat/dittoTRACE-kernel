@@ -8,7 +8,9 @@ import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.collides
+import dittotrace.geometry.crossings
 import dittotrace.geometry.intersect
+import dittotrace.geometry.outline
 import dittotrace.model.Layer
 import dittotrace.nets.NetClass
 import dittotrace.nets.NetClasses

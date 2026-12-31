@@ -37,7 +37,7 @@ internal class StackBuilder(private val book: RuleBook, private val random: Rand
         val netClass = facts.netClass(net).values
         val usual = facts.netClass(Nets.NONE).values
         val form = if (stack.hasClassSize) classForm(netClass, usual) else form(stack.diameter, stack.drill, usual)
-        val vias = hops.mapIndexed { i, (from, to) -> via(stack, form, stack.place(i), net, from, to) }
+        val vias = hops.mapIndexed { i, (from, to) -> via(stack, form, i, net, from to to) }
         if (!stack.isStaggered) return vias
         val tracks = (0 until hops.lastIndex).mapNotNull { i ->
             val a = stack.place(i)
@@ -53,7 +53,9 @@ internal class StackBuilder(private val book: RuleBook, private val random: Rand
 
     private fun classForm(netClass: NetClass, usual: NetClass) = form(netClass.microviaDiameter, netClass.microviaDrill, usual)
 
-    private fun via(stack: ViaStack, form: Form, at: Point, net: Int, from: Layer, to: Layer): Via {
+    private fun via(stack: ViaStack, form: Form, number: Int, net: Int, layers: Pair<Layer, Layer>): Via {
+        val at = stack.place(number)
+        val (from, to) = layers
         val isCapped = stack.isCapped && (from.isOuterCopper || to.isOuterCopper)
         val isDown = to.isBelow(from)
         val first = if (isDown) from else to

@@ -66,7 +66,8 @@ private class NeckFinder(private val ring: VertexRing, private val first: Int, p
         ring.forEachNear(v, width) { p ->
             val distance = ring.squaredDistance(v, p)
             val isNear = distance < limit && distance < least && distance > 0 && abs(ring.number[p] - ring.number[v]) > 1
-            if (isNear && ring.isLocallyInside(p, v) && isSubstantial(p, v) && isSubstantial(v, p)) {
+            val isNeck = isNear && ring.isLocallyInside(p, v) && isSubstantial(p, v) && isSubstantial(v, p)
+            if (isNeck) {
                 least = distance
                 match = p
             }
@@ -82,12 +83,14 @@ private class NeckFinder(private val ring: VertexRing, private val first: Int, p
         var isTall = false
         var p = step(a)
         var steps = 0
-        while (!ring.isSame(p, b) && !ring.isSame(p, a) && !(isWide && isTall)) {
+        var isFar = false
+        while (!isFar && !ring.isSame(p, b) && !ring.isSame(p, a)) {
             if (++steps > ring.size) return false
             isWide = isWide || abs(ring.x[p] - ring.x[a]) > width
             isTall = isTall || abs(ring.y[p] - ring.y[a]) > width
+            isFar = isWide && isTall
             p = step(p)
         }
-        return ring.isSame(p, a) || (isWide && isTall)
+        return ring.isSame(p, a) || isFar
     }
 }

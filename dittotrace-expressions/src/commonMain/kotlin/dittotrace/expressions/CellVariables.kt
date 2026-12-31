@@ -23,16 +23,30 @@ class CellVariables(
 
     private fun other(asked: String): String {
         val isAddress = asked.length > 1 && asked.startsWith('"') && asked.endsWith('"')
-        val (toRow, toColumn) = when {
-            isAddress -> asked.substring(1, asked.length - 1).let { place(it) ?: return "<Unresolved: Invalid cell address: $it>" }
-            ',' in asked -> {
-                val numbers = listOf(asked.substringBefore(','), asked.substringAfter(',')).map { it.trim().toIntOrNull() }
-                val (first, second) = numbers
-                if (first == null || second == null) return "<Unresolved: Invalid cell coordinates: $asked>"
-                first to second
-            }
-            else -> return "<Unresolved: Invalid CELL() syntax: $asked>"
+        val isPair = !isAddress && ',' in asked
+        val address = asked.removeSurrounding("\"")
+        val place = if (isAddress) {
+            place(address)
+        } else if (isPair) {
+            pair(asked)
+        } else {
+            null
         }
+        return when {
+            place != null -> textOfPlace(place.first, place.second, asked)
+            isAddress -> "<Unresolved: Invalid cell address: $address>"
+            isPair -> "<Unresolved: Invalid cell coordinates: $asked>"
+            else -> "<Unresolved: Invalid CELL() syntax: $asked>"
+        }
+    }
+
+    private fun pair(asked: String): Pair<Int, Int>? {
+        val row = asked.substringBefore(',').trim().toIntOrNull() ?: return null
+        val column = asked.substringAfter(',').trim().toIntOrNull() ?: return null
+        return row to column
+    }
+
+    private fun textOfPlace(toRow: Int, toColumn: Int, asked: String): String {
         if (toRow in 0 until rowCount && toColumn in 0 until columnCount) return textAt(toRow, toColumn)
         return "<Unresolved: Cell ${if (toRow >= 0 && toColumn >= 0) address(toRow, toColumn) else asked} not found>"
     }

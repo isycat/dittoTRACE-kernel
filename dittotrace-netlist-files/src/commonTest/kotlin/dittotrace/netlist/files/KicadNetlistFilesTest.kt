@@ -11,6 +11,7 @@ import dittotrace.netlist.NetlistSource
 import dittotrace.netlist.NetlistUse
 import dittotrace.netlist.PartPad
 import dittotrace.netlist.netlist
+import dittotrace.netlist.partsById
 import dittotrace.schematic.AssociatedFootprint
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.Field

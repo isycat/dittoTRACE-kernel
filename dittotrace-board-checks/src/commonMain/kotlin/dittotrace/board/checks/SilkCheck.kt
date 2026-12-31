@@ -40,29 +40,29 @@ internal object SilkCheck : ItemCheck() {
     override fun check(item: PlacedItem, desk: Desk) {
         if (!item.isDrawn) return
         val scope = desk.scope
-        val near = item.box.inflated(reach(scope))
         for ((number, pair) in PAIRS.withIndex()) {
             if (pair.silk !in scope.silk) continue
-            if (pair.silk in item.layers) {
-                val isOnBoard = scope.isOnBoard(item)
-                scope.view.forEach(pair.other, near) { other ->
-                    if (!other.isDrawn || !desk.isMine(other)) return@forEach
-                    if (pair.other == pair.silk) {
-                        // Which of the two is looked at as silkscreen must not depend on where the check started.
-                        val (first, second) = if (item.key < other.key) item to other else other to item
-                        if (scope.isOnBoard(first)) check(first, second, number, desk) else check(second, first, number, desk)
-                    } else if (isOnBoard) {
-                        check(item, other, number, desk)
-                    }
+            if (pair.other == pair.silk) {
+                if (pair.silk in item.layers) checkWithSilk(item, number, desk)
+            } else {
+                if (pair.silk in item.layers && scope.isOnBoard(item)) {
+                    forEachNear(item, pair.other, desk) { check(item, it, number, desk) }
                 }
-            }
-            if (pair.other != pair.silk && pair.other in item.layers) {
-                scope.view.forEach(pair.silk, near) { other ->
-                    if (other.isDrawn && desk.isMine(other) && scope.isOnBoard(other)) check(other, item, number, desk)
+                if (pair.other in item.layers) {
+                    forEachNear(item, pair.silk, desk) { if (scope.isOnBoard(it)) check(it, item, number, desk) }
                 }
             }
         }
     }
+
+    /** Two things on silkscreen. Which is looked at as such must not depend on where the check started. */
+    private fun checkWithSilk(item: PlacedItem, number: Int, desk: Desk) = forEachNear(item, PAIRS[number].silk, desk) { other ->
+        val (first, second) = if (item.key < other.key) item to other else other to item
+        if (desk.scope.isOnBoard(first)) check(first, second, number, desk) else check(second, first, number, desk)
+    }
+
+    private fun forEachNear(item: PlacedItem, layer: Layer, desk: Desk, action: (PlacedItem) -> Unit) =
+        desk.scope.view.forEach(layer, item.box.inflated(reach(desk.scope))) { if (it.isDrawn && desk.isMine(it)) action(it) }
 
     /** Something on silkscreen, [other] that is too near to it on another layer, and how near. */
     private class Hit(val silk: Shape, val other: Shape, val verdict: Verdict, val least: Int, val distance: Int, val at: Point)
@@ -85,9 +85,10 @@ internal object SilkCheck : ItemCheck() {
 
     private fun hit(silk: PlacedItem, other: PlacedItem, on: LayerPair, desk: Desk): Hit? {
         val scope = desk.scope
-        if (on.silk !in silk.layers || on.other !in other.layers || !desk.wants(on.check) || !scope.isOnBoard(silk)) return null
-        val target = target(other, on, desk) ?: return null
-        val shape = silk.shape(on.silk) ?: return null
+        val isPair = on.silk in silk.layers && on.other in other.layers && desk.wants(on.check) && scope.isOnBoard(silk)
+        val target = if (isPair) target(other, on, desk) else null
+        val shape = silk.shape(on.silk)
+        if (target == null || shape == null) return null
         val verdict = desk.verdict(ConstraintKind.SILK_CLEARANCE, silk, other, on.other)
         var least = if (verdict.isIgnored || verdict.isEmpty) -1 else verdict.floor
         if (on.other.isMask && scope.board.setup.minMaskWidth <= 0) least = max(least, 0)

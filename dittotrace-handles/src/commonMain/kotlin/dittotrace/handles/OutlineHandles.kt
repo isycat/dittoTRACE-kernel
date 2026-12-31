@@ -4,6 +4,8 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.setPoint
+import dittotrace.geometry.toList
 
 /** The corners and sides of outlines, numbered through all of [contours]. An open one has no side from its last corner to its first. */
 class OutlineHandles<T>(private val contours: List<Polyline>, private val made: (Polygon) -> T) : ItemHandles<T> {

@@ -8,9 +8,23 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Rectangle
 import dittotrace.geometry.Segment
+import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.add
+import dittotrace.geometry.contains
 import dittotrace.geometry.cornerTrace
+import dittotrace.geometry.crosses
+import dittotrace.geometry.isInLineWith
+import dittotrace.geometry.isNearlyInLineWith
+import dittotrace.geometry.last
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.resized
+import dittotrace.geometry.reversed
+import dittotrace.geometry.selfCrossing
+import dittotrace.geometry.signedLineDistance
+import dittotrace.geometry.simplifyOnce
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.sqrt
@@ -34,7 +48,8 @@ data class PairGate(
     /** This gate moved on by [length] in its direction, both places on one line across it. */
     internal fun extended(length: Int): PairGate? {
         val way = positiveWay
-        if (way == null || way != negativeWay || positiveEntry == null || negativeEntry == null) return null
+        val hasEntries = positiveEntry != null && negativeEntry != null
+        if (way == null || way != negativeWay || !hasEntries) return null
         val step = way.step.resized(length)
         val across = way.turned(2).step
         var first = positive + step
@@ -57,7 +72,8 @@ data class PairGate(
     /** This gate after a turn by an eighth: the track on the outside goes on until both are as far apart as before. */
     internal fun turned(toLeft: Boolean, pitch: Int): PairGate? {
         val way = positiveWay
-        if (way == null || negativeWay == null || positiveEntry == null || negativeEntry == null) return null
+        val hasEntries = positiveEntry != null && negativeEntry != null
+        if (way == null || negativeWay == null || !hasEntries) return null
         val isInverted = Segment(negative, negative + way.step).side(positive) > 0
         val lead = (pitch.toDouble() * EIGHTH_TURN_LEAD).toInt() + 1
         val turn = if (toLeft == isInverted) 1 else -1
@@ -128,24 +144,31 @@ class PairGates(val form: PairForm, val fitsVias: Boolean = false) {
     /** Gates around [cursor], in all directions. */
     fun addAround(cursor: Point) {
         val gap = if (fitsVias) form.viaGap + form.viaDiameter else form.pitch
-        for (isDiagonal in listOf(false, true)) {
-            for (i in 0 until 4) {
-                val offset = if (isDiagonal) {
-                    val half = (gap + 1) / 2 * (if (i % 2 == 1) -1 else 1)
-                    if (i / 2 == 0) Point(half, 0) else Point(0, half)
-                } else {
-                    val corner = gapVector(Point(gap, gap), gap)
-                    Point(if (i % 2 == 0) -corner.x else corner.x, if (i / 2 == 0) -corner.y else corner.y)
-                }
-                if (fitsVias) {
-                    addGeneric(cursor + offset, cursor - offset, 0, buildsEntries = true, isForVias = true)
-                } else {
-                    val across = Direction.of(offset)?.turned(2)
-                    val directions = across?.let { it.bit or it.opposite.bit } ?: 0
-                    found += PairGate(cursor + offset, cursor - offset, isDiagonal, directions = directions)
-                }
+        for (offset in offsets(gap)) {
+            if (fitsVias) {
+                addGeneric(cursor + offset, cursor - offset, 0, buildsEntries = true, isForVias = true)
+            } else {
+                val across = Direction.of(offset)?.turned(2)
+                val directions = across?.let { it.bit or it.opposite.bit } ?: 0
+                found += PairGate(cursor + offset, cursor - offset, isDiagonal = offset.x == 0 || offset.y == 0, directions = directions)
             }
         }
+    }
+
+    /** How far the tracks of gates with [gap] are from the middle: those to the corners first, then those straight to the sides. */
+    private fun offsets(gap: Int): List<Point> {
+        val corner = gapVector(Point(gap, gap), gap)
+        val half = (gap + 1) / 2
+        return listOf(
+            Point(-corner.x, -corner.y),
+            Point(corner.x, -corner.y),
+            Point(-corner.x, corner.y),
+            Point(corner.x, corner.y),
+            Point(half, 0),
+            Point(-half, 0),
+            Point(0, half),
+            Point(0, -half),
+        )
     }
 
     /** Gates in line with those of [entries] next to [cursor], of [priority]. */
@@ -164,33 +187,32 @@ class PairGates(val form: PairForm, val fitsVias: Boolean = false) {
     fun addFrom(ends: PairEnds, prefersDiagonal: Boolean) {
         val first = ends.positive
         val second = ends.negative
-        if (first == null || second == null) return addGeneric(ends.positiveAt, ends.negativeAt, 0, buildsEntries = true)
-        if (first.isOf(Kinds.TRACK) && second.isOf(Kinds.TRACK)) return addContinuation(ends, prefersDiagonal)
-        if (!first.isOf(Kinds.SOLID or Kinds.VIA) || !second.isOf(Kinds.SOLID or Kinds.VIA)) return
-        val shape = first.shape(-1) ?: return
-        val threshold = (IN_LINE_SHARE * ends.leastSize).toInt()
-        var straightFan = 0
-        var diagonalFan = 0
-        fun fanOutOf(width: Int, height: Int) {
-            straightFan = (maxOf(width, height) + 1) * 3 / 2
-            diagonalFan = abs(width - height)
+        when {
+            first == null || second == null -> addGeneric(ends.positiveAt, ends.negativeAt, 0, buildsEntries = true)
+            first.isOf(Kinds.TRACK) && second.isOf(Kinds.TRACK) -> addContinuation(ends, prefersDiagonal)
+            first.isOf(ROUND_OR_PAD) && second.isOf(ROUND_OR_PAD) -> first.shape(-1)?.let { addFromPads(ends, it) }
         }
-        when (shape) {
-            is Disc -> return addGeneric(ends.positiveAt, ends.negativeAt, threshold, buildsEntries = true)
+    }
 
-            is Rectangle -> fanOutOf(shape.size.x, shape.size.y)
-
-            is ThickSegment -> {
-                straightFan = shape.width + shape.segment.length
-                diagonalFan = shape.segment.length
-            }
-
-            is SimplePolygon, is CompoundShape -> fanOutOf(shape.box.width.toInt(), shape.box.height.toInt())
-
-            else -> Unit
+    private fun addFromPads(ends: PairEnds, shape: Shape) {
+        if (shape !is Disc && isAligned(ends.positiveAt, ends.negativeAt)) {
+            val (straightFan, diagonalFan) = fansOf(shape)
+            addFans(ends.positiveAt, ends.negativeAt, straightFan, diagonalFan)
         }
-        if (isAligned(ends.positiveAt, ends.negativeAt)) addFans(ends.positiveAt, ends.negativeAt, straightFan, diagonalFan)
-        addGeneric(ends.positiveAt, ends.negativeAt, threshold, buildsEntries = true)
+        addGeneric(ends.positiveAt, ends.negativeAt, (IN_LINE_SHARE * ends.leastSize).toInt(), buildsEntries = true)
+    }
+
+    /** How far straight and diagonal tracks go out from a pad of [shape] before they turn towards each other. */
+    private fun fansOf(shape: Shape): Pair<Int, Int> = when (shape) {
+        is Rectangle -> fansOf(shape.size.x, shape.size.y)
+        is ThickSegment -> shape.width + shape.segment.length to shape.segment.length
+        is SimplePolygon, is CompoundShape -> fansOf(shape.box.width.toInt(), shape.box.height.toInt())
+        else -> 0 to 0
+    }
+
+    private fun fansOf(width: Int, height: Int): Pair<Int, Int> {
+        val longer = maxOf(width, height) + 1
+        return longer + longer / 2 to abs(width - height)
     }
 
     /** Gates at the ends of tracks that lead away from both pads side by side and then towards each other. */
@@ -255,9 +277,7 @@ class PairGates(val form: PairForm, val fitsVias: Boolean = false) {
 
     /** Gates where lines through [first] and [second], straight and diagonal, come together. */
     private fun addGeneric(first: Point, second: Point, inLineSlack: Int, buildsEntries: Boolean, isForVias: Boolean = false) {
-        val pitch = form.pitch
-        val offset = first - second
-        val fallback = Direction.of(offset)?.turned(2)
+        val fallback = Direction.of(first - second)?.turned(2)
         found += PairGate(
             first,
             second,
@@ -266,46 +286,46 @@ class PairGates(val form: PairForm, val fitsVias: Boolean = false) {
             directions = fallback?.let { it.bit or it.opposite.bit } ?: 0,
             allowsAnyStart = true,
         )
-        val straight = listOf(Point(REACH, 0), Point(0, REACH))
-        val slanted = listOf(Point(REACH, REACH), Point(-REACH, REACH))
-        fun through(p: Point, reach: Point) = Segment(p - reach, p + reach)
-        val isFar = offset.length > pitch * FAR_PADS
-        if (!isForVias) addInLine(first, second, if (inLineSlack == 0) DiffPair.PARALLEL_SLACK else inLineSlack, isFar, straight, slanted)
-        for (i in 0..1) {
-            for (j in 0..1) {
-                val meetings = listOf(
-                    crossingUnlessInLine(through(second, slanted[i]), through(first, slanted[j])),
-                    if (i == j) null else through(first, straight[i]).lineCrossing(through(second, straight[j])),
-                )
-                for ((k, middle) in meetings.withIndex()) {
-                    if (middle != null && middle != first && middle != second) {
-                        addMeeting(first, second, middle, k == 0, isFar, isForVias)
-                    }
-                }
-                if (isForVias) continue
-                val slopes = listOf(
-                    through(second, straight[i]).lineCrossing(through(first, slanted[j])),
-                    through(first, straight[i]).lineCrossing(through(second, slanted[j])),
-                )
-                for (middle in slopes) if (middle != null && middle != first && middle != second) addSkewMeeting(first, second, middle)
-            }
+        if (!isForVias) addInLine(first, second, if (inLineSlack == 0) DiffPair.PARALLEL_SLACK else inLineSlack)
+        for ((i, j) in WAY_PAIRS) {
+            addMeetings(first, second, i, j, isForVias)
+            if (!isForVias) addSkewMeetings(first, second, i, j)
         }
         if (!buildsEntries) return
         for ((i, gate) in found.withIndex()) if (gate.positiveEntry == null) found[i] = gate.withEntriesFrom(first, second)
     }
 
+    private fun through(p: Point, reach: Point) = Segment(p - reach, p + reach)
+
+    /** Gates where diagonal lines through the two meet, or straight ones, that go the ways [i] and [j]. */
+    private fun addMeetings(first: Point, second: Point, i: Int, j: Int, isForVias: Boolean) {
+        val slanted = crossingUnlessInLine(through(second, SLANTED[i]), through(first, SLANTED[j]))
+        if (slanted != null && slanted != first && slanted != second) addMeeting(first, second, slanted, isDiagonal = true, isForVias)
+        val straight = if (i == j) null else through(first, STRAIGHT[i]).lineCrossing(through(second, STRAIGHT[j]))
+        if (straight != null && straight != first && straight != second) addMeeting(first, second, straight, isDiagonal = false, isForVias)
+    }
+
+    private fun addSkewMeetings(first: Point, second: Point, i: Int, j: Int) {
+        val meetings = listOf(
+            through(second, STRAIGHT[i]).lineCrossing(through(first, SLANTED[j])),
+            through(first, STRAIGHT[i]).lineCrossing(through(second, SLANTED[j])),
+        )
+        for (middle in meetings) if (middle != null && middle != first && middle != second) addSkewMeeting(first, second, middle)
+    }
+
+    private fun areFar(first: Point, second: Point) = (first - second).length > form.pitch * FAR_PADS
+
     private fun crossingUnlessInLine(a: Segment, b: Segment): Point? = if (a.isInLineWith(b)) null else a.lineCrossing(b)
 
     /** Gates between and beside two places that are on one straight or diagonal line. */
-    private fun addInLine(first: Point, second: Point, slack: Int, isFar: Boolean, straight: List<Point>, slanted: List<Point>) {
+    private fun addInLine(first: Point, second: Point, slack: Int) {
         for (i in 0..1) {
-            fun areInLine(reach: Point) =
-                Segment(first - reach, first + reach).isNearlyInLineWith(Segment(second - reach, second + reach), slack)
-            val isSlanted = areInLine(slanted[i])
-            if (!isSlanted && !areInLine(straight[i])) continue
+            fun areInLine(reach: Point) = through(first, reach).isNearlyInLineWith(through(second, reach), slack)
+            val isSlanted = areInLine(SLANTED[i])
+            if (!isSlanted && !areInLine(STRAIGHT[i])) continue
             val half = gapVector(second - first, form.pitch + form.pitch / 2)
             val middle = (first + second) / 2
-            found += PairGate(middle - half, middle + half, isSlanted, if (isFar) 2 else 1, ALL_DIRECTIONS)
+            found += PairGate(middle - half, middle + half, isSlanted, if (areFar(first, second)) 2 else 1, ALL_DIRECTIONS)
             val way = gapVector(second - first, 2 * form.pitch)
             val across = way.perpendicular
             found += PairGate(first - way, first - way + across, isSlanted, 2, ALL_DIRECTIONS)
@@ -316,7 +336,7 @@ class PairGates(val form: PairForm, val fitsVias: Boolean = false) {
     }
 
     /** A gate where two lines meet at [middle] in a right angle. */
-    private fun addMeeting(first: Point, second: Point, middle: Point, isDiagonal: Boolean, isFar: Boolean, isForVias: Boolean) {
+    private fun addMeeting(first: Point, second: Point, middle: Point, isDiagonal: Boolean, isForVias: Boolean) {
         val side = ceil(form.pitch.toDouble() * sqrt(0.5)).toInt()
         val toFirst = (first - middle).resized(side)
         val back = Direction.of(first - second)?.turned(-2)
@@ -325,7 +345,7 @@ class PairGates(val form: PairForm, val fitsVias: Boolean = false) {
             middle + toFirst,
             middle + (second - middle).resized(side),
             isDiagonal,
-            if (isFar) 10 else 20,
+            if (areFar(first, second)) 10 else 20,
             way?.bit ?: 0,
             positiveWay = way,
             negativeWay = way,
@@ -360,19 +380,27 @@ class PairGates(val form: PairForm, val fitsVias: Boolean = false) {
         private const val CONTINUATION_PRIORITY = 100
         private const val FAR = 400_000
         private const val REACH = 100
+        private const val ROUND_OR_PAD = Kinds.SOLID or Kinds.VIA
+
+        /** Along which lines through two places meet, as reaches from them, and in which order those are tried. */
+        private val STRAIGHT = listOf(Point(REACH, 0), Point(0, REACH))
+        private val SLANTED = listOf(Point(REACH, REACH), Point(-REACH, REACH))
+        private val WAY_PAIRS = listOf(0 to 0, 0 to 1, 1 to 0, 1 to 1)
         private const val FAR_PADS = 3
         const val ALL_DIRECTIONS: Int = 0xffff
 
         /** All ways from a gate of [entries] to one of [targets] that a pair can take. */
-        fun fits(entries: PairGates, targets: PairGates, fitsVias: Boolean, form: PairForm): List<PairFit> {
-            val fits = ArrayList<PairFit>()
-            for (startsDiagonal in listOf(true, false)) {
-                for (entry in entries.gates) {
-                    for (target in targets.gates) fitBetween(entry, target, startsDiagonal, fitsVias, form)?.let { fits += it }
+        fun fits(entries: PairGates, targets: PairGates, fitsVias: Boolean, form: PairForm): List<PairFit> =
+            listOf(true, false).flatMap { startsDiagonal ->
+                entries.gates.flatMap { entry ->
+                    targets.gates.mapNotNull { target ->
+                        fitBetween(entry, target, startsDiagonal, form)?.takeIf {
+                            !fitsVias ||
+                                it.hasRoomForVias(form)
+                        }
+                    }
                 }
             }
-            return fits
-        }
 
         private fun isAligned(a: Point, b: Point): Boolean {
             val x = abs(a.x - b.x)
@@ -399,40 +427,46 @@ internal fun polylineOf(first: Point, second: Point? = null, third: Point? = nul
 }
 
 /** The way from [entry] to [target], or null where the tracks would touch, turn too sharply or part. */
-private fun fitBetween(entry: PairGate, target: PairGate, startsDiagonal: Boolean, fitsVias: Boolean, form: PairForm): PairFit? {
+private fun fitBetween(entry: PairGate, target: PairGate, startsDiagonal: Boolean, form: PairForm): PairFit? {
     val first = cornerTrace(entry.positive, target.positive, startsDiagonal)
     val second = cornerTrace(entry.negative, target.negative, startsDiagonal)
-    if (first.segmentCount > 0) {
-        val out = Direction.of(first.segment(0))
-        val into = Direction.of(first.segment(first.segmentCount - 1))?.opposite
-        if (entry.directions != 0 && (out == null || entry.directions and out.bit == 0)) return null
-        if (target.directions != 0 && (into == null || target.directions and into.bit == 0)) return null
+    val isAllowed = first.segmentCount == 0 || joinsWell(entry, first, target)
+    val positive = if (isAllowed) joined(entry, entry.positiveEntry, first, target, target.positiveEntry) else null
+    val negative = if (positive == null) null else joined(entry, entry.negativeEntry, second, target, target.negativeEntry)
+    if (positive == null || negative == null) return null
+    val coupled = coupledLength(positive, negative, form)
+    val isCrossing = first.selfCrossing() != null || second.selfCrossing() != null || positive.crosses(negative)
+    if (coupled == null || isCrossing) return null
+    val shorter = minOf(positive.length, negative.length).toFloat()
+    val share = if (shorter >= 1f) coupled.toFloat() / shorter else 0f
+    return PairFit(entry, target, startsDiagonal, positive, negative, share)
+}
+
+private fun joinsWell(entry: PairGate, way: Polyline, target: PairGate): Boolean =
+    entry.allows(Direction.of(way.segment(0))) && target.allows(Direction.of(way.segment(way.segmentCount - 1))?.opposite)
+
+private fun PairGate.allows(way: Direction?): Boolean = directions == 0 || (way != null && directions and way.bit != 0)
+
+/** The whole way of one track: its [lead] to [entry], [own] between the gates and the [end] behind [target]; null for a sharp turn. */
+private fun joined(entry: PairGate, lead: Polyline?, own: Polyline, target: PairGate, end: Polyline?): Polyline? {
+    val whole = Polyline()
+    if (lead != null) {
+        if (!turnsWell(lead, own, entry.allowsAnyStart)) return null
+        whole.add(lead)
     }
-    val positive = Polyline()
-    val negative = Polyline()
-    for ((whole, lead, own) in listOf(Triple(positive, entry.positiveEntry, first), Triple(negative, entry.negativeEntry, second))) {
-        if (lead != null) {
-            if (!turnsWell(lead, own, entry.allowsAnyStart)) return null
-            whole.add(lead)
-        }
-        whole.add(own)
-    }
-    for ((whole, lead) in listOf(positive to target.positiveEntry, negative to target.negativeEntry)) {
-        val back = lead?.reversed() ?: continue
+    whole.add(own)
+    if (end != null) {
+        val back = end.reversed()
         if (!turnsWell(whole, back, target.allowsAnyStart)) return null
         whole.add(back)
     }
-    val firstWhole = positive.simplifyOnce()
-    val secondWhole = negative.simplifyOnce()
-    val coupled = coupledLength(firstWhole, secondWhole, form) ?: return null
-    if (first.selfCrossing() != null || second.selfCrossing() != null || firstWhole.crosses(secondWhole)) return null
-    if (fitsVias) {
-        val least = form.viaDiameter / 2 + 1 + form.leastClearance - form.width / 2
-        if (secondWhole.distanceTo(firstWhole.last()) < least || firstWhole.distanceTo(secondWhole.last()) < least) return null
-    }
-    val shorter = minOf(firstWhole.length, secondWhole.length).toFloat()
-    val share = if (shorter >= 1f) coupled.toFloat() / shorter else 0f
-    return PairFit(entry, target, startsDiagonal, firstWhole, secondWhole, share)
+    return whole.simplifyOnce()
+}
+
+/** Whether a via at the end of each track is far enough from the other track. */
+private fun PairFit.hasRoomForVias(form: PairForm): Boolean {
+    val least = form.viaDiameter / 2 + 1 + form.leastClearance - form.width / 2
+    return negative.distanceTo(positive.last()) >= least && positive.distanceTo(negative.last()) >= least
 }
 
 /** Whether a track that goes along [before] and then [after] turns by an eighth at most between them. */

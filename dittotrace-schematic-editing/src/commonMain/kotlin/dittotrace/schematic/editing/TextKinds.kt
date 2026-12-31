@@ -39,11 +39,11 @@ data class ChangeTextKind(override val path: String, val items: Set<Int>, val to
     SheetCommand {
     override val name get() = "Change To"
 
-    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? {
-        draft.refusal(items)?.let { return it }
+    override fun edit(draft: SheetDraft, schematic: Schematic): Outcome.Refused? = edited {
+        draft.refusal(items)?.let(::refuse)
         val others = items.filter { draft[it].kind == null }
-        if (others.isNotEmpty()) return Outcome.Refused("Some items are not texts", others)
-        val view = schematic.viewOf(path) ?: return Outcome.Refused("No sheet shows $path")
+        if (others.isNotEmpty()) refuse("Some items are not texts", others)
+        val view = schematic.viewOf(path) ?: refuse("No sheet shows $path")
         for (handle in items) {
             val item = draft[handle]
             if (item.kind == to) continue
@@ -51,7 +51,6 @@ data class ChangeTextKind(override val path: String, val items: Set<Int>, val to
             draft[handle] = if (new is Label) view.withFieldsPlaced(new) else new
         }
         draft.settle(items)
-        return null
     }
 
     private val SchematicItem.kind: TextKind?

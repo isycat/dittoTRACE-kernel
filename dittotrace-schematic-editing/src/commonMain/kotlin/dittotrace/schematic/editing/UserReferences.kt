@@ -4,6 +4,8 @@ import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SheetPlace
+import dittotrace.schematic.hasDifferentUnits
+import dittotrace.schematic.partSuffix
 
 /** A reference without what its sheet adds to it, or the other sheet whose suffix it ends in. */
 sealed interface BaseReference {

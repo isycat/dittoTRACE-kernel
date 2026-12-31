@@ -4,6 +4,7 @@ import dittotrace.board.RuleArea.PlacementSource.OfGroup
 import dittotrace.geometry.PointList
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.convexHull
+import dittotrace.geometry.corners
 import dittotrace.geometry.orthogonalHull
 
 private const val AREA_MARGIN = 100_000

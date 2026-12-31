@@ -1,6 +1,7 @@
 package dittotrace.schematic.connectivity
 
 import dittotrace.geometry.Point
+import dittotrace.geometry.contains
 import dittotrace.model.Uuid
 import dittotrace.nets.NetClassFinder
 import dittotrace.schematic.Label

@@ -4,7 +4,6 @@ import dittotrace.maths.clampedToInt
 import dittotrace.maths.rounded
 import dittotrace.maths.roundedHypotenuse
 import dittotrace.maths.roundedToLong
-import kotlin.math.sqrt
 
 /** An upright rectangle, edges and corners included. [EMPTY] holds nothing, and joining it to a box changes nothing. */
 class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) : Curve {
@@ -29,12 +28,6 @@ class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) : Curve 
     fun intersects(other: Box): Boolean =
         maxOf(left, other.left) <= minOf(right, other.right) && maxOf(top, other.top) <= minOf(bottom, other.bottom)
 
-    /** What the two boxes share, or an empty box where that has no area. */
-    fun intersection(other: Box): Box {
-        val shared = Box(maxOf(left, other.left), maxOf(top, other.top), minOf(right, other.right), minOf(bottom, other.bottom))
-        return if (shared.left < shared.right && shared.top < shared.bottom) shared else EMPTY
-    }
-
     /** Whether any of the segment from [a] to [b] is in this box. */
     fun intersects(a: Point, b: Point): Boolean {
         if (a in this || b in this) return true
@@ -50,65 +43,25 @@ class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) : Curve 
 
     /** Whether this box meets [other] turned by [rotation] about its own centre. */
     fun intersects(other: Box, rotation: Angle): Boolean {
-        if (isEmpty) return false
         val turn = rotation.normalized()
-        if (abs(turn) < TURN_TOLERANCE || abs(turn - Angle.HALF) < TURN_TOLERANCE || abs(turn - Angle.FULL) < TURN_TOLERANCE) {
-            return intersects(other)
-        }
+        fun isTurned(angle: Angle) = abs(turn - angle) < TURN_TOLERANCE
         val center = other.center
-        if (abs(turn - Angle.QUARTER) < TURN_TOLERANCE || abs(turn - Angle.THREE_QUARTER) < TURN_TOLERANCE) {
-            return intersects(Box(center.x, center.y, center.x, center.y).inflated((other.height / 2).toInt(), (other.width / 2).toInt()))
+        return when {
+            isEmpty -> false
+            isTurned(Angle.ZERO) || isTurned(Angle.HALF) || isTurned(Angle.FULL) -> intersects(other)
+            isTurned(Angle.QUARTER) || isTurned(Angle.THREE_QUARTER) ->
+                intersects(Box(center.x, center.y, center.x, center.y).inflated((other.height / 2).toInt(), (other.width / 2).toInt()))
+            else -> corners().any { (it - center).rotated(-turn) + center in other } || meetsTurned(other, turn)
         }
-        for (corner in corners()) {
-            if ((corner - center).rotated(-turn) + center in other) return true
-        }
+    }
+
+    private fun meetsTurned(other: Box, turn: Angle): Boolean {
+        val center = other.center
         val w = (other.width / 2).toInt()
         val h = (other.height / 2).toInt()
         val turned = arrayOf(Point(-w, -h), Point(w, -h), Point(w, h), Point(-w, h)).map { it.rotated(turn) + center }
         return turned.any { it in this } || turned.indices.any { intersects(turned[it], turned[(it + 1) % turned.size]) }
     }
-
-    fun intersectsCircle(center: Point, radius: Int): Boolean {
-        if (isEmpty) return false
-        val nearest = nearestPoint(center)
-        val dx = center.x.toDouble() - nearest.x
-        val dy = center.y.toDouble() - nearest.y
-        return dx * dx + dy * dy <= radius.toDouble() * radius
-    }
-
-    /** Whether this box meets the line of a circle drawn [width] wide. */
-    fun intersectsCircleEdge(center: Point, radius: Int, width: Int): Boolean {
-        if (isEmpty || !intersectsCircle(center, radius + width / 2 + 1)) return false
-        val farthest = farthestPoint(center)
-        val dx = farthest.x.toDouble() - center.x
-        val dy = farthest.y.toDouble() - center.y
-        val inner = radius.toDouble() - width.toDouble() / 2
-        return dx * dx + dy * dy > inner * inner
-    }
-
-    fun nearestPoint(p: Point): Point = Point(p.x.coerceIn(left, right), p.y.coerceIn(top, bottom))
-
-    /** The corner farthest from [p]. */
-    fun farthestPoint(p: Point): Point {
-        val middle = center
-        return Point(if (p.x < middle.x) right else left, if (p.y < middle.y) bottom else top)
-    }
-
-    fun squaredDistanceTo(p: Point): Long {
-        val dx = maxOf(left.toLong() - p.x, p.x.toLong() - right, 0L)
-        val dy = maxOf(top.toLong() - p.y, p.y.toLong() - bottom, 0L)
-        return dx * dx + dy * dy
-    }
-
-    fun distanceTo(p: Point): Long = sqrt(squaredDistanceTo(p).toDouble()).roundedToLong()
-
-    fun squaredDistanceTo(other: Box): Long {
-        val dx = maxOf(left.toLong() - other.right, other.left.toLong() - right, 0L)
-        val dy = maxOf(top.toLong() - other.bottom, other.top.toLong() - bottom, 0L)
-        return dx * dx + dy * dy
-    }
-
-    fun distanceTo(other: Box): Long = sqrt(squaredDistanceTo(other).toDouble()).roundedToLong()
 
     fun moved(offset: Point): Box = if (isEmpty) this else Box(left + offset.x, top + offset.y, right + offset.x, bottom + offset.y)
 
@@ -135,11 +88,6 @@ class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) : Curve 
 
     fun merged(p: Point): Box =
         if (isEmpty) Box(p.x, p.y, p.x, p.y) else Box(minOf(left, p.x), minOf(top, p.y), maxOf(right, p.x), maxOf(bottom, p.y))
-
-    /** The upright box around this one turned about [center]. */
-    fun rotated(center: Point, angle: Angle): Box = corners().fold(EMPTY) { box, corner -> box.merged(corner.rotated(center, angle)) }
-
-    fun corners(): List<Point> = listOf(origin, Point(right, top), end, Point(left, bottom))
 
     override fun equals(other: Any?): Boolean =
         other is Box && left == other.left && top == other.top && right == other.right && bottom == other.bottom
@@ -201,3 +149,14 @@ private inline fun <T> segmentCrossing(a: Point, b: Point, c: Point, d: Point, a
 
 private val TURN_TOLERANCE = Angle(0.000000001)
 private const val HASH_FACTOR = 31L
+
+/** The upright box around this one turned about [center]. */
+fun Box.rotated(center: Point, angle: Angle): Box = corners().fold(Box.EMPTY) { box, corner -> box.merged(corner.rotated(center, angle)) }
+
+fun Box.corners(): List<Point> = listOf(origin, Point(right, top), end, Point(left, bottom))
+
+/** What the two boxes share, or an empty box where that has no area. */
+fun Box.intersection(other: Box): Box {
+    val shared = Box(maxOf(left, other.left), maxOf(top, other.top), minOf(right, other.right), minOf(bottom, other.bottom))
+    return if (shared.left < shared.right && shared.top < shared.bottom) shared else Box.EMPTY
+}

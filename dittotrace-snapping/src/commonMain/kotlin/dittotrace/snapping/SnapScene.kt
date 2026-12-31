@@ -10,9 +10,13 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Ray
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.limits
 import dittotrace.geometry.meetings
 import dittotrace.geometry.nearestOnLine
+import dittotrace.geometry.rounded
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toReal
 import dittotrace.model.Uuid
 import dittotrace.snapping.SnapCandidate.Nature
 import dittotrace.snapping.SnapCandidate.Tier
@@ -59,31 +63,19 @@ class SnapScene(private val paths: List<SnapPath>, bounds: List<SnapBounds> = em
     /** Where a line from the other end of the moved segment touches a circle or an arc, or meets it at a right angle. */
     fun contactsNear(source: SnapSource, radius: Int, tangents: Boolean, normals: Boolean): List<SnapCandidate> {
         val leg = source.leg ?: return emptyList()
+        val kinds = listOfNotNull(SnapId.Kind.TANGENT.takeIf { tangents }, SnapId.Kind.NORMAL.takeIf { normals })
         val found = ArrayList<SnapCandidate>()
         tree.forEach(around(source.at, radius + CONTACT_TOLERANCE)) { index ->
             val path = paths[index]
             val curve = path.curve
             if (path.id in source.moving || (curve !is Circle && curve !is Arc)) return@forEach
-            val center = if (curve is Circle) curve.center else (curve as Arc).center
-            val size = if (curve is Circle) curve.radius.toDouble() else (curve as Arc).radius
-            val delta = (leg - center).toReal()
-            if (delta.squaredLength == 0.0) return@forEach
-            fun offer(offset: RealPoint, kind: SnapId.Kind, branch: Int) {
-                val at = (center.toReal() + offset).rounded()
-                if (at.distanceTo(source.at) > radius || (curve is Arc && curve.nearestPoint(at).distanceTo(at) > CONTACT_TOLERANCE)) return
-                val id = path.id.derived(kind, path.id.feature, branch)
-                found += pointCandidate(id, Nature.CONTACT, at, source.at, radius).copy(guides = listOf(SnapGuide(leg, at)))
-            }
-            if (tangents && delta.squaredLength >= size * size) {
-                val along = delta * (size * size / delta.squaredLength)
-                val across = delta.perpendicular * (size * sqrt(delta.squaredLength - size * size) / delta.squaredLength)
-                offer(along + across, SnapId.Kind.TANGENT, 0)
-                offer(along - across, SnapId.Kind.TANGENT, 1)
-            }
-            if (normals) {
-                val radial = delta * (size / sqrt(delta.squaredLength))
-                offer(radial, SnapId.Kind.NORMAL, 0)
-                offer(-radial, SnapId.Kind.NORMAL, 1)
+            for (kind in kinds) {
+                contacts(curve, leg, kind).forEachIndexed { branch, at ->
+                    val isOnCurve = curve !is Arc || curve.nearestPoint(at).distanceTo(at) <= CONTACT_TOLERANCE
+                    if (at.distanceTo(source.at) > radius || !isOnCurve) return@forEachIndexed
+                    val id = path.id.derived(kind, path.id.feature, branch)
+                    found += pointCandidate(id, Nature.CONTACT, at, source.at, radius).copy(guides = listOf(SnapGuide(leg, at)))
+                }
             }
         }
         return found
@@ -97,7 +89,8 @@ class SnapScene(private val paths: List<SnapPath>, bounds: List<SnapBounds> = em
 
     private class NearPath(val path: SnapPath, val curve: Curve, val squaredDistance: Double) {
         fun candidate(radius: Int, isExtended: Boolean): SnapCandidate {
-            val nature = if (isExtended || path.isExtension || curve is Line || curve is Ray) Nature.EXTENSION else Nature.CURVE
+            val isOpen = path.isExtension || curve is Line || curve is Ray
+            val nature = if (isExtended || isOpen) Nature.EXTENSION else Nature.CURVE
             return SnapCandidate(path.id, Tier.OBJECT, nature, SnapPlace.On(curve), sqrt(squaredDistance) / maxOf(1, radius))
         }
 
@@ -137,4 +130,23 @@ class SnapScene(private val paths: List<SnapPath>, bounds: List<SnapBounds> = em
             else -> this
         }
     }
+}
+
+/** Where a line from [leg] touches the full circle of [curve], or meets it at a right angle. */
+private fun contacts(curve: Curve, leg: Point, kind: SnapId.Kind): List<Point> {
+    val center = if (curve is Circle) curve.center else (curve as Arc).center
+    val size = if (curve is Circle) curve.radius.toDouble() else (curve as Arc).radius
+    val delta = (leg - center).toReal()
+    val squared = delta.squaredLength
+    val offsets = when {
+        squared == 0.0 -> emptyList()
+        kind == SnapId.Kind.NORMAL -> (delta * (size / sqrt(squared))).let { listOf(it, -it) }
+        squared < size * size -> emptyList()
+        else -> {
+            val along = delta * (size * size / squared)
+            val across = delta.perpendicular * (size * sqrt(squared - size * size) / squared)
+            listOf(along + across, along - across)
+        }
+    }
+    return offsets.map { (center.toReal() + it).rounded() }
 }

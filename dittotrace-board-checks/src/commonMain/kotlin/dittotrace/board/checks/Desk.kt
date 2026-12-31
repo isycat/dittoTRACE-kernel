@@ -19,9 +19,23 @@ import dittotrace.geometry.nearestPoints
 import dittotrace.model.Layer
 import dittotrace.model.Severity
 import dittotrace.model.Uuid
+import kotlin.math.max
 
-/** A violation, by which check it was found, and the handles of the items, or the net and the layer, that it depends on. */
-internal class Found(val check: Int, val first: Int, val second: Int, val net: Int, val violation: Violation, val layer: Layer)
+/** A violation, by which check it was found, and the handles of the items, the net, or the piece of copper that it depends on. */
+internal class Found(
+    val check: Int,
+    val first: Int,
+    val second: Int,
+    val net: Int,
+    val violation: Violation,
+    private val copper: PieceAt?,
+) {
+    val layer: Layer get() = copper?.layer ?: Layer.UNDEFINED
+    val piece: ItemKey? get() = copper?.key
+}
+
+/** Names a piece of copper. */
+internal class PieceAt(val key: ItemKey, val layer: Layer)
 
 /** What one thread uses to check: a judge and a place for what is found. [redone] holds the handles that are being checked. */
 internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
@@ -34,13 +48,13 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
     private var check = 0
     private var item: PlacedItem? = null
     private var net = NO_NET
-    private var layer = Layer.UNDEFINED
+    private var piece: CopperPiece? = null
 
-    fun start(check: Int, item: PlacedItem? = null, net: Int = NO_NET, layer: Layer = Layer.UNDEFINED) {
+    fun start(check: Int, item: PlacedItem? = null, net: Int = NO_NET, piece: CopperPiece? = null) {
         this.check = check
         this.item = item
         this.net = net
-        this.layer = layer
+        this.piece = piece
     }
 
     /** Whether the pair of the item that is being checked and [other] is to be looked at now, and not when it is the turn of [other]. */
@@ -51,6 +65,12 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
         if ((item is ZoneItem) != (other is ZoneItem)) return other is ZoneItem
         return item.key < other.key
     }
+
+    /** Whether [item] is not looked at again, though something else is. */
+    fun isKept(item: PlacedItem): Boolean = redone != null && item.key.handle !in redone
+
+    /** Whether only what was changed is looked at. */
+    val isPartial: Boolean get() = redone != null
 
     fun verdict(kind: ConstraintKind, a: PlacedItem, b: PlacedItem? = null, layer: Layer = Layer.UNDEFINED): Verdict =
         judge.verdict(kind, a, b, layer)
@@ -78,7 +98,7 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
         val violation = Violation(check, severity, message, keys, ids, place.at, layer, rule, place.span)
         val own = item?.key?.handle ?: NONE
         val other = items.map { it.key.handle }.find { it != own } ?: own
-        found += Found(this.check, own, other, net, violation, this.layer)
+        found += Found(this.check, own, other, net, violation, piece?.let { PieceAt(it.key, it.layer) })
     }
 
     /** Where [a] and [b] are to each other, which touch at [at] where their [distance] is 0. */
@@ -99,6 +119,12 @@ internal class Desk(val scope: CheckScope, private val redone: Set<Int>?) {
 
 /** The least that is asked for, which is nothing where no rule says. */
 internal val Verdict.floor: Int get() = if (hasLeast) least else 0
+
+/** Whether anything is asked for. */
+internal val Verdict.asksForRoom: Boolean get() = !isIgnored && floor > 0
+
+/** How near things can be before it counts. */
+internal val Verdict.reach: Int get() = max(0, floor - Desk.EPSILON)
 
 /** What a report says of a [limit] that [actual] does not keep. */
 internal fun Verdict.broken(what: String, limit: Int, actual: Int, rule: Rule? = this.rule): String {

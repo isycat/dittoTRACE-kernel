@@ -17,6 +17,7 @@ import dittotrace.schematic.SchematicSettings
 import dittotrace.schematic.Sheet
 import dittotrace.schematic.SheetFile
 import dittotrace.schematic.TopSheet
+import dittotrace.schematic.withPages
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

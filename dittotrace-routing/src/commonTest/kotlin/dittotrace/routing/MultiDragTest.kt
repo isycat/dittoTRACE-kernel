@@ -1,6 +1,9 @@
 package dittotrace.routing
 
 import dittotrace.geometry.Point
+import dittotrace.geometry.last
+import dittotrace.geometry.lineDistance
+import dittotrace.geometry.nearestPoint
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

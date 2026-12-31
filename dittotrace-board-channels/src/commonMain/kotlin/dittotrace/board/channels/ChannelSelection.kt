@@ -95,22 +95,18 @@ class ChannelSelection internal constructor(private val on: ChannelBoard, handle
         if (toLargest) wholeSheet()?.takeIf(::isRepeated)?.let { return it }
         val found = LinkedHashSet(parts)
         var isGrowing = true
-        while (isGrowing) {
-            isGrowing = false
-            val rejected = HashSet<Int>()
-            val nets = on.nets(found).filter { on.owners.getValue(it).size <= MOST_OWNERS }.sorted()
-            for (next in nets.flatMapTo(LinkedHashSet()) { on.owners.getValue(it) }) {
-                if (triesLeft <= 0) return found
-                if (next in found || next in rejected) continue
-                if (isRepeated(found + next)) {
-                    found += next
-                    isGrowing = toLargest
-                } else {
-                    rejected += next
-                }
-            }
+        while (isGrowing && triesLeft > 0) {
+            val size = found.size
+            for (next in neighbours(found)) if (triesLeft > 0 && next !in found && isRepeated(found + next)) found += next
+            isGrowing = toLargest && found.size > size
         }
         return found
+    }
+
+    /** The footprints on the nets of [parts], those of nets that go nearly everywhere left out. */
+    private fun neighbours(parts: Set<Int>): Set<Int> {
+        val nets = on.nets(parts).filter { on.owners.getValue(it).size <= MOST_OWNERS }.sorted()
+        return nets.flatMapTo(LinkedHashSet()) { on.owners.getValue(it) }
     }
 
     /** All that is on the sheet of the footprints, where they are on one and not all of it. */

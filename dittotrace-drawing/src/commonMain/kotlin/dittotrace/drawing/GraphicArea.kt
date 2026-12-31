@@ -20,11 +20,19 @@ import dittotrace.geometry.addCircle
 import dittotrace.geometry.addOval
 import dittotrace.geometry.addRing
 import dittotrace.geometry.addRoundedRectangle
+import dittotrace.geometry.corners
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.fracture
+import dittotrace.geometry.hatchLines
 import dittotrace.geometry.hitsSegment
 import dittotrace.geometry.inflate
+import dittotrace.geometry.intersectsCircleEdge
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.normalized
+import dittotrace.geometry.outline
 import dittotrace.geometry.picks
 import dittotrace.geometry.subtract
+import dittotrace.geometry.toReal
 import kotlin.math.abs
 
 /** The box of all a graphic covers, with its line and what it ends in. */
@@ -77,38 +85,25 @@ private fun PolygonSet.addGrown(area: Polyline, distance: Int, error: Int, side:
 private fun PolygonSet.addLine(line: Shape, width: Int, error: Int, side: ErrorSide) {
     when (line) {
         is Polyline -> {
-            line.arcs.forEach { addArc(it.start, it.mid, it.end, width, error, side) }
-            for (i in 0 until line.segmentCount) {
-                if (!line.isArcSegment(i)) line.segment(i).let { addOval(it.a, it.b, width, error, side) }
-            }
+            line.arcs.forEach { addArc(it.withWidth(width), error, side) }
+            for (i in line.indices) if (i < line.segmentCount && !line.isArcSegment(i)) addSide(line.segment(i), width, error, side)
         }
         is Ellipse -> addLine(line.toPolyline(error), width, error, side)
-        is Arc -> addArc(line.start, line.mid, line.end, width, error, side)
-        is ThickSegment -> addOval(line.segment.a, line.segment.b, width, error, side)
+        is Arc -> addArc(line.withWidth(width), error, side)
+        is ThickSegment -> addSide(line.segment, width, error, side)
         else -> error("not a line: $line")
     }
 }
+
+private fun PolygonSet.addSide(line: Segment, width: Int, error: Int, side: ErrorSide) = addOval(line.a, line.b, width, error, side)
 
 /** Whether [p] is within [accuracy] of the graphic, or of its inside where that [isSolid]. */
 fun Graphic.covers(p: Point, accuracy: Int, error: Int, isSolid: Boolean = fill.kind != Fill.Kind.NONE && !fill.kind.isHatched): Boolean {
     if (hasEnding) return CompoundShape(shapes(error, isSolid)).collides(p, maxOf(0, accuracy))
     val reach = accuracy + maxOf(0, stroke.width) / 2.0
     return when (figure) {
-        is Figure.Circle -> (p - figure.center).toReal().length.let {
-            if (isSolid) {
-                it <= figure.radius + reach
-            } else {
-                abs(figure.radius - it) <=
-                    reach
-            }
-        }
-        is Figure.Arc -> {
-            val distance = (p - figure.center).toReal().length
-            val isAround = (Angle.between(figure.center, p) - figure.startAngle).normalized() <= figure.sweep
-            val isInWay = if (isSolid) distance <= figure.radius + reach else abs(figure.radius - distance) <= reach
-            val isAtEnd = (p - figure.start).toReal().length <= reach || (p - figure.end).toReal().length <= reach
-            isAtEnd || (isAround && isInWay)
-        }
+        is Figure.Circle -> isInRing((p - figure.center).toReal().length, figure.radius.toDouble(), reach, isSolid)
+        is Figure.Arc -> figure.covers(p, reach, isSolid)
         is Figure.Ellipse -> figure.curve().squaredDistanceTo(p, outlineOnly = !isSolid || figure.isArc) <= reach * reach
         else -> {
             val line = figure.toPolyline(error)
@@ -118,16 +113,30 @@ fun Graphic.covers(p: Point, accuracy: Int, error: Int, isSolid: Boolean = fill.
     }
 }
 
+/** Whether a point at this [distance] from the centre is within [reach] of a circle, or in it where that [isSolid]. */
+private fun isInRing(distance: Double, radius: Double, reach: Double, isSolid: Boolean) =
+    if (isSolid) distance <= radius + reach else abs(radius - distance) <= reach
+
+private fun Figure.Arc.covers(p: Point, reach: Double, isSolid: Boolean): Boolean {
+    val isAtEnd = (p - start).toReal().length <= reach || (p - end).toReal().length <= reach
+    val isAround = (Angle.between(center, p) - startAngle).normalized() <= sweep
+    return isAtEnd || (isAround && isInRing((p - center).toReal().length, radius.toDouble(), reach, isSolid))
+}
+
 /** Whether [area] touches the line of the graphic, or with [whole] contains the graphic. */
 fun Graphic.isIn(area: Box, whole: Boolean, accuracy: Int, error: Int): Boolean {
     val reach = area.inflated(accuracy)
-    if (hasEnding) return PolygonSet(reach).outline(0).picks(CompoundShape(shapes(error)), whole)
-    if (whole) return if (figure is Figure.Segment) figure.start in reach && figure.end in reach else box in reach
-    if (!reach.intersects(box)) return false
-    if (figure is Figure.Circle) return reach.intersectsCircleEdge(figure.center, figure.radius, maxOf(0, stroke.width))
-    val line = if (figure is Figure.Arc && fill.kind != Fill.Kind.NONE) figure.area(error) ?: return false else figure.toPolyline(error)
-    val near = reach.inflated(maxOf(0, stroke.width) / 2)
-    return (0 until line.segmentCount).any { i -> line.segment(i).let { near.intersects(it.a, it.b) } }
+    return when {
+        hasEnding -> PolygonSet(reach).outline(0).picks(CompoundShape(shapes(error)), whole)
+        whole -> if (figure is Figure.Segment) figure.start in reach && figure.end in reach else box in reach
+        !reach.intersects(box) -> false
+        figure is Figure.Circle -> reach.intersectsCircleEdge(figure.center, figure.radius, maxOf(0, stroke.width))
+        else -> {
+            val line = if (figure is Figure.Arc && fill.kind != Fill.Kind.NONE) figure.area(error) else figure.toPolyline(error)
+            val near = reach.inflated(maxOf(0, stroke.width) / 2)
+            line != null && (0 until line.segmentCount).any { i -> line.segment(i).let { near.intersects(it.a, it.b) } }
+        }
+    }
 }
 
 /** Whether the graphic is picked by drawing [line] around or across it. */
@@ -181,10 +190,10 @@ fun Graphic.hatching(width: Int, spacing: Int, error: Int, holes: PolygonSet = P
         Fill.Kind.HATCH -> listOf(-1.0)
         Fill.Kind.REVERSE_HATCH -> listOf(1.0)
         Fill.Kind.CROSS_HATCH -> listOf(1.0, -1.0)
-        else -> return null
+        else -> emptyList()
     }
-    if (spacing <= 0) return null
-    val inside = PolygonSet((figure.area(error) ?: return null).copy().apply { forgetArcs() })
+    val area = if (slopes.isEmpty() || spacing <= 0) null else figure.area(error)
+    val inside = PolygonSet((area ?: return null).copy().apply { forgetArcs() })
     val size = inside.box.let { maxOf(it.width, it.height) }
     val step = maxOf(spacing, if (size / spacing > MOST_LINES) (size / MOST_LINES).toInt() else 0)
     if (holes.isNotEmpty()) {

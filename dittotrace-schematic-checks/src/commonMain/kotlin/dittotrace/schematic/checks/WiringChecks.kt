@@ -90,13 +90,13 @@ private class SubnetScope(private val scope: SheetScope, index: Int, private val
         val labels = subnet.members.filter { it.isNameLabelOrSheetPin }
         val hasBusLabel = labels.any { isBus(it) }
         val hasNetLabel = labels.any { !isBus(it) }
-        val isWired = island.hasWire || hasNetLabel
-        val isConflict = (island.hasWire && (island.hasBusLine || subnet.isBus)) || (island.hasBusLine && !subnet.isBus) ||
-            (isWired && hasBusLabel) || (island.hasBusLine && hasNetLabel)
-        if (!isConflict) return
-        val bus = find { isBus(it) } ?: return
-        val single = find { (it.kind == Kind.WIRE || it.isNameLabelOrSheetPin) && !isBus(it) } ?: return
-        scope.report(Check.BUS_WIRED_TO_NET, single.at, listOf(single.id, bus.id))
+        val saysNet = island.hasWire || hasNetLabel
+        val saysBus = island.hasBusLine || hasBusLabel
+        val isOther = if (subnet.isBus) island.hasWire else island.hasBusLine
+        if (!isOther && !(saysNet && saysBus)) return
+        val bus = find { isBus(it) }
+        val single = find { (it.kind == Kind.WIRE || it.isNameLabelOrSheetPin) && !isBus(it) }
+        if (bus != null && single != null) scope.report(Check.BUS_WIRED_TO_NET, single.at, listOf(single.id, bus.id))
     }
 
     private fun checkBuses() {
@@ -107,26 +107,29 @@ private class SubnetScope(private val scope: SheetScope, index: Int, private val
             val at = subnet.members.first { it.id == first.item.id }.at
             val items = listOf(first.item.id, otherKind.item.id)
             scope.report(Check.BUSES_CONFLICT, at, items, text = "Bus vector and bus group are graphically connected")
-            return
+        } else if (subnet.isBus) {
+            val names = namesIn(first).toSet()
+            val stranger = claims.find { claim -> claim !== first && namesIn(claim).none { it in names } } ?: return
+            val at = subnet.members.first { it.id == first.item.id }.at
+            scope.report(Check.BUSES_CONFLICT, at, listOf(first.item.id, stranger.item.id))
         }
-        if (!subnet.isBus) return
-        val names = namesIn(first).toSet()
-        val stranger = claims.find { claim -> claim !== first && namesIn(claim).none { it in names } } ?: return
-        val at = subnet.members.first { it.id == first.item.id }.at
-        scope.report(Check.BUSES_CONFLICT, at, listOf(first.item.id, stranger.item.id))
     }
 
     private fun namesIn(claim: Claim): List<String> = claim.bus?.members.orEmpty().map { it.name }
 
+    /** The first bus that item [entry] touches. */
+    private fun busAt(entry: Int): Int? {
+        var bus: Int? = null
+        wiring.forEachMet(entry) { other, _, _ -> if (wiring.items[other].kind == Kind.BUS) bus = minOf(bus ?: other, other) }
+        return bus
+    }
+
     private fun checkBusEntries() {
         val claim = net.claim
         if (net.isBus || claim == null || claim.source >= NameSource.GLOBAL_POWER) return
-        for (i in island.members) {
+        for (i in island.members.filter { wiring.items[it].kind == Kind.BUS_WIRE_ENTRY }) {
             val entry = wiring.items[i]
-            if (entry.kind != Kind.BUS_WIRE_ENTRY) continue
-            var bus = -1
-            wiring.forEachMet(i) { other, _, _ -> if (wiring.items[other].kind == Kind.BUS && (bus < 0 || other < bus)) bus = other }
-            if (bus < 0) continue
+            val bus = busAt(i) ?: continue
             val busNet = scope.netOf(bus)
             if (!busNet.isBus || net.id in busNet.members || net.id in busNet.otherMembers) continue
             scope.report(
@@ -144,19 +147,19 @@ private class SubnetScope(private val scope: SheetScope, index: Int, private val
         net.buses.any { bus -> scope.design.nets[bus].subnets.any { it.place.path == path && it.hasNoConnect } }
     }
 
+    private fun isOnUnconnectedPin(flag: Int): Boolean {
+        var isMet = false
+        wiring.forEachMet(flag) { other, _, _ -> if (wiring.items[other].pin?.type == PinType.NO_CONNECT) isMet = true }
+        return isMet
+    }
+
     private fun checkNoConnect() {
         val flagIndex = island.members.find { wiring.items[it].kind == Kind.NO_CONNECT } ?: return
-        if (subnet.isBus) return
         val flag = wiring.items[flagIndex]
         val ports = subnet.members.filter { it.kind == Kind.SHEET_PIN || it.kind == Kind.HIERARCHICAL_LABEL }
-        if (ports.any { it.at == flag.at }) return
-        var isOnUnconnectedPin = false
-        wiring.forEachMet(flagIndex) { other, _, _ -> if (wiring.items[other].pin?.type == PinType.NO_CONNECT) isOnUnconnectedPin = true }
-        if (isOnUnconnectedPin) return
+        if (subnet.isBus || ports.any { it.at == flag.at } || isOnUnconnectedPin(flagIndex)) return
         val pin = find { it.kind == Kind.PIN && !it.isPowerFlag }
-        val hasOthers = pin != null || subnet.members.any {
-            it.kind == Kind.LOCAL_LABEL || it.kind == Kind.GLOBAL_LABEL || it.kind == Kind.DIRECTIVE
-        }
+        val hasOthers = pin != null || subnet.members.any { it.kind in OTHER_LABELS }
         if (ports.isNotEmpty() && !hasOthers) return
         when {
             totals.partPins > 1 ->
@@ -232,19 +235,21 @@ private class SubnetScope(private val scope: SheetScope, index: Int, private val
 
     private fun checkLabels() {
         if (subnet.isBus) return
-        val labels = island.members.filter { wiring.items[it].isNameLabel }
-        if (labels.isEmpty()) return
-        val here = totals.on(path)
-        val count = totals.connectionsFrom(path)
         val isOpen = totals.hasNoConnect || runsInUnconnectedBus
-        val goesOn = (here?.waysUpAndDown ?: 0) > if (net.ways.isEmpty()) 1 else 0
-        val hasNoPinHere = (here?.pins ?: 0) == 0 && totals.pins > 1 && !isOpen && !goesOn
-        for (i in labels) {
+        val count = totals.connectionsFrom(path)
+        for (i in island.members.filter { wiring.items[it].isNameLabel }) {
             val label = wiring.items[i]
-            val isAlone = count == 0 || wiring.isAnyEndLoose(i) || (label.kind == Kind.LOCAL_LABEL && hasNoPinHere)
+            val isAlone = count == 0 || wiring.isAnyEndLoose(i) || (label.kind == Kind.LOCAL_LABEL && lacksPinHere(isOpen))
             if (isAlone) scope.report(Check.LABEL_LOOSE, label, Placed.NONE)
             if (count == 1 && !isOpen) scope.report(Check.LABEL_OF_ONE_PIN, label, Placed.NONE)
         }
+    }
+
+    /** Whether the net has its pins on other sheets only, and does not go on from this one. */
+    private fun lacksPinHere(isOpen: Boolean): Boolean {
+        val here = totals.on(path)
+        val goesOn = isOpen || (here?.waysUpAndDown ?: 0) > if (net.ways.isEmpty()) 1 else 0
+        return (here?.pins ?: 0) == 0 && totals.pins > 1 && !goesOn
     }
 
     private companion object {
@@ -303,8 +308,12 @@ private fun SheetScope.checkFourWays(items: List<Connectable>, ending: List<Int>
     val pins = items.filter { it.kind == Kind.PIN }.groupBy { it.item.id }.values
         .map { stack -> stack.minWith(compareBy({ it.pin?.library?.isVisible == false }, { it.id })).id }.sorted()
     val lines: List<Uuid> = ending.map { items[it] }.filter { it.kind.isLine }.map { it.id }.sorted()
-    if (pins.size + lines.size < 4) return
-    report(Check.FOUR_WAY_JUNCTION, at, (pins + lines).take(4), text = "Four items connected at ${at.x}, ${at.y}")
+    if (pins.size + lines.size < CROSSING) return
+    report(Check.FOUR_WAY_JUNCTION, at, (pins + lines).take(CROSSING), text = "Four items connected at ${at.x}, ${at.y}")
 }
 
 private const val MAX_PINS = 3
+
+/** How many ends make a crossing. */
+private const val CROSSING = 4
+private val OTHER_LABELS = setOf(Kind.LOCAL_LABEL, Kind.GLOBAL_LABEL, Kind.DIRECTIVE)

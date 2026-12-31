@@ -5,7 +5,7 @@ package dittotrace.geometry
  * leaves fewer slivers, or as many and larger angles. Every flip improves the mesh, so this ends.
  */
 internal fun refined(mesh: TriangleMesh): TriangleMesh {
-    if (mesh.size < 2 || mesh.size > Int.MAX_VALUE / 6) return mesh
+    if (mesh.size < 2 || mesh.size > Int.MAX_VALUE / (2 * TRIANGLE_CORNERS)) return mesh
     return TriangleMesh(mesh.points, MeshRefinement(mesh).run(), mesh.sourceOutline)
 }
 
@@ -19,8 +19,8 @@ private class MeshRefinement(mesh: TriangleMesh) {
     private val waiting = IntList(from.size / 2)
     private val isWaiting = BooleanArray(from.size)
 
-    private fun after(side: Int) = if (side % 3 == 2) side - 2 else side + 1
-    private fun before(side: Int) = if (side % 3 == 0) side + 2 else side - 1
+    private fun after(side: Int) = if (side % TRIANGLE_CORNERS == 2) side - 2 else side + 1
+    private fun before(side: Int) = if (side % TRIANGLE_CORNERS == 0) side + 2 else side - 1
 
     fun run(): IntArray {
         pairSides()

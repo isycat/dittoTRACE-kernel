@@ -8,6 +8,9 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.normalized
+import dittotrace.geometry.simplify
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.compareNatural
@@ -184,24 +187,21 @@ private class FootprintComparison(
     }
 
     private fun hasOverrides(a: Pad, b: Pad): Boolean {
-        fun <T> isOwn(valueOf: (Pad) -> T): Boolean = valueOf(a).let { it != null && it != valueOf(b) }
-        fun <T> isOwnOnLayer(valueOf: (PadShape) -> T): Boolean =
-            shapeLayers(a.stack).any { layer -> valueOf(a.stack.shape(layer)).let { it != null && it != valueOf(b.stack.shape(layer)) } }
-        return isOwn { it.clearance } || isOwn { it.maskMargin } || isOwn { it.pasteMargin } || isOwn { it.pasteMarginRatio } ||
-            isOwnOnLayer { it.zoneJoin } || isOwnOnLayer { it.thermalGap } || isOwnOnLayer { it.spokeWidth } ||
-            isOwnOnLayer { it.spokeAngle } || a.isHullInZones != b.isHullInZones
+        fun <T> isOwn(a: T, b: T, valueOf: (T) -> Any?): Boolean = valueOf(a).let { it != null && it != valueOf(b) }
+        return a.isHullInZones != b.isHullInZones || OWN_VALUES.any { isOwn(a, b, it) } ||
+            shapeLayers(a.stack).any { layer -> OWN_VALUES_ON_LAYER.any { isOwn(a.stack.shape(layer), b.stack.shape(layer), it) } }
     }
 
     /** Whether the pads look turned against each other: round ones never do, and most others not by a half turn. */
     private fun areTurned(a: Pad, b: Pad): Boolean {
         val turn = abs(a.angle.normalized().degrees - b.angle.normalized().degrees).let { if (it > HALF_TURN) FULL_TURN - it else it }
         if (turn <= NEAR_RATIO) return false
-        if (a.stack.mode != b.stack.mode || a.stack.drill?.isSlot != b.stack.drill?.isSlot) return true
+        val isSameStack = a.stack.mode == b.stack.mode && a.stack.drill?.isSlot == b.stack.drill?.isSlot
         val shapes = shapeLayers(a.stack).map { a.stack.shape(it) to b.stack.shape(it) }
         val isAlike = shapes.all { (mine, its) ->
             mine.kind == its.kind && listOf(mine.offset, mine.delta, its.offset, its.delta).all { it == Point.ZERO }
         }
-        if (!isAlike) return true
+        if (!isSameStack || !isAlike) return true
         val isRound = shapes.all { (shape, _) -> shape.isRoundWhole } && a.stack.drill?.isSlot != true
         val isSymmetric = shapes.all { (shape, _) -> shape.kind in SYMMETRIC }
         return !isRound && !(isSymmetric && abs(turn - HALF_TURN) <= NEAR_RATIO)
@@ -267,28 +267,51 @@ private class FootprintComparison(
         val SYMMETRIC =
             setOf(PadShape.Kind.CIRCLE, PadShape.Kind.RECTANGLE, PadShape.Kind.OVAL, PadShape.Kind.ROUNDED_RECTANGLE)
 
+        /** What a pad and its shape on a layer can say of their own instead of what the footprint or a rule does. */
+        val OWN_VALUES: List<(Pad) -> Any?> = listOf(Pad::clearance, Pad::maskMargin, Pad::pasteMargin, Pad::pasteMarginRatio)
+        val OWN_VALUES_ON_LAYER: List<(PadShape) -> Any?> =
+            listOf(PadShape::zoneJoin, PadShape::thermalGap, PadShape::spokeWidth, PadShape::spokeAngle)
+
+        private const val RECTANGLE_SIDES = 4
+
         fun isNear(a: Point, b: Point): Boolean = abs(a.x - b.x) <= NEAR && abs(a.y - b.y) <= NEAR
 
         fun isNear(a: Double, b: Double): Boolean = abs(a - b) <= NEAR_RATIO
 
         /** Whether two figures are the same, for segments [eitherWay] round. */
-        fun isSame(a: Figure, b: Figure, eitherWay: Boolean): Boolean = when (a) {
-            is Figure.Segment -> b is Figure.Segment && (
-                (isNear(a.start, b.start) && isNear(a.end, b.end)) || (eitherWay && isNear(a.start, b.end) && isNear(a.end, b.start))
-                )
-            is Figure.Rectangle -> b is Figure.Rectangle && isNear(a.box.origin, b.box.origin) && isNear(a.box.end, b.box.end) &&
-                a.cornerRadius == b.cornerRadius
-            is Figure.Circle -> b is Figure.Circle && isNear(a.center, b.center) && abs(a.radius - b.radius) <= NEAR
-            is Figure.Arc -> b is Figure.Arc && isNear(a.start, b.start) && isNear(a.end, b.end) && (a.mid - b.mid).length <= NEAR_MID
-            is Figure.Bezier -> b is Figure.Bezier && isNear(a.start, b.start) && isNear(a.end, b.end) &&
-                isNear(a.startControl, b.startControl) && isNear(a.endControl, b.endControl)
-            is Figure.Ellipse -> b is Figure.Ellipse && isNear(a.center, b.center) && a.copy(center = b.center) == b
-            is Figure.Polygon -> b is Figure.Polygon && isSameLine(a.line, b.line)
+        fun isSame(a: Figure, b: Figure, eitherWay: Boolean): Boolean {
+            val isTurnedRound = eitherWay && a is Figure.Segment && b is Figure.Segment && isNear(a.start, b.end) && isNear(a.end, b.start)
+            return isTurnedRound || isSame(a, b)
+        }
+
+        private fun isSame(a: Figure, b: Figure): Boolean {
+            val points = pointsOf(a)
+            val others = pointsOf(b)
+            if (a::class != b::class || !points.indices.all { isNear(points[it], others[it]) }) return false
+            return when (a) {
+                is Figure.Segment, is Figure.Bezier -> true
+                is Figure.Rectangle -> b is Figure.Rectangle && a.cornerRadius == b.cornerRadius
+                is Figure.Circle -> b is Figure.Circle && abs(a.radius - b.radius) <= NEAR
+                is Figure.Arc -> b is Figure.Arc && (a.mid - b.mid).length <= NEAR_MID
+                is Figure.Ellipse -> b is Figure.Ellipse && a.copy(center = b.center) == b
+                is Figure.Polygon -> b is Figure.Polygon && isSameLine(a.line, b.line)
+            }
+        }
+
+        /** The points that a figure is given by, but for a polygon. */
+        private fun pointsOf(figure: Figure): List<Point> = when (figure) {
+            is Figure.Segment -> listOf(figure.start, figure.end)
+            is Figure.Rectangle -> listOf(figure.box.origin, figure.box.end)
+            is Figure.Circle -> listOf(figure.center)
+            is Figure.Arc -> listOf(figure.start, figure.end)
+            is Figure.Bezier -> listOf(figure.start, figure.startControl, figure.endControl, figure.end)
+            is Figure.Ellipse -> listOf(figure.center)
+            is Figure.Polygon -> emptyList()
         }
 
         /** A polygon that is a rectangle along the axes, as such. */
         fun Figure.foldedRectangle(): Figure {
-            if (this !is Figure.Polygon || line.size != 4 || line.segmentCount != 4) return this
+            if (this !is Figure.Polygon || line.size != RECTANGLE_SIDES || line.segmentCount != RECTANGLE_SIDES) return this
             val sides = (0 until 4).map(line::segment)
             fun isLevel(side: Segment) = abs(side.a.y - side.b.y) <= NEAR
             fun isUpright(side: Segment) = abs(side.a.x - side.b.x) <= NEAR

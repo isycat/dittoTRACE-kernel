@@ -2,10 +2,19 @@ package dittotrace.schematic.files
 
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyText
+import dittotrace.files.int
+import dittotrace.files.knowBars
+import dittotrace.files.leave
+import dittotrace.files.lists
+import dittotrace.files.open
+import dittotrace.files.unexpected
 import dittotrace.schematic.LibrarySymbol
 import dittotrace.syntax.SyntaxError
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** The symbols of a library file, by name. [warnings] say which could not be read. */
 class SymbolLibrary(val symbols: Map<String, LibrarySymbol>, val warnings: List<String> = emptyList()) {

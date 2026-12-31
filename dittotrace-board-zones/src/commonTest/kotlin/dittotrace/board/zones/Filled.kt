@@ -90,7 +90,10 @@ internal class Filled(val book: RuleBook) {
 
     /** Calls [action] with each fill that is not empty. */
     inline fun forEachFill(action: (ZoneItem, Layer, PolygonSet) -> Unit) {
-        for (zone in copper) for (layer in zone.layers) zone.fill(layer).let { if (it.isNotEmpty()) action(zone, layer, it) }
+        for ((zone, layer) in copper.flatMap { zone -> zone.layers.map { zone to it } }) {
+            val fill = zone.fill(layer)
+            if (fill.isNotEmpty()) action(zone, layer, fill)
+        }
     }
 
     /** Checks that no piece of a fill gets much smaller where all that is too narrow is taken away. */
@@ -99,7 +102,7 @@ internal class Filled(val book: RuleBook) {
         forEachFill { zone, layer, fill ->
             val half = zone.item.style.minWidth / 2 - 1000
             if (half <= 1000) return@forEachFill
-            for (piece in ZoneFill(fill).pieces) {
+            for (piece in ZoneFill(fill).pieces.map { it.area }) {
                 val opened = piece.copy()
                 opened.deflate(half, CornerStyle.CHAMFERED, FINE)
                 opened.inflate(half, CornerStyle.ROUNDED, FINE, mergeTouching = true)

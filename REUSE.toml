@@ -83,10 +83,13 @@ path = [
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintDrags.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintGraph.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintModel.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintMoves.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintPlaces.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintRelations.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/ConstraintSolving.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/DimensionValues.kt",
     "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/FootprintDrawing.kt",
+    "dittotrace-board-constraints/src/commonMain/kotlin/dittotrace/board/constraints/Wishes.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/BlockMoveTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/BuildingTest.kt",
     "dittotrace-board-constraints/src/commonTest/kotlin/dittotrace/board/constraints/DiagnosisTest.kt",
@@ -303,9 +306,12 @@ path = [
     "dittotrace-board-checks/src/commonTest/kotlin/dittotrace/board/checks/NetTieTest.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/Alignment.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ItemProperties.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ItemStyling.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyAccess.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyCopying.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/PropertyGroups.kt",
     "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ShapeTrimming.kt",
+    "dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/ZonePropertyGroups.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/PropertyCopyingTest.kt",
     "dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/ShapeTrimmingTest.kt",
     "dittotrace-board-project/src/commonMain/kotlin/dittotrace/board/project/ComponentClassReader.kt",
@@ -323,6 +329,7 @@ path = [
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/PreferredValues.kt",
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Units.kt",
     "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/Value.kt",
+    "dittotrace-expressions/src/commonMain/kotlin/dittotrace/expressions/VersionFunctions.kt",
     "dittotrace-expressions/src/commonTest/kotlin/dittotrace/expressions/VariableTextTest.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFilePacking.kt",
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/EmbeddedFileSyntax.kt",
@@ -334,6 +341,7 @@ path = [
     "dittotrace-files/src/commonTest/kotlin/dittotrace/files/LibraryTableTest.kt",
     "dittotrace-files/src/commonTest/kotlin/dittotrace/files/NetClassFileTest.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Angle.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/AngleRanges.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxTree.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/NearestPoints.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Spreading.kt",
@@ -771,13 +779,20 @@ path = [
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/BoxTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/ChamferTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/DogboneTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseCollisionTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseCrossingTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/EllipseTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/FilletTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/KeyPointsTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/LineTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/OrthogonalHullTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineArcEditTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineSelfCrossingTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineSimplifyTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineSliceTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/PolylineTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/RoundedRectangleTest.kt",
+    "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SlcCases.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/SpreadingTest.kt",
     "dittotrace-geometry/src/commonTest/kotlin/dittotrace/geometry/TestTools.kt",
     "dittotrace-maths/src/commonTest/kotlin/dittotrace/maths/RoundingTest.kt",
@@ -836,11 +851,14 @@ path = [
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/FootprintReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/FootprintWriter.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/GroupReader.kt",
+    "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/ItemEnds.kt",
+    "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/LayerWriter.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PadReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/PadWriter.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/ReadFrame.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/SetupReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/TableReader.kt",
+    "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/TextReader.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/Versions.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/WriteFrame.kt",
     "dittotrace-board-files/src/commonMain/kotlin/dittotrace/board/files/ZoneReader.kt",
@@ -954,6 +972,7 @@ path = [
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/Judge.kt",
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/PairName.kt",
     "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/RuleBook.kt",
+    "dittotrace-board-rules/src/commonMain/kotlin/dittotrace/board/rules/RuleQueries.kt",
 ]
 SPDX-FileCopyrightText = [
     "2004-2019 Jean-Pierre Charras, jp.charras at wanadoo.fr",
@@ -1365,6 +1384,7 @@ path = [
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/Hatching.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/Knockouts.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/NearbyCorners.kt",
+    "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/SpokeEnds.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/ThermalReliefs.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/ZoneFiller.kt",
     "dittotrace-board-zones/src/commonMain/kotlin/dittotrace/board/zones/ZoneFrame.kt",
@@ -1575,6 +1595,24 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/PadScaling.kt",
+    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Placing.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2012 Jean-Pierre Charras, jean-pierre.charras@ujf-grenoble.fr",
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2015 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2015 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2017 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board/src/commonMain/kotlin/dittotrace/board/PadStack.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -1609,23 +1647,6 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-board/src/commonMain/kotlin/dittotrace/board/Placing.kt",
-]
-SPDX-FileCopyrightText = [
-    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
-    "2012 Jean-Pierre Charras, jean-pierre.charras@ujf-grenoble.fr",
-    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
-    "2015 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
-    "2015 Wayne Stambaugh <stambaughw@gmail.com>",
-    "2017 Jean-Pierre Charras, jp.charras at wanadoo.fr",
-    "2018 Jean-Pierre Charras, jp.charras at wanadoo.fr",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
@@ -1709,6 +1730,7 @@ path = [
     "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/Graphic.kt",
     "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/GraphicArea.kt",
     "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/GraphicBody.kt",
+    "dittotrace-drawing/src/commonMain/kotlin/dittotrace/drawing/GraphicShapes.kt",
 ]
 SPDX-FileCopyrightText = [
     "2011 Wayne Stambaugh <stambaughw@gmail.com>",
@@ -1875,6 +1897,10 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/DrawingSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/PageSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/PaperSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/StrokeSyntax.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/StyledTextSyntax.kt",
 ]
 SPDX-FileCopyrightText = [
     "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
@@ -1889,6 +1915,10 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-files/src/commonMain/kotlin/dittotrace/files/KicadReader.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/ListReading.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/OtherReading.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/SizeReading.kt",
+    "dittotrace-files/src/commonMain/kotlin/dittotrace/files/ValueReading.kt",
     "dittotrace-syntax/src/commonMain/kotlin/dittotrace/syntax/SyntaxReader.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -1948,6 +1978,26 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ArcMarking.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Polyline.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolylineArcs.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolylineComparison.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolylineCrossings.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolylineEditing.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolylineMeasures.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolylineSlicing.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolylineTidying.kt",
+]
+SPDX-FileCopyrightText = [
+    "2013 CERN",
+    "2013-2017 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Bezier.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -1962,6 +2012,7 @@ SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause AND GPL-2.0-or-later AND 
 [[annotations]]
 path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Box.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/BoxDistances.kt",
 ]
 SPDX-FileCopyrightText = [
     "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
@@ -1986,9 +2037,24 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ClipCleaning.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ClipRings.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/ClipTwists.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Clipper.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/CrossingPoints.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonOffset.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingContaining.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingPaths.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingPlacing.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepCrossings.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepEdges.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepLevels.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepOrder.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepQueue.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepRings.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepRuns.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SweepStarts.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/TwistLoop.kt",
 ]
 SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
@@ -2009,6 +2075,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/CornerPolygons.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/CurvePolygons.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -2025,6 +2092,7 @@ path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Directions.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Clusters.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/DiffPair.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairCoupling.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairGates.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/PairMemo.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Topology.kt",
@@ -2039,9 +2107,16 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Fracture.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/HatchLines.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/MeshRefinement.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonClipping.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonContours.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonCorners.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonCrossings.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonDistances.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonOffsets.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonSet.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PolygonTidying.kt",
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/TriangleMesh.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -2066,23 +2141,12 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Point.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/PointMeasures.kt",
 ]
 SPDX-FileCopyrightText = [
     "2010 Virtenio GmbH, Torsten Hueter, torsten.hueter <at> virtenio.de",
     "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
     "2013 CERN",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Polyline.kt",
-]
-SPDX-FileCopyrightText = [
-    "2013 CERN",
-    "2013-2017 CERN",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
@@ -2100,6 +2164,23 @@ SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = [
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingCleaning.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingEars.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingMeasures.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RingOrder.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/VertexRing.kt",
+]
+SPDX-FileCopyrightText = [
+    "2005-2006, Romain Behar, GPL-2, license above",
+    "2016, Mapbox, ISC",
+    "The KiCad Developers, see AUTHORS.TXT for contributors",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/RowIndex.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -2112,6 +2193,8 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/Segment.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SegmentLines.kt",
+    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/SegmentRelations.kt",
 ]
 SPDX-FileCopyrightText = [
     "2013 CERN",
@@ -2157,19 +2240,6 @@ SPDX-FileCopyrightText = [
     "2005-2006, Romain Behar, GPL-2, license above",
     "2016, Mapbox, ISC",
     "The KiCad Developers, see AUTHORS.TXT for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-3.0-or-later"
-
-[[annotations]]
-path = [
-    "dittotrace-geometry/src/commonMain/kotlin/dittotrace/geometry/VertexRing.kt",
-]
-SPDX-FileCopyrightText = [
-    "2005-2006, Romain Behar, GPL-2, license above",
-    "2016, Mapbox, ISC",
-    "The KiCad Developers, see AUTHORS.TXT for contributors",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-3.0-or-later"
@@ -2224,6 +2294,18 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/FusedMultiplyAdd.kt",
+    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Rounding.kt",
+]
+SPDX-FileCopyrightText = [
+    "2005 Michael Niedermayer <michaelni@gmx.at>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Hypotenuse.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -2246,17 +2328,6 @@ SPDX-License-Identifier = "LGPL-2.1-or-later"
 
 [[annotations]]
 path = [
-    "dittotrace-maths/src/commonMain/kotlin/dittotrace/maths/Rounding.kt",
-]
-SPDX-FileCopyrightText = [
-    "2005 Michael Niedermayer <michaelni@gmx.at>",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = [
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/Layer.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -2269,6 +2340,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-model/src/commonMain/kotlin/dittotrace/model/LayerOrder.kt",
     "dittotrace-model/src/commonMain/kotlin/dittotrace/model/LayerSet.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -2580,6 +2652,7 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Line.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/LineQueries.kt",
 ]
 SPDX-FileCopyrightText = [
     "2013-2017 CERN",
@@ -2646,18 +2719,11 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [
-    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteSizes.kt",
-]
-SPDX-FileCopyrightText = [
-    "2014 CERN",
-    "The KiCad Developers, see AUTHORS.txt for contributors",
-    "2026 The dittoTRACE authors",
-]
-SPDX-License-Identifier = "GPL-3.0-or-later"
-
-[[annotations]]
-path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteEdits.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteProgress.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteStarts.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/Router.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouterSearch.kt",
 ]
 SPDX-FileCopyrightText = [
     "2013  CERN",
@@ -2669,8 +2735,22 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RouteSizes.kt",
+]
+SPDX-FileCopyrightText = [
+    "2014 CERN",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/RoutingRules.kt",
     "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/World.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldEdits.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldJoints.kt",
+    "dittotrace-routing/src/commonMain/kotlin/dittotrace/routing/WorldSearch.kt",
 ]
 SPDX-FileCopyrightText = [
     "2013-2014 CERN",
@@ -2791,6 +2871,7 @@ path = [
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/HandleEditing.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Moving.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/PinSwapping.kt",
+    "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Refusals.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/Repeating.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/TextKinds.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/WirePulls.kt",
@@ -2968,6 +3049,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/WireBreaking.kt",
     "dittotrace-schematic-editing/src/commonMain/kotlin/dittotrace/schematic/editing/WireTidying.kt",
 ]
 SPDX-FileCopyrightText = [
@@ -3005,6 +3087,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
 [[annotations]]
 path = [
     "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/ItemWriter.kt",
+    "dittotrace-schematic-files/src/commonMain/kotlin/dittotrace/schematic/files/SheetSaving.kt",
 ]
 SPDX-FileCopyrightText = [
     "2014 CERN",
@@ -3107,6 +3190,7 @@ path = [
     "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceLibrary.kt",
     "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceScanner.kt",
     "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceUnits.kt",
+    "dittotrace-simulation/src/commonMain/kotlin/dittotrace/simulation/SpiceWords.kt",
 ]
 SPDX-FileCopyrightText = [
     "2022 Mikolaj Wielgus",
@@ -3487,6 +3571,7 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 path = [
     "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Descent.kt",
     "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Matrix.kt",
+    "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/MatrixProducts.kt",
     "dittotrace-solver/src/commonMain/kotlin/dittotrace/solver/Part.kt",
 ]
 SPDX-FileCopyrightText = [

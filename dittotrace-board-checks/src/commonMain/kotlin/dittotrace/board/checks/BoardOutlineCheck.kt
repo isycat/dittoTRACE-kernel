@@ -11,6 +11,7 @@ import dittotrace.board.view.crossingOutlines
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.intersection
 import dittotrace.geometry.nearestPoints
 import dittotrace.model.Layer
 

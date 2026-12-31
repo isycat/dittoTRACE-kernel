@@ -5,10 +5,13 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Transform
+import dittotrace.geometry.normalized
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
 import dittotrace.model.compareNatural
+import dittotrace.model.copperStack
 
 /** The order in which files hold items, which follows what the items are and not when they were made. */
 object ItemOrder {
@@ -60,24 +63,43 @@ object ItemOrder {
     fun points(transform: Transform = Transform()): Comparator<ReferencePoint> =
         compareBy<ReferencePoint> { it.layer }.thenBy { transform.apply(it.at) }.thenBy { it.size }.thenBy { it.id }
 
-    private fun kindOf(item: BoardDrawing): Int = when (item) {
-        is BoardShape -> 0
-        is BoardPicture -> 1
-        is BoardText -> 2
-        is BoardTextBox -> 3
-        is BoardTable -> 4
-        is Barcode -> 5
+    private fun kindOf(item: BoardDrawing): DrawingKind = when (item) {
+        is BoardShape -> DrawingKind.SHAPE
+        is BoardPicture -> DrawingKind.PICTURE
+        is BoardText -> DrawingKind.TEXT
+        is BoardTextBox -> DrawingKind.TEXT_BOX
+        is BoardTable -> DrawingKind.TABLE
+        is Barcode -> DrawingKind.BARCODE
         is Dimension -> when (item.kind) {
-            is Dimension.Aligned -> 6
-            is Dimension.Leader -> 7
-            is Dimension.Center -> 8
-            is Dimension.Radial -> 9
-            is Dimension.Orthogonal -> 10
+            is Dimension.Aligned -> DrawingKind.ALIGNED_DIMENSION
+            is Dimension.Leader -> DrawingKind.LEADER
+            is Dimension.Center -> DrawingKind.CENTER_MARK
+            is Dimension.Radial -> DrawingKind.RADIAL_DIMENSION
+            is Dimension.Orthogonal -> DrawingKind.ORTHOGONAL_DIMENSION
         }
-        is AlignmentTarget -> 11
-        is LocalGrid -> 12
-        is GeneratedTable -> if (item.source is GeneratedTable.Holes) 13 else 15
-        is DrillMap -> 14
+        is AlignmentTarget -> DrawingKind.TARGET
+        is LocalGrid -> DrawingKind.GRID
+        is GeneratedTable -> if (item.source is GeneratedTable.Holes) DrawingKind.HOLE_TABLE else DrawingKind.LAYER_TABLE
+        is DrillMap -> DrawingKind.DRILL_MAP
+    }
+
+    private enum class DrawingKind {
+        SHAPE,
+        PICTURE,
+        TEXT,
+        TEXT_BOX,
+        TABLE,
+        BARCODE,
+        ALIGNED_DIMENSION,
+        LEADER,
+        CENTER_MARK,
+        RADIAL_DIMENSION,
+        ORTHOGONAL_DIMENSION,
+        TARGET,
+        GRID,
+        HOLE_TABLE,
+        DRILL_MAP,
+        LAYER_TABLE,
     }
 
     private fun layerOf(item: BoardDrawing): Layer = if (item is LayerItem) item.layer else Layer.UNDEFINED
@@ -107,15 +129,17 @@ object ItemOrder {
         }.thenBy { it.id }
     }
 
-    private fun shapeKind(figure: Figure): Int = when (figure) {
-        is Figure.Segment -> 0
-        is Figure.Rectangle -> 1
-        is Figure.Arc -> 2
-        is Figure.Circle -> 3
-        is Figure.Polygon -> 4
-        is Figure.Bezier -> 5
-        is Figure.Ellipse -> if (figure.isArc) 7 else 6
+    private fun shapeKind(figure: Figure): FigureKind = when (figure) {
+        is Figure.Segment -> FigureKind.SEGMENT
+        is Figure.Rectangle -> FigureKind.RECTANGLE
+        is Figure.Arc -> FigureKind.ARC
+        is Figure.Circle -> FigureKind.CIRCLE
+        is Figure.Polygon -> FigureKind.POLYGON
+        is Figure.Bezier -> FigureKind.BEZIER
+        is Figure.Ellipse -> if (figure.isArc) FigureKind.ELLIPSE_ARC else FigureKind.ELLIPSE
     }
+
+    private enum class FigureKind { SEGMENT, RECTANGLE, ARC, CIRCLE, POLYGON, BEZIER, ELLIPSE, ELLIPSE_ARC }
 
     /** The first and the last point that a figure is given by. */
     private fun firstPoint(figure: Figure): Point = when (figure) {

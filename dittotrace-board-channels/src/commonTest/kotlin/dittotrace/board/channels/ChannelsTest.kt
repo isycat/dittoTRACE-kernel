@@ -24,6 +24,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polygon
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.corners
 import dittotrace.geometry.subtract
 import dittotrace.model.Layer
 import dittotrace.model.Uuid

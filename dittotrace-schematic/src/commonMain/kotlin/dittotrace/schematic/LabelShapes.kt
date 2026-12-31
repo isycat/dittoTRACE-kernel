@@ -2,6 +2,7 @@ package dittotrace.schematic
 
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.rotated
 import dittotrace.maths.rounded
 
 /** Half the width of the mark of a directive label. */
@@ -91,17 +92,19 @@ private fun Label.directiveOutline(): List<Point> {
             val radius = if (shape == LabelShape.DOT) (size * DOT_SHARE).rounded() else size
             points(0, 0, 0, end - radius, 0, end, -size, end, 0, end, size, end + radius)
         }
-        LabelShape.DIAMOND ->
-            points(0, 0, 0, end - size, -2 * size, end, 0, end + size, 2 * size, end, 0, end - size, 0, 0)
-        LabelShape.RECTANGLE -> {
-            val half = (size * RECTANGLE_SHARE).rounded()
-            points(
-                0, 0, 0, end - half, -2 * half, end - half, -2 * half, end + half,
-                2 * half, end + half, 2 * half, end - half, 0, end - half, 0, 0,
-            )
-        }
+        LabelShape.DIAMOND -> rhombus(end, 2 * size, size)
+        LabelShape.RECTANGLE -> (size * RECTANGLE_SHARE).rounded().let { rectangle(end, 2 * it, it) }
         else -> points()
     }.turned(spin)
+}
+
+/** A line up to a sign that reaches [across] to each side and [along] each way from its middle at [end]. */
+private fun rhombus(end: Int, across: Int, along: Int) =
+    points(0, 0, 0, end - along, -across, end, 0, end + along, across, end, 0, end - along, 0, 0)
+
+private fun rectangle(end: Int, across: Int, along: Int): List<Point> {
+    val (near, far) = end - along to end + along
+    return points(0, 0, 0, near, -across, near, -across, far, across, far, across, near, 0, near, 0, 0)
 }
 
 private const val DOT_SHARE = 0.7

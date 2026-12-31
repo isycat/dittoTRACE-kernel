@@ -5,22 +5,22 @@ package dittotrace.drawing
 data class Paper private constructor(val size: Size, val width: Double, val height: Double) {
     /** Sizes of paper lying on their long side, but for [USER], which is any other. */
     enum class Size(val label: String, val width: Double, val height: Double) {
-        A5("A5", 8268.0, 5827.0),
-        A4("A4", 11693.0, 8268.0),
-        A3("A3", 16535.0, 11693.0),
-        A2("A2", 23386.0, 16535.0),
-        A1("A1", 33110.0, 23386.0),
-        A0("A0", 46811.0, 33110.0),
-        A("A", 11000.0, 8500.0),
-        B("B", 17000.0, 11000.0),
-        C("C", 22000.0, 17000.0),
-        D("D", 34000.0, 22000.0),
-        E("E", 44000.0, 34000.0),
-        GERBER("GERBER", 32000.0, 32000.0),
-        USER("User", 17000.0, 11000.0),
-        US_LETTER("USLetter", 11000.0, 8500.0),
-        US_LEGAL("USLegal", 14000.0, 8500.0),
-        US_LEDGER("USLedger", 17000.0, 11000.0),
+        A5("A5", width = 8268.0, height = 5827.0),
+        A4("A4", width = 11693.0, height = 8268.0),
+        A3("A3", width = 16535.0, height = 11693.0),
+        A2("A2", width = 23386.0, height = 16535.0),
+        A1("A1", width = 33110.0, height = 23386.0),
+        A0("A0", width = 46811.0, height = 33110.0),
+        A("A", width = 11000.0, height = 8500.0),
+        B("B", width = 17000.0, height = 11000.0),
+        C("C", width = 22000.0, height = 17000.0),
+        D("D", width = 34000.0, height = 22000.0),
+        E("E", width = 44000.0, height = 34000.0),
+        GERBER("GERBER", width = 32000.0, height = 32000.0),
+        USER("User", width = 17000.0, height = 11000.0),
+        US_LETTER("USLetter", width = 11000.0, height = 8500.0),
+        US_LEGAL("USLegal", width = 14000.0, height = 8500.0),
+        US_LEDGER("USLedger", width = 17000.0, height = 11000.0),
         ;
 
         companion object {

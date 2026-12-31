@@ -1,11 +1,18 @@
 package dittotrace.board.files
 
 import dittotrace.files.KicadReader
+import dittotrace.files.anyText
+import dittotrace.files.double
+import dittotrace.files.int
+import dittotrace.files.unexpected
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.toHex
 import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.Token
 import dittotrace.syntax.formatNumber
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /**
  * What boards say about how they are plotted, in the order of their files, with what holds where they say nothing. The

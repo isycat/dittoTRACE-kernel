@@ -1,18 +1,26 @@
 package dittotrace.schematic.view
 
+import dittotrace.drawing.Color
+import dittotrace.drawing.LineStyle
+import dittotrace.drawing.Stroke
 import dittotrace.drawing.box
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.model.Table
 import dittotrace.model.Uuid
+import dittotrace.nets.NetClass
+import dittotrace.nets.NetClasses
 import dittotrace.schematic.DrawingStyle
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Junction
 import dittotrace.schematic.Line
+import dittotrace.schematic.NetFacts
+import dittotrace.schematic.NetName
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.SchematicSettings
 import dittotrace.schematic.SheetFile
+import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.SymbolOrientation
 import dittotrace.schematic.TextBox
@@ -28,9 +36,9 @@ import kotlin.test.assertTrue
 
 private const val WIDE = 25400
 
-private fun schematicOf(vararg items: SchematicItem, style: DrawingStyle = DrawingStyle()): Schematic {
+private fun schematicOf(vararg items: SchematicItem, style: DrawingStyle = DrawingStyle(), classes: NetClasses = NetClasses()): Schematic {
     val file = SheetFile(Uuid.random(), items = Table.of(items.asList()))
-    return Schematic(mapOf("a" to file), listOf(TopSheet(Uuid.random(), "a", "a")), SchematicSettings(style = style))
+    return Schematic(mapOf("a" to file), listOf(TopSheet(Uuid.random(), "a", "a")), SchematicSettings(style = style, netClasses = classes))
 }
 
 private fun wire(x1: Int, y1: Int, x2: Int, y2: Int) = Line(Uuid.random(), Line.Kind.WIRE, Point(x1, y1), Point(x2, y2))
@@ -52,8 +60,7 @@ class SheetViewTest {
             val view = viewOf(kicadSchematic(name))
             for (handle in view.file.items.handles) {
                 val box = view.box(handle).inflated(MIL)
-                for (drawn in view.drawn(handle)) {
-                    if (drawn !is Drawn.Shape) continue
+                for (drawn in view.drawn(handle).filterIsInstance<Drawn.Shape>()) {
                     val shape = drawn.graphic.box
                     assertTrue(
                         shape.origin in box && shape.end in box,
@@ -62,6 +69,41 @@ class SheetViewTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun wiresLookAsTheClassOfTheirNetHasIt() {
+        val fast = NetClass("Fast", wireWidth = 5000, lineStyle = LineStyle.DASH, schematicColor = Color(1.0, 0.0, 0.0))
+        val wire = wire(0, 0, WIDE, 0)
+        val dot = Junction(Uuid.random(), Point.ZERO, diameter = 1000)
+        val schematic = schematicOf(wire, dot, wire(0, WIDE, WIDE, WIDE), classes = NetClasses(classes = mapOf(fast.name to fast)))
+        val view = SheetView(schematic.hierarchy.places.first().path, NoSurroundings).also { check(it.update(schematic)) }
+        val (first, second, other) = view.file.items.handles.toList()
+        fun strokeOf(handle: Int) = assertIs<Drawn.Shape>(view.drawn(handle).single()).graphic.stroke
+        val usual = Stroke(NetClass.DEFAULT.wireWidth!!, LineStyle.SOLID)
+        assertEquals(usual, strokeOf(first))
+        assertEquals(usual.width.toLong(), view.box(first).height)
+
+        view.update(schematic, FastNets(fast, setOf(wire.id, dot.id)))
+        assertEquals(Stroke(5000, LineStyle.DASH, fast.schematicColor), strokeOf(first))
+        assertEquals(5000, view.box(first).height)
+        assertEquals(fast.schematicColor, strokeOf(second).color)
+        assertEquals(2 * 4250, view.box(second).height)
+        assertEquals(usual, strokeOf(other))
+
+        val worked = view.worked
+        view.update(schematic, FastNets(fast, emptySet()))
+        assertEquals(usual.width.toLong(), view.box(first).height)
+        assertEquals(3, view.worked - worked)
+    }
+
+    /** Nets of which the ones of [items] are in a class of their own. */
+    private class FastNets(private val fast: NetClass, private val items: Set<Uuid>) : NetFacts {
+        override fun netOfPin(place: SheetPlace, symbol: Uuid, number: String): NetName? = null
+
+        override fun netOfLabel(place: SheetPlace, label: Uuid): NetName? = null
+
+        override fun classOf(place: SheetPlace, item: Uuid): NetClass? = fast.takeIf { item in items }
     }
 
     @Test

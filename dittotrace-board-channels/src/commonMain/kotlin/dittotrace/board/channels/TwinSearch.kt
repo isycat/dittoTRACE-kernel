@@ -29,11 +29,13 @@ internal class TwinSearch(private val on: ChannelBoard, private val parts: Set<I
         val found = LinkedHashMap<List<Uuid>, HashMap<Int, Int>>()
         for (handle in on.footprints) {
             val path = steps(handle)
-            if (handle in parts || path.size <= sheet.size) continue
             val other = path.take(sheet.size)
-            val own = byEnd[path.drop(sheet.size)] ?: continue
-            if (other == sheet || on.footprint(own).source != on.footprint(handle).source) continue
-            found.getOrPut(other) { HashMap() }[own] = handle
+            val own = byEnd[path.drop(sheet.size)].takeIf { handle !in parts && other != sheet } ?: continue
+            if (path.size > sheet.size &&
+                on.footprint(own).source == on.footprint(handle).source
+            ) {
+                found.getOrPut(other) { HashMap() }[own] = handle
+            }
         }
         return found.values.mapNotNull(::candidate)
     }
@@ -48,14 +50,12 @@ internal class TwinSearch(private val on: ChannelBoard, private val parts: Set<I
             if (twin in claimed) continue
             val walk = Walk(order, claimed)
             val isFound = walk.pair(0, twin)
-            if (walk.isOver) {
-                found += ChannelCandidate(mapOf(seed to twin), parts - seed, isUndecided = true)
-                continue
+            if (walk.isOver) found += ChannelCandidate(mapOf(seed to twin), parts - seed, isUndecided = true)
+            val candidate = (if (isFound && !walk.isOver) candidate(walk.pairs.toMap()) else null) ?: continue
+            if (isSame(candidate.pairs)) {
+                claimed += candidate.pairs.values
+                found += candidate
             }
-            val candidate = (if (isFound) candidate(walk.pairs.toMap()) else null) ?: continue
-            if (!isSame(candidate.pairs)) continue
-            claimed += candidate.pairs.values
-            found += candidate
         }
         return found
     }
@@ -125,7 +125,8 @@ internal class TwinSearch(private val on: ChannelBoard, private val parts: Set<I
             val source = on.footprint(part).source
             val net = on.footprint(part).pads.firstNotNullOfOrNull { netOf[it.net] }
             for (twin in net?.let(on.owners::get).orEmpty()) {
-                if (twin !in claimed && twin !in used && on.footprint(twin).source == source && pair(index, twin)) return true
+                val isFree = twin !in claimed && twin !in used
+                if (isFree && on.footprint(twin).source == source && pair(index, twin)) return true
                 if (isOver) return false
             }
             return allowsMissing && part in leaves && goOn(index + 1)

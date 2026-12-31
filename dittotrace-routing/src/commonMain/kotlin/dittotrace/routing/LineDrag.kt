@@ -7,7 +7,24 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
 import dittotrace.geometry.cornerTrace
+import dittotrace.geometry.first
+import dittotrace.geometry.insert
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.isOnArc
+import dittotrace.geometry.last
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.lineDistance
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.replace
+import dittotrace.geometry.reversed
+import dittotrace.geometry.setPoint
+import dittotrace.geometry.simplify
+import dittotrace.geometry.slice
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toReal
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -57,24 +74,24 @@ private fun Polyline.endingAt(place: Point, endDirection: Direction?): Polyline 
     if (size == 1) return cornerTrace(first(), place, false)
     if (segmentCount == 1) return cornerTrace(first(), place, Direction.of(this[0] - this[1])?.isDiagonal == true)
     for (i in segmentCount - 1 downTo 0) {
-        val way = Direction.of(segment(i))
-        val wayBefore = if (i > 0) Direction.of(segment(i - 1)) else null
-        val traces = listOf(false, true).map { cornerTrace(this[i], place, it) }
-        val ways = traces.filter { it.segmentCount > 0 }.map { Direction.of(it.segment(0)) }
-        val picked =
-            endDirection?.let { end ->
-                traces.take(ways.size).find {
-                    it.size > 1 && Direction.of(
-                        it.segment(it.segmentCount - 1),
-                    ) == end
-                }
-            }
-                ?: ways.indexOf(way).let { traces.getOrNull(it) }
-                ?: ways.indexOfFirst { wayBefore != null && it?.cornerWith(wayBefore) == Corner.OBTUSE }.let { traces.getOrNull(it) }
-                ?: continue
-        return slice(0, i).also { it.add(picked) }
+        val way = wayFrom(i, place, endDirection) ?: continue
+        return slice(0, i).also { it.add(way) }
     }
     return cornerTrace(first(), place, Direction.of(last() - this[size - 2])?.isDiagonal == true)
+}
+
+/**
+ * A way to [place] from where the side [i] starts: one that arrives in [endDirection], or that starts like the side, or that makes
+ * a wide corner with the side before.
+ */
+private fun Polyline.wayFrom(i: Int, place: Point, endDirection: Direction?): Polyline? {
+    val wayBefore = if (i > 0) Direction.of(segment(i - 1)) else null
+    val traces = listOf(false, true).map { cornerTrace(this[i], place, it) }
+    val ways = traces.filter { it.segmentCount > 0 }.map { Direction.of(it.segment(0)) }
+    fun arrives(trace: Polyline) = trace.size > 1 && Direction.of(trace.segment(trace.segmentCount - 1)) == endDirection
+    val arriving = if (endDirection == null) null else traces.take(ways.size).find(::arrives)
+    val wide = if (wayBefore == null) -1 else ways.indexOfFirst { it?.cornerWith(wayBefore) == Corner.OBTUSE }
+    return arriving ?: traces.getOrNull(ways.indexOf(Direction.of(segment(i)))) ?: traces.getOrNull(wide)
 }
 
 /** [to], or the place close to it where two sides around the corner would meet. */
@@ -102,64 +119,9 @@ private fun Line.snappedCorner(to: Point, index: Int): Point {
 
 /** Moves the side of the path at [index] through [to]. The sides next to it grow, shrink or turn with it. */
 fun Line.dragSegment(to: Point, index: Int) {
+    val way = Direction.of(path.segment(index)) ?: return
     val target = snappedSide(to, index)
-    val line = path.copy()
-    var at = index
-    if (at == 0 || line.isOnArc(at)) {
-        line.insert(if (at > 0) at + 1 else 0, line[at])
-        at++
-    }
-    if (at ==
-        line.segmentCount - 1
-    ) {
-        line.insert(line.lastIndex, line.last())
-    } else if (line.isOnArc(at + 1)) {
-        line.insert(at + 1, line[at + 1])
-    }
-
-    val way = Direction.of(line.segment(at)) ?: return
-    var wayBefore = Direction.of(line.segment(at - 1)) ?: way.turned(-1)
-    var wayAfter = Direction.of(line.segment(at + 1)) ?: way.turned(1)
-    if (wayBefore == way) {
-        wayBefore = way.turned(-1)
-        line.insert(at, line[at])
-        at++
-    }
-    if (wayAfter == way) {
-        wayAfter = way.turned(1)
-        line.insert(at + 1, line[at + 1])
-    }
-    val before = line.segment(at - 1)
-    val after = line.segment(at + 1)
-    val dragged = line.segment(at)
-
-    fun turnsWide(other: Direction) = other.cornerWith(way).let { it == Corner.OBTUSE || it == Corner.BACK }
-    fun guides(from: Point, first: Int) = listOf(first, -first).map { Segment(from, from + way.turned(it).step) }
-    val guidesBefore = when {
-        index == 0 -> guides(dragged.a, 1)
-        turnsWide(wayBefore) -> guides(before.a, -1)
-        else -> listOf(Segment(dragged.a, dragged.a + wayBefore.step))
-    }
-    val guidesAfter = when {
-        index == path.segmentCount - 1 -> guides(dragged.b, 1)
-        turnsWide(wayAfter) -> guides(after.b, -1)
-        else -> listOf(Segment(dragged.b, dragged.b + wayAfter.step))
-    }
-
-    val moved = Segment(target, target + way.step)
-    var best = Polyline()
-    var least = Long.MAX_VALUE
-    for (guideBefore in guidesBefore) {
-        for (guideAfter in guidesAfter) {
-            val first = moved.lineCrossing(guideBefore) ?: continue
-            val second = moved.lineCrossing(guideAfter) ?: continue
-            val trial = joined(before, first, second, after)
-            if (trial.length < least) {
-                least = trial.length
-                best = trial
-            }
-        }
-    }
+    val best = HeldSide(path, index, way).movedThrough(target)
     val result = path.copy()
     when {
         result.size == 1 -> path = best
@@ -169,6 +131,62 @@ fun Line.dragSegment(to: Point, index: Int) {
     }
     if (result.size > 1) path = result
     path.simplify()
+}
+
+/** The side [index] of [path], which goes [way], between the sides it can slide along: its neighbours, or ones of no length yet. */
+private class HeldSide(private val path: Polyline, private val index: Int, private val way: Direction) {
+    private val wayBefore: Direction
+    private val wayAfter: Direction
+    private val before: Segment
+    private val dragged: Segment
+    private val after: Segment
+
+    init {
+        val line = path.copy()
+        var at = index
+        if (at == 0 || line.isOnArc(at)) {
+            line.insert(if (at > 0) at + 1 else 0, line[at])
+            at++
+        }
+        if (at == line.segmentCount - 1) {
+            line.insert(line.lastIndex, line.last())
+        } else if (line.isOnArc(at + 1)) {
+            line.insert(at + 1, line[at + 1])
+        }
+        val oldBefore = Direction.of(line.segment(at - 1)) ?: way.turned(-1)
+        val oldAfter = Direction.of(line.segment(at + 1)) ?: way.turned(1)
+        if (oldBefore == way) line.insert(at, line[at++])
+        if (oldAfter == way) line.insert(at + 1, line[at + 1])
+        wayBefore = if (oldBefore == way) way.turned(-1) else oldBefore
+        wayAfter = if (oldAfter == way) way.turned(1) else oldAfter
+        before = line.segment(at - 1)
+        dragged = line.segment(at)
+        after = line.segment(at + 1)
+    }
+
+    private fun turnsWide(other: Direction) = other.cornerWith(way).let { it == Corner.OBTUSE || it == Corner.BACK }
+
+    private fun guides(from: Point, first: Int) = listOf(first, -first).map { Segment(from, from + way.turned(it).step) }
+
+    private fun guidesBefore(): List<Segment> = when {
+        index == 0 -> guides(dragged.a, 1)
+        turnsWide(wayBefore) -> guides(before.a, -1)
+        else -> listOf(Segment(dragged.a, dragged.a + wayBefore.step))
+    }
+
+    private fun guidesAfter(): List<Segment> = when {
+        index == path.segmentCount - 1 -> guides(dragged.b, 1)
+        turnsWide(wayAfter) -> guides(after.b, -1)
+        else -> listOf(Segment(dragged.b, dragged.b + wayAfter.step))
+    }
+
+    /** The shortest way with the side through [target] and with its neighbours. */
+    fun movedThrough(target: Point): Polyline {
+        val moved = Segment(target, target + way.step)
+        val starts = guidesBefore().mapNotNull(moved::lineCrossing)
+        val ends = guidesAfter().mapNotNull(moved::lineCrossing)
+        return starts.flatMap { start -> ends.map { joined(before, start, it, after) } }.minByOrNull { it.length } ?: Polyline()
+    }
 }
 
 /** The way from [before] over [first] and [second] to [after], cut short where it crosses itself. */
@@ -209,48 +227,63 @@ private fun Line.snappedSide(to: Point, index: Int): Point {
 
 /** Moves the arc of the path at [index] so that it goes through [to] and still touches the lines on both sides of it. */
 fun Line.dragArc(to: Point, index: Int) {
-    if (index !in path.indices) return
-    val number = path.arcIndex(index)
+    val number = if (index in path.indices) path.arcIndex(index) else -1
     if (number < 0) return
-    val first = path.indices.first { path.arcIndex(it) == number }
-    val last = path.indices.last { path.arcIndex(it) == number }
     val old = path.arcs[number]
-    fun tangentAt(end: Point) = (end - old.center).perpendicular.let { Segment(end - it, end + it) }
-    val tangentAtStart = tangentAt(old.start)
-    val tangentAtEnd = tangentAt(old.end)
-    val before = if (first > 0) Segment(path[first - 1], path[first]).takeIf { isInLine(it, tangentAtStart) } else null
-    val after = if (last < path.lastIndex) Segment(path[last], path[last + 1]).takeIf { isInLine(it, tangentAtEnd) } else null
-    val crossing = tangentAtStart.lineCrossing(tangentAtEnd)
-    if (crossing == null && (before == null || after == null)) return
-    val sideBefore = before ?: Segment(crossing!!, old.start)
-    val sideAfter = after ?: Segment(crossing!!, old.end)
+    val before = sideAt(path.indices.first { path.arcIndex(it) == number }, -1, old, old.start)
+    val after = sideAt(path.indices.last { path.arcIndex(it) == number }, 1, old, old.end)
+    val crossing = before.tangent.lineCrossing(after.tangent)
+    val sideBefore = before.line ?: crossing?.let { Segment(it, old.start) }
+    val sideAfter = after.line ?: crossing?.let { Segment(it, old.end) }
+    val circle = if (sideBefore == null || sideAfter == null) null else touchingCircle(to, old, sideBefore, sideAfter)
+    if (circle == null || sideBefore == null || sideAfter == null) return
+    val chord = Segment(sideBefore.lineProjection(circle.center), sideAfter.lineProjection(circle.center))
+    path = if (chord.length <= SHORTEST_STUB) {
+        rebuilt(before.corner, null, after.corner)
+    } else {
+        withArc(circle, chord, old.width, before, after)
+    }
+}
 
-    val corner = sideBefore.lineCrossing(sideAfter) ?: return
-    val place = placeWithinReach(to, corner, old, sideBefore, sideAfter) ?: return
-    val circle = Circle.touching(sideBefore, sideAfter, place)?.takeIf { it.radius > 0 } ?: return
-    var start = sideBefore.lineProjection(circle.center)
-    var end = sideAfter.lineProjection(circle.center)
-    var lastBefore = if (before != null) first - 1 else first
-    var firstAfter = if (after != null) last + 1 else last
-    if ((end - start).length <= SHORTEST_STUB) {
-        path = rebuilt(lastBefore, null, firstAfter)
-        return
+/** The path with the arc of [circle] on [chord] between [before] and [after]. No stub is left between it and a corner next to it. */
+private fun Line.withArc(circle: Circle, chord: Segment, width: Int, before: ArcSide, after: ArcSide): Polyline {
+    val isAtBefore = before.hasStubTo(chord.a)
+    val isAtAfter = after.hasStubTo(chord.b)
+    val start = if (isAtBefore) path[before.corner] else chord.a
+    val end = if (isAtAfter) path[after.corner] else chord.b
+    val arc = Arc(start, arcMiddle(start, end, circle.center), end, width)
+    return rebuilt(if (isAtBefore) before.corner - 1 else before.corner, arc, if (isAtAfter) after.corner + 1 else after.corner)
+}
+
+/**
+ * What an arc of [path] goes on into at one end: a [line] along its [tangent] there, if any. [corner] is the last one that stays
+ * where it is, and [isLast] says that the path ends with the arc.
+ */
+private class ArcSide(val path: Polyline, val tangent: Segment, val line: Segment?, val corner: Int, val isLast: Boolean) {
+    fun hasStubTo(p: Point) = !isLast && (path[corner] - p).length <= SHORTEST_STUB
+}
+
+/** The side of [arc] at its corner [index], of which the path goes on by [step]. */
+private fun Line.sideAt(index: Int, step: Int, arc: Arc, end: Point): ArcSide {
+    val tangent = (end - arc.center).perpendicular.let { Segment(end - it, end + it) }
+    val next = index + step
+    val isLast = next !in path.indices
+    val side = if (isLast) {
+        null
+    } else if (step < 0) {
+        Segment(path[next], path[index])
+    } else {
+        Segment(path[index], path[next])
     }
-    if (first > 0) {
-        val anchor = path[lastBefore]
-        if ((anchor - start).length <= SHORTEST_STUB) {
-            start = anchor
-            lastBefore--
-        }
-    }
-    if (last < path.lastIndex) {
-        val anchor = path[firstAfter]
-        if ((anchor - end).length <= SHORTEST_STUB) {
-            end = anchor
-            firstAfter++
-        }
-    }
-    path = rebuilt(lastBefore, Arc(start, arcMiddle(start, end, circle.center), end, old.width), firstAfter)
+    val line = side?.takeIf { isInLine(it, tangent) }
+    return ArcSide(path, tangent, line, if (line != null) next else index, isLast)
+}
+
+/** The circle that touches both sides and goes through [to], or as near to it as it can. */
+private fun touchingCircle(to: Point, old: Arc, sideBefore: Segment, sideAfter: Segment): Circle? {
+    val corner = sideBefore.lineCrossing(sideAfter) ?: return null
+    val place = placeWithinReach(to, corner, old, sideBefore, sideAfter) ?: return null
+    return Circle.touching(sideBefore, sideAfter, place)?.takeIf { it.radius > 0 }
 }
 
 private fun Line.rebuilt(lastBefore: Int, arc: Arc?, firstAfter: Int): Polyline {

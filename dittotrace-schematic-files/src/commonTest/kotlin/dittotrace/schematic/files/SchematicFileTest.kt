@@ -46,6 +46,27 @@ class SchematicFileTest {
     }
 
     @Test
+    fun fixedNamesAreTakenOnce() {
+        val references = "(property \"Intersheetrefs\" \"%s\" (at %s 0 0))"
+        val label = sheetOf(20260101, "(global_label \"A\" (at 0 0 0) ${references.replace("%s", "1")} ${references.replace("%s", "2")})")
+        assertEquals(listOf("2"), (label.items().single() as Label).fields.map { it.text })
+        val fields = "(property \"Description\" \"one\" (at 0 0 0)) (property \"DESCRIPTION\" \"two\" (at 0 0 0))"
+        val symbol = sheetOf(20260101, "(symbol (lib_id \"Device:R\") (at 0 0 0) $fields)").items().single() as Symbol
+        assertEquals("two", symbol.fields.single { it.name == "DESCRIPTION_1" }.text)
+    }
+
+    /** KiCad keeps the places of a sheet as they come, and has those of a symbol in order. */
+    @Test
+    fun placesOfASheetStayInTheirOrder() {
+        val paths = listOf(3, 1, 2).map { "/00000000-0000-0000-0000-000000000009/00000000-0000-0000-0000-00000000000$it" }
+        val instances = paths.joinToString("", "(instances (project \"p\"", "))") { "(path \"$it\" (page \"1\"))" }
+        val names = "(property \"Sheetname\" \"s\" (at 0 0 0)) (property \"Sheetfile\" \"s.kicad_sch\" (at 0 0 0))"
+        val file = sheetOf(20260101, "(sheet (at 0 0) (size 10 10) $names $instances)")
+        val written = writeSchematicFile(file).decodeToString()
+        assertEquals(paths, Regex("path \"(/.+)\"").findAll(written).map { it.groupValues[1] }.toList())
+    }
+
+    @Test
     fun filesThatKicadEmbeddedAreWhole() {
         val files = readSchematicFile(kicadFile("qa/data/downgrade/regressions/embedded_files/embedded_files.kicad_sch")).files.files
         assertTrue(files.isNotEmpty())

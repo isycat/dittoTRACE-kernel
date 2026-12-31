@@ -3,6 +3,7 @@ package dittotrace.drawing
 import dittotrace.drawing.LineEnding.Style
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
+import dittotrace.geometry.toList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -3,6 +3,7 @@ package dittotrace.board.checks
 import dittotrace.board.CURVE_ERROR
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
+import dittotrace.board.rules.leastValues
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
@@ -15,6 +16,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.cos
 import dittotrace.geometry.fracture
 import dittotrace.geometry.necks
 import dittotrace.geometry.simplify
@@ -23,14 +25,14 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** Copper that ends in a point so sharp that it can come off the board. */
-internal object SliverCheck : LayerCheck() {
+internal object SliverCheck : CopperCheck() {
     override val finds = listOf(BoardCheck.COPPER_SLIVER)
     override val isByNet: Boolean get() = false
 
-    override fun check(spread: Spread, items: List<PlacedItem>, desk: Desk) {
-        val layer = spread.layer
+    override fun check(piece: CopperPiece, desk: Desk) {
+        val layer = piece.layer
         val copper = PolygonSet()
-        for (item in items) {
+        for (item in piece.items) {
             if (item is ZoneItem) {
                 item.item.fills[layer]?.let { copper.add(it.polygons) }
             } else {
@@ -45,6 +47,10 @@ internal object SliverCheck : LayerCheck() {
         }
     }
 
+    override fun reach(scope: CheckScope): Int = TOUCH
+
+    /** Things that touch are less than this apart, however they were rounded. */
+    private const val TOUCH = 1_000
     private const val ROUGH_ERROR = 20_000
 
     /** How much narrower than this the end of a sliver may be: that is what every drawn corner has. */
@@ -106,12 +112,15 @@ internal object SliverCheck : LayerCheck() {
 }
 
 /** Copper of a net that is held together by less than a rule asks for. */
-internal object ConnectionWidthCheck : LayerCheck() {
+internal object ConnectionWidthCheck : CopperCheck() {
     override val finds = listOf(BoardCheck.CONNECTION_WIDTH)
     override val kinds = listOf(ConstraintKind.CONNECTION_WIDTH)
     override val isByNet: Boolean get() = true
 
     private const val EXTRA = 500
+
+    /** What is named with a narrow place is as far from it at most as the place should be wide. */
+    override fun reach(scope: CheckScope): Int = 2 * (widths(scope).maxOf { it.first } + CURVE_ERROR + EXTRA)
 
     override fun isNeeded(scope: CheckScope): Boolean = widths(scope).isNotEmpty()
 
@@ -121,9 +130,12 @@ internal object ConnectionWidthCheck : LayerCheck() {
         return scope.book.leastValues(ConstraintKind.CONNECTION_WIDTH).map { it to it - slack }.filter { it.second > 0 }
     }
 
-    override fun check(spread: Spread, items: List<PlacedItem>, desk: Desk) {
-        val layer = spread.layer
-        val own = items.filter { it is ZoneItem || ((it is TrackItem || it is ViaItem || it is PadItem) && desk.scope.hasRing(it, layer)) }
+    override fun check(piece: CopperPiece, desk: Desk) {
+        val layer = piece.layer
+        val own = piece.items.filter {
+            it is ZoneItem ||
+                ((it is TrackItem || it is ViaItem || it is PadItem) && desk.scope.hasRing(it, layer))
+        }
         // One thing by itself is as wide as it was made, but for the fill of a zone.
         if (own.none { it is ZoneItem } && own.size < 2) return
         val copper = PolygonSet()

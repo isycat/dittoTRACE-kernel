@@ -14,6 +14,7 @@ import dittotrace.schematic.SheetFile
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.files.SchematicFile
 import dittotrace.schematic.files.writeSchematicFile
+import dittotrace.schematic.ownAttributes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

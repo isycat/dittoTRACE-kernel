@@ -45,7 +45,7 @@ internal class SharedReferences(private val hierarchy: Hierarchy, all: List<Numb
      * with a suffix. A group whose members have different references is new as a whole.
      */
     fun markClashes(symbols: List<NumberedSymbol>, others: List<NumberedSymbol>, groups: List<List<NumberedSymbol>>) {
-        val groupOf = groups.flatMap { group -> group.map { it to group } }.toMap()
+        val own = Together(groups)
         val newGroups = groups.filterTo(HashSet()) { group -> group.any { it.base != group.first().base } }
         val otherBases = CalledSymbols()
         val otherNames = CalledSymbols()
@@ -55,21 +55,11 @@ internal class SharedReferences(private val hierarchy: Hierarchy, all: List<Numb
             otherBases.add(it.base, it)
             otherNames.add(it.base + it.suffix, it)
         }
-
-        fun canJoin(symbol: NumberedSymbol, other: NumberedSymbol) =
-            symbol.part == other.part && (groupOf[symbol] ?: listOf(symbol)).none { it.unit == other.unit }
-
-        fun areTogether(symbol: NumberedSymbol, other: NumberedSymbol): Boolean {
-            val group = groupOf[symbol]
-            val otherGroup = groupOf[other]
-            if (group != null && otherGroup != null) return group === otherGroup
-            return symbol.unit != other.unit && symbol.part == other.part
-        }
         for (symbol in symbols) {
             val called = copies(symbol).map { symbol.base + it.suffix }.distinct()
-            val isFree = otherBases[symbol.base].all { canJoin(symbol, it) } && bases[symbol.base].all { areTogether(symbol, it) } &&
-                called.all { name -> otherNames[name].all { canJoin(symbol, it) } && names[name].all { areTogether(symbol, it) } }
-            val group = groupOf[symbol]
+            val isFree = own.canHave(symbol, otherBases[symbol.base], bases[symbol.base]) &&
+                called.all { name -> own.canHave(symbol, otherNames[name], names[name]) }
+            val group = own.groupOf(symbol)
             when {
                 isFree -> {
                     bases.add(symbol.base, symbol)
@@ -80,5 +70,26 @@ internal class SharedReferences(private val hierarchy: Hierarchy, all: List<Numb
             }
         }
         newGroups.forEach { group -> group.forEach { it.isNew = true } }
+    }
+
+    /** Tells which symbols can have one reference as they are units of one part. */
+    private class Together(groups: List<List<NumberedSymbol>>) {
+        private val groupOf = groups.flatMap { group -> group.map { it to group } }.toMap()
+
+        fun groupOf(symbol: NumberedSymbol): List<NumberedSymbol>? = groupOf[symbol]
+
+        /** Whether [symbol] can have what [others], which keep theirs, and those of its own that were looked at before are called. */
+        fun canHave(symbol: NumberedSymbol, others: List<NumberedSymbol>, before: List<NumberedSymbol>): Boolean =
+            others.all { canJoin(symbol, it) } && before.all { areTogether(symbol, it) }
+
+        private fun canJoin(symbol: NumberedSymbol, other: NumberedSymbol) =
+            symbol.part == other.part && (groupOf[symbol] ?: listOf(symbol)).none { it.unit == other.unit }
+
+        private fun areTogether(symbol: NumberedSymbol, other: NumberedSymbol): Boolean {
+            val group = groupOf[symbol]
+            val otherGroup = groupOf[other]
+            if (group != null && otherGroup != null) return group === otherGroup
+            return symbol.unit != other.unit && symbol.part == other.part
+        }
     }
 }

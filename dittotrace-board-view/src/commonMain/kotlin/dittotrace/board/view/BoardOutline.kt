@@ -9,6 +9,8 @@ import dittotrace.board.PlacedPad
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.first
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.fracture
 import dittotrace.geometry.intersect
 import dittotrace.geometry.simplify
@@ -23,40 +25,24 @@ class BoardOutline(val area: PolygonSet, val faults: List<EdgeFault>, val isWhol
     companion object {
         /** The outline of [board] with curves at most [error] off. Holes without plating are cut out too with [withHoles]. */
         fun of(board: Board, error: Int = FINE_ERROR, keepsArcs: Boolean = false, withHoles: Boolean = false): BoardOutline {
-            val lines = ArrayList<BoardShape>()
-            val keys = ArrayList<ItemKey>()
-            val cutouts = PolygonSet()
+            val edges = Edges(error, keepsArcs)
             val footprints = ArrayList<Footprint>()
             board.items.forEach { handle, item ->
-                if (item is BoardShape && item.layer == Layer.EDGE_CUTS) {
-                    lines += item
-                    keys += ItemKey(handle)
-                }
-                if (item !is Footprint) return@forEach
-                footprints += item
-                val own = item.drawings.indices.filter { i -> item.drawings[i].let { it is BoardShape && it.layer == Layer.EDGE_CUTS } }
-                if (own.isEmpty()) return@forEach
-                val placed = own.map { item.placed.drawings[it] as BoardShape }
-                val cut = outlinesOf(placed.map { it.graphic }, error, REACH, keepsArcs)
-                if (cut.isWhole && (cut.area.outlineCount > 1 || item.placed.pads.any { hasCopperOutside(it, cut.area) })) {
-                    cutouts.add(cut.area)
-                } else {
-                    lines += placed
-                    own.mapTo(keys) { ItemKey(handle, ItemKey.Part.DRAWING, it) }
+                if (item is BoardShape && item.isEdge) edges.add(ItemKey(handle), item)
+                if (item is Footprint) {
+                    footprints += item
+                    edges.add(handle, item)
                 }
             }
+            val lines = edges.lines
+            val cutouts = edges.cutouts
             if (lines.isEmpty()) return BoardOutline(PolygonSet(), emptyList(), cutouts.isNotEmpty())
             val outlines = outlinesOf(lines.map { it.graphic }, error, REACH, keepsArcs)
             val area = outlines.area
             if (keepsArcs) {
-                cutouts.polygons.forEach { hole ->
-                    area.polygons.indexOfFirst { it.outline.contains(hole.outline.first()) }.let {
-                        if (it >=
-                            0
-                        ) {
-                            area.addHole(hole.outline, it)
-                        }
-                    }
+                for (hole in cutouts.polygons) {
+                    val around = area.polygons.indexOfFirst { it.outline.contains(hole.outline.first()) }
+                    if (around >= 0) area.addHole(hole.outline, around)
                 }
             } else if (cutouts.isNotEmpty()) {
                 cutouts.simplify()
@@ -64,7 +50,7 @@ class BoardOutline(val area: PolygonSet, val faults: List<EdgeFault>, val isWhol
             }
             if (withHoles) cutHoles(footprints, area, error)
             if (!keepsArcs) area.simplify()
-            val faults = outlines.faults.map { EdgeFault(it.kind, keys.getOrNull(it.first), keys.getOrNull(it.second), it.at) }
+            val faults = outlines.faults.map { EdgeFault(it.kind, edges.keys.getOrNull(it.first), edges.keys.getOrNull(it.second), it.at) }
             return BoardOutline(area, faults, outlines.isWhole)
         }
 
@@ -78,14 +64,41 @@ class BoardOutline(val area: PolygonSet, val faults: List<EdgeFault>, val isWhol
             area.subtract(holes)
         }
 
-        private fun hasCopperOutside(pad: PlacedPad, area: PolygonSet): Boolean = pad.pad.stack.shapes.keys.any { layer ->
-            val copper = pad.area(layer, 0, FINE_ERROR, ErrorSide.INSIDE)
-            copper.forgetArcs()
-            copper.intersect(area.copy().also { it.forgetArcs() })
-            copper.isEmpty()
-        }
-
         /** How far apart the ends of lines may be that count as joined. */
         const val REACH: Int = 10_000
     }
 }
+
+/** Collects the lines of the edge of a board, with the [keys] of what they belong to, and the [cutouts] that footprints make. */
+private class Edges(private val error: Int, private val keepsArcs: Boolean) {
+    val lines = ArrayList<BoardShape>()
+    val keys = ArrayList<ItemKey>()
+    val cutouts = PolygonSet()
+
+    fun add(key: ItemKey, line: BoardShape) {
+        lines += line
+        keys += key
+    }
+
+    /** The lines of a footprint are cutouts where they are closed and have some of its copper outside. */
+    fun add(handle: Int, footprint: Footprint) {
+        val own = footprint.drawings.indices.filter { i -> (footprint.drawings[i] as? BoardShape)?.isEdge == true }
+        if (own.isEmpty()) return
+        val placed = own.map { footprint.placed.drawings[it] as BoardShape }
+        val cut = outlinesOf(placed.map { it.graphic }, error, BoardOutline.REACH, keepsArcs)
+        if (cut.isWhole && (cut.area.outlineCount > 1 || footprint.placed.pads.any { hasCopperOutside(it, cut.area) })) {
+            cutouts.add(cut.area)
+        } else {
+            own.forEachIndexed { k, i -> add(ItemKey(handle, ItemKey.Part.DRAWING, i), placed[k]) }
+        }
+    }
+
+    private fun hasCopperOutside(pad: PlacedPad, area: PolygonSet): Boolean = pad.pad.stack.shapes.keys.any { layer ->
+        val copper = pad.area(layer, 0, FINE_ERROR, ErrorSide.INSIDE)
+        copper.forgetArcs()
+        copper.intersect(area.copy().also { it.forgetArcs() })
+        copper.isEmpty()
+    }
+}
+
+private val BoardShape.isEdge: Boolean get() = layer == Layer.EDGE_CUTS

@@ -6,6 +6,13 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.mirrored
+import dittotrace.geometry.resized
+import dittotrace.geometry.toReal
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min

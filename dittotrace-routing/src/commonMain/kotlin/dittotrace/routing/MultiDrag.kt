@@ -5,6 +5,16 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.pointAlong
+import dittotrace.geometry.remove
+import dittotrace.geometry.resized
+import dittotrace.geometry.reversed
+import dittotrace.geometry.signedLineDistance
+import dittotrace.geometry.slice
+import dittotrace.geometry.splitAt
 import kotlin.math.sign
 
 /** Drags several tracks next to each other, or both of a pair, so that they stay as far apart as they are. */

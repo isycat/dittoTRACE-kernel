@@ -172,7 +172,10 @@ internal class SpiceReader(text: String) {
         if (!scan.startsWith(INCLUDE, word)) return NONE
         val wordEnd = scan.word(word + INCLUDE.length).let { if (it == NONE) word + INCLUDE.length else it }
         val path = scan.separator(wordEnd)
-        if (path == NONE || scan.isEnd(path)) return NONE
+        return if (path == NONE || scan.isEnd(path)) NONE else includedPath(path, units)
+    }
+
+    private fun includedPath(path: Int, units: MutableList<SpiceUnit>?): Int {
         val quote = text[path]
         val closing = if (quote == '"' || quote == '\'') text.indexOf(quote, path + 1) else -1
         if (closing >= 0) {

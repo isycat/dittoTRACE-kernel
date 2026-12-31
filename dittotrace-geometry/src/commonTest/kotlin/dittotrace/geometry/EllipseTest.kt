@@ -1,7 +1,6 @@
 package dittotrace.geometry
 
 import dittotrace.maths.cos
-import dittotrace.maths.rounded
 import dittotrace.maths.sin
 import dittotrace.testkit.assertClose
 import kotlin.math.PI
@@ -71,7 +70,7 @@ class EllipseTest {
             val rot = Angle(angleDist())
             val e = Ellipse.of(center, r1, r2, rot)
             val analytic = e.box
-            val brute = bruteForceEllipseBBox(center, r1, r2, rot, Angle(0.0), Angle(360.0), false)
+            val brute = bruteForceEllipseBBox(e)
             assertTrue(abs(analytic.left - brute.left) <= 2)
             assertTrue(abs(analytic.right - brute.right) <= 2)
             assertTrue(abs(analytic.top - brute.top) <= 2)
@@ -94,14 +93,10 @@ class EllipseTest {
             val rot = Angle(angleDist())
             val start = Angle(angleDist())
             val end = Angle(start.degrees + sweepDist())
-            val e = Ellipse.arc(center, r1, r2, rot, start, end)
+            val e = Ellipse.arc(center, r1, r2, rot, start to end)
             val analytic = e.box
-            val brute = bruteForceEllipseBBox(center, r1, r2, rot, start, end, true)
-            if (abs(analytic.left - brute.left) > 2 || abs(analytic.right - brute.right) > 2 || abs(analytic.top - brute.top) > 2 ||
-                abs(analytic.bottom - brute.bottom) > 2
-            ) {
-                failures++
-            }
+            val brute = bruteForceEllipseBBox(e)
+            if (!areClose(analytic, brute)) failures++
         }
         assertEquals(0, failures)
     }
@@ -137,14 +132,14 @@ class EllipseTest {
     @Test
     fun semiCircleArcLength() {
         val r = 1000
-        val arc = Ellipse.arc(Point(0, 0), r, r, Angle(0.0), Angle(0.0), Angle(180.0))
+        val arc = Ellipse.arc(Point(0, 0), r, r, Angle(0.0), Angle(0.0) to Angle(180.0))
         assertClose(PI * r, arc.length, 1e-6)
     }
 
     @Test
     fun quarterCircleArcLength() {
         val r = 1000
-        val arc = Ellipse.arc(Point(0, 0), r, r, Angle(0.0), Angle(0.0), Angle(90.0))
+        val arc = Ellipse.arc(Point(0, 0), r, r, Angle(0.0), Angle(0.0) to Angle(90.0))
         assertClose(0.5 * PI * r, arc.length, 1e-6)
     }
 
@@ -170,7 +165,7 @@ class EllipseTest {
 
     @Test
     fun pointInsideArcAlwaysFalse() {
-        val arc = Ellipse.arc(Point(0, 0), 500, 300, Angle(0.0), Angle(0.0), Angle(180.0))
+        val arc = Ellipse.arc(Point(0, 0), 500, 300, Angle(0.0), Angle(0.0) to Angle(180.0))
         assertFalse(arc.contains(Point(0, 0)))
         assertFalse(arc.contains(Point(100, 50)))
     }
@@ -210,7 +205,7 @@ class EllipseTest {
 
     @Test
     fun convertToPolylineArcIsOpenWithCorrectEndpoints() {
-        val arc = Ellipse.arc(Point(0, 0), 1000, 500, Angle(0.0), Angle(0.0), Angle(180.0))
+        val arc = Ellipse.arc(Point(0, 0), 1000, 500, Angle(0.0), Angle(0.0) to Angle(180.0))
         val chain = arc.toPolyline(5)
         assertFalse(chain.isClosed)
         assertTrue((chain[0] - Point(1000, 0)).length <= 2)
@@ -236,185 +231,6 @@ class EllipseTest {
         val coarse = e.toPolyline(50).size
         val fine = e.toPolyline(5).size
         assertTrue(fine > coarse)
-    }
-
-    @Test
-    fun collideSegmentThroughClosedEllipse() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val s = Segment(Point(-1000, 0), Point(1000, 0))
-        val contact = Contact()
-        assertTrue(e.collides(s, 0, contact))
-        assertEquals(0, contact.distance)
-    }
-
-    @Test
-    fun collideSegmentEndpointInsideClosedEllipse() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val s = Segment(Point(0, 0), Point(2000, 0))
-        val contact = Contact()
-        assertTrue(e.collides(s, 0, contact))
-        assertEquals(0, contact.distance)
-    }
-
-    @Test
-    fun collideSegmentOutsideFar() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val s = Segment(Point(10000, 10000), Point(20000, 20000))
-        assertFalse(e.collides(s, 100))
-    }
-
-    @Test
-    fun collideSegmentNearMissWithinClearance() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val s = Segment(Point(-1000, 350), Point(1000, 350))
-        assertFalse(e.collides(s, 40))
-        val contact = Contact()
-        assertTrue(e.collides(s, 60, contact))
-        assertTrue(abs(contact.distance - 50) <= 2)
-    }
-
-    @Test
-    fun collideDegenerateSegmentAtCenter() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val s = Segment(Point(0, 0), Point(0, 0))
-        assertTrue(e.collides(s, 0))
-    }
-
-    @Test
-    fun collideDegenerateSegmentFarAway() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val s = Segment(Point(5000, 5000), Point(5000, 5000))
-        assertFalse(e.collides(s, 100))
-    }
-
-    @Test
-    fun collideSegmentVsRotatedEllipse() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(90.0))
-        val yAxis = Segment(Point(0, -1000), Point(0, 1000))
-        assertTrue(e.collides(yAxis, 0))
-        val crossing = Segment(Point(-1000, 350), Point(1000, 350))
-        assertTrue(e.collides(crossing, 0))
-    }
-
-    @Test
-    fun collideSegmentVsArcUpperHalf() {
-        val arc = Ellipse.arc(Point(0, 0), 500, 300, Angle(0.0), Angle(0.0), Angle(180.0))
-        val crossing = Segment(Point(300, -500), Point(300, 500))
-        assertTrue(arc.collides(crossing, 0))
-        val lower = Segment(Point(-600, -100), Point(600, -100))
-        assertFalse(arc.collides(lower, 50))
-        assertTrue(arc.collides(lower, 150))
-    }
-
-    @Test
-    fun collideCircleDegenerateAgreesWithShapeCircle() {
-        val r = 1000
-        val e = Ellipse.of(Point(0, 0), r, r, Angle(0.0))
-        val c = Disc(Point(0, 0), r)
-        val segments = listOf(
-            Segment(Point(2000, 0), Point(2500, 0)),
-            Segment(Point(-2000, 0), Point(2000, 0)),
-            Segment(Point(1100, 1100), Point(2000, 2000)),
-            Segment(Point(500, 500), Point(800, 800)),
-        )
-        for (s in segments) {
-            assertEquals(c.collides(s, 0), e.collides(s, 0))
-            assertEquals(c.collides(s, 100), e.collides(s, 100))
-        }
-    }
-
-    @Test
-    fun collideEllipseVsCircleOverlap() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val c = Disc(Point(400, 0), 200)
-        assertTrue(e.collides(c, 0))
-    }
-
-    @Test
-    fun collideEllipseVsCircleDisjoint() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val c = Disc(Point(2000, 2000), 100)
-        assertFalse(e.collides(c, 0))
-    }
-
-    @Test
-    fun collideEllipseVsRectContainsEllipse() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val r = Rectangle(Point(-2000, -2000), Point(4000, 4000))
-        assertTrue(e.collides(r, 0))
-    }
-
-    @Test
-    fun collideEllipseVsRectDisjoint() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val r = Rectangle(Point(2000, 2000), Point(100, 100))
-        assertFalse(e.collides(r, 0))
-    }
-
-    @Test
-    fun collideEllipseVsRectEdgeIntersects() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val r = Rectangle(Point(400, -100), Point(400, 200))
-        assertTrue(e.collides(r, 0))
-    }
-
-    @Test
-    fun collideEllipseVsLineChainIntersects() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val chain = Polyline()
-        chain.add(Point(-1000, 100))
-        chain.add(Point(1000, 100))
-        chain.add(Point(1000, 500))
-        assertTrue(e.collides(chain, 0))
-    }
-
-    @Test
-    fun collideEllipseInsideClosedChain() {
-        val chain = Polyline()
-        chain.add(Point(-2000, -2000))
-        chain.add(Point(2000, -2000))
-        chain.add(Point(2000, 2000))
-        chain.add(Point(-2000, 2000))
-        chain.isClosed = true
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        assertTrue(e.collides(chain, 0))
-    }
-
-    @Test
-    fun collideEllipseVsArcOverlap() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val arc = Arc.about(Point(0, 0), Point(400, 0), Angle(180.0), 0)
-        assertTrue(e.collides(arc, 0))
-    }
-
-    @Test
-    fun collideEllipseVsEllipseOverlap() {
-        val a = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val b = Ellipse.of(Point(400, 0), 400, 200, Angle(0.0))
-        assertTrue(a.collides(b, 0))
-    }
-
-    @Test
-    fun collideEllipseVsEllipseDisjoint() {
-        val a = Ellipse.of(Point(0, 0), 500, 300, Angle(0.0))
-        val b = Ellipse.of(Point(3000, 3000), 400, 200, Angle(0.0))
-        assertFalse(a.collides(b, 0))
-    }
-
-    @Test
-    fun collideEllipseInsideAnotherEllipse() {
-        val big = Ellipse.of(Point(0, 0), 2000, 1500, Angle(0.0))
-        val small = Ellipse.of(Point(0, 0), 200, 100, Angle(0.0))
-        assertTrue(big.collides(small, 0))
-    }
-
-    @Test
-    fun collideEllipseVsRect() {
-        val e = Ellipse.of(Point(0, 0), 500, 300, Angle.ZERO)
-        val r = Rectangle(Point(400, 0), Point(200, 200))
-        val contact = Contact()
-        assertTrue(e.collides(r, 0, contact))
-        assertEquals(0, contact.distance)
     }
 
     @Test
@@ -494,7 +310,7 @@ class EllipseTest {
 
     @Test
     fun mirrorArcSwapsAndReflectsSweep() {
-        var arc = Ellipse.arc(Point(0, 0), 500, 300, Angle(0.0), Angle(30.0), Angle(150.0))
+        var arc = Ellipse.arc(Point(0, 0), 500, 300, Angle(0.0), Angle(30.0) to Angle(150.0))
         arc = arc.mirrored(Point(0, 0), Flip.LEFT_RIGHT)
         assertClose(30.0, arc.startAngle.degrees, 1e-6)
         assertClose(150.0, arc.endAngle.degrees, 1e-6)
@@ -502,7 +318,7 @@ class EllipseTest {
 
     @Test
     fun mirrorArcAsymmetricSwapsSweep() {
-        var arc = Ellipse.arc(Point(0, 0), 500, 300, Angle(0.0), Angle(20.0), Angle(80.0))
+        var arc = Ellipse.arc(Point(0, 0), 500, 300, Angle(0.0), Angle(20.0) to Angle(80.0))
         arc = arc.mirrored(Point(0, 0), Flip.LEFT_RIGHT)
         assertClose(100.0, arc.startAngle.degrees, 1e-6)
         assertClose(160.0, arc.endAngle.degrees, 1e-6)
@@ -550,40 +366,8 @@ class EllipseTest {
     }
 
     @Test
-    fun crossCheckSegmentCollideAgainstTessellation() {
-        val random = Random(9999)
-        fun centerDist() = random.nextInt(-5000, 5000 + 1)
-        fun radiusDist() = random.nextInt(100, 1500 + 1)
-        fun angleDist() = random.nextDouble(0.0, 360.0)
-        fun segDist() = random.nextInt(-8000, 8000 + 1)
-        val n = 5000
-        val clearance = 50
-        var mismatches = 0
-        for (i in 0 until n) {
-            val ec = Point(centerDist(), centerDist())
-            val r1 = radiusDist()
-            val r2 = radiusDist()
-            val rot = Angle(angleDist())
-            val e = Ellipse.of(ec, r1, r2, rot)
-            val s = Segment(Point(segDist(), segDist()), Point(segDist(), segDist()))
-            val analyticCollide = e.collides(s, clearance)
-            val chain = e.toPolyline(2)
-            var bruteCollide = chain.collides(s, clearance)
-            if (!bruteCollide && !e.isArc) {
-                if (e.contains(s.a) || e.contains(s.b)) {
-                    bruteCollide = true
-                }
-            }
-            if (analyticCollide != bruteCollide) {
-                mismatches++
-            }
-        }
-        assertTrue(mismatches <= n / 100)
-    }
-
-    @Test
     fun normalizeArcAnglesOnSwap() {
-        val e = Ellipse.arc(Point(0, 0), 20, 50, Angle(0.0), Angle(30.0), Angle(120.0))
+        val e = Ellipse.arc(Point(0, 0), 20, 50, Angle(0.0), Angle(30.0) to Angle(120.0))
         assertEquals(50, e.majorRadius)
         assertEquals(20, e.minorRadius)
         assertClose(90.0, e.rotation.degrees, 1e-6)
@@ -604,7 +388,7 @@ class EllipseTest {
 
     @Test
     fun fullSweepAngleInSweep() {
-        val e = Ellipse.arc(Point(0, 0), 100, 50, Angle(0.0), Angle(0.0), Angle(360.0))
+        val e = Ellipse.arc(Point(0, 0), 100, 50, Angle(0.0), Angle(0.0) to Angle(360.0))
         assertTrue(e.collides(Segment(Point(100, 0), Point(100, 0)), 1))
         assertTrue(e.collides(Segment(Point(0, 50), Point(0, 50)), 1))
         assertTrue(e.collides(Segment(Point(-100, 0), Point(-100, 0)), 1))
@@ -640,84 +424,17 @@ class EllipseTest {
         assertFalse(e.contains(Point(80, 0)))
         assertTrue(e.contains(Point(0, 80)))
     }
-
-    @Test
-    fun intersectEllipseWithEllipse() {
-        val first = Ellipse.of(Point(0, 0), 2000000, 1000000, Angle.ZERO)
-        val second = Ellipse.of(Point(0, 0), 2000000, 1000000, Angle.QUARTER)
-        val points = first.crossings(second)
-        assertEquals(4, points.size)
-        val offset = (2000000.0 / sqrt(5.0)).rounded()
-        for (sx in listOf(-1, 1)) {
-            for (sy in listOf(-1, 1)) {
-                assertTrue(
-                    containsPointNear(points, Point(sx * offset, sy * offset)),
-                    "no crossing near " + sx * offset + ", " + sy * offset,
-                )
-            }
-        }
-    }
-
-    @Test
-    fun intersectEllipseWithOffsetCircle() {
-        val ellipse = Ellipse.of(Point(0, 0), 2000000, 1000000, Angle.ZERO)
-        val circle = Circle(Point(0, 300000), 1500000)
-        val points = ellipse.crossings(circle)
-        assertEquals(4, points.size)
-        for (point in points) {
-            assertTrue(ellipse.squaredDistanceTo(point, true) <= 4, "point " + point.x + ", " + point.y + " is off the ellipse")
-            val radial = abs(circle.center.distanceTo(point) - circle.radius)
-            assertTrue(radial <= 2.0, "point " + point.x + ", " + point.y + " is off the circle")
-        }
-    }
-
-    @Test
-    fun intersectEllipseWithSegment() {
-        val ellipse = Ellipse.of(Point(0, 0), 2000000, 1000000, Angle.ZERO)
-        val seg = Segment(Point(-3000000, 0), Point(3000000, 0))
-        val points = ellipse.crossings(seg)
-        assertEquals(2, points.size)
-        assertTrue(containsPointNear(points, Point(-2000000, 0)))
-        assertTrue(containsPointNear(points, Point(2000000, 0)))
-    }
-
-    @Test
-    fun intersectEllipseWithEllipticalArc() {
-        val ellipse = Ellipse.of(Point(0, 0), 2000000, 1000000, Angle.ZERO)
-        val arc = Ellipse.arc(Point(0, 0), 2000000, 1000000, Angle.QUARTER, Angle.ZERO, Angle.QUARTER)
-        val points = ellipse.crossings(arc)
-        val offset = (2000000.0 / sqrt(5.0)).rounded()
-        assertEquals(1, points.size)
-        assertTrue(containsPointNear(points, Point(-offset, offset)))
-    }
-
-    @Test
-    fun intersectionVisitorHandlesEllipses() {
-        val first = Ellipse.of(Point(0, 0), 2000000, 1000000, Angle.ZERO)
-        val second = Ellipse.of(Point(0, 0), 2000000, 1000000, Angle.QUARTER)
-        val circle = Circle(Point(0, 300000), 1500000)
-        assertEquals(4, first.meetings(second).size)
-        assertEquals(4, first.meetings(circle).size)
-        assertEquals(4, circle.meetings(first).size)
-    }
 }
 
-private fun bruteForceEllipseBBox(
-    center: Point,
-    majorR: Int,
-    minorR: Int,
-    rotation: Angle,
-    startAngle: Angle,
-    endAngle: Angle,
-    isArc: Boolean,
-    nSamples: Int = 10000,
-): Box {
-    val a = majorR.toDouble()
-    val b = minorR.toDouble()
+private fun bruteForceEllipseBBox(ellipse: Ellipse, nSamples: Int = 10000): Box {
+    val center = ellipse.center
+    val rotation = ellipse.rotation
+    val a = ellipse.majorRadius.toDouble()
+    val b = ellipse.minorRadius.toDouble()
     val cp = cos(rotation.radians)
     val sp = sin(rotation.radians)
-    val tStart = if (isArc) startAngle.radians else 0.0
-    var tEnd = if (isArc) endAngle.radians else 2.0 * PI
+    val tStart = if (ellipse.isArc) ellipse.startAngle.radians else 0.0
+    var tEnd = if (ellipse.isArc) ellipse.endAngle.radians else 2.0 * PI
     if (tEnd < tStart) {
         tEnd += 2.0 * PI
     }
@@ -743,4 +460,6 @@ private fun bruteForceEllipseBBox(
     return Box(ix, iy, ex, ey)
 }
 
-private fun containsPointNear(points: List<Point>, expected: Point): Boolean = points.any { it.distanceTo(expected) <= 2 }
+/** Whether no side of the two boxes is more than 2 apart. */
+private fun areClose(a: Box, b: Box): Boolean =
+    listOf(a.left - b.left, a.right - b.right, a.top - b.top, a.bottom - b.bottom).all { abs(it) <= 2 }

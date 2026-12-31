@@ -13,6 +13,14 @@ import dittotrace.geometry.Segment
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.add
+import dittotrace.geometry.crossings
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.lineDistance
+import dittotrace.geometry.nearestCornerTo
+import dittotrace.geometry.outline
+import dittotrace.geometry.resized
+import dittotrace.geometry.reversed
 import dittotrace.geometry.simplify
 import dittotrace.maths.rounded
 import kotlin.math.abs
@@ -82,9 +90,8 @@ private fun discHull(center: Point, radius: Int, clearance: Int) = octagonalHull
 private fun Polyline.around(p: Point): Polyline = if (segment(0).side(p) < 0) reversed() else this
 
 fun arcHull(arc: Arc, clearance: Int): Polyline {
-    if (abs(arc.sweep.degrees) > 180.0 &&
-        (arc.end - arc.start).length < clearance
-    ) {
+    val isMoreThanHalf = abs(arc.sweep.degrees) > 180.0
+    if (isMoreThanHalf && (arc.end - arc.start).length < clearance) {
         return discHull(arc.center, arc.radius.rounded(), clearance)
     }
     val d = arc.width / 2 + clearance + Arc.FINE_ERROR
@@ -128,9 +135,12 @@ private fun Polyline.addEnd(end: Point, way: Point, d: Int, x: Int, isStart: Boo
     }
 }
 
+/** The part of the clearance that the shortest track with an exact hull is longer than. */
+private const val EXACT_SHARE = 10
+
 /** Whether a track piece is long enough, against [clearance], for its hull to follow its direction exactly. */
 internal fun hasExactHull(piece: ThickSegment, clearance: Int): Boolean =
-    piece.segment.a != piece.segment.b && piece.segment.length > clearance / 10
+    piece.segment.a != piece.segment.b && piece.segment.length > clearance / EXACT_SHARE
 
 private fun isNearlyStraight(segment: Segment): Boolean {
     val dx = abs(segment.b.x - segment.a.x)

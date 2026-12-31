@@ -78,17 +78,8 @@ class SchematicChecks(
         val chains = chainFinder.find(symbols, nets)
         val chainClasses = chains.patterns(schematic.settings.netClasses)
         val classes = NetClassFinder(nets.withLabelClasses(schematic.settings.netClasses), chainClasses)
-        val design =
-            Design(
-                nets,
-                chains,
-                settings,
-                symbols,
-                SchematicTexts(symbols, surroundings, nets.facts(classes)),
-                known,
-                knownModels,
-                totals,
-            )
+        val texts = SchematicTexts(symbols, surroundings, nets.facts(classes))
+        val design = Design(Wiring(nets, chains, totals), settings, symbols, texts, known, knownModels)
         val places = schematic.hierarchy.places.filter { schematic.fileAt(it) != null }
         val before = last?.takeIf {
             it.schematic.hierarchy === schematic.hierarchy && it.schematic.settings === schematic.settings && it.settings == settings &&

@@ -316,13 +316,15 @@ class ConnectivityTest {
         val nets = netsOf(schematic)
         val symbols = PlacedSymbols(schematic)
         val classes = schematic.settings.netClasses
-        val texts = SchematicTexts(symbols, StoppedClock, nets.facts(NetClassFinder(nets.withLabelClasses(classes))))
+        val facts = nets.facts(NetClassFinder(nets.withLabelClasses(classes)))
+        val texts = SchematicTexts(symbols, StoppedClock, facts)
         val part = symbols.all.single { symbols.reference(it) == "R8" }
         assertEquals(
             "/NET_2 NET_2 CLASS_COMPLETE",
             texts.shown("\${NET_NAME(1)} \${SHORT_NET_NAME(1)} \${NET_CLASS(1)}", TextOwner.OfSymbol(part)),
         )
         val label = schematic.labelled("NET_2")
+        assertEquals("CLASS_COMPLETE", facts.classOf(part.place, label.id)?.name)
         assertEquals("/NET_2 NET_2", texts.shown("\${NET_NAME} \${SHORT_NET_NAME}", TextOwner.OfLabel(part.place, label)))
     }
 

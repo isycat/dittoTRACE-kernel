@@ -16,13 +16,25 @@ import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
 import dittotrace.files.KicadReader
 import dittotrace.files.Word
+import dittotrace.files.anyId
+import dittotrace.files.anyText
 import dittotrace.files.embeddedFiles
+import dittotrace.files.int
+import dittotrace.files.knowBars
+import dittotrace.files.lists
+import dittotrace.files.onlyFlag
+import dittotrace.files.onlyInt
+import dittotrace.files.onlyLength
+import dittotrace.files.onlyText
+import dittotrace.files.open
 import dittotrace.files.paper
 import dittotrace.files.titleBlock
+import dittotrace.files.unexpected
 import dittotrace.model.EmbeddedFiles
 import dittotrace.model.Layer
 import dittotrace.model.Table
 import dittotrace.model.Uuid
+import dittotrace.syntax.int
 
 /** What was read from a file, and what of the file could not be. */
 class ReadResult<T>(val value: T, val warnings: List<String>)

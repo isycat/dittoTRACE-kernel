@@ -5,6 +5,11 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.isNearlyParallelTo
+import dittotrace.geometry.lineProjection
+import dittotrace.geometry.position
+import dittotrace.geometry.resized
 import dittotrace.maths.rescale
 
 /** The gaps between the tracks of a pair that count as coupled. */
@@ -27,17 +32,11 @@ data class PairForm(
     fun withGap(gap: Int): PairForm = copy(gap = gap, gaps = gaps.copy(preferred = gap))
 }
 
-/** Two straight sides of a pair that run next to each other, and the parts of them that do. */
-class CoupledSides(
-    val positive: Segment,
-    val wholePositive: Segment,
-    val positiveIndex: Int,
-    val negative: Segment,
-    val wholeNegative: Segment,
-    val negativeIndex: Int,
-    val positivePiece: LinkedItem?,
-    val negativePiece: LinkedItem?,
-)
+/** The [part] of a [whole] straight side that runs next to one of the other track, and the [piece] of a world that the side is. */
+class CoupledSide(val part: Segment, val whole: Segment, val index: Int, val piece: LinkedItem?)
+
+/** Two straight sides of a pair that run next to each other. */
+class CoupledSides(val positive: CoupledSide, val negative: CoupledSide)
 
 /** The two tracks of a differential pair, perhaps with a via at the end of each. */
 class DiffPair(var positive: Polyline, var negative: Polyline, var form: PairForm = PairForm()) {
@@ -55,10 +54,10 @@ class DiffPair(var positive: Polyline, var negative: Polyline, var form: PairFor
     var negativeNet: Int = NoNet.NEVER
     var layers: LayerRange = LayerRange.of(0)
     var source: PlacedItem? = null
-    private var positiveTrack = Line(Polyline(), 0, layers, positiveNet)
-    private var negativeTrack = Line(Polyline(), 0, layers, negativeNet)
-    private var positiveVia: RoutedVia? = null
-    private var negativeVia: RoutedVia? = null
+    internal var positiveTrack = Line(Polyline(), 0, layers, positiveNet)
+    internal var negativeTrack = Line(Polyline(), 0, layers, negativeNet)
+    internal var positiveVia: RoutedVia? = null
+    internal var negativeVia: RoutedVia? = null
 
     val hasVias: Boolean get() = positiveVia != null
     val isEmpty: Boolean get() = positive.segmentCount == 0 || negative.segmentCount == 0
@@ -129,100 +128,15 @@ class DiffPair(var positive: Polyline, var negative: Polyline, var form: PairFor
     val skew: Long get() = positive.length - negative.length
     val length: Double get() = (positive.length.toDouble() + negative.length.toDouble()) / 2.0
 
-    /** What a pair that goes on from here starts at. */
-    fun ends(): PairEnds {
-        val firstVia = positiveVia
-        val secondVia = negativeVia
-        if (firstVia != null && secondVia != null) return PairEnds(firstVia, secondVia, firstVia.at, secondVia.at)
-        val first = positiveLine
-        val second = negativeLine
-        fun last(line: Line) = line.path.segment(line.path.segmentCount - 1)
-        return PairEnds(
-            if (first.isLinked) first.links.last() else RoutedSegment.of(first, last(first)),
-            if (first.isLinked) second.links.last() else RoutedSegment.of(second, last(second)),
-            last(first).b,
-            last(second).b,
-        )
-    }
-
-    /** The straight sides that run next to each other within [gaps], or with null anywhere up to a small share of the width. */
-    fun coupledSides(gaps: GapRange? = form.gaps): List<CoupledSides> {
-        var range = gaps ?: GapRange(0, null, (form.width * COUPLED_SHARE).toInt())
-        val preferred = range.preferred ?: range.least ?: 0
-        range = GapRange(range.least ?: (preferred - GAP_SLACK), range.preferred, range.most ?: (preferred + GAP_SLACK))
-        val sides = ArrayList<CoupledSides>()
-        for (i in 0 until positive.segmentCount) {
-            if (positive.isArcSegment(i)) continue
-            for (j in 0 until negative.segmentCount) {
-                if (negative.isArcSegment(j)) continue
-                val first = positive.segment(i)
-                val second = negative.segment(j)
-                if (!first.isNearlyParallelTo(second, PARALLEL_SLACK) || first.distanceTo(second) - form.width !in range) continue
-                val (nearFirst, nearSecond) = first.commonWith(second) ?: continue
-                val firstPiece = positiveTrack.pieceAlong(first)
-                val secondPiece = negativeTrack.pieceAlong(second)
-                sides += CoupledSides(nearFirst, first, i, nearSecond, second, j, firstPiece, secondPiece)
-            }
-        }
-        return sides
-    }
-
     /** How much of the way the tracks are next to each other. */
-    fun coupledLength(): Double = coupledSides().sumOf { it.positive.length.toDouble() }
-
-    /** The gap that the tracks keep for most of their way. */
-    fun usualGap(): Int {
-        val lengths = HashMap<Int, Int>()
-        for (sides in coupledSides()) {
-            val first = sides.positivePiece as? RoutedSegment ?: continue
-            val second = sides.negativePiece as? RoutedSegment ?: continue
-            val gap = sides.negative.lineDistance(sides.positive.a) - (first.width + second.width) / 2
-            val known = lengths.keys.filter { it >= gap - SAME_GAP && it < gap + SAME_GAP }.minOrNull() ?: gap
-            lengths[known] = (lengths[known] ?: 0) + sides.negative.length
-        }
-        return lengths.entries.sortedBy { it.key }.maxByOrNull { it.value }?.key ?: 0
-    }
-
-    /** Where a pair can branch off that starts next to [p] on [start], a piece of one of the tracks. */
-    fun endsNear(start: RoutedSegment, p: Point): PairEnds {
-        val startsOnNegative = negativeLine.isLinkedTo(start)
-        val own = if (startsOnNegative) negativeLine else positiveLine
-        val other = if (startsOnNegative) positiveLine else negativeLine
-        val at = own.path.nearestPoint(p)
-        val sides = coupledSides()
-        for (side in sides) {
-            if (side.negative.contains(at)) {
-                return PairEnds(side.positivePiece, side.negativePiece, side.positive.lineProjection(at), at)
-            }
-            if (side.positive.contains(at)) {
-                return PairEnds(side.positivePiece, side.negativePiece, at, side.negative.lineProjection(at))
-            }
-        }
-        for (side in sides) {
-            val first = positiveLine.path.segment(side.positiveIndex)
-            val second = negativeLine.path.segment(side.negativeIndex)
-            if (Direction.of(first) != Direction.of(second)) continue
-            if (second.contains(at)) {
-                return PairEnds(side.positivePiece, side.negativePiece, first.nearestPoint(first.lineProjection(at)), at)
-            }
-            if (first.contains(at)) {
-                return PairEnds(side.positivePiece, side.negativePiece, at, second.nearestPoint(second.lineProjection(at)))
-            }
-        }
-        val nearest = other.path.nearestPoint(at)
-        return if (startsOnNegative) {
-            PairEnds(other.pieceThrough(nearest), own.pieceThrough(at), nearest, at)
-        } else {
-            PairEnds(own.pieceThrough(at), other.pieceThrough(nearest), at, nearest)
-        }
-    }
+    fun coupledLength(): Double = coupledSides().sumOf { it.positive.part.length.toDouble() }
 
     companion object {
         /** How far apart the ends of two parallel sides may be, off their lines. */
         internal const val PARALLEL_SLACK = 10
-        private const val COUPLED_SHARE = 0.05
-        private const val GAP_SLACK = 10_000
-        private const val SAME_GAP = 100
+        internal const val COUPLED_SHARE = 0.05
+        internal const val GAP_SLACK = 10_000
+        internal const val SAME_GAP = 100
     }
 }
 
@@ -290,13 +204,13 @@ data class PairEnds(
     /** The place between the two, and the way on from there that goes towards [cursor]; null where these are just places. */
     fun orientation(cursor: Point): Pair<Point, Point>? {
         if (positive == null || negative == null) return null
-        val anchor = if (positive is RoutedSegment && negative is RoutedSegment) 1 else 0
+        val areSegments = positive is RoutedSegment && negative is RoutedSegment
+        val anchor = if (areSegments) 1 else 0
         val first = positive.anchor(anchor)
         val second = negative.anchor(anchor)
         val middle = (first + second) / 2
-        if (positive is RoutedSegment && negative is RoutedSegment && !positive.segment.isPoint && !negative.segment.isPoint &&
-            positive.segment.isNearlyParallelTo(negative.segment)
-        ) {
+        val haveWays = areSegments && !positive.segment.isPoint && !negative.segment.isPoint
+        if (haveWays && positive.segment.isNearlyParallelTo(negative.segment)) {
             return middle to (positive.segment.b - positive.segment.a).resized((first - second).length)
         }
         val way = (first - second).perpendicular

@@ -6,6 +6,7 @@ import dittotrace.board.BoardShape
 import dittotrace.board.Constraint
 import dittotrace.drawing.Figure
 import dittotrace.geometry.Segment
+import dittotrace.geometry.toReal
 import dittotrace.model.Uuid
 
 private val BoardItem.shape: Figure? get() = (this as? BoardShape)?.figure

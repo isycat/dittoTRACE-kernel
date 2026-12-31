@@ -8,6 +8,9 @@ import dittotrace.board.Generator.Text
 import dittotrace.board.Via
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
 
 /** A field of vias in [outline] that ties the zones of one net together on all layers, or that fences in the tracks of another. */
 data class ViaStitch(
@@ -75,19 +78,6 @@ data class ViaStitch(
         return emptyPlaces.any { it.squaredDistanceTo(cell) < reach.toLong() * reach }
     }
 
-    internal fun shiftOfRow(row: Int, pitch: Int): Int = if (layout == Layout.STAGGERED && row and 1 == 1) pitch / 2 else 0
-
-    /** This on the grid that the [vias] are on, which may have been moved since the field was made. */
-    internal fun onGridOf(vias: List<Via>): ViaStitch {
-        val pitch = pitch ?: return this
-        val moved = vias.find { place(cell(it.at)) != it.at } ?: return this
-        val y = moved.at.y.mod(pitch)
-        val row = (moved.at.y - y) / pitch
-        return copy(gridShift = Point((moved.at.x - shiftOfRow(row, pitch)).mod(pitch), y))
-    }
-
-    internal fun hasGridOf(other: ViaStitch): Boolean = layout == other.layout && isGuard == other.isGuard && pitch == other.pitch
-
     /** What [old], or a new generator with its values, is with the values of this field. */
     fun addTo(old: Generator): Generator = old.copy(
         type = TYPE,
@@ -134,3 +124,16 @@ data class ViaStitch(
         }
     }
 }
+
+internal fun ViaStitch.shiftOfRow(row: Int, pitch: Int): Int = if (layout == ViaStitch.Layout.STAGGERED && row and 1 == 1) pitch / 2 else 0
+
+/** This on the grid that the [vias] are on, which may have been moved since the field was made. */
+internal fun ViaStitch.onGridOf(vias: List<Via>): ViaStitch {
+    val pitch = pitch ?: return this
+    val moved = vias.find { place(cell(it.at)) != it.at } ?: return this
+    val y = moved.at.y.mod(pitch)
+    val row = (moved.at.y - y) / pitch
+    return copy(gridShift = Point((moved.at.x - shiftOfRow(row, pitch)).mod(pitch), y))
+}
+
+internal fun ViaStitch.hasGridOf(other: ViaStitch): Boolean = layout == other.layout && isGuard == other.isGuard && pitch == other.pitch

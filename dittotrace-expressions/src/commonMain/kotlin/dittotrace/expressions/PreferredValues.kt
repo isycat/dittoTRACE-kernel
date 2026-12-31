@@ -41,5 +41,8 @@ internal object PreferredValues {
         }
     }
 
-    private fun scaled(value: Int, decade: Int) = value / 100.0 * 10.0.pow(decade)
+    private fun scaled(value: Int, decade: Int): Double {
+        val digits = value / 100.0
+        return digits * 10.0.pow(decade)
+    }
 }

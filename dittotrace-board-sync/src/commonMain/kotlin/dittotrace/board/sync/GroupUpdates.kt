@@ -72,19 +72,24 @@ internal class GroupUpdates(board: Board, private val log: UpdateLog) {
         }
         for (id in groups.keys.toList()) design.group(id)?.let { rename(id, it) }
         for (id in groups.keys.toList()) {
-            val wanted = design.group(id)?.let(design::parentOf)?.id?.takeIf { it != id }
-            val current = parents[id]
-            if (design.group(id) == null || current == wanted) continue
-            val name = groups.getValue(id).name
-            // A group that the schematic does not know was made on the board and keeps what it has.
-            if (current != null && (wanted != null || design.group(current) != null)) {
-                if (wanted == null) log.did("Removed group '$name' from group '${groups.getValue(current).name}'.")
-                takeOut(id, current)
-            }
-            if (wanted != null) {
-                log.did("Added group '$name' to group '${groups.getValue(wanted).name}'.")
-                putIn(id, wanted)
-            }
+            val group = design.group(id) ?: continue
+            move(id, design.parentOf(group)?.id?.takeIf { it != id })
+        }
+    }
+
+    /** Puts group [id] into the [wanted] one, or into none. */
+    private fun move(id: Uuid, wanted: Uuid?) {
+        val current = parents[id]
+        if (current == wanted) return
+        val name = groups.getValue(id).name
+        // A group that the schematic does not know was made on the board and keeps what it has.
+        if (current != null && (wanted != null || design.group(current) != null)) {
+            if (wanted == null) log.did("Removed group '$name' from group '${groups.getValue(current).name}'.")
+            takeOut(id, current)
+        }
+        if (wanted != null) {
+            log.did("Added group '$name' to group '${groups.getValue(wanted).name}'.")
+            putIn(id, wanted)
         }
     }
 

@@ -1,5 +1,6 @@
 package dittotrace.schematic.view
 
+import dittotrace.drawing.Color
 import dittotrace.drawing.Figure
 import dittotrace.drawing.Fill
 import dittotrace.drawing.Graphic
@@ -79,7 +80,7 @@ internal class Sketch(val isDimmed: Boolean = false) {
     fun line(layer: Layer, a: Point, b: Point, stroke: Stroke) = add(layer, Figure.Segment(a, b), stroke)
 
     /** A figure without an outline. */
-    fun area(layer: Layer, figure: Figure) = add(layer, figure, NO_LINE, SOLID)
+    fun area(layer: Layer, figure: Figure, color: Color = Color.UNSPECIFIED) = add(layer, figure, NO_LINE.copy(color = color), SOLID)
 
     fun area(layer: Layer, box: Box) = area(layer, Figure.Rectangle(box.origin, box.end))
 

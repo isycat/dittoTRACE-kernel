@@ -31,15 +31,18 @@ internal abstract class ItemCheck : Check() {
     /** Whether it asks what is joined to an item, and what is joined to that. */
     open val readsJoints: Boolean get() = false
 
-    /** Whether what it finds for [item] depends on all that is within [reach] of it. */
-    open fun watches(item: PlacedItem): Boolean = false
-
-    /** The layers on which a change of [item] matters to those near it. */
-    open fun layersTouched(item: PlacedItem, scope: CheckScope): LayerSet = item.layers
-
     open fun reach(scope: CheckScope): Int = 0
 
     abstract fun check(item: PlacedItem, desk: Desk)
+}
+
+/** An item check whose verdict on an item depends on others that are within [reach] of it, and not only on pairs with them. */
+internal abstract class WatchfulCheck : ItemCheck() {
+    /** Whether it looks around [item]. */
+    abstract fun watches(item: PlacedItem): Boolean
+
+    /** The layers on which a change of [item] matters to those near it. */
+    abstract fun layersTouched(item: PlacedItem, scope: CheckScope): LayerSet
 }
 
 /** Looks at one net after the other. What it finds may only depend on what is joined in the net. */
@@ -47,15 +50,15 @@ internal abstract class NetCheck : Check() {
     abstract fun check(net: Int, desk: Desk)
 }
 
-/** The copper of [net], or of all nets where that is [Desk.NO_NET], on [layer]. */
-internal data class Spread(val net: Int, val layer: Layer)
-
-/** Looks at the copper of a layer together. What it finds may only depend on the items there, and what is joined to them. */
-internal abstract class LayerCheck : Check() {
-    /** Whether each net is looked at by itself. Else what has no net counts as well. */
+/** Looks at one piece of copper on a layer after the other. What it finds may only depend on the items there. */
+internal abstract class CopperCheck : Check() {
+    /** Whether only things of one net make a piece. */
     abstract val isByNet: Boolean
 
-    abstract fun check(spread: Spread, items: List<PlacedItem>, desk: Desk)
+    /** How near things are to each other that belong to one piece, which is the more, the fewer and larger pieces there are. */
+    abstract fun reach(scope: CheckScope): Int
+
+    abstract fun check(piece: CopperPiece, desk: Desk)
 }
 
 /** Looks at the board as a whole. */

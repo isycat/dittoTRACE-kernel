@@ -10,20 +10,16 @@ private val INFIX_SCALES = mapOf(
 )
 private val SCALES = INFIX_SCALES + mapOf('a' to 1e-18, 'f' to 1e-15, 'P' to 1e15, 'E' to 1e18)
 private val VALUE_UNITS = setOf("f", "hz", "ω", "w", "v", "a", "h", "s", "m")
-private const val MILS = 0.0000254
-private const val INCHES = 0.0254
+private val LENGTH_UNITS = mapOf("m" to 1.0, "mils" to 0.0000254, "in" to 0.0254)
 
 /** What letter [c] scales a value by where it stands in for the decimal point; null for other letters. */
 fun infixScale(c: Char): Double? = INFIX_SCALES[c]
 
 /** What the ending [text] of a value, such as `kHz`, multiplies it by; null where it is no unit. */
 fun scaleOf(text: String): Double? {
-    when (text.trimEnd()) {
-        "" -> return null
-        "m" -> return 1.0
-        "mils" -> return MILS
-        "in" -> return INCHES
-    }
+    val whole = text.trimEnd()
+    if (whole.isEmpty()) return null
+    LENGTH_UNITS[whole]?.let { return it }
     val scale = SCALES[text[0]]
     val unit = (if (scale == null) text else text.substring(1)).trimEnd()
     return if (unit.isEmpty() || unit.lowercase() in VALUE_UNITS) scale ?: 1.0 else null

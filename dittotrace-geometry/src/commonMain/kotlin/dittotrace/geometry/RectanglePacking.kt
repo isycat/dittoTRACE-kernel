@@ -28,7 +28,7 @@ fun packed(sizes: List<Point>): List<Point> {
             check(spaces.fit(best.first, best.second) { i, at -> places[i] = at })
             return places
         }
-        side += side / 5 + 1
+        side += side / GROWTH + 1
     }
 }
 
@@ -94,3 +94,6 @@ private class Spaces(private val sizes: List<Point>) {
         return best ?: most.takeIf { fit(order, bin(most)) }
     }
 }
+
+/** A bin that is too small grows by one part in this many. */
+private const val GROWTH = 5

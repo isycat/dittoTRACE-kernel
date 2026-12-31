@@ -16,15 +16,15 @@ class BoxIndex private constructor(
 
     @PublishedApi
     internal fun meets(level: Int, index: Int, box: Box): Boolean {
-        val at = 4 * (levelStarts[level] + index)
-        return bounds[at] <= box.right && bounds[at + 2] >= box.left && bounds[at + 1] <= box.bottom && bounds[at + 3] >= box.top
+        val at = SIDES * (levelStarts[level] + index)
+        return bounds[at] <= box.right && bounds[at + 2] >= box.left && bounds[at + 1] <= box.bottom && bounds[at + BOTTOM] >= box.top
     }
 
     @PublishedApi
     internal fun gap(level: Int, index: Int, box: Box): Long {
-        val at = 4 * (levelStarts[level] + index)
+        val at = SIDES * (levelStarts[level] + index)
         val dx = maxOf(bounds[at].toLong() - box.right, box.left.toLong() - bounds[at + 2], 0L)
-        val dy = maxOf(bounds[at + 1].toLong() - box.bottom, box.top.toLong() - bounds[at + 3], 0L)
+        val dy = maxOf(bounds[at + 1].toLong() - box.bottom, box.top.toLong() - bounds[at + BOTTOM], 0L)
         // Past this the square of a distance does not fit; such boxes are far from anything asked for.
         return if (dx > FAR || dy > FAR) Long.MAX_VALUE else dx * dx + dy * dy
     }
@@ -78,6 +78,13 @@ class BoxIndex private constructor(
     }
 
     companion object {
+        /** The numbers that a box takes: left, top, right and bottom. */
+        @PublishedApi
+        internal const val SIDES: Int = 4
+
+        @PublishedApi
+        internal const val BOTTOM: Int = 3
+
         @PublishedApi
         internal const val NODE_SIZE: Int = 16
 
@@ -86,13 +93,13 @@ class BoxIndex private constructor(
 
         /** An index of [count] boxes, each the smallest around two corners. */
         inline fun of(count: Int, corners: (Int, (Point, Point) -> Unit) -> Unit): BoxIndex {
-            val bounds = IntArray(4 * count)
+            val bounds = IntArray(SIDES * count)
             for (i in 0 until count) {
                 corners(i) { a, b ->
-                    bounds[4 * i] = minOf(a.x, b.x)
-                    bounds[4 * i + 1] = minOf(a.y, b.y)
-                    bounds[4 * i + 2] = maxOf(a.x, b.x)
-                    bounds[4 * i + 3] = maxOf(a.y, b.y)
+                    bounds[SIDES * i] = minOf(a.x, b.x)
+                    bounds[SIDES * i + 1] = minOf(a.y, b.y)
+                    bounds[SIDES * i + 2] = maxOf(a.x, b.x)
+                    bounds[SIDES * i + BOTTOM] = maxOf(a.y, b.y)
                 }
             }
             return of(bounds)
@@ -108,7 +115,7 @@ class BoxIndex private constructor(
 
         @PublishedApi
         internal fun of(boxes: IntArray): BoxIndex {
-            val count = boxes.size / 4
+            val count = boxes.size / SIDES
             val order = IntArray(count) { it }
             if (count > NODE_SIZE) order.sortByKeys(curveKeys(boxes))
             val starts = IntList()
@@ -121,8 +128,8 @@ class BoxIndex private constructor(
                 total += level
                 starts.add(total)
             }
-            val bounds = IntArray(4 * total)
-            for (i in 0 until count) boxes.copyInto(bounds, 4 * i, 4 * order[i], 4 * order[i] + 4)
+            val bounds = IntArray(SIDES * total)
+            for (i in 0 until count) boxes.copyInto(bounds, SIDES * i, SIDES * order[i], SIDES * order[i] + SIDES)
             for (l in 1 until starts.size - 1) {
                 for (node in 0 until starts[l + 1] - starts[l]) {
                     val from = starts[l - 1] + node * NODE_SIZE
@@ -133,22 +140,22 @@ class BoxIndex private constructor(
         }
 
         private fun merge(bounds: IntArray, from: Int, to: Int, into: Int) {
-            bounds.copyInto(bounds, 4 * into, 4 * from, 4 * from + 4)
+            bounds.copyInto(bounds, SIDES * into, SIDES * from, SIDES * from + SIDES)
             for (i in from + 1 until to) {
-                bounds[4 * into] = minOf(bounds[4 * into], bounds[4 * i])
-                bounds[4 * into + 1] = minOf(bounds[4 * into + 1], bounds[4 * i + 1])
-                bounds[4 * into + 2] = maxOf(bounds[4 * into + 2], bounds[4 * i + 2])
-                bounds[4 * into + 3] = maxOf(bounds[4 * into + 3], bounds[4 * i + 3])
+                bounds[SIDES * into] = minOf(bounds[SIDES * into], bounds[SIDES * i])
+                bounds[SIDES * into + 1] = minOf(bounds[SIDES * into + 1], bounds[SIDES * i + 1])
+                bounds[SIDES * into + 2] = maxOf(bounds[SIDES * into + 2], bounds[SIDES * i + 2])
+                bounds[SIDES * into + BOTTOM] = maxOf(bounds[SIDES * into + BOTTOM], bounds[SIDES * i + BOTTOM])
             }
         }
 
         private fun curveKeys(boxes: IntArray): LongArray {
-            val count = boxes.size / 4
+            val count = boxes.size / SIDES
             var left = Long.MAX_VALUE
             var top = Long.MAX_VALUE
             var right = Long.MIN_VALUE
             var bottom = Long.MIN_VALUE
-            fun middle(i: Int, axis: Int) = boxes[4 * i + axis].toLong() + boxes[4 * i + axis + 2]
+            fun middle(i: Int, axis: Int) = boxes[SIDES * i + axis].toLong() + boxes[SIDES * i + axis + 2]
             for (i in 0 until count) {
                 left = minOf(left, middle(i, 0))
                 right = maxOf(right, middle(i, 0))
@@ -173,7 +180,8 @@ class BoxIndex private constructor(
             while (side > 0) {
                 val isRight = if (x and side != 0) 1 else 0
                 val isLower = if (y and side != 0) 1 else 0
-                along += side * side * ((3 * isRight) xor isLower)
+                val quarter = (3 * isRight) xor isLower
+                along += side * side * quarter
                 if (isLower == 0) {
                     if (isRight == 1) {
                         x = CURVE_SIDE - x

@@ -2,6 +2,11 @@ package dittotrace.routing
 
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
+import dittotrace.geometry.first
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.nextShape
 
 /** Goes along both tracks of a pair, to put what stays of them into [target]. */
 internal class PairCorners(private val target: MeanderedLine, private val positive: Polyline, private val negative: Polyline) {

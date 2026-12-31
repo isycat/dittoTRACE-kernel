@@ -8,6 +8,7 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.normalized
 import dittotrace.geometry.rotated
 import dittotrace.handles.Handle
 import dittotrace.handles.HandleId

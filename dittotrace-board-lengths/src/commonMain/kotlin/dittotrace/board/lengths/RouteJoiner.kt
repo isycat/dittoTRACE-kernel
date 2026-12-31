@@ -16,8 +16,19 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
+import dittotrace.geometry.crossings
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.first
+import dittotrace.geometry.last
+import dittotrace.geometry.reversed
+import dittotrace.geometry.slice
+import dittotrace.geometry.squaredDistanceTo
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.copperStack
 
 /** Makes one way of parts that were drawn one by one. */
 internal class RouteJoiner(
@@ -81,22 +92,26 @@ internal class RouteJoiner(
         for (piece in pieces) {
             if (piece.isTaken) continue
             piece.isTaken = true
-            while (true) {
-                val before = next(piece, piece.line.first())
-                if (before != null) {
-                    val line = if (before.line.first() == piece.line.first()) before.line.reversed() else before.line.copy()
-                    piece.line = line.also { it.add(piece.line) }
-                }
-                val after = next(piece, piece.line.last())
-                if (after != null) {
-                    val line = if (after.line.first() == piece.line.last()) after.line else after.line.reversed()
-                    piece.line = piece.line.copy().also { it.add(line) }
-                }
-                if (before == null && after == null) break
-            }
+            do {
+                val isLonger = joinBefore(piece) or joinAfter(piece)
+            } while (isLonger)
             merged += piece
         }
         return merged
+    }
+
+    private fun joinBefore(piece: Piece): Boolean {
+        val before = next(piece, piece.line.first()) ?: return false
+        val line = if (before.line.first() == piece.line.first()) before.line.reversed() else before.line.copy()
+        piece.line = line.also { it.add(piece.line) }
+        return true
+    }
+
+    private fun joinAfter(piece: Piece): Boolean {
+        val after = next(piece, piece.line.last()) ?: return false
+        val line = if (after.line.first() == piece.line.last()) after.line else after.line.reversed()
+        piece.line = piece.line.copy().also { it.add(line) }
+        return true
     }
 
     /** What goes on from [end] of [piece], where it is the only one that does. */

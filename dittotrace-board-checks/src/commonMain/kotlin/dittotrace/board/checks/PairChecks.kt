@@ -10,6 +10,9 @@ import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.Rule
+import dittotrace.board.rules.canChangeOthers
+import dittotrace.board.rules.isPositive
+import dittotrace.board.rules.partner
 import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
@@ -26,7 +29,14 @@ import dittotrace.geometry.RealPoint
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.collides
+import dittotrace.geometry.cos
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.lineProjection
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.position
+import dittotrace.geometry.rounded
+import dittotrace.geometry.sin
+import dittotrace.geometry.toReal
 import dittotrace.maths.rescale
 import dittotrace.model.Uuid
 import dittotrace.work.mapInParallel
@@ -70,7 +80,13 @@ internal class NetPairs private constructor(val all: List<NetPair>) {
                 if (scope.facts.isPositive(net)) net to partner else partner to net
             }.distinct().sortedWith(compareBy({ it.first }, { it.second }))
             val tuned = tunedItems(scope)
-            val kept = if (older == null || KINDS.any(scope.book::readsOthers)) emptyMap() else keptPairs(scope, older)
+            val kept = if (older == null ||
+                KINDS.any { scope.book.canChangeOthers(it, scope.changed) }
+            ) {
+                emptyMap()
+            } else {
+                keptPairs(scope, older)
+            }
             return NetPairs(
                 mapInParallel(pairs.size, { Finder(scope, tuned) }) { finder, i ->
                     val (positive, negative) = pairs[i]
@@ -165,26 +181,33 @@ internal class NetPairs private constructor(val all: List<NetPair>) {
         }
 
         private fun coupleArcs(first: TrackItem, second: TrackItem, a: Arc, b: Arc): Coupled? {
-            val apart = (a.center - b.center).squaredLength
-            val greater = max(a.radius, b.radius)
-            val areAlike =
-                abs(a.radius - b.radius) <= MOST_DIFFERENCE * greater && apart <= MOST_DIFFERENCE * MOST_DIFFERENCE * greater * greater
-            if (!areAlike || a.length <= 2 || b.length <= 2 || apart >= first.item.width.toLong() * first.item.width) return null
-            val from = min(0.0, a.sweep.degrees)
-            val start = a.startAngle.degrees + from
-            val otherStart = b.startAngle.degrees + min(0.0, b.sweep.degrees)
-            val offset = (otherStart - start).let { it - FULL * floor(it / FULL + HALF) }
-            val begin = max(0.0, offset)
-            val sweep = min(abs(a.sweep.degrees), offset + abs(b.sweep.degrees)) - begin
-            if (sweep <= LEAST_ANGLE) return null
-            val beside = a.part(start + begin, sweep)
-            val other = b.part(start + begin, sweep)
+            val (from, sweep) = (if (areBeside(a, b, first.item.width)) sharedTurn(a, b) else null) ?: return null
+            val beside = a.part(from, sweep)
+            val other = b.part(from, sweep)
             if (beside.length < 1 || other.length < 1) return null
             val near = beside.nearestPoints(other) ?: return null
             val isBlocked = isBlocked(first, second, Segment(other.mid, beside.mid)) {
                 (it is TrackItem || it is ViaItem) && (it.net == first.net || it.net == second.net)
             }
             return if (isBlocked) null else coupled(first, second, other.length.toInt(), near.squaredDistance)
+        }
+
+        /** Whether the two turn about the same place, but for less than the [width] of a track, and as widely. */
+        private fun areBeside(a: Arc, b: Arc, width: Int): Boolean {
+            val apart = (a.center - b.center).squaredLength
+            val most = MOST_DIFFERENCE * max(a.radius, b.radius)
+            return abs(a.radius - b.radius) <= most && apart <= most * most && apart < width.toLong() * width && a.length > 2 &&
+                b.length > 2
+        }
+
+        /** Where what both turn through starts, and how far it goes on, in degrees. */
+        private fun sharedTurn(a: Arc, b: Arc): Pair<Double, Double>? {
+            val start = a.startAngle.degrees + min(0.0, a.sweep.degrees)
+            val otherStart = b.startAngle.degrees + min(0.0, b.sweep.degrees)
+            val offset = (otherStart - start).let { it - FULL * floor(it / FULL + HALF) }
+            val begin = max(0.0, offset)
+            val sweep = min(abs(a.sweep.degrees), offset + abs(b.sweep.degrees)) - begin
+            return if (sweep <= LEAST_ANGLE) null else start + begin to sweep
         }
 
         private fun Arc.part(from: Double, sweep: Double): Arc {
@@ -248,7 +271,8 @@ internal object PairCheck : BoardWideCheck() {
         val isFar = ofOne.hasMost && ofOne.most >= 0 && coupled.gap > ofOne.most + Desk.EPSILON
         if (!isNear && !isFar) return false
         val verdict = desk.verdict(ConstraintKind.PAIR_GAP, coupled.positive, coupled.negative, layer)
-        if (verdict.isEmpty || (isNear && !verdict.hasLeast) || (isFar && !verdict.hasMost)) return true
+        val isSilent = verdict.isEmpty || (isNear && !verdict.hasLeast) || (isFar && !verdict.hasMost)
+        if (isSilent) return true
         val rule = if (isNear) verdict.leastRule else verdict.mostRule
         val detail = if (isNear) {
             verdict.broken("minimum gap", verdict.least, coupled.gap, rule)

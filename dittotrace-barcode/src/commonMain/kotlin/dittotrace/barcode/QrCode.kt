@@ -1,5 +1,7 @@
 package dittotrace.barcode
 
+import kotlin.math.abs
+
 /** A square code of up to 177 modules a side. */
 fun qrCode(text: String, redundancy: Redundancy): Code {
     if (text.isEmpty()) return Code.Refused(Code.Reason.EMPTY)
@@ -26,7 +28,10 @@ private fun padded(text: QrText, size: Int): IntArray {
 }
 
 /** What stands after the text, two values by turns. */
-internal fun fillByte(index: Int): Int = if (index % 2 == 0) 0xec else 0x11
+internal fun fillByte(index: Int): Int = if (index % 2 == 0) EVEN_FILL else ODD_FILL
+
+private const val EVEN_FILL = 0xec
+private const val ODD_FILL = 0x11
 
 /** The data in [blocks] blocks, each with check bytes, all of them mixed. */
 private fun withChecks(data: IntArray, version: Int, blocks: Int): IntArray {
@@ -52,27 +57,24 @@ private fun withChecks(data: IntArray, version: Int, blocks: Int): IntArray {
 private fun totalBytes(version: Int): Int {
     val marks = if (version == 1) 0 else version / QrLimits.VERSIONS_PER_MARK + 2
     val taken = if (version == 1) 0 else (25 * marks - 10) * marks - 55
-    val named = if (version >= QrLimits.FIRST_NAMED) 36 else 0
-    return ((16 * version + 128) * version + 64 - taken - named) / BYTE
+    val named = if (version >= QrLimits.FIRST_NAMED) 2 * VERSION_BITS else 0
+    val withoutMarks = (16 * version + 128) * version + 64
+    return (withoutMarks - taken - named) / BYTE
 }
 
 private fun drawn(version: Int, redundancy: Redundancy, bytes: IntArray): Modules {
     val size = version * 4 + 17
     val grid = QrGrid(size)
-    grid.drawTiming(6)
-    grid.drawFinder(3, 3)
-    grid.drawFinder(size - 4, 3)
-    grid.drawFinder(3, size - 4)
+    grid.drawTiming(TIMING)
+    val far = size - 1 - FINDER_CENTER
+    grid.drawFinder(FINDER_CENTER, FINDER_CENTER)
+    grid.drawFinder(far, FINDER_CENTER)
+    grid.drawFinder(FINDER_CENTER, far)
     drawAlignments(grid, version)
     drawFormat(grid, 0)
     if (version >= QrLimits.FIRST_NAMED) drawVersion(grid, version)
-    grid.fill(bytes.size * BYTE, 6, 0) { bytes[it / BYTE] shl it % BYTE and 0x80 != 0 }
-    val level = when (redundancy) {
-        Redundancy.LOW -> 1
-        Redundancy.MEDIUM -> 0
-        Redundancy.QUARTER -> 3
-        Redundancy.HIGH -> 2
-    }
+    grid.fill(bytes.size * BYTE, skipped = TIMING, top = 0) { bytes[it / BYTE] shr BYTE - 1 - it % BYTE and 1 != 0 }
+    val level = LEVELS.indexOf(redundancy)
     val best = QR_MASKS.indices.minBy { index ->
         masked(grid, index, level)
         qrPenalty(grid.dark, size).also { grid.turnOver(QR_MASKS[index]) }
@@ -81,20 +83,27 @@ private fun drawn(version: Int, redundancy: Redundancy, bytes: IntArray): Module
     return grid.modules()
 }
 
+/** The numbers that stand for them in the format. */
+private val LEVELS = listOf(Redundancy.MEDIUM, Redundancy.LOW, Redundancy.HIGH, Redundancy.QUARTER)
+
+/** The line of modules dark and light by turns. */
+private const val TIMING = 6
+
 private fun masked(grid: QrGrid, index: Int, level: Int) {
     grid.turnOver(QR_MASKS[index])
-    drawFormat(grid, withCheckBits(level shl 3 or index, FORMAT_GENERATOR, FORMAT_CHECK_BITS) xor QrLimits.FORMAT_MASK)
+    drawFormat(grid, withCheckBits(level * QR_MASKS.size + index, FORMAT_GENERATOR, FORMAT_CHECK_BITS) xor QrLimits.FORMAT_MASK)
 }
 
 private fun drawAlignments(grid: QrGrid, version: Int) {
     if (version == 1) return
     val count = version / QrLimits.VERSIONS_PER_MARK + 2
     val step = if (version == 32) 26 else (version * 4 + count * 2 + 1) / (count * 2 - 2) * 2
-    val places = List(count) { if (it == 0) 6 else grid.size - 7 - (count - 1 - it) * step }
+    val places = List(count) { if (it == 0) TIMING else grid.size - 1 - TIMING - (count - 1 - it) * step }
     for (x in places) {
         for (y in places) {
-            val isAtFinder = (x == 6 && (y == 6 || y == places.last())) || (x == places.last() && y == 6)
-            if (!isAtFinder) grid.drawAlignment(x, y)
+            // Three corners have a finder.
+            val isInCorner = (x == places.first() || x == places.last()) && (y == places.first() || y == places.last())
+            if (!isInCorner || (x == places.last() && y == places.last())) grid.drawAlignment(x, y)
         }
     }
 }
@@ -103,26 +112,33 @@ private fun drawAlignments(grid: QrGrid, version: Int) {
 private fun drawFormat(grid: QrGrid, format: Int) {
     fun bit(index: Int) = format shr index and 1 != 0
     val end = grid.size - 1
-    for (i in 0..14) {
-        when {
-            i < 6 -> grid.take(8, i, bit(i))
-            i < 8 -> grid.take(8, i + 1, bit(i))
-            i == 8 -> grid.take(7, 8, bit(i))
-            else -> grid.take(14 - i, 8, bit(i))
-        }
-        if (i < 8) grid.take(end - i, 8, bit(i)) else grid.take(8, end - 14 + i, bit(i))
+    for (i in 0 until BYTE) {
+        grid.take(FORMAT_LINE, if (i < TIMING) i else i + 1, bit(i))
+        grid.take(end - i, FORMAT_LINE, bit(i))
     }
-    grid.take(8, end - 7, true)
+    for (i in BYTE..LAST_FORMAT_BIT) {
+        val left = LAST_FORMAT_BIT - i
+        grid.take(if (left < TIMING) left else left + 1, FORMAT_LINE, bit(i))
+        grid.take(FORMAT_LINE, end - left, bit(i))
+    }
+    grid.take(FORMAT_LINE, end - BYTE + 1, true)
 }
 
+private const val LAST_FORMAT_BIT = 14
+
 private fun drawVersion(grid: QrGrid, version: Int) {
-    val bits = withCheckBits(version, 0x1f25, 12)
-    for (i in 0 until 18) {
+    val bits = withCheckBits(version, generator = 0x1f25, checkBits = 12)
+    val start = grid.size - 11
+    for (i in 0 until VERSION_BITS) {
         val isDark = bits shr i and 1 != 0
-        grid.take(grid.size - 11 + i % 3, i / 3, isDark)
-        grid.take(i / 3, grid.size - 11 + i % 3, isDark)
+        val across = start + i % VERSION_ROWS
+        grid.take(across, i / VERSION_ROWS, isDark)
+        grid.take(i / VERSION_ROWS, across, isDark)
     }
 }
+
+private const val VERSION_BITS = 18
+private const val VERSION_ROWS = 3
 
 /** How hard a code is to read: for long runs, plain squares, parts like the finders and one colour more than the other. */
 internal fun qrPenalty(dark: BooleanArray, size: Int): Int {
@@ -134,45 +150,74 @@ internal fun qrPenalty(dark: BooleanArray, size: Int): Int {
     for (y in 0 until size - 1) {
         for (x in 0 until size - 1) {
             val i = y * size + x
-            if (dark[i] == dark[i + 1] && dark[i] == dark[i + size] && dark[i] == dark[i + size + 1]) penalty += 3
+            if (dark[i] == dark[i + 1] && dark[i] == dark[i + size] && dark[i] == dark[i + size + 1]) penalty += SQUARE_PENALTY
         }
     }
     val share = 100.0 * dark.count { it } / dark.size
-    return penalty + 10 * (kotlin.math.abs(share - 50.0) / 5.0).toInt()
+    val stepsFromHalf = (abs(share - 50.0) / 5.0).toInt()
+    return penalty + SHARE_PENALTY * stepsFromHalf
 }
+
+private const val SQUARE_PENALTY = 3
+private const val SHARE_PENALTY = 10
 
 private inline fun linePenalty(size: Int, isDark: (Int) -> Boolean): Int {
-    var penalty = 0
-    var run = 0
-    var last = false
-    // The latest modules as bits, those before the line as light.
-    var latest = 0
-    var lastMatch = -FINDER_SKIP
-    for (i in 0 until size + QUIET) {
-        val module = i < size && isDark(i)
-        if (i < size) {
-            if (module == last) {
-                run++
-            } else {
-                if (run >= LONG_RUN) penalty += run - 2
-                run = 1
-                last = module
-            }
-        }
-        latest = latest shl 1 or (if (module) 1 else 0)
-        val start = i - QUIET - FINDER_LENGTH + 1
-        if (start >= 0 && latest shr QUIET and 0x7f == 0x5d && start - lastMatch >= FINDER_SKIP) {
-            lastMatch = start
-            if (latest shr QUIET + FINDER_LENGTH and 0xf == 0 || latest and 0xf == 0) penalty += 40
-        }
-    }
-    return if (run >= LONG_RUN) penalty + run - 2 else penalty
+    val line = LineReader()
+    for (i in 0 until size) line.read(isDark(i))
+    return line.end()
 }
 
-private const val LONG_RUN = 5
-private const val QUIET = 4
-private const val FINDER_LENGTH = 7
-private const val FINDER_SKIP = 4
+private class LineReader {
+    private var penalty = 0
+    private var run = 0
+    private var last = false
+
+    /** The latest modules as bits, those before the line and after it as light. */
+    private var latest = 0
+    private var count = 0
+    private var lastMatch = -FINDER_SKIP
+
+    fun read(isDark: Boolean) {
+        if (isDark == last) {
+            run++
+        } else {
+            endRun()
+            run = 1
+            last = isDark
+        }
+        findFinder(isDark)
+    }
+
+    fun end(): Int {
+        endRun()
+        repeat(QUIET) { findFinder(isDark = false) }
+        return penalty
+    }
+
+    private fun endRun() {
+        if (run >= LONG_RUN) penalty += run - 2
+    }
+
+    /** Looks for the stripes of a finder that end [QUIET] modules ago, light on one side. */
+    private fun findFinder(isDark: Boolean) {
+        latest = latest shl 1 or (if (isDark) 1 else 0)
+        val start = count++ - QUIET - FINDER_LENGTH + 1
+        if (start < 0 || start - lastMatch < FINDER_SKIP || latest shr QUIET and FINDER_BITS != FINDER) return
+        lastMatch = start
+        if (latest shr QUIET + FINDER_LENGTH and QUIET_BITS == 0 || latest and QUIET_BITS == 0) penalty += FINDER_PENALTY
+    }
+
+    private companion object {
+        const val LONG_RUN = 5
+        const val QUIET = 4
+        const val QUIET_BITS = 0xf
+        const val FINDER = 0x5d
+        const val FINDER_LENGTH = 7
+        const val FINDER_BITS = 0x7f
+        const val FINDER_SKIP = 4
+        const val FINDER_PENALTY = 40
+    }
+}
 
 private object QrLimits {
     const val END_BITS = 4

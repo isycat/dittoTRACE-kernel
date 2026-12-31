@@ -13,9 +13,12 @@ import dittotrace.board.withMembers
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Transform
+import dittotrace.geometry.corners
+import dittotrace.geometry.toReal
 import dittotrace.handles.Handle
 import dittotrace.handles.HandleId
 import dittotrace.handles.TurnedBox
+import dittotrace.routing.at
 
 /**
  * Several shapes that are scaled together, their lines with them, by the corners of the box around them, and moved by its middle. Each
@@ -69,13 +72,8 @@ class ShapeScaling private constructor(
             if (all.size < 2 || all.any { board.items[it] !is BoardShape || board.isHeld(it) }) return null
             val held = board.fixedPositions(all.mapTo(HashSet()) { board.items[it].id }).distinct()
             val box = all.fold(Box.EMPTY) { box, handle -> box.merged(view[ItemKey(handle)]?.box ?: Box.EMPTY) }
-            return if (held.size > 1 || box.isEmpty || box.width == 0L ||
-                box.height == 0L
-            ) {
-                null
-            } else {
-                ShapeScaling(board, all, box, held.firstOrNull())
-            }
+            val isFlat = box.isEmpty || box.width == 0L || box.height == 0L
+            return if (held.size > 1 || isFlat) null else ShapeScaling(board, all, box, held.firstOrNull())
         }
     }
 }

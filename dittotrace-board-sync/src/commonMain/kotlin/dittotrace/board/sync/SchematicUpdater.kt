@@ -13,6 +13,7 @@ import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.netlist.NetlistSource
 import dittotrace.netlist.belowTop
+import dittotrace.netlist.text
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.Field
 import dittotrace.schematic.FieldKind
@@ -152,27 +153,30 @@ internal class SchematicUpdater(
         val swapped = HashSet<Linked>()
         for (part in linked.groupBy { it.footprint }.values) {
             if (part.size < 2 || symbols.drawn(part[0].placed)?.hasLockedUnits == true) continue
-            val sorted = part.sortedBy { it.placed.unit }
-            val onBoard = HashMap<String, String>()
-            val units = sorted.map { unit ->
-                val nets = source.boardNets(unit.placed, unit.nets) ?: return@map null
-                if (nets.any { (pin, net) -> onBoard.getOrPut(pin) { net } != net }) return@map null
-                UnitPins(unit.placed.unit, symbols.drawn(unit.placed)?.pinNumbers(unit.placed.unit).orEmpty(), drawnNets(unit.placed))
-            }
-            if (null in units) continue
-            val wanted = unitsAsOnBoard(units.filterNotNull(), onBoard) ?: continue
-            for ((unit, number) in sorted.zip(wanted)) {
-                val placed = unit.placed
-                if (number == placed.unit) continue
-                change.edit(placed) { symbol ->
-                    val instances = symbol.instances.map { if (it.path == placed.place.path) it.copy(unit = number) else it }
-                    symbol.copy(unit = number, instances = instances)
-                }
-                change.did("Changed unit ${change.name(placed)} to ${source.reference(placed)}${symbols.unitName(placed, number)}.")
-                swapped += unit
-            }
+            swapUnitsOf(part.sortedBy { it.placed.unit }, swapped)
         }
         return swapped
+    }
+
+    /** Gives the units of one part, [sorted] by their numbers, the numbers that the board has them as. */
+    private fun swapUnitsOf(sorted: List<Linked>, swapped: MutableSet<Linked>) {
+        val onBoard = HashMap<String, String>()
+        val units = sorted.map { unit ->
+            val nets = source.boardNets(unit.placed, unit.nets) ?: return@map null
+            if (nets.any { (pin, net) -> onBoard.getOrPut(pin) { net } != net }) return@map null
+            UnitPins(unit.placed.unit, symbols.drawn(unit.placed)?.pinNumbers(unit.placed.unit).orEmpty(), drawnNets(unit.placed))
+        }
+        val wanted = (if (null in units) null else unitsAsOnBoard(units.filterNotNull(), onBoard)) ?: return
+        for ((unit, number) in sorted.zip(wanted)) {
+            val placed = unit.placed
+            if (number == placed.unit) continue
+            change.edit(placed) { symbol ->
+                val instances = symbol.instances.map { if (it.path == placed.place.path) it.copy(unit = number) else it }
+                symbol.copy(unit = number, instances = instances)
+            }
+            change.did("Changed unit ${change.name(placed)} to ${source.reference(placed)}${symbols.unitName(placed, number)}.")
+            swapped += unit
+        }
     }
 
     /** The nets of the pins of a symbol as the schematic has them, by their numbers. */
@@ -252,23 +256,27 @@ internal class SchematicUpdater(
         if (new != old) change.edit(it.placed) { symbol -> symbol.copy(attributes = new) }
     }
 
+    private fun setField(it: Linked, field: String, text: String) {
+        val name = change.name(it.placed)
+        val old = it.placed.symbol.fields.named(field)
+        val kind = FieldKind.OF_SYMBOLS.find { fixed -> fixed.fixedName == field } ?: FieldKind.USER
+        if (old == null) {
+            if (kind != FieldKind.USER && text.isEmpty()) return
+            change.did("Added field '$field' of $name as '$text'.")
+        } else {
+            if (old.hasVariables || source.texts.shown(TextOwner.OfSymbol(it.placed), old) == text) return
+            change.did("Changed field '$field' of $name to '$text'.")
+        }
+        change.edit(it.placed) { symbol -> symbol.withField(kind, field, text) }
+    }
+
     private fun updateFields(it: Linked) {
         val name = change.name(it.placed)
         val onBoard = it.footprint.sharedFields.associate { field -> field.name to field.value }
-        for ((field, text) in onBoard) {
-            val old = it.placed.symbol.fields.named(field)
-            val kind = FieldKind.OF_SYMBOLS.find { fixed -> fixed.fixedName == field } ?: FieldKind.USER
-            if (old == null) {
-                if (kind != FieldKind.USER && text.isEmpty()) continue
-                change.did("Added field '$field' of $name as '$text'.")
-            } else {
-                if (old.hasVariables || source.texts.shown(TextOwner.OfSymbol(it.placed), old) == text) continue
-                change.did("Changed field '$field' of $name to '$text'.")
-            }
-            change.edit(it.placed) { symbol -> symbol.withField(kind, field, text) }
-        }
+        for ((field, text) in onBoard) setField(it, field, text)
         for (field in it.placed.symbol.fields) {
-            if (field.kind != FieldKind.USER || field.isPrivate || field.name in onBoard || field.name in OWN_FIELDS) continue
+            val isKept = field.kind != FieldKind.USER || field.isPrivate
+            if (isKept || field.name in onBoard || field.name in OWN_FIELDS) continue
             change.did("Removed field '${field.name}' of $name.")
             change.edit(it.placed) { symbol -> symbol.copy(fields = symbol.fields.filter { own -> own.name != field.name }) }
         }

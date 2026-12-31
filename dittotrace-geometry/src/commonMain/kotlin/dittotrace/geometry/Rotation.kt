@@ -6,7 +6,7 @@ import dittotrace.maths.rounded
 fun Point.rotated(angle: Angle): Point = when (val degrees = angle.normalized().degrees) {
     0.0 -> this
     QUARTER -> Point(y, -x)
-    HALF -> Point(-x, -y)
+    HALF_TURN -> Point(-x, -y)
     THREE_QUARTERS -> Point(-y, x)
     else -> {
         val sine = Angle(degrees).sin()
@@ -21,7 +21,7 @@ fun Point.rotated(center: Point, angle: Angle): Point = (this - center).rotated(
 fun RealPoint.rotated(angle: Angle): RealPoint = when (val degrees = angle.normalized().degrees) {
     0.0 -> this
     QUARTER -> RealPoint(y, -x)
-    HALF -> RealPoint(-x, -y)
+    HALF_TURN -> RealPoint(-x, -y)
     THREE_QUARTERS -> RealPoint(-y, x)
     else -> {
         val sine = Angle(degrees).sin()
@@ -33,5 +33,4 @@ fun RealPoint.rotated(angle: Angle): RealPoint = when (val degrees = angle.norma
 fun RealPoint.rotated(center: RealPoint, angle: Angle): RealPoint = (this - center).rotated(angle) + center
 
 private const val QUARTER = 90.0
-private const val HALF = 180.0
 private const val THREE_QUARTERS = 270.0

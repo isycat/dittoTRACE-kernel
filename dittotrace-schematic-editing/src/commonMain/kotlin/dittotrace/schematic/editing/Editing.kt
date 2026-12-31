@@ -104,14 +104,17 @@ private fun SheetDraft.joinStraight(p: Point) {
     val ends = connectedAt(p).filter { get(it) is Line }
     for (first in ends) {
         for (second in ends) {
-            if (second <= first) continue
-            val line = find(first) as? Line ?: break
-            val other = find(second) as? Line ?: continue
-            val joined = line.joined(other)?.takeIf { !it.hasEnd(p) } ?: continue
+            val joined = (if (second > first) joinedAt(p, first, second) else null) ?: continue
             remove(second)
             set(first, joined)
         }
     }
+}
+
+private fun SheetDraft.joinedAt(p: Point, first: Int, second: Int): Line? {
+    val line = find(first) as? Line ?: return null
+    val other = find(second) as? Line ?: return null
+    return line.joined(other)?.takeIf { !it.hasEnd(p) }
 }
 
 /** Turns or mirrors items about [center]. Fields that were placed beside a symbol are placed there again. */
@@ -228,7 +231,8 @@ data class SwapItems(override val path: String, val items: List<Int>, override v
         items.forEachIndexed { i, handle ->
             val item = before[i]
             val other = before[(i + 1) % items.size]
-            val turned = if (item is Symbol && other is Symbol && item.source == other.source && item.orientation != other.orientation) {
+            val isTurned = item is Symbol && other is Symbol && item.source == other.source && item.orientation != other.orientation
+            val turned = if (isTurned) {
                 val by = SymbolOrientation.entries.first { item.orientation + it == other.orientation }
                 item.turned(by, item.at, schematic.settings.style)
             } else {

@@ -56,9 +56,7 @@ fun LibrarySymbol.pinsOfOneNumber(): List<SymbolFault.PinsOfOneNumber> {
 fun LibrarySymbol.faults(pitch: Int = SMALLEST_PITCH): List<SymbolFault> = buildList {
     val reference = field(FieldKind.REFERENCE)?.text.orEmpty()
     if (reference.isEmpty()) add(SymbolFault.NoReference)
-    if (reference.isNotEmpty() && (reference.last() in '0'..'9' || reference.last() == '?')) {
-        add(SymbolFault.NumberedReference(reference))
-    }
+    if (reference.lastOrNull()?.let { it in '0'..'9' || it == '?' } == true) add(SymbolFault.NumberedReference(reference))
     addAll(pinsOfOneNumber())
     if (isPower) addAll(faultsOfPower())
     val step = maxOf(pitch, SMALLEST_PITCH)
@@ -66,7 +64,7 @@ fun LibrarySymbol.faults(pitch: Int = SMALLEST_PITCH): List<SymbolFault> = build
         if (power != PowerScope.GLOBAL && pin.type == PinType.POWER_INPUT && !pin.isVisible) add(SymbolFault.HiddenPowerPin(pin))
         if (pin.at.x % step != 0 || pin.at.y % step != 0) add(SymbolFault.PinOffGrid(pin))
     }
-    for (item in items) if (item is LibraryGraphic && item.graphic.figure.isEmpty()) add(SymbolFault.EmptyGraphic(item))
+    items.filterIsInstance<LibraryGraphic>().filter { it.graphic.figure.isEmpty() }.mapTo(this) { SymbolFault.EmptyGraphic(it) }
 }
 
 private fun LibrarySymbol.faultsOfPower(): List<SymbolFault> = buildList {

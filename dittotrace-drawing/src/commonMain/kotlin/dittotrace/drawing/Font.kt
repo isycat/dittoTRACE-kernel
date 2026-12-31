@@ -4,6 +4,8 @@ import dittotrace.geometry.Angle
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.cos
+import dittotrace.geometry.sin
 
 /** Turns characters into strokes or outlines. */
 interface Font {
@@ -15,21 +17,18 @@ interface Font {
     /** The distance between the baselines of lines of text of this [height]. */
     fun interline(height: Double): Double
 
-    /**
-     * Lays out [text] from [start] up to [end] with its baseline beginning at [at], gives its glyphs to [sink] and the space it
-     * takes to [bounds], and returns where the next character goes.
-     */
-    fun layOut(
-        text: String,
-        start: Int,
-        end: Int,
-        at: Point,
-        size: Point,
-        style: RunStyle,
-        placement: Placement = Placement.NONE,
-        sink: GlyphSink? = null,
-        bounds: Bounds? = null,
-    ): Point
+    /** Lays out [run] with its baseline beginning at [at], gives it to [output], and returns where the next character goes. */
+    fun layOut(run: TextRun, at: Point, size: Point, style: RunStyle, output: TextOutput = TextOutput.NONE): Point
+}
+
+/** The part of a [text] from [start] up to [end]. */
+class TextRun(val text: String, val start: Int = 0, val end: Int = text.length)
+
+/** Where laid out text goes: its glyphs, placed as [placement] says, to [sink], and the space it takes to [bounds]. */
+class TextOutput(val placement: Placement = Placement.NONE, val sink: GlyphSink? = null, val bounds: Bounds? = null) {
+    companion object {
+        val NONE: TextOutput = TextOutput()
+    }
 }
 
 data class RunStyle(val isItalic: Boolean = false, val isBold: Boolean = false, val script: Script = Script.NONE) {

@@ -18,8 +18,11 @@ import dittotrace.board.connectivity.Connectivity
 import dittotrace.board.find
 import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.ConstraintKind
+import dittotrace.board.rules.Judge
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleSettings
+import dittotrace.board.rules.strictest
+import dittotrace.board.rules.widest
 import dittotrace.board.view.BoardOutline
 import dittotrace.board.view.BoardView
 import dittotrace.board.view.DrawnItem
@@ -43,7 +46,7 @@ import dittotrace.nets.NetClass
 import kotlin.math.max
 
 /** What all checks of one state of a board share. It does not change, and serves all threads. */
-internal class CheckScope(val book: RuleBook, val surroundings: BoardSurroundings, older: CheckScope? = null) {
+internal class CheckScope(val book: RuleBook, val surroundings: BoardSurroundings, private var older: CheckScope? = null) {
     val frame: DrawingSheet? get() = surroundings.frame
     val facts: BoardFacts get() = book.facts
     val settings: RuleSettings get() = book.settings
@@ -51,11 +54,30 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     val board: Board get() = facts.board
     val connectivity: Connectivity by lazy { facts.connectivity.value }
 
+    /** The items that are not what they were in the state before, with their parts, as they were and as they are. */
+    val changed: List<PlacedItem> = older?.let { before -> changedSince(before.view) }.orEmpty()
+
+    private fun changedSince(before: BoardView): List<PlacedItem> {
+        val states = ArrayList<PlacedItem>()
+        view.changesSince(before) { _, old, new ->
+            for (state in listOfNotNull(old, new)) {
+                states += state
+                if (state is FootprintItem) states += state.parts
+            }
+        }
+        return states
+    }
+
     /** The layers of copper that the board has. */
     val copper: LayerSet = board.layers.enabled.copper
 
     /** The area of the board, or null where its edge does not close. */
-    val outline: AreaIndex? by lazy { if (older != null && hasEdgeOf(older)) older.outline else makeOutline() }
+    val outline: AreaIndex? get() = outlineOnDemand.value
+
+    private val outlineOnDemand: Lazy<AreaIndex?> = lazy {
+        val same = older?.takeIf(::hasEdgeOf)
+        if (same != null) same.outline else makeOutline()
+    }
 
     private fun hasEdgeOf(older: CheckScope): Boolean {
         var isSame = true
@@ -63,7 +85,7 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
         return isSame
     }
 
-    private val PlacedItem?.isOfEdge: Boolean get() = when (this) {
+    internal val PlacedItem?.isOfEdge: Boolean get() = when (this) {
         null -> false
         is FootprintItem -> parts.any { Layer.EDGE_CUTS in it.layers }
         else -> Layer.EDGE_CUTS in layers
@@ -92,12 +114,28 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     }
 
     /** How long the nets are that rules ask it of. */
-    val routes: Routes by lazy { Routes.of(this, older?.takeIf(::hasSameRules)) }
+    val routes: Routes get() = routesOnDemand.value
 
-    val pairs: NetPairs by lazy { NetPairs.of(this, older?.takeIf(::hasSameRules)) }
+    private val routesOnDemand = lazy { Routes.of(this, older?.takeIf(::hasSameRules)) }
+
+    val pairs: NetPairs get() = pairsOnDemand.value
+
+    private val pairsOnDemand = lazy { NetPairs.of(this, older?.takeIf(::hasSameRules)) }
 
     /** The ways between nets over the surface of the board that are too short, by the layer they are on. */
-    val creepages: Map<Layer, List<Creepage>> by lazy { CreepageCheck.find(this, older?.takeIf(::hasSameRules)) }
+    val creepages: Map<Layer, List<Creepage>> get() = creepagesOnDemand.value
+
+    private val creepagesOnDemand = lazy { CreepageCheck.find(this, older?.takeIf(::hasSameRules)) }
+
+    /** Takes over what the older state knew, and lets go of that state, which else would hold the one before it, and so on. */
+    fun settle() {
+        val older = older ?: return
+        if (older.outlineOnDemand.isInitialized()) outlineOnDemand.value
+        if (older.routesOnDemand.isInitialized()) routesOnDemand.value
+        if (older.pairsOnDemand.isInitialized()) pairsOnDemand.value
+        if (older.creepagesOnDemand.isInitialized()) creepagesOnDemand.value
+        this.older = null
+    }
 
     fun hasSameRules(other: CheckScope): Boolean = book.userRules === other.book.userRules && settings.copy(
         exclusions = emptyList(),
@@ -128,6 +166,22 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
             }
         }
         return widest
+    }
+
+    /** Whether [PhysicalClearanceCheck] has something to look around. Where it had, it is taken to have until the rules change. */
+    val hasPhysicalLeads: Boolean by lazy {
+        val known = older?.takeIf(::hasSameRules)
+        val judge = Judge(book)
+        fun leads(item: PlacedItem) = PhysicalClearanceCheck.leads(item, judge)
+        var isFound = known?.hasPhysicalLeads == true
+        if (known == null) {
+            view.forEach { isFound = isFound || leads(it) }
+        } else if (!isFound) {
+            view.changesSince(known.view) { _, _, after ->
+                isFound = isFound || (after != null && (leads(after) || (after is FootprintItem && after.parts.any(::leads))))
+            }
+        }
+        isFound
     }
 
     private val PlacedItem.ownOpening: Int get() = when (val item = item) {
@@ -173,30 +227,8 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     /** The copper that [item] has on [layer], or its hole where it has no ring there. */
     fun copper(item: PlacedItem, layer: Layer): Shape? = if (item.hole == null || hasRing(item, layer)) item.shape(layer) else item.hole
 
-    /** The layers on which the copper of [item] is not the same as on one before. */
-    fun unlikeLayers(item: PlacedItem): List<Layer> {
-        val stack = item.stack ?: return if (item is ZoneItem) item.layers.toList() else listOfNotNull(item.layers.firstOrNull())
-        val layers = item.layers and copper
-        return if (stack.mode ==
-            PadStack.Mode.SAME
-        ) {
-            listOfNotNull((layers.takeUnless { it.isEmpty() } ?: item.layers).firstOrNull())
-        } else {
-            layers.toList()
-        }
-    }
-
     /** The hole of [item] as wide as it is on [layer]. */
     fun hole(item: PlacedItem, layer: Layer): ThickSegment? = if (isMachined(item, layer)) item.widestHole else item.hole
-
-    fun isMachined(item: PlacedItem, layer: Layer): Boolean = item.stack?.let { it.clearedWidth(layer, board) > 0 } == true
-
-    /** Whether solder mask covers [via] on the front or the back. */
-    fun isTented(via: ViaItem, isFront: Boolean): Boolean {
-        val usual = board.setup.vias
-        val stack = via.item.stack
-        return if (isFront) stack.front.hasMask ?: usual.hasFrontMask else stack.back.hasMask ?: usual.hasBackMask
-    }
 
     /** The width of the hole of [via], which its net class sets where it has none of its own. */
     fun drill(via: ViaItem): Int {
@@ -204,16 +236,6 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
         val part = if (via.item.kind == Via.Kind.MICRO) NetClass::microviaDrill else NetClass::viaDrill
         return facts.netClass(via.net).source(part)?.let(part) ?: 0
     }
-
-    /** Whether any of [item] is on the board. All is, where the board has no edge that closes. */
-    fun isOnBoard(item: PlacedItem): Boolean {
-        val outline = outline ?: return true
-        if (!item.box.intersects(outline.box)) return false
-        val box = Rectangle(item.box.origin, Point(item.box.width.toInt(), item.box.height.toInt()))
-        return outline.meets(box) && item.shape(Layer.UNDEFINED)?.let(outline::meets) == true
-    }
-
-    fun netTitle(net: Int): String = if (net == Nets.NONE) "<no net>" else facts.netName(net)
 
     private companion object {
         /** What items can ask for by themselves. */
@@ -248,4 +270,36 @@ internal val PlacedItem.isDrawn: Boolean get() = when (this) {
     is ZoneItem -> item.rule == null
     is DrawnItem -> isVisible && form !is PictureForm && item !is ReferencePoint
     else -> true
+}
+
+/** Whether solder mask covers [via] on the front or the back. */
+internal fun CheckScope.isTented(via: ViaItem, isFront: Boolean): Boolean {
+    val usual = board.setup.vias
+    val stack = via.item.stack
+    return if (isFront) stack.front.hasMask ?: usual.hasFrontMask else stack.back.hasMask ?: usual.hasBackMask
+}
+
+internal fun CheckScope.isMachined(item: PlacedItem, layer: Layer): Boolean = item.stack?.let { it.clearedWidth(layer, board) > 0 } == true
+
+internal fun CheckScope.netTitle(net: Int): String = if (net == Nets.NONE) "<no net>" else facts.netName(net)
+
+/** Whether any of [item] is on the board. All is, where the board has no edge that closes. */
+internal fun CheckScope.isOnBoard(item: PlacedItem): Boolean {
+    val outline = outline ?: return true
+    if (!item.box.intersects(outline.box)) return false
+    val box = Rectangle(item.box.origin, Point(item.box.width.toInt(), item.box.height.toInt()))
+    return outline.meets(box) && item.shape(Layer.UNDEFINED)?.let(outline::meets) == true
+}
+
+/** The layers on which the copper of [item] is not the same as on one before. */
+internal fun CheckScope.unlikeLayers(item: PlacedItem): List<Layer> {
+    val stack = item.stack ?: return if (item is ZoneItem) item.layers.toList() else listOfNotNull(item.layers.firstOrNull())
+    val layers = item.layers and copper
+    return if (stack.mode ==
+        PadStack.Mode.SAME
+    ) {
+        listOfNotNull((layers.takeUnless { it.isEmpty() } ?: item.layers).firstOrNull())
+    } else {
+        layers.toList()
+    }
 }

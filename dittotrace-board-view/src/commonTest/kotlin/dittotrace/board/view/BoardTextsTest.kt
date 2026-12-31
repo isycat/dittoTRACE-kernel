@@ -3,11 +3,14 @@ package dittotrace.board.view
 import dittotrace.board.BoardText
 import dittotrace.board.Footprint
 import dittotrace.board.ItemKey
+import dittotrace.drawing.TitleBlock
+import dittotrace.geometry.Box
 import dittotrace.model.Layer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class BoardTextsTest {
     private val cached = "(property \"NAME\" \"of the board\")"
@@ -78,6 +81,39 @@ class BoardTextsTest {
         val after = before.of(before.board.edited { put(1, moved.copy(at = moved.at + moved.at)) })
         assertNotSame(before[ItemKey(1)], after[ItemKey(1)])
         assertSame(before[ItemKey(0)], after[ItemKey(0)])
+    }
+
+    @Test
+    fun textsAboutTheirOwnFootprintAreNotMadeAnew() {
+        val own = line("F.Fab", 0.0, 0.0, 1.0, 0.0) + "(fp_text user \"\${REFERENCE}\" (at 0 0 0) (layer \"F.Fab\"))"
+        val before = view(footprint("U1", "10k", own) + footprint("U2", "\${U1:VALUE}") + text("\${TITLE}") + text("plain"))
+        val plain = before.board.items[3] as BoardText
+        val after = before.of(before.board.edited { put(3, plain.copy(at = plain.at + plain.at)) })
+        assertSame(before[ItemKey(0)], after[ItemKey(0)])
+        assertNotSame(before[ItemKey(1)], after[ItemKey(1)])
+        assertSame(before[ItemKey(2)], after[ItemKey(2)])
+        val titled = after.of(after.board.copy(titleBlock = TitleBlock(title = "New")))
+        assertNotSame(after[ItemKey(2)], titled[ItemKey(2)])
+    }
+
+    @Test
+    fun aVariableOfTheBoardCanNameAFootprint() {
+        val named = "(property \"RATED\" \"\${U1:VALUE}\")"
+        val before = view(named + footprint("U1", "10k") + text("\${RATED}") + text("plain"))
+        val plain = before.board.items[2] as BoardText
+        val after = before.of(before.board.edited { put(2, plain.copy(at = plain.at + plain.at)) })
+        assertEquals("10k", after.textAt(1))
+        assertNotSame(before[ItemKey(1)], after[ItemKey(1)])
+    }
+
+    @Test
+    fun thePartsOfALargeFootprintAreFoundByWhereTheyAre() {
+        val pads = (0 until 100).joinToString("") { "(pad \"$it\" smd rect (at ${it % 10} ${it / 10}) (size 0.5 0.5) (layers \"F.Cu\"))" }
+        val view = view(footprint("U1", "10k", pads))
+        val found = ArrayList<PlacedItem>()
+        view.forEach(Layer.FRONT_COPPER, Box(-MM / 4, 3 * MM, MM, 3 * MM + 1)) { found += it }
+        assertEquals(setOf("30", "31"), found.map { (it as PadItem).item.number }.toSet())
+        assertTrue(found.all { it === view[it.key] })
     }
 
     private fun BoardView.textAt(handle: Int): String {

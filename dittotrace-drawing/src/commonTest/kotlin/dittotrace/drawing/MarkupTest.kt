@@ -39,11 +39,11 @@ class MarkupTest {
     @Test
     fun overbarMultipleSpacesWidth() {
         val size = Point(1000, 1000)
-        val one = StrokeFont.layOut(" ", 0, 1, Point.ZERO, size, RunStyle.PLAIN).x
+        val one = StrokeFont.layOut(TextRun(" "), Point.ZERO, size, RunStyle.PLAIN).x
         assertTrue(one > 0)
-        assertTrue(StrokeFont.layOut("     ", 0, 5, Point.ZERO, size, RunStyle.PLAIN).x > one)
+        assertTrue(StrokeFont.layOut(TextRun("     "), Point.ZERO, size, RunStyle.PLAIN).x > one)
         val texts = listOf("~{     }", "A ~{     }", "A ~{  B  }", "~{     } end", "/~{     }", "_{     }", "^{     }")
-        for (text in texts) assertEquals(text, StrokeFont.wrapped(text, 100_000, size, 0, isBold = false, isItalic = false))
+        for (text in texts) assertEquals(text, StrokeFont.wrapped(text, 100_000, size, 0, RunStyle.PLAIN))
     }
 
     private fun shown(line: String, parts: List<Markup>): String = parts.joinToString("") { part ->

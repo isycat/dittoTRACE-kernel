@@ -68,196 +68,7 @@ class DeviceLibraryTest {
     @Test
     fun readsEveryParameterOfFieldEffectTransistors() = checkTransistors(
         "fets",
-        ModelType.NJFET_SHICHMANHODGES to
-            """
-                vt0 beta lambda rd rs cgs cgd pb is_ fc
-                """,
-        ModelType.PJFET_SHICHMANHODGES to
-            """
-                vt0 beta lambda rd rs cgs cgd pb is_ fc
-                """,
-        ModelType.NJFET_PARKERSKELLERN to
-            """
-                vbi af beta cds cgd cgs delta hfeta mvst mxi
-                """,
-        ModelType.PJFET_PARKERSKELLERN to
-            """
-                vbi af beta cds cgd cgs delta hfeta mvst mxi
-                """,
-        ModelType.NMES_STATZ to
-            """
-                vt0 alpha beta lambda b rd rs cgs cgd_ pb
-                """,
-        ModelType.PMES_STATZ to
-            """
-                vt0 alpha beta lambda b rd rs cgs cgd_ pb
-                """,
-        ModelType.NMES_YTTERDAL to
-            """
-                vto lambda lambdahf beta vs rd rs rg ri rf
-                """,
-        ModelType.PMES_YTTERDAL to
-            """
-                vto lambda lambdahf beta vs rd rs rg ri rf
-                """,
-        ModelType.NMES_HFET1 to
-            """
-                vt0 lambda rd rs rg rdi rsi rgs rgd eta
-                """,
-        ModelType.PMES_HFET1 to
-            """
-                vt0 lambda rd rs rg rdi rsi rgs rgd eta
-                """,
-        ModelType.NMES_HFET2 to
-            """
-                vs ggr js del delta deltad di epsi eta eta1
-                """,
-        ModelType.PMES_HFET2 to
-            """
-                vs ggr js del delta deltad di epsi eta eta1
-                """,
-        ModelType.NMOS_VDMOS to
-            """
-                vto kp phi lambda theta rd_ rs_ rg tnom kf af rq vq mtriode tcvth mu texp0 texp1 trd1 trd2 trg1 trg2 trs1 trs2
-                trb1 trb2 subshift ksubthres tksubthres1 tksubthres2 bv ibv nbv rds rb n tt eg xti is_ vj cjo m_ fc cgdmin
-                cgdmax a cgs_ rthjc rthca cthj vgs_max vgd_max vds_max vgsr_max vgdr_max pd_max id_max idr_max te_max rth_ext
-                derating
-                """,
-        ModelType.PMOS_VDMOS to
-            """
-                vto kp phi lambda theta rd_ rs_ rg tnom kf af rq vq mtriode tcvth mu texp0 texp1 trd1 trd2 trg1 trg2 trs1 trs2
-                trb1 trb2 subshift ksubthres tksubthres1 tksubthres2 bv ibv nbv rds rb n tt eg xti is_ vj cjo m_ fc cgdmin
-                cgdmax a cgs_ rthjc rthca cthj vgs_max vgd_max vds_max vgsr_max vgdr_max pd_max id_max idr_max te_max rth_ext
-                derating
-                """,
-        ModelType.NMOS_MOS1 to
-            """
-                vto kp gamma phi lambda rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.PMOS_MOS1 to
-            """
-                vto kp gamma phi lambda rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.NMOS_MOS2 to
-            """
-                vto kp gamma phi lambda rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.PMOS_MOS2 to
-            """
-                vto kp gamma phi lambda rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.NMOS_MOS3 to
-            """
-                vto theta gamma phi eta rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.PMOS_MOS3 to
-            """
-                vto theta gamma phi eta rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.NMOS_BSIM1 to
-            """
-                vfb lvfb wvfb phi lphi wphi k1 lk1 wk1 k2
-                """,
-        ModelType.PMOS_BSIM1 to
-            """
-                vfb lvfb wvfb phi lphi wphi k1 lk1 wk1 k2
-                """,
-        ModelType.NMOS_BSIM2 to
-            """
-                bib lbib wbib vghigh lvghigh wvghigh waib bi0 lbi0 wbi0
-                """,
-        ModelType.PMOS_BSIM2 to
-            """
-                bib lbib wbib vghigh lvghigh wvghigh waib bi0 lbi0 wbi0
-                """,
-        ModelType.NMOS_MOS6 to
-            """
-                vto nvth gamma phi lambda rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.PMOS_MOS6 to
-            """
-                vto nvth gamma phi lambda rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.NMOS_BSIM3 to
-            """
-                tox toxm cdsc cdscb cdscd cit nfactor xj vsat at
-                """,
-        ModelType.PMOS_BSIM3 to
-            """
-                tox toxm cdsc cdscb cdscd cit nfactor xj vsat at
-                """,
-        ModelType.NMOS_MOS9 to
-            """
-                vto theta gamma phi eta rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.PMOS_MOS9 to
-            """
-                vto theta gamma phi eta rd_ rs_ cbd_ cbs_ is_
-                """,
-        ModelType.NMOS_B4SOI to
-            """
-                tox toxp toxm dtoxcv cdsc cdscb cdscd cit nfactor vsat
-                """,
-        ModelType.PMOS_B4SOI to
-            """
-                tox toxp toxm dtoxcv cdsc cdscb cdscd cit nfactor vsat
-                """,
-        ModelType.NMOS_BSIM4 to
-            """
-                rbps0 rbpsl rbpsw rbpsnf rbpd0 rbpdl rbpdw rbpdnf rbpbx0 rbpbxl
-                """,
-        ModelType.PMOS_BSIM4 to
-            """
-                rbps0 rbpsl rbpsw rbpsnf rbpd0 rbpdl rbpdw rbpdnf rbpbx0 rbpbxl
-                """,
-        ModelType.NMOS_B3SOIFD to
-            """
-                tox cdsc cdscb cdscd cit nfactor vsat at a0 ags
-                """,
-        ModelType.PMOS_B3SOIFD to
-            """
-                tox cdsc cdscb cdscd cit nfactor vsat at a0 ags
-                """,
-        ModelType.NMOS_B3SOIDD to
-            """
-                tox cdsc cdscb cdscd cit nfactor vsat at a0 ags
-                """,
-        ModelType.PMOS_B3SOIDD to
-            """
-                tox cdsc cdscb cdscd cit nfactor vsat at a0 ags
-                """,
-        ModelType.NMOS_B3SOIPD to
-            """
-                tox cdsc cdscb cdscd cit nfactor vsat at a0 ags
-                """,
-        ModelType.PMOS_B3SOIPD to
-            """
-                tox cdsc cdscb cdscd cit nfactor vsat at a0 ags
-                """,
-        ModelType.NMOS_HISIM2 to
-            """
-                depmue0 depmue0l depmue0lp depmue1 depmue1l depmue1lp depmueback0 depmueback0l depmueback0lp depmueback1
-                """,
-        ModelType.PMOS_HISIM2 to
-            """
-                depmue0 depmue0l depmue0lp depmue1 depmue1l depmue1lp depmueback0 depmueback0l depmueback0lp depmueback1
-                """,
-        ModelType.NMOS_HISIMHV1 to
-            """
-                prd prd22 prd23 prd24 prdict1 prdov13 prdslp1 prdvb prdvd prdvg11
-                """,
-        ModelType.PMOS_HISIMHV1 to
-            """
-                prd prd22 prd23 prd24 prdict1 prdov13 prdslp1 prdvb prdvd prdvg11
-                """,
-        ModelType.NMOS_HISIMHV2 to
-            """
-                pjs0d pjs0swd pnjd pcisbkd pvdiffjd pjs0s pjs0sws prs prth0 pvover
-                """,
-        ModelType.PMOS_HISIMHV2 to
-            """
-                pjs0d pjs0swd pnjd pcisbkd pvdiffjd pjs0s pjs0sws prs prth0 pvover
-                """,
+        *FIELD_EFFECT_TRANSISTORS.toTypedArray(),
     )
 
     @Test
@@ -343,3 +154,126 @@ class DeviceLibraryTest {
         }
     }
 }
+
+/** The transistors of the library of field effect ones, those of both kinds with the same parameters. */
+private val FIELD_EFFECT_TRANSISTORS: List<Pair<ModelType, String>> = listOf(
+    Triple(
+        ModelType.NJFET_SHICHMANHODGES,
+        ModelType.PJFET_SHICHMANHODGES,
+        "vt0 beta lambda rd rs cgs cgd pb is_ fc",
+    ),
+    Triple(
+        ModelType.NJFET_PARKERSKELLERN,
+        ModelType.PJFET_PARKERSKELLERN,
+        "vbi af beta cds cgd cgs delta hfeta mvst mxi",
+    ),
+    Triple(
+        ModelType.NMES_STATZ,
+        ModelType.PMES_STATZ,
+        "vt0 alpha beta lambda b rd rs cgs cgd_ pb",
+    ),
+    Triple(
+        ModelType.NMES_YTTERDAL,
+        ModelType.PMES_YTTERDAL,
+        "vto lambda lambdahf beta vs rd rs rg ri rf",
+    ),
+    Triple(
+        ModelType.NMES_HFET1,
+        ModelType.PMES_HFET1,
+        "vt0 lambda rd rs rg rdi rsi rgs rgd eta",
+    ),
+    Triple(
+        ModelType.NMES_HFET2,
+        ModelType.PMES_HFET2,
+        "vs ggr js del delta deltad di epsi eta eta1",
+    ),
+    Triple(
+        ModelType.NMOS_VDMOS,
+        ModelType.PMOS_VDMOS,
+        "vto kp phi lambda theta rd_ rs_ rg tnom kf af rq vq mtriode tcvth mu texp0 texp1 trd1 trd2 trg1 " +
+            "trg2 trs1 trs2 trb1 trb2 subshift ksubthres tksubthres1 tksubthres2 bv ibv nbv rds rb n tt eg " +
+            "xti is_ vj cjo m_ fc cgdmin cgdmax a cgs_ rthjc rthca cthj vgs_max vgd_max vds_max vgsr_max " +
+            "vgdr_max pd_max id_max idr_max te_max rth_ext derating",
+    ),
+    Triple(
+        ModelType.NMOS_MOS1,
+        ModelType.PMOS_MOS1,
+        "vto kp gamma phi lambda rd_ rs_ cbd_ cbs_ is_",
+    ),
+    Triple(
+        ModelType.NMOS_MOS2,
+        ModelType.PMOS_MOS2,
+        "vto kp gamma phi lambda rd_ rs_ cbd_ cbs_ is_",
+    ),
+    Triple(
+        ModelType.NMOS_MOS3,
+        ModelType.PMOS_MOS3,
+        "vto theta gamma phi eta rd_ rs_ cbd_ cbs_ is_",
+    ),
+    Triple(
+        ModelType.NMOS_BSIM1,
+        ModelType.PMOS_BSIM1,
+        "vfb lvfb wvfb phi lphi wphi k1 lk1 wk1 k2",
+    ),
+    Triple(
+        ModelType.NMOS_BSIM2,
+        ModelType.PMOS_BSIM2,
+        "bib lbib wbib vghigh lvghigh wvghigh waib bi0 lbi0 wbi0",
+    ),
+    Triple(
+        ModelType.NMOS_MOS6,
+        ModelType.PMOS_MOS6,
+        "vto nvth gamma phi lambda rd_ rs_ cbd_ cbs_ is_",
+    ),
+    Triple(
+        ModelType.NMOS_BSIM3,
+        ModelType.PMOS_BSIM3,
+        "tox toxm cdsc cdscb cdscd cit nfactor xj vsat at",
+    ),
+    Triple(
+        ModelType.NMOS_MOS9,
+        ModelType.PMOS_MOS9,
+        "vto theta gamma phi eta rd_ rs_ cbd_ cbs_ is_",
+    ),
+    Triple(
+        ModelType.NMOS_B4SOI,
+        ModelType.PMOS_B4SOI,
+        "tox toxp toxm dtoxcv cdsc cdscb cdscd cit nfactor vsat",
+    ),
+    Triple(
+        ModelType.NMOS_BSIM4,
+        ModelType.PMOS_BSIM4,
+        "rbps0 rbpsl rbpsw rbpsnf rbpd0 rbpdl rbpdw rbpdnf rbpbx0 rbpbxl",
+    ),
+    Triple(
+        ModelType.NMOS_B3SOIFD,
+        ModelType.PMOS_B3SOIFD,
+        "tox cdsc cdscb cdscd cit nfactor vsat at a0 ags",
+    ),
+    Triple(
+        ModelType.NMOS_B3SOIDD,
+        ModelType.PMOS_B3SOIDD,
+        "tox cdsc cdscb cdscd cit nfactor vsat at a0 ags",
+    ),
+    Triple(
+        ModelType.NMOS_B3SOIPD,
+        ModelType.PMOS_B3SOIPD,
+        "tox cdsc cdscb cdscd cit nfactor vsat at a0 ags",
+    ),
+    Triple(
+        ModelType.NMOS_HISIM2,
+        ModelType.PMOS_HISIM2,
+        "depmue0 depmue0l depmue0lp depmue1 depmue1l depmue1lp depmueback0 depmueback0l depmueback0lp " +
+            "depmueback1",
+    ),
+    Triple(
+        ModelType.NMOS_HISIMHV1,
+        ModelType.PMOS_HISIMHV1,
+        "prd prd22 prd23 prd24 prdict1 prdov13 prdslp1 prdvb prdvd prdvg11",
+    ),
+    Triple(
+        ModelType.NMOS_HISIMHV2,
+        ModelType.PMOS_HISIMHV2,
+        "pjs0d pjs0swd pnjd pcisbkd pvdiffjd pjs0s pjs0sws prs prth0 pvover",
+    ),
+).flatMap { (first, second, parameters) -> listOf(first to parameters, second to parameters) }

@@ -3,6 +3,8 @@ package dittotrace.netlist.files
 import dittotrace.netlist.NetPins
 import dittotrace.netlist.NetlistSource
 import dittotrace.netlist.NetlistUse
+import dittotrace.netlist.partsById
+import dittotrace.netlist.text
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.PlacedSymbol
 

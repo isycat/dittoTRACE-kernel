@@ -57,7 +57,8 @@ private fun cosineNear(x0: Double, dx0: Double): Double {
     val at = u.toRawBits().toInt() shl 2
     val sn = SINE_TABLE[at]
     val cs = SINE_TABLE[at + 2]
-    return cs + ((SINE_TABLE[at + 3] - s * SINE_TABLE[at + 1] - cs * c) - sn * s)
+    val csRest = SINE_TABLE[at + 3]
+    return cs + ((csRest - s * SINE_TABLE[at + 1] - cs * c) - sn * s)
 }
 
 /** sin([x0] + [dx0]), for a magnitude up to about 0.86. */

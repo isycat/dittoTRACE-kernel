@@ -5,7 +5,7 @@ import dittotrace.model.LayerSet
 
 /** The layers a board has, what they are for, and the names users give them. */
 data class BoardLayers(
-    val enabled: LayerSet = LayerSet.copper(2) or LayerSet.TECHNICAL or LayerSet.USER or LayerSet.userDefined(4),
+    val enabled: LayerSet = LayerSet.copper(2) or LayerSet.TECHNICAL or LayerSet.USER or LayerSet.userDefined(count = 4),
     val names: Map<Layer, String> = emptyMap(),
     val uses: Map<Layer, Use> = emptyMap(),
 ) {

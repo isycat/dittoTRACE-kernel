@@ -8,6 +8,7 @@ import dittotrace.drawing.box
 import dittotrace.drawing.textBox
 import dittotrace.geometry.Box
 import dittotrace.geometry.Point
+import dittotrace.geometry.rotated
 
 /** The box of the lines a graphic is drawn with. */
 private val Graphic.extent: Box get() = figure.box(isFilled = fill.kind != Fill.Kind.NONE).inflated(stroke.width.coerceAtLeast(0) / 2)

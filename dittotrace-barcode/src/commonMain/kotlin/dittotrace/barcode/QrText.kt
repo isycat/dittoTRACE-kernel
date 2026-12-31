@@ -18,11 +18,15 @@ internal class QrText(private val bytes: IntArray, private val heads: QrHeads, p
     private fun bodyBits(mode: QrMode, range: IntRange): Int {
         val length = range.last - range.first + 1
         return when (mode) {
-            QrMode.DIGITS -> length / 3 * 10 + (if (length % 3 == 0) 0 else length % 3 * 3 + 1)
-            QrMode.SIGNS -> length / 2 * 11 + length % 2 * 6
+            QrMode.DIGITS -> length / DIGITS_IN_GROUP * digitBits(DIGITS_IN_GROUP) + digitBits(length % DIGITS_IN_GROUP)
+            QrMode.SIGNS -> length / 2 * signBits(2) + length % 2 * signBits(1)
             QrMode.BYTES -> length * BYTE
         }
     }
+
+    private fun digitBits(count: Int) = if (count == 0) 0 else BITS_PER_DIGIT * count + 1
+
+    private fun signBits(count: Int) = BITS_PER_SIGN * count + 1
 
     private fun stretches(): List<Pair<QrMode, IntRange>> = buildList {
         var start = 0
@@ -50,15 +54,14 @@ internal class QrText(private val bytes: IntArray, private val heads: QrHeads, p
                 before[i * count + mode] = mode.toByte()
                 costs[mode] + cost
             }
-            for (to in 0 until count) {
-                for (from in 0 until count) {
-                    if (from == to || before[i * count + from] < 0) continue
-                    val cost = next[from] + headCosts[to]
-                    if (before[i * count + to] < 0 || cost < next[to]) {
-                        next[to] = cost
-                        before[i * count + to] = from.toByte()
-                    }
-                }
+            for (change in 0 until count * count) {
+                val to = change / count
+                val from = change % count
+                if (from == to || before[i * count + from] < 0) continue
+                val cost = next[from] + headCosts[to]
+                if (before[i * count + to] >= 0 && cost >= next[to]) continue
+                next[to] = cost
+                before[i * count + to] = from.toByte()
             }
             costs = next
         }
@@ -92,9 +95,7 @@ internal class QrText(private val bytes: IntArray, private val heads: QrHeads, p
                 digitsEnd = end
                 digitCost = when (end - i) {
                     0 -> -1
-                    1 -> 4 * PART
-                    2 -> 7 * PART / 2
-                    else -> 10 * PART / DIGITS_IN_GROUP
+                    else -> digitBits(end - i) * PART / (end - i)
                 }
             }
             return digitCost
@@ -119,10 +120,10 @@ internal class QrText(private val bytes: IntArray, private val heads: QrHeads, p
             bits.add(range.last - range.first + 1, heads.countBits[mode.ordinal])
             when (mode) {
                 QrMode.DIGITS -> range.chunked(DIGITS_IN_GROUP).forEach { group ->
-                    bits.add(group.fold(0) { value, i -> value * 10 + bytes[i] - '0'.code }, group.size * 3 + 1)
+                    bits.add(group.fold(0) { value, i -> value * TEN + bytes[i] - '0'.code }, digitBits(group.size))
                 }
                 QrMode.SIGNS -> range.chunked(2).forEach { group ->
-                    bits.add(group.fold(0) { value, i -> value * SIGNS.length + signValue(bytes[i]) }, group.size * 5 + 1)
+                    bits.add(group.fold(0) { value, i -> value * SIGNS.length + signValue(bytes[i]) }, signBits(group.size))
                 }
                 QrMode.BYTES -> range.forEach { bits.add(bytes[it], BYTE) }
             }
@@ -133,6 +134,10 @@ internal class QrText(private val bytes: IntArray, private val heads: QrHeads, p
         const val PART = 6
         const val UNUSABLE = 774
         const val DIGITS_IN_GROUP = 3
+
+        /** A group of digits, or a pair of signs, takes one bit more than these. */
+        const val BITS_PER_DIGIT = 3
+        const val BITS_PER_SIGN = 5
         const val PAIRED_SIGN = 33
         const val SINGLE_SIGN = 36
         const val CHARSET_INDICATOR = 7
@@ -146,5 +151,7 @@ private val SIGN_VALUES = IntArray(ASCII_END) { SIGNS.indexOf(it.toChar()) }
 
 /** The number of a character among the signs that take less room than a byte, or -1. */
 internal fun signValue(byte: Int): Int = if (byte < ASCII_END) SIGN_VALUES[byte] else -1
+
+internal const val TEN = 10
 
 internal val Int.isDigit: Boolean get() = this in '0'.code..'9'.code

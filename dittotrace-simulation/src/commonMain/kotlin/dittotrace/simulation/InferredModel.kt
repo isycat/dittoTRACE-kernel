@@ -18,17 +18,13 @@ internal fun inferredFields(input: ModelInput): ModelFields? {
     val letter = input.prefix.take(1)
     val hasOnlyValue = device.isEmpty() && type.isEmpty() && fields.text(ModelField.VALUE).isNotEmpty()
     val hasLibrary = fields.text(ModelField.LIBRARY).isNotEmpty() || fields.text(ModelField.NAME).isNotEmpty()
-    val isPassive = (device in PASSIVE && type.isEmpty()) || (hasOnlyValue && !hasLibrary && letter in PASSIVE)
-    val isSource = (device in SOURCES && (type.isEmpty() || type == DC)) || (hasOnlyValue && letter in SOURCES)
-    val inferred = (
-        if (isPassive) {
-            passive(input, letter)
-        } else if (isSource) {
-            source(input)
-        } else {
-            null
-        }
-        ) ?: return null
+    fun isOneOf(devices: Collection<String>, isPlain: Boolean, isFree: Boolean) =
+        (device in devices && isPlain) || (hasOnlyValue && isFree && letter in devices)
+    val inferred = when {
+        isOneOf(PASSIVE, isPlain = type.isEmpty(), isFree = !hasLibrary) -> passive(input, letter)
+        isOneOf(SOURCES, isPlain = type.isEmpty() || type == DC, isFree = true) -> source(input)
+        else -> null
+    } ?: return null
     return fields +
         inferred +
         mapOf(
@@ -75,46 +71,16 @@ private fun numberOf(match: MatchResult): String? {
  * one of its kind and the digits after it are not three, or it stands after a single 0.
  */
 private fun withPoint(number: String): String? {
-    var ambiguous: Char? = null
-    var thousands: Char? = null
-    var point: Char? = null
-    var sawThousands = false
-    var sawPoint = false
-    var digits = 0
-    for (i in number.indices.reversed()) {
-        val c = number[i]
-        if (c != '.' && c != ',') {
-            digits++
-            continue
-        }
-        if (point != null || thousands != null) {
-            if (c == point) {
-                if (sawThousands || sawPoint) return null
-                sawPoint = true
-            } else {
-                if (digits != THOUSAND_DIGITS) return null
-                sawThousands = true
-            }
-        } else if (ambiguous != null) {
-            sawThousands = true
-            if (c == ambiguous) {
-                thousands = c
-                point = other(c)
-            } else {
-                point = ambiguous
-                sawPoint = true
-                thousands = c
-            }
-        } else if ((i == 1 && number[0] == '0') || digits != THOUSAND_DIGITS) {
-            point = c
-            sawPoint = true
-            thousands = other(c)
-        } else {
-            ambiguous = c
-        }
-        digits = 0
-    }
-    return number.replace((thousands ?: ',').toString(), "").replace(point ?: '.', '.')
+    val marks = number.indices.reversed().filter { number[it] == '.' || number[it] == ',' }
+    if (marks.isEmpty()) return number
+    fun digitsAfter(k: Int) = (if (k == 0) number.length else marks[k - 1]) - marks[k] - 1
+    val last = number[marks[0]]
+    val isPoint = (marks[0] == 1 && number[0] == '0') || digitsAfter(0) != THOUSAND_DIGITS
+    if (!isPoint && marks.size == 1) return number.replace(",", "")
+    val point = if (isPoint || number[marks[1]] != last) last else other(last)
+    val others = marks.indices.drop(if (isPoint) 1 else 2)
+    val isWhole = others.all { number[marks[it]] != point && digitsAfter(it) == THOUSAND_DIGITS }
+    return if (isWhole) number.replace(other(point).toString(), "").replace(point, '.') else null
 }
 
 private fun other(separator: Char) = if (separator == '.') ',' else '.'

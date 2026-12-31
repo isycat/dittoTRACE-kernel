@@ -3,6 +3,7 @@ package dittotrace.schematic.connectivity
 import dittotrace.geometry.Point
 import dittotrace.geometry.PointList
 import dittotrace.geometry.convexHull
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
 import dittotrace.nets.NetClasses
@@ -60,9 +61,10 @@ class NetChains internal constructor(
     fun withEnd(name: String, isFirst: Boolean, end: NetChain.End): NetChain? {
         val found = get(name) ?: return null
         val chain = found.chain
-        val net = nets.netOf(end.path ?: return null, end.pin ?: return null) ?: return null
+        val net = end.path?.let { path -> end.pin?.let { nets.netOf(path, it) } }
         val other = if (isFirst) chain.to else chain.from
-        if (net.id !in found.nets || (other?.pin == end.pin && other?.path == end.path)) return null
+        val isOtherEnd = other?.pin == end.pin && other?.path == end.path
+        if (net == null || net.id !in found.nets || isOtherEnd) return null
         return if (isFirst) chain.copy(from = end) else chain.copy(to = end)
     }
 }
@@ -121,8 +123,7 @@ class NetChainFinder {
         for (item in wiring.items) {
             val pin = item.pin ?: continue
             if (pin.power != null || pin.isOfPowerSymbol) power += sheet.netOf(item.id)
-            if (!seen.add(pin.symbol.id)) continue
-            val pins = wiring.pinsOf(pin.symbol.id)
+            val pins = if (seen.add(pin.symbol.id)) wiring.pinsOf(pin.symbol.id) else emptyList()
             if (pins.size != 2 || !leadsThrough(pin.symbol, pins, wiring)) continue
             val (a, b) = pins.map { sheet.netOf(wiring.islandOf(it)) }
             if (a != b) bridges += Bridge(a, b, PlacedId(sheet.place, pin.symbol.id))
@@ -232,14 +233,13 @@ class NetChainFinder {
         /** The end with its present reference, and its net. */
         fun locate(end: NetChain.End): Pair<NetChain.End, Int>? {
             val pin = end.pin
-            val (path, id) = when {
-                pin != null -> (end.path ?: onlySheetWith(pin) ?: return null) to pin
-                else -> knownEnds.getOrPut(end) { byReference(end) ?: return null }
-            }
-            val sheet = nets.sheet(path) ?: return null
-            val at = sheet.wiring.find(id)
-            val found = if (at < 0) return null else sheet.wiring.items[at].pin ?: return null
-            val place = symbols.schematic.hierarchy[path] ?: return null
+            val (path, id) = if (pin != null) (end.path ?: onlySheetWith(pin)) to pin else knownEnds[end] ?: byReference(end) ?: return null
+            if (pin == null && path != null) knownEnds[end] = path to id
+            val sheet = path?.let(nets::sheet)
+            val at = sheet?.wiring?.find(id) ?: -1
+            val found = if (at < 0) null else sheet?.wiring?.items[at]?.pin
+            val place = path?.let { symbols.schematic.hierarchy[it] }
+            if (sheet == null || found == null || place == null) return null
             val reference = symbols.reference(PlacedSymbol(place, found.symbol), withUnit = false)
             return NetChain.End(reference, found.number, id, path) to sheet.netOf(sheet.wiring.islandOf(at))
         }

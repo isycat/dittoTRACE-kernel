@@ -10,52 +10,62 @@ internal class NetNames {
 
     /** Names the [changed] groups, and others only where they are in the way of these. Returns those whose name or number is new. */
     fun update(gone: Collection<PartGroup>, changed: Collection<PartGroup>, formerBuckets: Map<PartGroup, String?>): Set<PartGroup> {
-        val open = LinkedHashSet<String>()
-
-        fun leave(group: PartGroup, bucket: String?) {
-            release(group)
-            if (bucket == null) return
-            buckets[bucket]?.let {
-                it -= group
-                if (it.isEmpty()) buckets -= bucket
+        val open = sorted(gone, changed, formerBuckets)
+        val before = LinkedHashMap<PartGroup, Pair<String?, Int>>()
+        val rest = mutableListOf<PartGroup>()
+        while (open.isNotEmpty()) {
+            val bucket = open.first().also { open -= it }
+            val members = buckets[bucket] ?: continue
+            for (group in members.filter { it !in before }) {
+                before[group] = group.state.name to group.state.number
+                if (group.state.name != null) remember(group, bucket)
+                release(group)
             }
-            open += bucket
+            val (first, others) = members.minWith(BEST_FIRST).let { best -> members.partition { it === best } }
+            rest += others
+            if (!takeName(first.single(), open)) rest += first
         }
-        for (group in gone) leave(group, group.state.bucket)
+        number(rest.sortedBy { it.parts[0] })
+        return before.keys.filterTo(LinkedHashSet()) { before[it] != it.state.name to it.state.number }
+    }
+
+    /** Puts the groups in the buckets where they belong now, and returns those that are not as they were. */
+    private fun sorted(
+        gone: Collection<PartGroup>,
+        changed: Collection<PartGroup>,
+        formerBuckets: Map<PartGroup, String?>,
+    ): LinkedHashSet<String> {
+        val open = LinkedHashSet<String>()
+        for (group in gone) leave(group, group.state.bucket)?.let { open += it }
         for ((group, bucket) in formerBuckets) {
             remember(group, bucket)
-            leave(group, bucket)
+            leave(group, bucket)?.let { open += it }
         }
         for (group in changed) {
             val bucket = group.state.bucket ?: continue
             buckets.getOrPut(bucket) { LinkedHashSet() } += group
             open += bucket
         }
-        val named = LinkedHashSet<PartGroup>()
-        val before = HashMap<PartGroup, Pair<String?, Int>>()
-        val rest = mutableListOf<PartGroup>()
-        while (open.isNotEmpty()) {
-            val bucket = open.first().also { open -= it }
-            val members = buckets[bucket] ?: continue
-            for (group in members) {
-                if (!named.add(group)) continue
-                before[group] = group.state.name to group.state.number
-                if (group.state.name != null) remember(group, bucket)
-                release(group)
-            }
-            val holder = members.minWith(BEST_FIRST)
-            for (group in members) if (group !== holder) rest += group
-            val name = holder.state.nameWith(0)
-            val other = holders[name]
-            if (other == null || other.state.number > 0) {
-                other?.state?.bucket?.let { open += it }
-                hold(holder, 0, name)
-            } else {
-                rest += holder
-            }
-        }
-        number(rest.sortedBy { it.parts[0] })
-        return named.filterTo(LinkedHashSet()) { before[it] != it.state.name to it.state.number }
+        return open
+    }
+
+    /** Gives [group] its name without a number if no other has that. One with a number makes way, and its bucket is [open] again. */
+    private fun takeName(group: PartGroup, open: MutableSet<String>): Boolean {
+        val name = group.state.nameWith(0)
+        val other = holders[name]
+        if (other != null && other.state.number == 0) return false
+        other?.state?.bucket?.let { open += it }
+        hold(group, 0, name)
+        return true
+    }
+
+    /** Takes [group] out of [bucket] and gives back that, in which there is a name to give again now. */
+    private fun leave(group: PartGroup, bucket: String?): String? {
+        release(group)
+        val left = bucket?.let(buckets::get)
+        left?.remove(group)
+        if (left?.isEmpty() == true) buckets.remove(bucket)
+        return bucket
     }
 
     private fun number(rest: List<PartGroup>) {

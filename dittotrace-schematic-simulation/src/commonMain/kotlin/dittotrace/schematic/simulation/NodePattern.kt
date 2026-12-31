@@ -40,7 +40,8 @@ internal class NodePattern private constructor(private val parts: List<String>) 
                 if (length == 0) return null
                 at += length
             }
-            return if (parts.isEmpty() || open.isNotEmpty() || isInVector || needed > 0) null else NodePattern(parts)
+            val isUnfinished = open.isNotEmpty() || isInVector || needed > 0
+            return if (parts.isEmpty() || isUnfinished) null else NodePattern(parts)
         }
 
         private fun net(): Int {

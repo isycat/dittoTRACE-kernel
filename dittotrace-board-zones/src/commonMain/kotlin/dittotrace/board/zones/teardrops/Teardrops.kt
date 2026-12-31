@@ -29,6 +29,7 @@ import dittotrace.board.view.ViaItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.board.zones.ZoneFiller
 import dittotrace.board.zones.ZoneRings
+import dittotrace.board.zones.place
 import dittotrace.board.zones.widestClearance
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Box
@@ -40,6 +41,7 @@ import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
 import dittotrace.geometry.inflate
+import dittotrace.geometry.toList
 import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
@@ -223,34 +225,35 @@ class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSig
         private fun toHole(fitter: TeardropFitter, item: TrackItem, hole: PlacedItem): List<Wanted> {
             val track = item.item
             val style = if (hole is PadItem) hole.item.teardrops else (hole as ViaItem).item.teardrops
-            if (!style.isOn) return emptyList()
-            val at = if (hole is PadItem) hole.placed.at else (hole as ViaItem).item.at
+            val at = hole.place
             val end = fitter.end(hole, at, track.layer)
-            if ((style.widest in 1..track.width) || track.width >= end.width * style.widthRatio ||
-                track.width >= end.width * style.filterRatio
-            ) {
-                return emptyList()
-            }
-            val startsOn = end.coversHere(track.start)
-            val endsOn = end.coversHere(track.end)
-            if (startsOn && endsOn) return emptyList()
-            // A track that only cuts a corner of the copper gets none.
-            val isCut = startsOn != endsOn && track is TrackSegment &&
-                (end.chord(track.start, track.end, if (startsOn) track.start else track.end) ?: Int.MAX_VALUE) < track.width
             val isWaiting = hole is PadItem && !style.isOnPadsInZones
-            if (isCut || (isWaiting && !isBeforeFill && connectivity.isInOneZone(hole.key, item.key))) return emptyList()
+            val isInZone = isWaiting && !isBeforeFill && connectivity.isInOneZone(hole.key, item.key)
+            if (!style.isFor(track.width, end) || isInZone || !end.isEnteredBy(track)) return emptyList()
             val id = track.id xor hole.item.id
             fun wanted(id: Uuid, track: Track) =
                 Wanted(style, TeardropPlace(id, Zone.Teardrop.AT_PAD, track, item, hole, at), isWaiting && isBeforeFill)
-            if (startsOn || endsOn || !item.covers(at)) return listOf(wanted(id, track))
+            val isEnd = end.coversHere(track.start) || end.coversHere(track.end)
+            if (isEnd || !item.covers(at)) return listOf(wanted(id, track))
             // A track that goes on over the pad gets one from either side.
-            val middle = if (track is TrackArc) {
-                Arc(track.start, track.mid, track.end, 0).nearestPoint(at)
-            } else {
-                Segment(track.start, track.end).nearestPoint(at)
-            }
+            val middle = track.nearestPoint(at)
             fun piece(from: Point) = TrackSegment(track.id, from, middle, track.width, track.layer, track.net)
             return listOf(wanted(id, piece(track.end)), wanted(id.next().next(), piece(track.start)))
+        }
+
+        /** Whether a track of [width] gets a teardrop of this style: it must be narrower than that and than [end]. */
+        private fun TeardropStyle.isFor(width: Int, end: TeardropEnd): Boolean =
+            isOn && widest !in 1..width && width < end.width * widthRatio && width < end.width * filterRatio
+
+        private fun Track.nearestPoint(p: Point): Point =
+            if (this is TrackArc) Arc(start, mid, end, 0).nearestPoint(p) else Segment(start, end).nearestPoint(p)
+
+        /** Whether [track] is not all on the copper here, and does more than cut a corner of it. */
+        private fun TeardropEnd.isEnteredBy(track: Track): Boolean {
+            val startsOn = coversHere(track.start)
+            val endsOn = coversHere(track.end)
+            if (startsOn == endsOn || track !is TrackSegment) return !startsOn || !endsOn
+            return (chord(track.start, track.end, if (startsOn) track.start else track.end) ?: Int.MAX_VALUE) >= track.width
         }
 
         private fun toTracks(item: TrackItem, isWanted: (TrackEnd) -> Boolean): List<Wanted> {
@@ -261,11 +264,8 @@ class Teardrops(private val book: RuleBook, private val stop: StopSign = StopSig
             val wider = HashSet<TrackItem>()
             for (p in listOf(track.start, track.end)) {
                 view.forEach(track.layer, Box(p.x, p.y, p.x, p.y).inflated(TRACK_GAP)) { other ->
-                    if (other is TrackItem && other.net == item.net && isAfter(other.item, track) &&
-                        other.item.width > least
-                    ) {
-                        wider += other
-                    }
+                    val isWider = other is TrackItem && other.net == item.net && other.item.width > least
+                    if (isWider && isAfter(other.item, track)) wider += other
                 }
             }
             return wider.mapNotNull { other ->

@@ -14,6 +14,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.RowIndex
 import dittotrace.geometry.collides
+import dittotrace.geometry.forgetArcs
 import dittotrace.geometry.intersect
 import dittotrace.model.LayerSet
 import dittotrace.work.mapInParallel
@@ -92,7 +93,8 @@ private class Prioritizing(private val view: BoardView) {
         endTree.forEach(shared.box) {
             val end = ends[it]
             val net = netOf(end)
-            if ((net == zones[a].net || net == zones[b].net) && end.layers.intersects(layers) && index.contains(placeOf(end), 0)) {
+            val isOfOne = net == zones[a].net || net == zones[b].net
+            if (isOfOne && end.layers.intersects(layers) && index.contains(placeOf(end), 0)) {
                 if (net == zones[a].net) ofA++ else ofB++
             }
         }

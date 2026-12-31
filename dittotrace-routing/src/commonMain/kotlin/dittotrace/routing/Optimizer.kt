@@ -6,7 +6,22 @@ import dittotrace.geometry.Direction
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.angleTo
 import dittotrace.geometry.cornerTrace
+import dittotrace.geometry.first
+import dittotrace.geometry.indexOf
+import dittotrace.geometry.isArcSegment
+import dittotrace.geometry.isInLineWith
+import dittotrace.geometry.isOnArc
+import dittotrace.geometry.last
+import dittotrace.geometry.lineCrossing
+import dittotrace.geometry.nearlyOverlaps
+import dittotrace.geometry.remove
+import dittotrace.geometry.replace
+import dittotrace.geometry.reversed
+import dittotrace.geometry.simplifyOnce
+import dittotrace.geometry.splitAt
 import kotlin.math.abs
 
 /** What an [Optimizer] does to a line, as bits of a set. */
@@ -30,14 +45,21 @@ object Effort {
     const val ONLY_OBTUSE = 1 shl 5
 }
 
+private const val STRAIGHT_COST = 5
+private const val OBTUSE_COST = 10
+private const val RIGHT_COST = 30
+private const val ACUTE_COST = 50
+private const val BACK_COST = 60
+private const val UNKNOWN_COST = 100
+
 /** What a corner between the two costs: the sharper, the more. */
 internal fun cornerCost(before: Segment, after: Segment): Int = when (cornerBetween(before, after)) {
-    Corner.STRAIGHT -> 5
-    Corner.OBTUSE -> 10
-    Corner.RIGHT -> 30
-    Corner.ACUTE -> 50
-    Corner.BACK -> 60
-    null -> 100
+    Corner.STRAIGHT -> STRAIGHT_COST
+    Corner.OBTUSE -> OBTUSE_COST
+    Corner.RIGHT -> RIGHT_COST
+    Corner.ACUTE -> ACUTE_COST
+    Corner.BACK -> BACK_COST
+    null -> UNKNOWN_COST
 }
 
 internal fun cornerCost(path: Polyline): Int = (0 until path.segmentCount - 1).sumOf { cornerCost(path.segment(it), path.segment(it + 1)) }
@@ -103,25 +125,27 @@ class Optimizer(
     private fun merged(line: Line, path: Polyline, step: Int): Polyline? {
         if (line.path.segmentCount < 2) return null
         val firstCost = cornerCost(path)
-        for (n in 0 until path.segmentCount - step) {
-            if (path.isArcSegment(n) || path.isArcSegment(n + step)) continue
-            val from = path.segment(n).a
-            val to = path.segment(n + step).b
-            var best: Polyline? = null
-            var bestCost = firstCost
-            for (startsDiagonal in listOf(false, true)) {
-                val bypass = cornerTrace(from, to, startsDiagonal, world.cornerMode)
-                val whole = path.copy().also { it.replace(n, n + step, bypass) }.simplifyOnce()
-                val cost = cornerCost(whole)
-                // Of two that cost the same the second counts.
-                val isBetter = cost < firstCost && (best == null || cost <= bestCost)
-                if (!isBetter || !isAllowed(path, n, n + step + 1, bypass) || isHit(line, bypass)) continue
-                best = whole
-                bestCost = cost
-            }
-            if (best != null) return best
+        return (0 until path.segmentCount - step).firstNotNullOfOrNull { n ->
+            if (path.isArcSegment(n) || path.isArcSegment(n + step)) null else shortened(line, path, n, step, firstCost)
         }
-        return null
+    }
+
+    /** [path] with the cheaper way from its side [n] to the one [step] sides on, where that costs less than [firstCost]. */
+    private fun shortened(line: Line, path: Polyline, n: Int, step: Int, firstCost: Int): Polyline? {
+        val from = path.segment(n).a
+        val to = path.segment(n + step).b
+        var best: Polyline? = null
+        var bestCost = firstCost - 1
+        for (startsDiagonal in listOf(false, true)) {
+            val bypass = cornerTrace(from, to, startsDiagonal, world.cornerMode)
+            val whole = path.copy().also { it.replace(n, n + step, bypass) }.simplifyOnce()
+            val cost = cornerCost(whole)
+            // Of two that cost the same the second counts.
+            if (cost > bestCost || !isAllowed(path, n, n + step + 1, bypass) || isHit(line, bypass)) continue
+            best = whole
+            bestCost = cost
+        }
+        return best
     }
 
     /** Whether the way between the corners [from] and [to] of [path] may become [bypass]. */
@@ -177,14 +201,18 @@ class Optimizer(
         for (n in 0 until path.segmentCount - step) {
             val first = path.segment(n)
             val second = path.segment(n + step)
-            if (cornerBetween(first, second) != Corner.OBTUSE) continue
-            val middle = first.lineCrossing(second) ?: continue
-            if (cornerBetween(Segment(first.a, middle), Segment(middle, second.b)) != Corner.OBTUSE) continue
+            val middle = obtuseCrossing(first, second) ?: continue
             if (isHit(line, polylineOf(first.a, middle, second.b))) continue
             path.replace(n + 1, n + step, middle)
             return true
         }
         return false
+    }
+
+    /** Where the two would meet at an obtuse corner if both were longer. */
+    private fun obtuseCrossing(first: Segment, second: Segment): Point? {
+        val crossing = if (cornerBetween(first, second) == Corner.OBTUSE) first.lineCrossing(second) else null
+        return crossing?.takeIf { cornerBetween(Segment(first.a, it), Segment(it, second.b)) == Corner.OBTUSE }
     }
 
     private fun mergeInLine(line: Line): Boolean {
@@ -194,7 +222,8 @@ class Optimizer(
         while (i < path.segmentCount - 1) {
             val first = path.segment(i)
             val second = path.segment(i + 1)
-            if (!first.isPoint && !second.isPoint && first.isInLineWith(second) && !path.isOnArc(i + 1)) path.remove(i + 1)
+            val isStraight = !first.isPoint && !second.isPoint && first.isInLineWith(second)
+            if (isStraight && !path.isOnArc(i + 1)) path.remove(i + 1)
             i++
         }
         line.path = path
@@ -206,36 +235,50 @@ class Optimizer(
     /** Takes the sharp corner next to the point that is kept, or to the end, out of [line]. */
     private fun widenCorners(line: Line): Boolean {
         val path = line.path
-        if (path.segmentCount == 0) return false
-        val anchor = keptPoint ?: path.last()
-        val at = path.indexOf(anchor)
+        val at = if (path.segmentCount == 0) -1 else path.indexOf(keptPoint ?: path.last())
         if (at <= 0 || path.isArcSegment(at - 1) || path.isArcSegment(at)) return false
-        if (at >= path.size - 1) return widenCorner(line, at - 1)
-        if (cornerBetween(path.segment(at - 1), path.segment(at)) != Corner.STRAIGHT) return widenCorner(line, at)
+        val isLast = at >= path.size - 1
+        val isStraight = !isLast && cornerBetween(path.segment(at - 1), path.segment(at)) == Corner.STRAIGHT
+        return if (isStraight) widenBeside(line, at) else widenCorner(line, if (isLast) at - 1 else at)
+    }
+
+    /** Widens the corners before and after the one at [at], which stays where it is. */
+    private fun widenBeside(line: Line, at: Int): Boolean {
+        val kept = line.path[at]
         val isChanged = widenCorner(line, at - 1)
-        val split = line.path.copy().also { it.splitAt(anchor) }
+        val split = line.path.copy().also { it.splitAt(kept) }
         line.path = split
-        val next = split.indexOf(anchor)
+        val next = split.indexOf(kept)
         return (next > 0 && next < split.size - 1 && widenCorner(line, next + 1)) || isChanged
     }
 
     private fun widenCorner(line: Line, index: Int): Boolean {
         val path = line.path
-        if (index <= 0 || index >= path.size - 1 || path.isArcSegment(index - 1) || path.isArcSegment(index)) return false
+        val best = (if (isWidenable(path, index)) widerWay(line, index) else null) ?: return false
+        line.path = path.copy().also { it.replace(index - 1, index, best) }.simplifyOnce()
+        return true
+    }
+
+    private fun isWidenable(path: Polyline, index: Int): Boolean {
+        if (index <= 0 || index >= path.size - 1) return false
+        if (path.isArcSegment(index - 1) || path.isArcSegment(index)) return false
+        val corner = cornerBetween(path.segment(index - 1), path.segment(index))
+        return corner != null && !isWide(corner) && area?.contains(path[index]) != false
+    }
+
+    /** The free way past the corner [index] that stays nearest to it. */
+    private fun widerWay(line: Line, index: Int): Polyline? {
+        val path = line.path
         val from = path.segment(index - 1).a
         val to = path.segment(index).b
-        val corner = cornerBetween(path.segment(index - 1), path.segment(index))
-        if (corner == null || isWide(corner) || (area != null && path[index] !in area)) return false
-        val best = listOf(false, true).map { cornerTrace(from, to, it) }
+        return listOf(false, true).map { cornerTrace(from, to, it) }
             .filter { it.segmentCount > 0 && !isHit(line, it) }
             .minByOrNull { bypass ->
                 val loop = polylineOf(from, path[index], to)
                 for (i in bypass.lastIndex downTo 0) loop.add(bypass[i])
                 loop.isClosed = true
                 abs(loop.area)
-            } ?: return false
-        line.path = path.copy().also { it.replace(index - 1, index, best) }.simplifyOnce()
-        return true
+            }
     }
 
     // Ends at pads.
@@ -244,7 +287,7 @@ class Optimizer(
         world.joint(at, line.layers.start, line.net)?.links?.find { it.isOf(Kinds.VIA or Kinds.SOLID) }
 
     private fun leadOutOfPads(line: Line): Boolean {
-        if (line.path.size < 3) return false
+        if (line.path.size <= 2) return false
         val start = padOrVia(line, line.path.first())
         val end = padOrVia(line, line.path.last())
         val changed = if (start is Solid) leadOut(line, start, isAtEnd = false, mostCorner = MOST_LEAD) else -1
@@ -258,29 +301,32 @@ class Optimizer(
     /** Leads [line] out of [pad] in one of the ways that look good. The corner where the old way goes on, or -1. */
     private fun leadOut(line: Line, pad: Solid, isAtEnd: Boolean, mostCorner: Int): Int {
         if (pad.offset != Point.ZERO) return -1
-        val breakouts = breakoutsOf(pad, line.width)
         val path = if (isAtEnd) line.path.reversed() else line.path
-        val length = path.length
         var best: Lead? = null
         var leastCost = cornerCost(line.path)
         var mostLength = 0L
-        for (corner in 1..minOf(mostCorner, MOST_LEAD, path.size - 1)) {
-            if (pad.shape(-1)?.collides(Segment(path.first(), path[corner]), line.width / 2) == false) continue
-            for (breakout in breakouts) {
-                if (breakout.length > length) continue
-                for (startsDiagonal in listOf(true, false)) {
-                    val lead = leadFrom(breakout, path, corner, startsDiagonal) ?: continue
-                    val whole = (if (isAtEnd) lead.path.reversed() else lead.path).simplifyOnce()
-                    val cost = cornerCost(whole)
-                    if (cost > leastCost || (cost == leastCost && lead.length <= mostLength) || isHit(line, whole)) continue
-                    best = Lead(corner, lead.length, whole)
-                    mostLength = maxOf(lead.length, mostLength)
-                    leastCost = cost
-                }
-            }
+        for (lead in leadsOut(path, pad, line.width, mostCorner)) {
+            val whole = (if (isAtEnd) lead.path.reversed() else lead.path).simplifyOnce()
+            val cost = cornerCost(whole)
+            val isWorse = cost > leastCost || (cost == leastCost && lead.length <= mostLength)
+            if (isWorse || isHit(line, whole)) continue
+            best = Lead(lead.corner, lead.length, whole)
+            mostLength = maxOf(lead.length, mostLength)
+            leastCost = cost
         }
         line.path = (best ?: return -1).path
         return best.corner
+    }
+
+    /** The ways out of [pad] that go on along [path] from one of its first corners up to [mostCorner]. */
+    private fun leadsOut(path: Polyline, pad: Solid, width: Int, mostCorner: Int): List<Lead> {
+        val length = path.length
+        val breakouts = breakoutsOf(pad, width).filter { it.length <= length }
+        return (1..minOf(mostCorner, MOST_LEAD, path.size - 1))
+            .filter { pad.shape(-1)?.collides(Segment(path.first(), path[it]), width / 2) != false }
+            .flatMap { corner ->
+                breakouts.flatMap { breakout -> listOf(true, false).mapNotNull { leadFrom(breakout, path, corner, it) } }
+            }
     }
 
     private fun leadFrom(breakout: Polyline, path: Polyline, corner: Int, startsDiagonal: Boolean): Lead? {
@@ -297,13 +343,16 @@ class Optimizer(
     /** Lays a line of a few widths between two pads or vias in the simplest way there is. */
     private fun cleanFanout(line: Line): Boolean {
         val path = line.path
-        if (path.size < 3 || path.length >= line.width * SHORT_WIDTHS) return false
-        if (padOrVia(line, path.first()) == null || (padOrVia(line, path.last()) == null && line.via == null)) return false
+        val isShort = path.size > 2 && path.length < line.width * SHORT_WIDTHS
+        if (!isShort || !joinsPads(line)) return false
         val simple = listOf(false, true).map { cornerTrace(path.first(), path.last(), it, world.cornerMode) }
             .find { world.firstObstacle(line.like(it)) == null } ?: return false
         line.path = simple
         return true
     }
+
+    private fun joinsPads(line: Line): Boolean =
+        padOrVia(line, line.path.first()) != null && (padOrVia(line, line.path.last()) != null || line.via != null)
 
     private companion object {
         /** How many corners at the end of a line may change for a better way out of a pad. */

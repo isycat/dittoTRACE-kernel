@@ -1,17 +1,25 @@
 package dittotrace.barcode
 
 /** How data matrix codes write characters. All but the first two and [BYTES] write three or four of them in fewer bytes. */
-private enum class MatrixMode(val latch: Int) {
-    PLAIN(254),
-    CAPITALS(230),
-    SMALL(239),
-    EDI(238),
-    SIX_BIT(240),
-    BYTES(231),
+private enum class MatrixMode {
+    PLAIN,
+    CAPITALS,
+    SMALL,
+    EDI,
+    SIX_BIT,
+    BYTES,
     ;
 
+    /** The byte that changes to this mode. */
+    val latch: Int get() = LATCHES[ordinal]
+
     val isTriple: Boolean get() = this == CAPITALS || this == SMALL
+
+    /** Whether it takes a byte to change from this mode back to [PLAIN]. */
+    val hasEnd: Boolean get() = this != PLAIN && this != BYTES
 }
+
+private val LATCHES = intArrayOf(254, 230, 239, 238, 240, 231)
 
 /** Finds how [text] takes the fewest bytes in a data matrix code, and writes them. */
 internal class MatrixText(private val text: IntArray, private val charset: Int?) {
@@ -97,8 +105,8 @@ internal class MatrixText(private val text: IntArray, private val charset: Int?)
                 writeTriples()
             }
             MatrixMode.SIX_BIT -> {
-                waiting += text[i] and 0x3f
-                if (waiting.size >= 4) writeSixBits(isEnd = false)
+                waiting += text[i] and SIX_BITS
+                if (waiting.size >= SIX_BIT_GROUP) writeSixBits(isEnd = false)
             }
             MatrixMode.BYTES -> out += text[i]
         }
@@ -107,7 +115,7 @@ internal class MatrixText(private val text: IntArray, private val charset: Int?)
 
     private fun writePlain(i: Int): Int {
         if (i + 1 < end && text[i].isDigit && text[i + 1].isDigit) {
-            out += (text[i] - '0'.code) * 10 + text[i + 1] - '0'.code + TWO_DIGITS
+            out += (text[i] - '0'.code) * TEN + text[i + 1] - '0'.code + TWO_DIGITS
             return 2
         }
         if (text[i] >= ASCII_END) out += HIGH
@@ -116,18 +124,18 @@ internal class MatrixText(private val text: IntArray, private val charset: Int?)
     }
 
     private fun writeTriples() {
-        while (waiting.size >= 3) {
-            val value = waiting.removeFirst() * 1600 + waiting.removeFirst() * 40 + waiting.removeFirst() + 1
+        while (waiting.size >= TRIPLE) {
+            val value = (0 until TRIPLE).fold(0) { sum, _ -> sum * TRIPLE_BASE + waiting.removeFirst() } + 1
             out += value shr BYTE
             out += value and HIGHEST_BYTE
         }
     }
 
     private fun writeSixBits(isEnd: Boolean) {
-        while (waiting.size >= 4 || (isEnd && waiting.isNotEmpty())) {
-            val count = minOf(waiting.size, 4)
-            val value = (0 until 4).fold(0) { sum, _ -> sum shl 6 or (waiting.removeFirstOrNull() ?: 0) }
-            for (byte in 0 until minOf(count, 3)) out += value shr 2 * BYTE - byte * BYTE and HIGHEST_BYTE
+        while (waiting.size >= SIX_BIT_GROUP || (isEnd && waiting.isNotEmpty())) {
+            val count = minOf(waiting.size, SIX_BIT_BYTES)
+            val value = (0 until SIX_BIT_GROUP).fold(0) { sum, _ -> sum * (SIX_BITS + 1) + (waiting.removeFirstOrNull() ?: 0) }
+            for (byte in 0 until count) out += value shr 2 * BYTE - byte * BYTE and HIGHEST_BYTE
         }
     }
 
@@ -143,7 +151,7 @@ internal class MatrixText(private val text: IntArray, private val charset: Int?)
 
     /** Adds to each byte a value that changes from place to place. */
     private fun hideBytes() {
-        for (i in bytesStart until out.size) out[i] = out[i] + (149 * (i + 1)) % 255 + 1 and HIGHEST_BYTE
+        for (i in bytesStart until out.size) out[i] = out[i] + SPREAD * (i + 1) % HIGHEST_BYTE + 1 and HIGHEST_BYTE
     }
 
     private fun finish(mode: MatrixMode) {
@@ -188,12 +196,12 @@ internal class MatrixText(private val text: IntArray, private val charset: Int?)
                 var i = end
                 var open = waiting.size
                 var values = 0
-                while (i > start && open % 3 != 0) {
+                while (i > start && open % TRIPLE != 0) {
                     val count = tripleValues(text[--i], mode).size
                     values += count
                     open -= count
                 }
-                repeat(values / 3 * 2) { out.removeAt(out.lastIndex) }
+                repeat(values / TRIPLE * 2) { out.removeAt(out.lastIndex) }
                 out += MatrixMode.PLAIN.latch
                 while (i < end) i += writePlain(i)
             }
@@ -205,7 +213,6 @@ internal class MatrixText(private val text: IntArray, private val charset: Int?)
         const val HIGH = 235
         const val TWO_DIGITS = 130
         const val END_OF_SIX_BIT = 31
-        const val LONG_BYTES = 250
         const val FRAME_HEAD = "[)>\u001e05\u001d"
         const val FRAME_KIND = 5
         const val FRAME_END = "\u001e\u0004"
@@ -226,27 +233,34 @@ private val SMALL = 'a'.code..'z'.code
 
 /** The values of [character] in a mode of triples: that of itself, after those of the set it is in where that is not the first. */
 private fun tripleValues(character: Int, mode: MatrixMode): List<Int> {
-    if (character >= ASCII_END) return listOf(1, 30) + tripleValues(character - ASCII_END, mode)
+    if (character >= ASCII_END) return HIGH_VALUES + tripleValues(character - ASCII_END, mode)
     val letters = if (mode == MatrixMode.CAPITALS) CAPITALS else SMALL
     return when (character) {
-        ' '.code -> listOf(3)
-        in '0'.code..'9'.code -> listOf(character - '0'.code + 4)
-        in letters -> listOf(character - letters.first + 14)
+        ' '.code -> listOf(SPACE_VALUE)
+        in '0'.code..'9'.code -> listOf(character - '0'.code + FIRST_DIGIT)
+        in letters -> listOf(character - letters.first + FIRST_LETTER)
         in 0 until ' '.code -> listOf(0, character)
         in '!'.code..'/'.code -> listOf(1, character - '!'.code)
-        in ':'.code..'@'.code -> listOf(1, character - ':'.code + 15)
-        in '['.code..'_'.code -> listOf(1, character - '['.code + 22)
+        in ':'.code..'@'.code -> listOf(1, character - ':'.code + FIRST_AFTER_DIGITS)
+        in '['.code..'_'.code -> listOf(1, character - '['.code + FIRST_AFTER_LETTERS)
         // What is left are the letters of the other case, and the signs around the small ones.
         in CAPITALS -> listOf(2, character - CAPITALS.first + 1)
         else -> listOf(2, character - '`'.code)
     }
 }
 
+private val HIGH_VALUES = listOf(1, 30)
+private const val SPACE_VALUE = 3
+private const val FIRST_DIGIT = 4
+private const val FIRST_LETTER = 14
+private const val FIRST_AFTER_DIGITS = 15
+private const val FIRST_AFTER_LETTERS = 22
+
 private const val EDI_SIGNS = "\r*> "
 
 private fun ediValue(character: Int): Int = when (character) {
-    in '0'.code..'9'.code -> character - '0'.code + 4
-    in CAPITALS -> character - CAPITALS.first + 14
+    in '0'.code..'9'.code -> character - '0'.code + FIRST_DIGIT
+    in CAPITALS -> character - CAPITALS.first + FIRST_LETTER
     else -> EDI_SIGNS.indexOf(character.toChar())
 }
 
@@ -256,22 +270,19 @@ private fun isSixBit(character: Int) = character in ' '.code..'^'.code
 
 /** How many bytes the characters from [from] take in plain where that is one or two, and 0 otherwise. */
 private fun plainSize(text: IntArray, end: Int, from: Int): Int {
-    fun digit(i: Int) = text[from + i].isDigit
-    fun low(i: Int) = text[from + i] < ASCII_END
-    return when (end - from) {
-        1 -> if (low(0)) 1 else 0
-        2 -> if (digit(0) && digit(1)) {
-            1
-        } else if (low(0) && low(1)) {
-            2
-        } else {
-            0
-        }
-        3 -> if ((digit(0) && digit(1) && low(2)) || (low(0) && digit(1) && digit(2))) 2 else 0
-        4 -> if ((0 until 4).all(::digit)) 2 else 0
-        else -> 0
+    if (end - from !in 1..LONGEST_IN_TWO || (from until end).any { text[it] >= ASCII_END }) return 0
+    var size = 0
+    var i = from
+    while (i < end) {
+        val isPair = i + 1 < end && text[i].isDigit && text[i + 1].isDigit
+        size++
+        i += if (isPair) 2 else 1
     }
+    return if (size <= 2) size else 0
 }
+
+/** Two bytes hold at most four digits. */
+private const val LONGEST_IN_TWO = 4
 
 /** Goes over a text once, and keeps the cheapest way to each place in each mode. */
 private class CheapestModes(private val text: IntArray) {
@@ -303,11 +314,11 @@ private class CheapestModes(private val text: IntArray) {
             if (isPair && previous?.mode == MatrixMode.PLAIN) return
             addTriples(MatrixMode.CAPITALS, from, previous)
             addTriples(MatrixMode.SMALL, from, previous)
-            if (from + 2 < text.size && (0..2).all { isEdi(text[from + it]) }) add(MatrixMode.EDI, from, 3, previous)
+            if (from + 2 < text.size && (0..2).all { isEdi(text[from + it]) }) add(MatrixMode.EDI, from, TRIPLE, previous)
             add(MatrixMode.BYTES, from, 1, previous)
         }
         var length = 0
-        while (length < 4 && from + length < text.size && isSixBit(text[from + length])) {
+        while (length < SIX_BIT_GROUP && from + length < text.size && isSixBit(text[from + length])) {
             length++
             if (length > 1) add(MatrixMode.SIX_BIT, from, length, previous)
         }
@@ -318,8 +329,8 @@ private class CheapestModes(private val text: IntArray) {
         var values = 0
         for (i in from until text.size) {
             values += tripleCount(text[i], mode)
-            if (values % 3 == 0 || (values % 3 == 2 && i == text.lastIndex)) {
-                add(mode, from, i - from + 1, previous, (values + 2) / 3 * 2)
+            if (values % TRIPLE == 0 || (values % TRIPLE == 2 && i == text.lastIndex)) {
+                add(mode, from, i - from + 1, previous, (values + 2) / TRIPLE * 2)
                 return
             }
         }
@@ -333,42 +344,51 @@ private class CheapestModes(private val text: IntArray) {
     private fun add(mode: MatrixMode, from: Int, length: Int, previous: Step?, tripleBytes: Int = 0) {
         val last = previous?.endMode ?: MatrixMode.PLAIN
         val isNew = last != mode
-        val leaves = if (isNew && last != MatrixMode.PLAIN && last != MatrixMode.BYTES) 1 else 0
-        val before = (previous?.size ?: 0) + leaves
+        val before = (previous?.size ?: 0) + if (isNew && last.hasEnd) 1 else 0
         val place = from + length
-        var bytes = 0
-        var endMode = mode
-        val size = when (mode) {
-            MatrixMode.PLAIN -> before + if (text[from] >= ASCII_END) 2 else 1
-            MatrixMode.BYTES -> {
-                bytes = if (isNew) 1 else 1 + checkNotNull(previous).bytes
-                before + if (isNew) {
-                    3
-                } else if (bytes == LONG_BYTES) {
-                    2
-                } else {
-                    1
-                }
-            }
-            MatrixMode.CAPITALS, MatrixMode.SMALL -> {
-                val size = before + tripleBytes + if (isNew) 1 else 0
-                if (place + 2 >= text.size && roomLeft(size + plainSize(text, text.size, place)) > 0) size + 1 else size
-            }
-            MatrixMode.EDI -> {
-                val size = before + 2 + if (isNew) 1 else 0
-                val rest = plainSize(text, text.size, place)
-                if (place + 2 >= text.size && (rest == 2 || roomLeft(size + rest) > 0)) size + 1 else size
-            }
-            MatrixMode.SIX_BIT -> (before + 3 + if (isNew) 1 else 0).also { size ->
-                val rest = plainSize(text, text.size, place)
-                if (length < 4 || (rest > 0 && roomLeft(size + rest) <= 2 - rest)) endMode = MatrixMode.PLAIN
-            }
+        val bytes = if (mode != MatrixMode.BYTES) {
+            0
+        } else if (isNew || previous == null) {
+            1
+        } else {
+            previous.bytes + 1
         }
+        val size = before + (if (isNew && mode != MatrixMode.PLAIN) 1 else 0) + when (mode) {
+            MatrixMode.PLAIN -> if (text[from] >= ASCII_END) 2 else 1
+            MatrixMode.BYTES -> if (isNew || bytes == LONG_BYTES) 2 else 1
+            MatrixMode.CAPITALS, MatrixMode.SMALL -> tripleBytes
+            MatrixMode.EDI -> 2
+            MatrixMode.SIX_BIT -> SIX_BIT_BYTES
+        }
+        val endMode = modeAfter(mode, size, length, place)
         val index = at(place, endMode)
-        if (best[index].let { it == null || it.size > size }) best[index] = Step(mode, endMode, length, size, bytes, previous)
+        val whole = size + endSize(mode, size, place)
+        keep(index, Step(mode, endMode, length, whole, bytes, previous))
     }
 
-    private companion object {
-        const val LONG_BYTES = 250
+    private fun keep(index: Int, step: Step) {
+        if (best[index].let { it == null || it.size > step.size }) best[index] = step
+    }
+
+    /** The mode at [place] after a step: the end of the text and groups that are not full leave six bits. */
+    private fun modeAfter(mode: MatrixMode, size: Int, length: Int, place: Int): MatrixMode {
+        if (mode != MatrixMode.SIX_BIT) return mode
+        val rest = plainSize(text, text.size, place)
+        return if (length < SIX_BIT_GROUP || (rest > 0 && roomLeft(size + rest) <= 2 - rest)) MatrixMode.PLAIN else mode
+    }
+
+    /** The byte that ends a mode of triples near the end of the text, where the code has room after it. */
+    private fun endSize(mode: MatrixMode, size: Int, place: Int): Int {
+        if (!(mode.isTriple || mode == MatrixMode.EDI) || place + 2 < text.size) return 0
+        val rest = plainSize(text, text.size, place)
+        return if ((mode == MatrixMode.EDI && rest == 2) || roomLeft(size + rest) > 0) 1 else 0
     }
 }
+
+/** From here on, the count of characters written as bytes takes two bytes. */
+private const val LONG_BYTES = 250
+private const val TRIPLE = 3
+private const val TRIPLE_BASE = 40
+private const val SIX_BITS = 0x3f
+private const val SIX_BIT_GROUP = 4
+private const val SIX_BIT_BYTES = 3

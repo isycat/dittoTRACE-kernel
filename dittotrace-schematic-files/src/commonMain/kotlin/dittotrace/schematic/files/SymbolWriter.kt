@@ -4,6 +4,7 @@ import dittotrace.drawing.StyledText
 import dittotrace.files.effects
 import dittotrace.files.embeddedFiles
 import dittotrace.files.flag
+import dittotrace.files.int
 import dittotrace.files.properties
 import dittotrace.files.text
 import dittotrace.model.EscapeFor
@@ -18,6 +19,8 @@ import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.LibraryText
 import dittotrace.schematic.LibraryTextBox
 import dittotrace.syntax.SyntaxWriter
+import dittotrace.syntax.int
+import dittotrace.syntax.list
 
 /** Writes [symbol] as [name], or as its own name where a library is written. */
 internal fun SyntaxWriter.symbol(symbol: LibrarySymbol, name: String = symbol.name, withFileContent: Boolean = true): Unit =

@@ -16,6 +16,8 @@ import dittotrace.board.view.TrackItem
 import dittotrace.geometry.Arc
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.reversed
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
 import kotlin.math.PI

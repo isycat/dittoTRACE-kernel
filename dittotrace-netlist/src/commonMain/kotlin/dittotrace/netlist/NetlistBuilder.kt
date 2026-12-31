@@ -17,6 +17,7 @@ import dittotrace.schematic.Sheet
 import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.TextOwner
+import dittotrace.schematic.Variant
 import dittotrace.schematic.fixedFirst
 import dittotrace.schematic.named
 
@@ -130,20 +131,7 @@ private class NetlistBuilder(private val chosen: NetlistSource, private val sour
     private fun variant(it: PlacedSymbol, name: String, inVariant: PlacedSymbols, areas: RuleAreas): PartVariant? {
         val own = it.instance?.variants?.get(name)
         val owner = TextOwner.OfSymbol(it)
-        val fields = LinkedHashMap<String, String>()
-        for ((field, text) in own?.fields?.entries.orEmpty().sortedBy { entry -> entry.key }) {
-            if (text != it.symbol.fields.named(field)?.let { base -> symbols.text(it, base) }.orEmpty()) fields[field] = text
-        }
-        if (own?.symbol != null) {
-            for (field in it.symbol.fields) {
-                val text = inVariant.text(it, field)
-                if (field.name !in own.fields && text != symbols.text(it, field)) fields[field.kind.fixedName ?: field.name] = text
-            }
-            for (field in inVariant.substitute(it)?.fields.orEmpty()) {
-                val isKnown = it.symbol.fields.named(field.name) != null || field.name in own.fields
-                if (!isKnown && field.text.isNotEmpty()) fields[field.name] = field.text
-            }
-        }
+        val fields = otherFields(it, own, inVariant)
         val variant = PartVariant(
             name,
             areas.attributes(it),
@@ -152,6 +140,24 @@ private class NetlistBuilder(private val chosen: NetlistSource, private val sour
         )
         val isOther = variant.attributes != source.areas.attributes(it) || variant.symbol != null || variant.fields.isNotEmpty()
         return variant.takeIf { isOther }
+    }
+
+    /** The fields that are not as they are without the variant [own]. */
+    private fun otherFields(it: PlacedSymbol, own: Variant?, inVariant: PlacedSymbols): Map<String, String> {
+        val fields = LinkedHashMap<String, String>()
+        for ((field, text) in own?.fields?.entries.orEmpty().sortedBy { entry -> entry.key }) {
+            if (text != it.symbol.fields.named(field)?.let { base -> symbols.text(it, base) }.orEmpty()) fields[field] = text
+        }
+        if (own?.symbol == null) return fields
+        for (field in it.symbol.fields) {
+            val text = inVariant.text(it, field)
+            if (field.name !in own.fields && text != symbols.text(it, field)) fields[field.kind.fixedName ?: field.name] = text
+        }
+        for (field in inVariant.substitute(it)?.fields.orEmpty()) {
+            val isKnown = it.symbol.fields.named(field.name) != null || field.name in own.fields
+            if (!isKnown && field.text.isNotEmpty()) fields[field.name] = field.text
+        }
+        return fields
     }
 
     /** All units that the symbol has in its library. A unit that is drawn from another symbol has the pins of that one. */

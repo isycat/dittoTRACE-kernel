@@ -85,9 +85,10 @@ private fun exactArcCenter(start: Point, mid: Point, end: Point): RealPoint {
 private fun degenerateArcCenter(start: RealPoint, mid: RealPoint, end: RealPoint): RealPoint? {
     val width = maxOf(start.x, mid.x, end.x) - minOf(start.x, mid.x, end.x)
     val height = maxOf(start.y, mid.y, end.y) - minOf(start.y, mid.y, end.y)
+    val middle = RealPoint((start.x + mid.x + end.x) / 3.0, (start.y + mid.y + end.y) / 3.0)
     fun meet(a: RealPoint, b: RealPoint) = (a - b).squaredLength < MEETING_DISTANCE * MEETING_DISTANCE
     return when {
-        width < CLUSTER_SIZE && height < CLUSTER_SIZE -> RealPoint((start.x + mid.x + end.x) / 3.0, (start.y + mid.y + end.y) / 3.0)
+        width < CLUSTER_SIZE && height < CLUSTER_SIZE -> middle
         meet(start, mid) || meet(mid, end) -> (start + end) / 2.0
         meet(start, end) -> (start + mid) / 2.0
         else -> null

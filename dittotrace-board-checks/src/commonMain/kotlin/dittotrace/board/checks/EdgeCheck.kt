@@ -43,7 +43,7 @@ internal val CheckScope.silk: LayerSet get() = board.layers.enabled and LayerSet
 private val PadItem.isAtEdge: Boolean get() = item.role == Pad.Role.CASTELLATED || item.kind == Pad.Kind.EDGE_CONNECTOR
 
 /** Whether copper and silkscreen keep off the edge of the board. Of all edges near an item it reports the nearest, but each for a track. */
-internal object EdgeCheck : ItemCheck() {
+internal object EdgeCheck : WatchfulCheck() {
     override val finds = listOf(BoardCheck.EDGE_CLEARANCE, BoardCheck.SILK_EDGE_CLEARANCE)
     override val kinds = listOf(ConstraintKind.EDGE_CLEARANCE, ConstraintKind.SILK_CLEARANCE)
 
@@ -64,40 +64,35 @@ internal object EdgeCheck : ItemCheck() {
         val before = desk.found.size
         if (item.layers.intersects(LayerSet.ALL_COPPER)) check(item, ConstraintKind.EDGE_CLEARANCE, BoardCheck.EDGE_CLEARANCE, desk)
         // A pad that is drawn on the silkscreen too has had its report.
-        if (item.layers.intersects(desk.scope.silk) &&
-            desk.found.size == before
-        ) {
+        if (item.layers.intersects(desk.scope.silk) && desk.found.size == before) {
             check(item, ConstraintKind.SILK_CLEARANCE, BoardCheck.SILK_EDGE_CLEARANCE, desk)
         }
     }
 
     private fun check(item: PlacedItem, kind: ConstraintKind, check: BoardCheck, desk: Desk) {
         if (!desk.wants(check)) return
-        val scope = desk.scope
         for (on in EDGES) {
-            var nearest: Near? = null
-            for (layer in scope.unlikeLayers(item)) {
-                val shape = scope.copper(item, layer) ?: continue
-                scope.view.forEach(on, item.box.inflated(scope.reach(kind))) { edge ->
-                    val near = (edge as? DrawnItem)?.let { find(item, shape, layer, it, kind, desk) } ?: return@forEach
-                    if (item is TrackItem) near.report(item, check, desk) else nearest = nearest?.takeIf { it <= near } ?: near
-                }
-            }
-            nearest?.report(item, check, desk)
+            val near = desk.scope.unlikeLayers(item).flatMap { layer -> nearEdges(item, layer, on, kind, desk) }
+            if (item is TrackItem) near.forEach { it.report(item, check, desk) } else near.minOrNull()?.report(item, check, desk)
         }
     }
 
-    private fun find(item: PlacedItem, shape: Shape, layer: Layer, edge: DrawnItem, kind: ConstraintKind, desk: Desk): Near? {
-        val line = edge.edgeShape() ?: return null
-        val verdict = desk.verdict(kind, edge, item)
-        if (verdict.isIgnored || verdict.floor < 0) return null
-        val clearance = max(0, verdict.floor - Desk.EPSILON)
-        val contact = desk.contact
+    private fun nearEdges(item: PlacedItem, layer: Layer, on: Layer, kind: ConstraintKind, desk: Desk): List<Near> {
+        val shape = desk.scope.copper(item, layer) ?: return emptyList()
         val fill = (item as? ZoneItem)?.let { desk.scope.fill(it, layer) }
-        val isNear = if (fill != null) fill.collides(line, clearance, contact) else shape.collides(line, clearance, contact)
-        if (!isNear || (item is TrackItem && isInCutHole(contact.at, desk.scope))) return null
-        val distance = contact.distance
-        return Near(edge, layer, distance, verdict, desk.between(line, shape, distance, contact.at))
+        val found = ArrayList<Near>()
+        desk.scope.view.forEach(on, item.box.inflated(desk.scope.reach(kind))) { edge ->
+            val line = (edge as? DrawnItem)?.edgeShape() ?: return@forEach
+            val verdict = desk.verdict(kind, edge, item)
+            val contact = desk.contact
+            val isNear = !verdict.isIgnored && verdict.floor >= 0 &&
+                (if (fill != null) fill.collides(line, verdict.reach, contact) else shape.collides(line, verdict.reach, contact))
+            if (isNear && !(item is TrackItem && isInCutHole(contact.at, desk.scope))) {
+                val distance = contact.distance
+                found += Near(edge, layer, distance, verdict, desk.between(line, shape, distance, contact.at))
+            }
+        }
+        return found
     }
 
     /** Whether [at] is where the edge cuts through a hole, whose copper goes on beyond it. */
@@ -157,25 +152,25 @@ internal object OutlineCheck : ItemCheck() {
         val shape = item.shape(item.layers.first()) as? CompoundShape ?: return
         val outline = checkNotNull(desk.scope.outline)
         if (shape.parts.isEmpty() || shape.parts.count { outline.contains(it.center) } in listOf(0, shape.parts.size)) return
+        if (edges(item.box, desk).any { shape.collides(it.second) }) return
         val center = item.box.center
         val at = outline.area.polygons.map { it.outline.nearestPoint(center) }.minBy { (it - center).squaredLength }
-        var edge: DrawnItem? = null
-        var isNearAny = false
-        desk.scope.view.forEach(Layer.EDGE_CUTS, item.box) { near ->
-            val line = (near as? DrawnItem)?.edgeShape()
-            if (line != null && shape.collides(line)) isNearAny = true
-        }
-        if (isNearAny) return
-        desk.scope.view.forEach(Layer.EDGE_CUTS, Box.ofCorners(at, at).inflated(Desk.EPSILON)) { near ->
-            val line = (near as? DrawnItem)?.edgeShape()
-            val isFirst = line != null && line.collides(at, Desk.EPSILON) && edge.let { it == null || near.item.id < it.item.id }
-            if (isFirst) edge = near
-        }
-        val nearest = edge ?: return
-        val verdict = desk.verdict(ConstraintKind.SILK_CLEARANCE, nearest, item)
-        if (verdict.isIgnored || verdict.floor < 0) return
+        val edge = edges(Box.ofCorners(at, at).inflated(Desk.EPSILON), desk)
+            .filter { it.second.collides(at, Desk.EPSILON) }.minByOrNull { it.first.item.id }?.first
+        val verdict = edge?.let { desk.verdict(ConstraintKind.SILK_CLEARANCE, it, item) }
+        if (verdict == null || verdict.isIgnored || verdict.floor < 0) return
         val detail = if (verdict.floor > 0) verdict.broken("clearance", verdict.floor, 0) else ""
         val place = Place(at, Violation.Span(at, at))
-        desk.report(BoardCheck.SILK_EDGE_CLEARANCE, listOf(nearest, item), place, item.layers.first(), detail, verdict.rule)
+        desk.report(BoardCheck.SILK_EDGE_CLEARANCE, listOf(edge, item), place, item.layers.first(), detail, verdict.rule)
+    }
+
+    /** What of the edge of the board is near [box], with its shapes. */
+    private fun edges(box: Box, desk: Desk): List<Pair<DrawnItem, Shape>> {
+        val found = ArrayList<Pair<DrawnItem, Shape>>()
+        desk.scope.view.forEach(Layer.EDGE_CUTS, box) { near ->
+            val line = (near as? DrawnItem)?.edgeShape()
+            if (line != null) found += near to line
+        }
+        return found
     }
 }

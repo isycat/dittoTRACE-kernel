@@ -11,6 +11,10 @@ import dittotrace.drawing.Figure
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.normalized180
+import dittotrace.geometry.resized
+import dittotrace.geometry.toList
+import dittotrace.geometry.toReal
 import dittotrace.maths.atan2
 import dittotrace.maths.cos
 import dittotrace.maths.hypot
@@ -23,6 +27,7 @@ import dittotrace.solver.OnCircleAt
 import dittotrace.solver.OnEllipseAt
 import dittotrace.solver.PointAt
 import dittotrace.solver.RelationSystem
+import dittotrace.solver.addPoint
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -44,22 +49,22 @@ internal class Numbers(val system: RelationSystem, private val origin: Point) {
 
     fun add(p: Point): PointAt = system.addPoint(x(p.x), y(p.y))
 
-    fun addLength(value: Double): Int = system.add(length(value))
-
     fun xAt(number: Int): Int = (system[number] * UNIT + origin.x).rounded()
 
     fun yAt(number: Int): Int = (system[number] * UNIT + origin.y).rounded()
 
     fun pointAt(at: PointAt): Point = Point(xAt(at.x), yAt(at.y))
 
-    fun lengthAt(number: Int): Double = system[number] * UNIT
-
-    fun distance(a: PointAt, b: PointAt): Double = hypot(system[b.x] - system[a.x], system[b.y] - system[a.y])
-
     companion object {
         const val UNIT = 1e6
     }
 }
+
+internal fun Numbers.addLength(value: Double): Int = system.add(length(value))
+
+internal fun Numbers.lengthAt(number: Int): Double = system[number] * Numbers.UNIT
+
+internal fun Numbers.distance(a: PointAt, b: PointAt): Double = hypot(system[b.x] - system[a.x], system[b.y] - system[a.y])
 
 /** An item as numbers of a system. */
 internal sealed class Body(val held: HeldItem) {

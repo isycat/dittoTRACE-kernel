@@ -10,8 +10,13 @@ import dittotrace.board.TrackSegment
 import dittotrace.board.Via
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
+import dittotrace.geometry.add
+import dittotrace.geometry.distanceTo
+import dittotrace.geometry.resized
+import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
+import dittotrace.model.copperStack
 import dittotrace.model.layersBetween
 
 /**
@@ -130,9 +135,9 @@ data class ViaStack(
 
         /** The stack that [vias] of [board] make up, or why they do not. */
         fun of(vias: List<Via>, board: Board): Found {
-            if (vias.size < 2 || vias.any { it.kind != Via.Kind.MICRO }) return Found.NoStack
             val made = board.all<Generator>().flatMapTo(HashSet()) { it.members }
-            if (vias.any { it.id in made || it.net != vias.first().net }) return Found.NoStack
+            val isStack = vias.size >= 2 && vias.none { it.kind != Via.Kind.MICRO || it.id in made || it.net != vias.first().net }
+            if (!isStack) return Found.NoStack
             if (vias.any { it.diameter != vias.first().diameter || it.drill != vias.first().drill }) return Found.SizesDiffer
             val order = (board.layers.enabled and LayerSet.ALL_COPPER).copperStack()
             val sorted = vias.sortedBy { order.indexOf(it.first) }
@@ -140,22 +145,23 @@ data class ViaStack(
             val isInOrder = top >= 0 && sorted.withIndex().all { (i, via) ->
                 via.first == order.getOrNull(top + i) && via.last == order.getOrNull(top + i + 1)
             }
-            if (!isInOrder) return Found.NoStack
+            return if (isInOrder) Found.Stack(stackOf(sorted, order[top], order[top + sorted.size], board)) else Found.NoStack
+        }
+
+        private fun stackOf(sorted: List<Via>, first: Layer, last: Layer, board: Board): ViaStack {
             val isStaggered = sorted.any { it.at != sorted.first().at }
             val places = if (isStaggered) sorted.map { it.at } else emptyList()
-            return Found.Stack(
-                ViaStack(
-                    at = sorted.first().at,
-                    first = order[top],
-                    last = order[top + sorted.size],
-                    isStaggered = isStaggered,
-                    pitch = if (isStaggered) places[0].distanceTo(places[1]).toInt() else 0,
-                    places = places,
-                    isFilled = !isStaggered || (sorted.first().stack.isFilled ?: board.setup.vias.isFilled),
-                    isCapped = sorted.any { (it.first.isOuterCopper || it.last.isOuterCopper) && it.stack.isCapped == true },
-                    diameter = sorted.first().diameter,
-                    drill = sorted.first().drill,
-                ),
+            return ViaStack(
+                at = sorted.first().at,
+                first = first,
+                last = last,
+                isStaggered = isStaggered,
+                pitch = if (isStaggered) places[0].distanceTo(places[1]).toInt() else 0,
+                places = places,
+                isFilled = !isStaggered || (sorted.first().stack.isFilled ?: board.setup.vias.isFilled),
+                isCapped = sorted.any { (it.first.isOuterCopper || it.last.isOuterCopper) && it.stack.isCapped == true },
+                diameter = sorted.first().diameter,
+                drill = sorted.first().drill,
             )
         }
 

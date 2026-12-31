@@ -25,6 +25,7 @@ import dittotrace.board.view.ViaItem
 import dittotrace.drawing.Fill
 import dittotrace.drawing.addTo
 import dittotrace.drawing.covers
+import dittotrace.geometry.Box
 import dittotrace.geometry.CornerStyle
 import dittotrace.geometry.ErrorSide
 import dittotrace.geometry.NearestPair
@@ -32,9 +33,11 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Segment
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.covers
 import dittotrace.geometry.deflate
 import dittotrace.geometry.inflate
 import dittotrace.geometry.nearestPoints
+import dittotrace.geometry.resized
 import dittotrace.geometry.rotated
 import dittotrace.geometry.simplify
 import dittotrace.geometry.subtract
@@ -42,30 +45,26 @@ import dittotrace.maths.rounded
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.Severity
+import dittotrace.model.copperStack
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** Reports [actual] where [verdict] does not allow it, naming what sets the limit. */
-private fun Desk.checkSize(
-    check: BoardCheck,
-    item: PlacedItem,
-    verdict: Verdict,
-    what: String,
-    actual: Int,
-    place: Place,
-    layer: Layer,
-    suffix: String = "",
-    namesRule: Boolean = false,
-) {
+/** The size that a check looks at: [what] it is and its [actual] value. With [namesRule] a report always names the rule. */
+private class Size(val check: BoardCheck, val what: String, val actual: Int, val namesRule: Boolean = false, val suffix: String = "")
+
+/** Reports the size of an [item] where [verdict] does not allow it, naming what sets the limit. */
+private fun Desk.checkSize(item: PlacedItem, verdict: Verdict, size: Size, place: Place, layer: Layer) {
     if (verdict.isIgnored) return
+    val actual = size.actual
+    val least = "min ${size.what}"
     val detail = when {
         verdict.hasLeast && actual < verdict.least ->
-            if (namesRule) verdict.broken("min $what", verdict.least, actual) else verdict.belowLeast("min $what", actual)
-        verdict.hasMost && actual > verdict.most -> verdict.broken("max $what", verdict.most, actual)
+            if (size.namesRule) verdict.broken(least, verdict.least, actual) else verdict.belowLeast(least, actual)
+        verdict.hasMost && actual > verdict.most -> verdict.broken("max ${size.what}", verdict.most, actual)
         else -> return
     }
-    report(check, listOf(item), place, layer, detail + suffix, verdict.rule)
+    report(size.check, listOf(item), place, layer, detail + size.suffix, verdict.rule)
 }
 
 /** Holes too small or too large. */
@@ -94,8 +93,13 @@ internal object HoleSizeCheck : ItemCheck() {
         }
     }
 
-    private fun Desk.check(check: BoardCheck, item: PlacedItem, verdict: Verdict, size: Int, radius: Point) =
-        checkSize(check, item, verdict, "hole", size, Place(item.place, Violation.Span(item.place, item.place - radius)), Layer.UNDEFINED)
+    private fun Desk.check(check: BoardCheck, item: PlacedItem, verdict: Verdict, size: Int, radius: Point) = checkSize(
+        item,
+        verdict,
+        Size(check, "hole", size),
+        Place(item.place, Violation.Span(item.place, item.place - radius)),
+        Layer.UNDEFINED,
+    )
 }
 
 /** Tracks too narrow, too wide, too short or too long. */
@@ -110,11 +114,11 @@ internal object TrackSizeCheck : ItemCheck() {
         val book = desk.scope.book
         if (book.has(ConstraintKind.TRACK_WIDTH)) {
             val verdict = desk.verdict(ConstraintKind.TRACK_WIDTH, item, null, track.layer)
-            desk.checkSize(BoardCheck.TRACK_WIDTH, item, verdict, "width", track.width, place, track.layer)
+            desk.checkSize(item, verdict, Size(BoardCheck.TRACK_WIDTH, "width", track.width), place, track.layer)
         }
         if (book.has(ConstraintKind.TRACK_SEGMENT_LENGTH)) {
             val verdict = desk.verdict(ConstraintKind.TRACK_SEGMENT_LENGTH, item, null, track.layer)
-            desk.checkSize(BoardCheck.TRACK_SEGMENT_LENGTH, item, verdict, "length", track.length.toInt(), place, track.layer)
+            desk.checkSize(item, verdict, Size(BoardCheck.TRACK_SEGMENT_LENGTH, "length", track.length.toInt()), place, track.layer)
         }
     }
 }
@@ -162,7 +166,7 @@ internal object ViaSizeCheck : ItemCheck() {
                 desk.verdict(ConstraintKind.VIA_DIAMETER, item, null, layer).takeIf { it.isBrokenBy(width) }
             } ?: continue
             val suffix = scope.suffix(item.item.stack, shapeLayer)
-            desk.checkSize(BoardCheck.VIA_DIAMETER, item, verdict, "diameter", width, Place(item.place), layer, suffix)
+            desk.checkSize(item, verdict, Size(BoardCheck.VIA_DIAMETER, "diameter", width, suffix = suffix), Place(item.place), layer)
         }
     }
 }
@@ -199,20 +203,25 @@ internal object RingCheck : ItemCheck() {
             val spans = HashMap<Layer, Violation.Span>()
             val (layer, verdict) = desk.worst(layers, BoardCheck.ANNULAR_WIDTH) { layer ->
                 val verdict = desk.verdict(ConstraintKind.ANNULAR_WIDTH, item, null, layer)
-                val span = when (item) {
-                    is ViaItem -> Violation.Span(
-                        item.place - Point(scope.drill(item) / 2, 0),
-                        item.place - Point(item.item.width(layer) / 2, 0),
-                    )
-                    is PadItem -> RingMeasure(item, layer, twins, scope.settings.maxError).narrowest(verdict)
-                    else -> null
-                } ?: Violation.Span(Point.ZERO, Point.ZERO)
+                val span = narrowest(item, twins, layer, verdict, scope)
                 spans[layer] = span
                 verdict.takeIf { it.isBrokenBy(span.width) }
             } ?: continue
-            val span = spans.getValue(layer)
-            report(item, verdict, span, layer, desk)
+            report(item, verdict, spans.getValue(layer), layer, desk)
         }
+    }
+
+    /** Where the ring of [item] on a [layer] is narrowest, as far as the [verdict] needs to know. */
+    private fun narrowest(item: PlacedItem, twins: List<PadItem>, layer: Layer, verdict: Verdict, scope: CheckScope): Violation.Span {
+        val span = when (item) {
+            is ViaItem -> Violation.Span(
+                item.place - Point(scope.drill(item) / 2, 0),
+                item.place - Point(item.item.width(layer) / 2, 0),
+            )
+            is PadItem -> RingMeasure(item, layer, twins, scope.settings.maxError).narrowest(verdict)
+            else -> null
+        }
+        return span ?: Violation.Span(Point.ZERO, Point.ZERO)
     }
 
     private val Violation.Span.width: Int get() = (to - from).length
@@ -239,22 +248,28 @@ private class RingMeasure(private val pad: PadItem, private val layer: Layer, pr
 
     /** Where the ring is narrowest; null where it has none. */
     fun narrowest(verdict: Verdict): Violation.Span? {
-        val isSimple = shape.offset == Point.ZERO && when (shape.kind) {
-            PadShape.Kind.CIRCLE, PadShape.Kind.OVAL, PadShape.Kind.RECTANGLE, PadShape.Kind.ROUNDED_RECTANGLE -> true
-            PadShape.Kind.CHAMFERED_RECTANGLE -> shape.chamferRatio <= SMALL_CHAMFER
-            else -> false
-        }
         val simple = if (shape.offset == Point.ZERO) alongAxes() else null
         val box = pad.shape(layer).box
         val overlapping = twins.filter { layer in it.item.layers && it.shape(layer).box.intersects(box) }
-        val isNarrowed = overlapping.any { twin -> twin.hole?.box?.intersects(box) == true }
-        val isCovered = overlapping.any { box in it.shape(layer).box }
-        if (isSimple && overlapping.isNotEmpty() && !isNarrowed && !isCovered && verdict.hasLeast && !verdict.hasMost) {
-            if (pad.isRound || (simple != null && (simple.to - simple.from).length >= verdict.least)) return simple
+        val isEnough = when {
+            simple == null || !isSimple -> false
+            overlapping.isEmpty() -> true
+            // Copper that is added can only widen a ring that is wide enough already.
+            !verdict.hasLeast || verdict.hasMost || overlapping.any { it.changes(box) } -> false
+            else -> pad.isRound || (simple.to - simple.from).length >= verdict.least
         }
-        if (isSimple && overlapping.isEmpty()) return simple
-        return measured(verdict) ?: simple
+        return if (isEnough) simple else measured(verdict) ?: simple
     }
+
+    /** Whether the ring is narrowest along one of the axes of the pad. */
+    private val isSimple: Boolean get() = when (shape.kind) {
+        PadShape.Kind.CIRCLE, PadShape.Kind.OVAL, PadShape.Kind.RECTANGLE, PadShape.Kind.ROUNDED_RECTANGLE -> true
+        PadShape.Kind.CHAMFERED_RECTANGLE -> shape.chamferRatio <= SMALL_CHAMFER
+        else -> false
+    }
+
+    /** Whether the hole of this narrows the copper in [box], or its own copper covers that whole. */
+    private fun PadItem.changes(box: Box): Boolean = hole?.box?.intersects(box) == true || box in shape(layer).box
 
     private val PadItem.isRound: Boolean get() = shape.kind == PadShape.Kind.CIRCLE
 
@@ -328,7 +343,7 @@ internal object LineWidthCheck : ItemCheck() {
         }
         val layer = (source as LayerItem).layer
         val verdict = desk.verdict(ConstraintKind.LINE_WIDTH, item, null, layer)
-        desk.checkSize(BoardCheck.LINE_WIDTH, item, verdict, "width", width, Place(item.place), layer, namesRule = true)
+        desk.checkSize(item, verdict, Size(BoardCheck.LINE_WIDTH, "width", width, namesRule = true), Place(item.place), layer)
     }
 }
 
@@ -357,7 +372,7 @@ internal object TextCheck : ItemCheck() {
         for (text in texts) {
             checkPen(item, text, layer, place, desk)
             val height = desk.verdict(ConstraintKind.TEXT_HEIGHT, item, null, layer)
-            desk.checkSize(BoardCheck.TEXT_HEIGHT, item, height, "height", text.format.size.y, place, layer, namesRule = true)
+            desk.checkSize(item, height, Size(BoardCheck.TEXT_HEIGHT, "height", text.format.size.y, namesRule = true), place, layer)
             if (text.format.isMirrored &&
                 layer in LayerSet.FRONT
             ) {
@@ -376,7 +391,7 @@ internal object TextCheck : ItemCheck() {
         if (verdict.isIgnored) return
         val glyphs = text.glyphOutlines()
         if (glyphs == null) {
-            desk.checkSize(BoardCheck.LINE_WIDTH, item, verdict, "thickness", text.format.penWidth(), place, layer, namesRule = true)
+            desk.checkSize(item, verdict, Size(BoardCheck.LINE_WIDTH, "thickness", text.format.penWidth(), namesRule = true), place, layer)
         } else if (verdict.floor > 0 && glyphs.any { it.isThinnerThan(verdict.least) }) {
             val detail = "TrueType font characters with insufficient stroke weight"
             desk.report(BoardCheck.LINE_WIDTH, listOf(item), place, layer, detail, verdict.rule)

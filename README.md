@@ -54,6 +54,7 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-board-files` | KiCad's board and footprint files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
+| `dittotrace-bench` | Times what users wait for, on five of KiCad's designs from small to very large |
 
 ## Working on it
 
@@ -64,6 +65,9 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | Tests in Wasm, on V8 | `./gradlew wasmTests` |
 | Lint | `./gradlew lint` |
 | All of it, before a push | `tools/check.sh` |
+| Times on the JVM, of all or of what is named | `./gradlew :dittotrace-bench:jvmBench "-Pbench=video,zone fill"` |
+| The same on Linux native | `./gradlew :dittotrace-bench:linkReleaseExecutableLinuxX64`, then run the program it makes |
+| The same of KiCad | `tools/kicad-timings.patch` on KiCad, then `KT_TIMES=video kicad-cli pcb upgrade --force` or `sch upgrade` |
 
 - `upstream/PIN` names the KiCad commit the port follows, and `upstream/port-map.tsv` says which file each Kotlin file
   came from.
@@ -71,6 +75,9 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
   whether it is ported.
 - Results equal KiCad's wherever KiCad's are the same on every run. An intended difference is listed in
   `parity/differences.tsv` with its test.
+
+A native program that opens large designs should raise `GC.minHeapBytes` and turn `GC.pauseOnTargetHeapOverflow` off, as
+`dittotrace-bench` does: Kotlin/Native's own choice is so small that it collects garbage all the time and stops all threads for it.
 
 ## Licence
 

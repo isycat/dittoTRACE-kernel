@@ -22,7 +22,9 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Curve
 import dittotrace.geometry.Point
 import dittotrace.geometry.Segment
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.nearestOnLine
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.model.LayerSet
 import dittotrace.model.Uuid
 import dittotrace.snapping.DragOrigin

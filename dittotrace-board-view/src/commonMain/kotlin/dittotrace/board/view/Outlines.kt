@@ -14,9 +14,21 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.PolygonSet
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
+import dittotrace.geometry.add
+import dittotrace.geometry.arcIndex
 import dittotrace.geometry.collides
+import dittotrace.geometry.crossings
+import dittotrace.geometry.first
+import dittotrace.geometry.forEachContour
+import dittotrace.geometry.forgetArcs
+import dittotrace.geometry.isArcEnd
+import dittotrace.geometry.last
+import dittotrace.geometry.removeShape
+import dittotrace.geometry.setPoint
 import dittotrace.geometry.simplify
+import dittotrace.geometry.squaredDistanceTo
 import dittotrace.geometry.subtract
+import dittotrace.geometry.toList
 import dittotrace.geometry.unite
 
 /** What keeps lines from being the outline of an area. [first] and [second] number the lines it is between. */
@@ -290,17 +302,19 @@ private class OutlineMaker(
         return if (a.collides(b, Int.MAX_VALUE / 2, contact)) contact.at else null
     }
 
+    /** For each contour the others that it lies in. */
+    private fun parents(contours: List<Polyline>, tree: BoxTree): List<List<Int>> = contours.mapIndexed { i, contour ->
+        val p = contour.first()
+        val around = mutableListOf<Int>()
+        tree.forEach(Box(p.x, p.y, p.x, p.y)) { if (it != i && contours[it].contains(p)) around += it }
+        around.sorted()
+    }
+
     /** The contours as outlines and, where they are inside an odd number of others, as holes. */
     private fun nested(contours: List<Polyline>): PolygonSet {
         val boxes = contours.map { it.box }
         val tree = BoxTree.of(boxes)
-        val parents = contours.mapIndexed { i, contour ->
-            val p = contour.first()
-            mutableListOf<Int>().also { around ->
-                tree.forEach(Box(p.x, p.y, p.x, p.y)) { if (it != i && contours[it].contains(p)) around += it }
-                around.sort()
-            }
-        }
+        val parents = parents(contours, tree)
         val crossing = if (keepsArcs) BooleanArray(contours.size) else crossing(contours, boxes, tree)
         val area = PolygonSet()
         val outlineOf = IntArray(contours.size) { -1 }

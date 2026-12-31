@@ -35,48 +35,51 @@ private class Murmur(seed: Int) {
         return this
     }
 
-    override fun toString(): String = (hex(first) + hex(second)).uppercase()
+    override fun toString(): String = (first.toHexString() + second.toHexString()).uppercase()
 
     private fun long(data: ByteArray, at: Int, count: Int): Long {
         var value = 0L
-        for (k in count - 1 downTo 0) value = (value shl Byte.SIZE_BITS) or (data[at + k].toLong() and 0xFF)
+        for (k in count - 1 downTo 0) value = (value shl Byte.SIZE_BITS) or data[at + k].toUByte().toLong()
         return value
     }
 
     private fun block(a: Long, b: Long) {
-        first = first xor scrambledFirst(a)
-        first = (first.rotateLeft(27) + second) * 5 + 0x52dce729
-        second = second xor scrambledSecond(b)
-        second = (second.rotateLeft(31) + first) * 5 + 0x38495ab5
+        val nextFirst = ((first xor scrambledFirst(a)).rotateLeft(27) + second) * 5 + 0x52dce729
+        val nextSecond = ((second xor scrambledSecond(b)).rotateLeft(31) + nextFirst) * 5 + 0x38495ab5
+        first = nextFirst
+        second = nextSecond
     }
 
     private fun end(data: ByteArray, at: Int, rest: Int, padded: Int) {
-        if (padded >
-            Long.SIZE_BYTES
-        ) {
+        if (padded > Long.SIZE_BYTES) {
             second = second xor scrambledSecond(long(data, at + Long.SIZE_BYTES, maxOf(rest - Long.SIZE_BYTES, 0)))
         }
         if (padded > 0) first = first xor scrambledFirst(long(data, at, minOf(rest, Long.SIZE_BYTES)))
     }
 
-    private fun scrambledFirst(a: Long) = (a * FIRST).rotateLeft(31) * SECOND
+    private fun scrambledFirst(a: Long): Long {
+        val turned = (a * FIRST).rotateLeft(31)
+        return turned * SECOND
+    }
 
-    private fun scrambledSecond(b: Long) = (b * SECOND).rotateLeft(33) * FIRST
+    private fun scrambledSecond(b: Long): Long {
+        val turned = (b * SECOND).rotateLeft(33)
+        return turned * FIRST
+    }
 
     private fun mixed(value: Long): Long {
-        var k = value xor (value ushr 33)
-        k *= -0xae502812aa7333L
-        k = k xor (k ushr 33)
-        k *= -0x3b314601e57a13adL
-        return k xor (k ushr 33)
+        val once = folded(value) * -0xae502812aa7333L
+        val twice = folded(once) * -0x3b314601e57a13adL
+        return folded(twice)
     }
+
+    private fun folded(value: Long) = value xor (value ushr FOLD)
 
     companion object {
         const val BLOCK = 16
+        private const val FOLD = 33
         private const val FIRST = -0x783c846eeebdac2bL
         private const val SECOND = 0x4cf5ad432745937fL
-
-        private fun hex(value: Long) = value.toULong().toString(16).padStart(16, '0')
     }
 }
 
@@ -90,33 +93,47 @@ fun sha256(data: ByteArray): String {
     val state = SHA_START.copyOf()
     val words = IntArray(SHA_ROUNDS.size)
     for (at in 0 until length step SHA_BLOCK) shaBlock(padded, at, words, state)
-    return state.joinToString("") { it.toUInt().toString(16).padStart(8, '0') }
+    return state.joinToString("") { it.toHexString() }
 }
 
 private fun shaBlock(data: ByteArray, at: Int, words: IntArray, state: IntArray) {
-    for (i in 0 until 16) words[i] = (0 until 4).fold(0) { word, k -> (word shl 8) or (data[at + i * 4 + k].toInt() and 0xFF) }
-    for (i in 16 until words.size) {
+    for (i in 0 until SHA_WORDS) {
+        val start = at + i * Int.SIZE_BYTES
+        words[i] = (start until start + Int.SIZE_BYTES).fold(0) { word, k -> (word shl Byte.SIZE_BITS) or data[k].toUByte().toInt() }
+    }
+    for (i in SHA_WORDS until words.size) {
         val a = words[i - 15]
         val b = words[i - 2]
         val left = a.rotateRight(7) xor a.rotateRight(18) xor (a ushr 3)
         val right = b.rotateRight(17) xor b.rotateRight(19) xor (b ushr 10)
-        words[i] = words[i - 16] + left + words[i - 7] + right
+        val before = words[i - 16] + words[i - 7]
+        words[i] = before + left + right
     }
-    val v = state.copyOf()
+    var (a, b, c, d) = state
+    var e = state[4]
+    var f = state[5]
+    var g = state[6]
+    var h = state[7]
     for (i in words.indices) {
-        val left = v[4].rotateRight(6) xor v[4].rotateRight(11) xor v[4].rotateRight(25)
-        val choice = (v[4] and v[5]) xor (v[4].inv() and v[6])
-        val t = v[7] + left + choice + SHA_ROUNDS[i] + words[i]
-        val right = v[0].rotateRight(2) xor v[0].rotateRight(13) xor v[0].rotateRight(22)
-        val majority = (v[0] and v[1]) xor (v[0] and v[2]) xor (v[1] and v[2])
-        v.copyInto(v, 1, 0, 7)
-        v[4] += t
-        v[0] = t + right + majority
+        val left = e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)
+        val choice = (e and f) xor (e.inv() and g)
+        val t = h + left + choice + SHA_ROUNDS[i] + words[i]
+        val right = a.rotateRight(2) xor a.rotateRight(13) xor a.rotateRight(22)
+        val majority = (a and b) xor (a and c) xor (b and c)
+        h = g
+        g = f
+        f = e
+        e = d + t
+        d = c
+        c = b
+        b = a
+        a = t + right + majority
     }
-    for (i in state.indices) state[i] += v[i]
+    intArrayOf(a, b, c, d, e, f, g, h).forEachIndexed { i, value -> state[i] += value }
 }
 
 private const val SHA_BLOCK = 64
+private const val SHA_WORDS = SHA_BLOCK / Int.SIZE_BYTES
 
 /** The first bits after the point of the square roots of the first primes. */
 private val SHA_START = intArrayOf(
