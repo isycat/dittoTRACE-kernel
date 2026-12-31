@@ -51,6 +51,17 @@ class ProjectFilesTest {
     )
 
     @Test
+    fun aNewProjectGoesOnlyWhereNothingElseIs() {
+        fun takes(vararg paths: String) = canTakeProject(MemoryDirectory(paths.associateWith { ByteArray(0) }))
+        assertTrue(takes())
+        assertTrue(takes(".git/config", ".gitignore", ".gitattributes", "README.md", "LICENSE", "licence.txt", ".DS_Store"))
+        assertFalse(takes(".git/config", "main.c"))
+        assertFalse(takes("readme/first.txt"))
+        assertFalse(takes(*Project.empty("amp").toDirectory().keys.toTypedArray()))
+        assertFalse(takes("readme-tools.py"))
+    }
+
+    @Test
     fun aProjectHasTheFilesThatItsFilesName() {
         val opened = importKicadProject(full, "amp.kicad_pro")
         val files = listOf(

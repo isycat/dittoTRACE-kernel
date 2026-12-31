@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A plate of 20 by 10 with a round corner, a slot, a plain hole, one widened from above, and two that end within it. */
@@ -96,6 +97,16 @@ class StepAssemblyTest {
         assertEquals(Place(1.0, 7.0, 3.0), pose.at)
         assertEquals(Place(0.0, 1.0, 0.0), pose.x)
         assertEquals(1.0, (Pose.aboutY(180.0) * Pose.aboutX(180.0)).z.z)
+    }
+
+    @Test
+    fun theBoxGoesAroundAllCorners() {
+        val points = listOf("-1.,0.,-1.", "3.,2.,5.", "0.,1.,0.").mapIndexed { i, at ->
+            "#${2 * i + 2}=CARTESIAN_POINT('',($at));#${2 * i + 1}=VERTEX_POINT('',#${2 * i + 2});"
+        }
+        val file = StepFile.read("ISO-10303-21;DATA;${points.joinToString("")}ENDSEC;".encodeToByteArray())
+        assertEquals(Place(-1.0, 0.0, -1.0) to Place(3.0, 2.0, 5.0), file.box())
+        assertNull(StepFile.read("ISO-10303-21;DATA;#1=CARTESIAN_POINT('',(0.,0.,0.));ENDSEC;".encodeToByteArray()).box())
     }
 
     @Test

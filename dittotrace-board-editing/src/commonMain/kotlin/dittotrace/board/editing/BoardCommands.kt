@@ -81,32 +81,35 @@ data class DeleteItems(val items: Set<Int>) : Command<Board> {
 
     override fun applyTo(design: Board): Outcome<Board> {
         design.refusal(items)?.let { return it }
-        val gone = design.withMembersOf(items).toMutableSet()
-        val holders = ArrayList<Pair<Int, BoardItem>>()
-        design.items.forEach { handle, item -> if (item.members.isNotEmpty() && handle !in gone) holders += handle to item }
-        val ids = addEmpty(holders, gone, gone.mapTo(HashSet()) { design.items[it].id })
-        if (gone.isEmpty()) return Outcome.Done(design)
-        return Outcome.Done(
-            design.edited {
-                gone.forEach(::remove)
-                for ((handle, item) in holders) if (handle !in gone && item.members.any(ids::contains)) set(handle, item.without(ids))
-            },
-        )
+        return Outcome.Done(design.withoutAll(design.withMembersOf(items)))
     }
+}
 
-    /** Adds to [gone] those of [holders] that have nothing without the items [ids], and gives the ids with theirs. */
-    private fun addEmpty(holders: List<Pair<Int, BoardItem>>, gone: MutableSet<Int>, ids: Set<Uuid>): Set<Uuid> {
-        val empty = holders.filter { (handle, item) -> handle !in gone && item is Group && ids.containsAll(item.members) }
-        empty.mapTo(gone) { it.first }
-        // A group can be all that another has.
-        return if (empty.isEmpty()) ids else addEmpty(holders, gone, ids + empty.map { it.second.id })
+/** This board without the items [handles], and without the groups that had nothing else in them. */
+internal fun Board.withoutAll(handles: Set<Int>): Board {
+    if (handles.isEmpty()) return this
+    val gone = handles.toMutableSet()
+    val holders = ArrayList<Pair<Int, BoardItem>>()
+    items.forEach { handle, item -> if (item.members.isNotEmpty() && handle !in gone) holders += handle to item }
+    val ids = addEmpty(holders, gone, gone.mapTo(HashSet()) { items[it].id })
+    return edited {
+        gone.forEach(::remove)
+        for ((handle, item) in holders) if (handle !in gone && item.members.any(ids::contains)) set(handle, item.without(ids))
     }
+}
 
-    private fun BoardItem.without(ids: Set<Uuid>): BoardItem = when (this) {
-        is Group -> copy(members = members - ids)
-        is Generator -> copy(members = members - ids)
-        else -> this
-    }
+/** Adds to [gone] those of [holders] that have nothing without the items [ids], and gives the ids with theirs. */
+private fun addEmpty(holders: List<Pair<Int, BoardItem>>, gone: MutableSet<Int>, ids: Set<Uuid>): Set<Uuid> {
+    val empty = holders.filter { (handle, item) -> handle !in gone && item is Group && ids.containsAll(item.members) }
+    empty.mapTo(gone) { it.first }
+    // A group can be all that another has.
+    return if (empty.isEmpty()) ids else addEmpty(holders, gone, ids + empty.map { it.second.id })
+}
+
+private fun BoardItem.without(ids: Set<Uuid>): BoardItem = when (this) {
+    is Group -> copy(members = members - ids)
+    is Generator -> copy(members = members - ids)
+    else -> this
 }
 
 /** Moves each item by what is given for it, and all that is in the groups among them. What is in a footprint can move in it. */

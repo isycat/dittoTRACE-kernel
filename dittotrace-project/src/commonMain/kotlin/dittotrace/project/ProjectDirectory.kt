@@ -53,6 +53,16 @@ fun openProject(directory: ProjectDirectory): OpenedProject {
     return OpenedProject(Project(head, ProjectFiles.of(collector.files)), collector.others(), collector.missing.sorted())
 }
 
+/**
+ * Whether a new project can be saved in [directory] without a mix-up: nothing is in it, or only what a new repository of Git starts with,
+ * which is its own files, a readme and a licence. No project has files of these names, so that they stay as they are.
+ */
+fun canTakeProject(directory: ProjectDirectory): Boolean = directory.list("").all { name ->
+    name.startsWith(".git") || name in OF_SYSTEMS || (!name.endsWith('/') && name.substringBefore('.').uppercase() in OF_REPOSITORIES)
+}
+
+private val OF_REPOSITORIES = setOf("README", "LICENSE", "LICENCE", "COPYING")
+
 private class Collector(private val directory: ProjectDirectory) {
     val files = LinkedHashMap<String, ByteArray>()
     val missing = LinkedHashSet<String>()
@@ -111,7 +121,8 @@ internal fun isLocal(name: String): Boolean = name.removeSuffix("/").let { plain
 
 private val LOCAL_STARTS = listOf(".git", "_autosave-")
 private val LOCAL_ENDS = listOf(".kicad_prl", "-bak", "-backups", ".lck")
-private val LOCAL = setOf("fp-info-cache", ".history", ".DS_Store", "Thumbs.db", "desktop.ini")
+private val OF_SYSTEMS = setOf(".DS_Store", "Thumbs.db", "desktop.ini")
+private val LOCAL = OF_SYSTEMS + setOf("fp-info-cache", ".history")
 
 /** One step of saving a project in a directory. */
 sealed interface SavingStep {
