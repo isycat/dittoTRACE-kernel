@@ -25,25 +25,26 @@ private val surroundings = BoardSurroundings(usualDrawingSheet())
 
 /**
  * Takes all tracks and vias off boards, routes them again, and says what came of it. Among the names of boards `vias` leaves the vias of
- * those after it where they are, and `to=<folder>` writes there what each of them is like then.
+ * those after it where they are, `all` leaves their tracks too, and `to=<folder>` writes there what each of them is like then.
  */
 fun routeAgain(names: List<String>) {
-    var keepsVias = false
+    var goes: (BoardItem) -> Boolean = { it.isLaid }
     var folder: String? = null
     for (name in names) {
         when {
-            name == "vias" -> keepsVias = true
+            name == "vias" -> goes = { it.isLaid && it !is Via }
+            name == "all" -> goes = { false }
             name.startsWith("to=") -> folder = name.substringAfter("=")
-            else -> routeAgain(BOARDS.find { it.name == name } ?: Design(name.substringAfterLast('/'), name), keepsVias, folder)
+            else -> routeAgain(BOARDS.find { it.name == name } ?: Design(name.substringAfterLast('/'), name), folder, goes)
         }
     }
 }
 
-private fun routeAgain(design: Design, keepsVias: Boolean, folder: String?) {
+private fun routeAgain(design: Design, folder: String?, goes: (BoardItem) -> Boolean) {
     val opened = design.openedBoard().rules
     val routed = opened.facts.board
     val bare = routed.edited {
-        routed.items.forEach { handle, item -> if (item.isLaid && !(keepsVias && item is Via)) remove(handle) }
+        routed.items.forEach { handle, item -> if (goes(item)) remove(handle) }
     }
     val filled = opened.after(ZoneFiller(opened.after(bare)).fill().board)
     val (result, time) = measureTimedValue { AutoRouter(filled, random = Random(1)).run() }

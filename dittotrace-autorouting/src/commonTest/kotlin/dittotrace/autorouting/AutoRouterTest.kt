@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.Track
 import dittotrace.board.TrackSegment
 import dittotrace.board.Via
+import dittotrace.board.Zone
 import dittotrace.board.checks.BoardReport
 import dittotrace.board.checks.Violation
 import dittotrace.board.files.readBoard
@@ -330,6 +331,24 @@ class AutoRouterTest {
         assertEquals(emptyList(), result.open)
         assertTrue(result.vias > 0)
         book.assertSound(result.board, gaps = 0)
+    }
+
+    @Test
+    fun noTrackEndsOnATeardropOfBefore() {
+        // It was made for a track that is not there any more, and goes on well beyond its pad.
+        val outline = "(polygon (pts (xy 5 11.8) (xy 5 12.2) (xy 15 12.1) (xy 15 11.9)))"
+        val old = "(zone (net \"A\") (layer \"F.Cu\") (hatch edge 0.5) (priority 30000) (attr (teardrop (type padvia))) " +
+            "(connect_pads yes (clearance 0)) (min_thickness 0.0254) (fill yes) $outline)"
+        val pads = (pad("A", 5, 12) + pad("A", 35, 12)).replace("(net ", "(teardrops (enabled yes)) (net ")
+        val book = book(old + pads).filled()
+        assertEquals(1, book.facts.board.all<Zone>().count { it.teardrop != null })
+        val board = book.route().board
+        val bare = board.edited { board.items.forEach { handle, item -> if (item is Zone) remove(handle) } }
+        assertEquals(0, facts(bare).connectivity.value.gapCount)
+        val teardrops = board.all<Zone>()
+        assertEquals(2, teardrops.size)
+        assertTrue(teardrops.all { it.teardrop != null && it.outline!!.outline.box.width < 3 * MM }, "They are made anew")
+        book.assertSound(board, gaps = 0)
     }
 
     @Test

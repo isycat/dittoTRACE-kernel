@@ -71,8 +71,12 @@ internal class Work(
         return finished(repaired(first.after(first.book.after(board)), LONG_PATIENCE))
     }
 
-    /** [state] with its tracks and vias farther from the edge, from pads and from each other, where there is room for that. */
-    fun eased(state: Standing): Standing = if (stop.isUp()) state else Easing(scope, stop, random).of(state)
+    /**
+     * [state] with its tracks and vias farther from the edge, from pads and from each other, where there is room for that, and joined
+     * by enough copper.
+     */
+    fun eased(state: Standing): Standing =
+        if (stop.isUp()) state else Widening(scope, stop, random).of(Easing(scope, stop, random).of(state))
 
     fun openJoints(state: Standing): List<OpenJoint> = reasons.of(state)
 
