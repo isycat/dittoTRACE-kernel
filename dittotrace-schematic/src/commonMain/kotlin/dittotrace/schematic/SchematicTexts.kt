@@ -1,0 +1,452 @@
+package dittotrace.schematic
+
+import dittotrace.drawing.TitleBlock
+import dittotrace.expressions.Dates
+import dittotrace.expressions.Evaluator
+import dittotrace.expressions.Surroundings
+import dittotrace.expressions.TextUse
+import dittotrace.expressions.VariableSource
+import dittotrace.expressions.VariableText
+import dittotrace.model.EscapeFor
+import dittotrace.model.Uuid
+import dittotrace.model.UuidPath
+import dittotrace.model.escaped
+import dittotrace.model.unescaped
+
+/** The net that something is on. [shortName] leaves out the sheet. */
+data class NetName(val name: String, val shortName: String, val netClass: String)
+
+/** Answers for texts that ask about nets and about results of a simulation. Null is no answer. */
+interface NetFacts {
+    fun netOfPin(place: SheetPlace, symbol: Uuid, number: String): NetName?
+
+    fun netOfLabel(place: SheetPlace, label: Uuid): NetName?
+
+    /** What the rule areas around a directive label leave out. */
+    fun attributesAt(place: SheetPlace, label: Uuid): Attributes = Attributes.NONE
+
+    /** The voltage of the label's net, with [digits] after the point, in the unit of [range]. */
+    fun voltage(place: SheetPlace, label: Uuid, digits: Int, range: String): String? = null
+
+    /** The current into [pin] of the symbol, or into the symbol where that is empty, or its power where it is `power`. */
+    fun current(place: SheetPlace, symbol: Uuid, pin: String, digits: Int, range: String): String? = null
+}
+
+/** What a text is part of, which decides what the variables in it stand for. */
+sealed interface TextOwner {
+    val place: SheetPlace
+
+    data class OfSymbol(val symbol: PlacedSymbol) : TextOwner {
+        override val place: SheetPlace get() = symbol.place
+    }
+
+    data class OfLabel(override val place: SheetPlace, val label: Label) : TextOwner
+
+    /** A pin on the sheet that [place] is the inside of. */
+    data class OfSheetPin(override val place: SheetPlace, val pin: SheetPin) : TextOwner
+
+    /** Anything else on a sheet, and the fields of the sheet itself. */
+    data class OfSheet(override val place: SheetPlace) : TextOwner
+}
+
+/**
+ * The texts of a schematic as they read, with their variables filled in. Without [nets] the variables that ask for a net are
+ * empty, as they must be while nets are still worked out from the texts.
+ */
+class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surroundings, private val nets: NetFacts? = null) {
+    private val schematic = symbols.schematic
+    private val settings = schematic.settings
+    private val evaluator = Evaluator(surroundings)
+    private val projectTexts = VariableText(evaluator, settings.variables::get)
+    private val fieldNames = settings.fieldNames.flatMapTo(HashSet()) { listOf(it, it.uppercase()) }
+
+    private val byId by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        HashMap<Uuid, PlacedSymbol>().also { map -> symbols.all.forEach { map.getOrPut(it.symbol.id) { it } } }
+    }
+
+    private val byReference by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val map = HashMap<String, PlacedSymbol>()
+        val named = symbols.all.filter {
+            symbols.drawn(it) != null
+        }.map { it to symbols.reference(it, withUnit = false) }.filter { !it.second.startsWith("#") }
+        for ((symbol, _) in named) map.getOrPut(symbols.reference(symbol)) { symbol }
+        for ((symbol, base) in named) map.getOrPut(base) { symbol }
+        map
+    }
+
+    /** The places of global labels by their text, in the order of the pages. */
+    private val pagesOf: Map<String, List<SheetPlace>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val places = LinkedHashMap<String, MutableList<SheetPlace>>()
+        for (place in schematic.hierarchy.places) {
+            schematic.fileAt(place)?.items?.forEach { _, item ->
+                if (item !is Label || item.kind != Label.Kind.GLOBAL || "INTERSHEET_REFS" in item.text) return@forEach
+                val list = places.getOrPut(shown(item.text, TextOwner.OfLabel(place, item))) { mutableListOf() }
+                if (list.lastOrNull() !== place) list += place
+            }
+        }
+        places
+    }
+
+    /** The [text] of something on a sheet, as it is shown or, for [TextUse.CHECKED], as rule checks see it. */
+    fun shown(text: String, owner: TextOwner, use: TextUse = TextUse.SHOWN): String =
+        VariableText.withoutMarks(resolved(unescaped(text), owner, use, 0))
+
+    fun shown(owner: TextOwner.OfSymbol, field: Field, use: TextUse = TextUse.SHOWN): String =
+        VariableText.withoutMarks(fieldText(owner.symbol, field, use, 0))
+
+    fun shown(place: SheetPlace, field: Field): String = VariableText.withoutMarks(sheetField(place, field, 0))
+
+    /**
+     * The [text] of a drawing sheet about the page of [place], where [program] names what draws it. Where rule checks read it,
+     * what is kept from being filled in keeps its backslash.
+     */
+    fun onFrame(text: String, place: SheetPlace, program: String, use: TextUse = TextUse.SHOWN): String {
+        val source = VariableSource { name ->
+            when (name) {
+                "KICAD_VERSION" -> program
+                "PAPER" -> schematic.fileAt(place)?.paper?.size?.label.orEmpty()
+                "LAYER" -> ""
+                "FILENAME" -> place.file.orEmpty().substringAfterLast('/')
+                "FILEPATH" -> place.file.orEmpty()
+                "SHEETNAME" -> place.name
+                else -> variable(name, TextOwner.OfSheet(place))
+            }
+        }
+        val filled = VariableText(evaluator, source).resolved(text, use)
+        return VariableText.withoutMarks(filled, withBackslash = use == TextUse.CHECKED)
+    }
+
+    /** The names of the sheets down to [place], after a slash each. With [forNet] they are written as in the names of nets. */
+    fun pathName(place: SheetPlace, forNet: Boolean = false): String {
+        val names = place.upward.toList().asReversed().mapNotNull { up ->
+            when {
+                up.sheet != null -> up.sheet.fields.find(FieldKind.SHEET_NAME)?.let { shown(up, it) }.orEmpty()
+                schematic.tops.size > 1 -> up.name
+                else -> null
+            }
+        }
+        return names.joinToString("", prefix = "/") { (if (forNet) escaped(it, EscapeFor.NET_NAME) else it) + "/" }
+    }
+
+    private fun resolved(text: String, owner: TextOwner, use: TextUse, depth: Int): String {
+        if (depth >= DEEPEST || !VariableText.hasVariables(text)) return text
+        return VariableText(evaluator, VariableSource { variable(it, owner, depth + 1) }).resolved(text, use)
+    }
+
+    private fun fieldText(it: PlacedSymbol, field: Field, use: TextUse, depth: Int): String {
+        val text = unescaped(symbols.text(it, field))
+        if (depth >= DEEPEST || !VariableText.hasVariables(text)) return text
+        val source = VariableSource { name -> property(name, field.properties) { null } ?: symbolVariable(name, it, depth + 1) }
+        return VariableText(evaluator, source).resolved(text, use)
+    }
+
+    private fun sheetField(place: SheetPlace, field: Field, depth: Int): String {
+        val varied = if (field.kind == FieldKind.REFERENCE_SUFFIX) null else symbols.sheetVariant(place)?.fields?.get(field.name)
+        return resolved(unescaped(varied ?: field.text), TextOwner.OfSheet(place), TextUse.SHOWN, depth)
+    }
+
+    /** What the variable [name] stands for in a text of [owner]; null where it stands for nothing. */
+    fun variable(name: String, owner: TextOwner, depth: Int = 0): String? = when (owner) {
+        is TextOwner.OfSymbol -> symbolVariable(name, owner.symbol, depth)
+        is TextOwner.OfLabel -> labelVariable(name, owner, depth)
+        is TextOwner.OfSheetPin -> pinVariable(name, owner, depth)
+        is TextOwner.OfSheet -> sheetVariable(name, owner.place, depth)
+    }
+
+    private fun symbolVariable(name: String, it: PlacedSymbol, depth: Int): String? {
+        operatingPoint(name) { pin, digits, range ->
+            nets?.current(it.place, it.symbol.id, pin, digits, range.ifEmpty { if (pin == "power") "~W" else "~A" })
+        }?.let { result -> return result }
+        if (':' in name) return elsewhere(name, depth)
+        val field = it.symbol.fields.find { field -> (field.kind.fixedName ?: field.name).equals(name, ignoreCase = true) }
+        if (field != null) {
+            val isOwnName = field.text.replace(" ", "").equals("\${$name}", ignoreCase = true)
+            return if (isOwnName) name else fieldText(it, field, TextUse.SHOWN, depth)
+        }
+        if (name in SIMULATION_FIELDS || name in fieldNames) return ""
+        return aboutSymbol(name, it, depth) ?: attribute(name, symbols.attributes(it)) ?: aboutPin(name, it)
+            ?: property(name, it.symbol.properties) { symbolProperty(it, name) } ?: sheetVariable(name, it.place, depth)
+    }
+
+    private fun aboutSymbol(name: String, it: PlacedSymbol, depth: Int): String? {
+        val library = symbols.substitute(it) ?: symbols.drawn(it)
+        return when (name) {
+            "FOOTPRINT_LIBRARY" -> footprint(it, depth).substringBefore(':')
+            "FOOTPRINT_NAME" -> footprint(it, depth).split(':').getOrElse(1) { "" }
+            "UNIT" -> symbols.unitName(it, it.unit)
+            "SHORT_REFERENCE" -> symbols.reference(it, withUnit = false)
+            "SYMBOL_LIBRARY" -> (library?.id ?: it.symbol.source).library
+            "SYMBOL_NAME" -> (library?.id ?: it.symbol.source).name
+            "SYMBOL_DESCRIPTION" -> library?.let { symbol ->
+                libraryText(symbol, symbol.field(FieldKind.DESCRIPTION)?.text.orEmpty(), depth)
+            }.orEmpty()
+            "SYMBOL_KEYWORDS" -> library?.let { symbol -> libraryText(symbol, symbol.keywords, depth) }.orEmpty()
+            "SYMBOL_IS_POWER" -> if (library?.isPower == true) "Power Symbol" else ""
+            "SYMBOL_IS_LOCAL_POWER" -> if (library?.power == PowerScope.LOCAL) "Local Power Symbol" else ""
+            else -> null
+        }
+    }
+
+    private fun footprint(it: PlacedSymbol, depth: Int): String =
+        it.symbol.field(FieldKind.FOOTPRINT)?.let { field -> fieldText(it, field, TextUse.SHOWN, depth) }.orEmpty()
+
+    private fun libraryText(symbol: LibrarySymbol, text: String, depth: Int): String =
+        if (depth >= DEEPEST) text else VariableText(evaluator, VariableSource { libraryVariable(symbol, it, depth + 1) }).resolved(text)
+
+    /** What the variable [name] stands for in a text of a symbol that is still in its library. */
+    fun libraryVariable(symbol: LibrarySymbol, name: String, depth: Int = 0): String? {
+        val field = symbol.fields.find { (it.kind.fixedName ?: it.name).equals(name, ignoreCase = true) }
+        if (field != null) return libraryText(symbol, field.text, depth)
+        if (name in SIMULATION_FIELDS) return ""
+        val footprint = symbol.field(FieldKind.FOOTPRINT)?.text.orEmpty()
+        return when (name) {
+            "FOOTPRINT_LIBRARY" -> footprint.substringBefore(':')
+            "FOOTPRINT_NAME" -> footprint.split(':').getOrElse(1) { "" }
+            "SYMBOL_LIBRARY" -> symbol.id.library
+            "SYMBOL_NAME" -> symbol.name
+            "SYMBOL_PARENT" -> symbol.parent.orEmpty()
+            "SYMBOL_ROOT" -> symbol.parent ?: symbol.name
+            "SYMBOL_DESCRIPTION" -> libraryText(symbol, symbol.field(FieldKind.DESCRIPTION)?.text.orEmpty(), depth)
+            "SYMBOL_KEYWORDS" -> libraryText(symbol, symbol.keywords, depth)
+            "SYMBOL_IS_POWER" -> if (symbol.isPower) "Power Symbol" else ""
+            "SYMBOL_IS_LOCAL_POWER" -> if (symbol.power == PowerScope.LOCAL) "Local Power Symbol" else ""
+            else -> attribute(name, symbol.attributes)
+        }
+    }
+
+    /** Answers `NET_NAME(3)` and the like, which ask about a pin by its number. */
+    private fun aboutPin(name: String, it: PlacedSymbol): String? {
+        val question = name.substringBefore('(')
+        if ('(' !in name || question !in PIN_QUESTIONS) return null
+        val number = name.substringAfter('(').substringBeforeLast(')')
+        val drawn = (symbols.substitute(it) ?: symbols.drawn(it))?.pins.orEmpty()
+        val own = drawn.filter { pin -> pin.number == number && (pin.bodyStyle == 0 || pin.bodyStyle == it.symbol.bodyStyle) }
+        val here = own.find { pin -> pin.unit == 0 || pin.unit == it.unit }
+        val pin = here ?: own.firstOrNull() ?: drawn.find { pin -> pin.number == number } ?: return "<Unresolved: pin $number>"
+        when (question) {
+            "REFERENCE" -> return if (pin.unit != 0) symbols.unitReference(it, pin.unit) else symbols.reference(it, withUnit = false)
+            "SHORT_REFERENCE" -> return symbols.reference(it, withUnit = false)
+            "UNIT" -> return if (pin.unit != 0) symbols.unitName(it, pin.unit, withSeparator = false) else ""
+            "PIN_BASE_NAME" -> return pin.name
+            "PIN_ALT_LIST" -> return pin.alternates.keys.sorted().joinToString(", ")
+        }
+        val owner = if (here !=
+            null
+        ) {
+            it
+        } else {
+            unitOf(it, pin.unit) ?: return "<Unit ${symbols.unitName(it, pin.unit, withSeparator = false)} not placed>"
+        }
+        if (question ==
+            "PIN_NAME"
+        ) {
+            return owner.symbol.pins.find { placed -> placed.number == number }?.alternate.orEmpty().ifEmpty { pin.name }
+        }
+        val net = nets?.netOfPin(owner.place, owner.symbol.id, number) ?: return ""
+        return when (question) {
+            "NET_NAME" -> net.name
+            "NET_CLASS" -> net.netClass
+            else -> if (net.shortName.startsWith("unconnected", ignoreCase = true)) "NC" else net.shortName
+        }
+    }
+
+    private fun unitOf(it: PlacedSymbol, unit: Int): PlacedSymbol? {
+        val reference = symbols.reference(it, withUnit = false)
+        return symbols.all.find { other -> other.unit == unit && symbols.reference(other, withUnit = false) == reference }
+    }
+
+    private fun symbolProperty(it: PlacedSymbol, name: String): String? {
+        val own = symbols.ownAttributes(it)
+        return when (name.removePrefix(PROPERTY).replace('_', ' ')) {
+            "Reference" -> symbols.reference(it)
+            "Value" -> it.symbol.field(FieldKind.VALUE)?.let { field -> symbols.text(it, field) }
+            "Unit" -> it.unit.toString()
+            "Exclude From Simulation" -> own.isExcludedFromSimulation.toString()
+            "Exclude From Bill of Materials" -> own.isExcludedFromParts.toString()
+            "Exclude From Board" -> own.isExcludedFromBoard.toString()
+            "Exclude From Position Files" -> own.isExcludedFromPositions.toString()
+            "Do not Populate" -> own.isNotFitted.toString()
+            else -> fieldProperty(it.symbol.fields, name)
+        }
+    }
+
+    private fun labelVariable(name: String, owner: TextOwner.OfLabel, depth: Int): String? {
+        val (place, label) = owner
+        operatingPoint(name) { pin, digits, range ->
+            if (pin.isEmpty()) nets?.voltage(place, label.id, digits, range.ifEmpty { "~V" }) else null
+        }?.let { return it }
+        if (':' in name) return elsewhere(name, depth)
+        if (name == "INTERSHEET_REFS" && label.kind == Label.Kind.GLOBAL) return pages(place, label)
+        if (name == "CONNECTION_TYPE" &&
+            (label.kind == Label.Kind.GLOBAL || label.kind == Label.Kind.HIERARCHICAL)
+        ) {
+            return typeName(label.shape)
+        }
+        when (name) {
+            "SHORT_NET_NAME" -> return nets?.netOfLabel(place, label.id)?.shortName.orEmpty()
+            "NET_NAME" -> return nets?.netOfLabel(place, label.id)?.name.orEmpty()
+            "NET_CLASS" -> return nets?.netOfLabel(place, label.id)?.netClass.orEmpty()
+        }
+        if (label.kind == Label.Kind.DIRECTIVE) attribute(name, nets?.attributesAt(place, label.id) ?: Attributes.NONE)?.let { return it }
+        label.fields.named(name)?.let { return resolved(unescaped(it.text), owner, TextUse.SHOWN, depth) }
+        return sheetVariable(name, place, depth)
+    }
+
+    /** The numbers of the pages that have a global label of the same text. One that shows them in its own text has no answer. */
+    private fun pages(place: SheetPlace, label: Label): String {
+        val style = settings.pageReferences
+        val known = if ("INTERSHEET_REFS" in label.text) null else pagesOf[shown(label.text, TextOwner.OfLabel(place, label))]
+        val pages = known?.filter { style.hasOwnPage || it !== place }?.map { it.page }
+        val list = when {
+            pages == null -> "?"
+            style.isShort && pages.size > 2 -> "${pages.first()}..${pages.last()}"
+            else -> pages.joinToString(",")
+        }
+        return style.prefix + list + style.suffix
+    }
+
+    private fun pinVariable(name: String, owner: TextOwner.OfSheetPin, depth: Int): String? {
+        if (':' in name) return elsewhere(name, depth)
+        val net = { nets?.let { facts -> owner.place.parent?.let { facts.netOfLabel(it, owner.pin.id) } } }
+        return when (name) {
+            "CONNECTION_TYPE" -> typeName(owner.pin.shape)
+            "SHORT_NET_NAME" -> net()?.shortName.orEmpty()
+            "NET_NAME" -> net()?.name.orEmpty()
+            "NET_CLASS" -> net()?.netClass.orEmpty()
+            else -> sheetVariable(name, owner.place, depth)
+        }
+    }
+
+    private fun sheetVariable(name: String, place: SheetPlace, depth: Int): String? {
+        if (':' in name) return elsewhere(name, depth)
+        if (place.sheet == null) return topVariable(name, place)
+        for (field in place.sheet.fields) {
+            if (name == (field.kind.fixedName?.uppercase() ?: field.name)) return sheetField(place, field, depth)
+        }
+        val block = schematic.fileAt(place)?.titleBlock
+        return block?.let { titleVariable(name, it) } ?: aboutPlace(name, place) ?: attribute(name, symbols.attributes(place))
+            ?: property(name, place.sheet.properties) { fieldProperty(place.sheet.fields, name) }
+            ?: sheetVariable(name, checkNotNull(place.parent), depth)
+    }
+
+    private fun topVariable(name: String, place: SheetPlace): String? = aboutPlace(name, place) ?: when (name) {
+        "SHEETNAME" -> place.name
+        "SHEETFILE", "FILENAME" -> place.top.file.substringAfterLast('/')
+        "FILEPATH" -> place.top.file
+        "PROJECTNAME" -> settings.project
+        "VARIANT", "VARIANTNAME" -> symbols.variant
+        "VARIANT_DESC" -> settings.variants[symbols.variant].orEmpty()
+        else -> null
+    } ?: schematic.fileAt(place)?.titleBlock?.let { titleVariable(name, it) } ?: attribute(name, Attributes.NONE)
+        ?: settings.variables[name]
+
+    private fun aboutPlace(name: String, place: SheetPlace): String? = when (name) {
+        "#" -> place.page
+        "##" -> schematic.hierarchy.places.size.toString()
+        "SHEETPATH" -> pathName(place)
+        else -> null
+    }
+
+    private fun titleVariable(name: String, block: TitleBlock): String? {
+        val text = when (name) {
+            "ISSUE_DATE" -> block.date
+            "REVISION" -> block.revision
+            "TITLE" -> block.title
+            "COMPANY" -> block.company
+            "CURRENT_DATE" -> return Dates.format(localTime().floorDiv(SECONDS_OF_DAY).toInt(), "YYYY-MM-DD")
+            "CURRENT_TIME_HH_MM_SS", "CURRENT_TIME_LOCALE" -> return Dates.formatTime(localTime().mod(SECONDS_OF_DAY), "HH:MM:SS")
+            else -> if (COMMENT.matches(name)) block.comment(name.last().digitToInt()) else return null
+        }
+        return projectTexts.expanded(text).takeIf { it != "\${$name}" }
+    }
+
+    private fun localTime(): Long = surroundings.now().let { it + surroundings.clockOffset(it) }
+
+    /** Answers `R1:VALUE`: what a variable stands for in the text of a symbol or a sheet, given by its reference, name or id. */
+    private fun elsewhere(name: String, depth: Int): String {
+        val target = name.substringBefore(':')
+        val question = name.substringAfter(':')
+        val path = UuidPath(target.split('/').filter { it.isNotEmpty() }.map { Uuid.parse(it) ?: return byName(target, question, depth) })
+        val id = path.steps.lastOrNull() ?: return "<Unknown reference: $target>"
+        val on = if (path.steps.size > 1) schematic.hierarchy[UuidPath(path.steps.dropLast(1))] else null
+        byId[id]?.let { return of(PlacedSymbol(on ?: it.place, it.symbol), question, depth) }
+        val sheet = schematic.hierarchy.places.find { it.sheet?.id == id && (on == null || it.parent === on) }
+        return if (sheet != null) of(sheet, question, depth) else byName(target, question, depth)
+    }
+
+    private fun byName(target: String, question: String, depth: Int): String {
+        byReference[target]?.let { return of(it, question, depth) }
+        val places = schematic.hierarchy.places
+        val place = places.find { it.name == target } ?: places.find { it.name.equals(target, ignoreCase = true) }
+        return if (place != null) of(place, question, depth) else "<Unresolved: $target>"
+    }
+
+    private fun of(it: PlacedSymbol, question: String, depth: Int): String {
+        val name = question.substringBefore(':')
+        val inVariant = question.substringAfter(':', symbols.variant)
+        val texts = if (inVariant == symbols.variant) this else SchematicTexts(PlacedSymbols(schematic, inVariant), surroundings, nets)
+        if (depth < DEEPEST) texts.symbolVariable(name, it, depth)?.let { text -> return text }
+        return "<Unresolved: ${symbols.reference(it, withUnit = false)}:$name>"
+    }
+
+    private fun of(place: SheetPlace, question: String, depth: Int): String =
+        (if (depth < DEEPEST) sheetVariable(question, place, depth + 1) else null) ?: "<Unresolved: ${place.name}:$question>"
+
+    /** Reads `OP`, `OP:pin`, `OP.3` and `OP:pin.3V`, and has [answer] give the result; null where [name] is none of these. */
+    private inline fun operatingPoint(name: String, answer: (pin: String, digits: Int, range: String) -> String?): String? {
+        val match = OPERATING_POINT.matchEntire(name) ?: return null
+        if (nets == null) return ""
+        val (pin, digits, range) = match.destructured
+        return answer(pin.lowercase(), digits.toIntOrNull() ?: DIGITS_OF_RESULTS, range) ?: "?"
+    }
+
+    private companion object {
+        const val DEEPEST = 6
+        const val DIGITS_OF_RESULTS = 3
+        const val SECONDS_OF_DAY = 86400L
+        const val PROPERTY = "PROPERTY."
+        val OPERATING_POINT = Regex("OP(?::([^.]*))?(?:\\.([0-9])?([a-zA-Z]*))?")
+        val COMMENT = Regex("COMMENT[1-9]")
+        val SIMULATION_FIELDS = setOf("SIM.DEVICE", "SIM.TYPE", "SIM.PINS", "SIM.PARAMS", "SIM.LIBRARY", "SIM.NAME")
+        val PIN_QUESTIONS = setOf(
+            "SHORT_NET_NAME",
+            "NET_NAME",
+            "NET_CLASS",
+            "PIN_NAME",
+            "PIN_BASE_NAME",
+            "PIN_ALT_LIST",
+            "REFERENCE",
+            "SHORT_REFERENCE",
+            "UNIT",
+        )
+
+        fun attribute(name: String, attributes: Attributes): String? = when (name) {
+            "EXCLUDE_FROM_BOM" -> if (attributes.isExcludedFromParts) "Excluded from BOM" else ""
+            "EXCLUDE_FROM_BOARD" -> if (attributes.isExcludedFromBoard) "Excluded from board" else ""
+            "EXCLUDE_FROM_SIM" -> if (attributes.isExcludedFromSimulation) "Excluded from simulation" else ""
+            "DNP" -> if (attributes.isNotFitted) "DNP" else ""
+            else -> null
+        }
+
+        /** Answers `PROPERTY.name`, where a name with spaces can be written with underscores. */
+        inline fun property(name: String, properties: Map<String, String>, known: () -> String?): String? {
+            if (!name.startsWith(PROPERTY)) return null
+            val wanted = name.removePrefix(PROPERTY)
+            return properties[wanted] ?: properties[wanted.replace('_', ' ')] ?: known()
+        }
+
+        fun fieldProperty(fields: List<Field>, name: String): String? {
+            val wanted = name.removePrefix(PROPERTY)
+            return (fields.named(wanted) ?: fields.named(wanted.replace('_', ' ')))?.text
+        }
+
+        fun typeName(shape: LabelShape): String = when (shape) {
+            LabelShape.INPUT -> "Input"
+            LabelShape.OUTPUT -> "Output"
+            LabelShape.BIDIRECTIONAL -> "Bidirectional"
+            LabelShape.TRI_STATE -> "Tri-State"
+            LabelShape.PASSIVE -> "Passive"
+            else -> "???"
+        }
+    }
+}

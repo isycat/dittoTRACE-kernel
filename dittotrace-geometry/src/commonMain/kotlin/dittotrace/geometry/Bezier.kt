@@ -38,6 +38,45 @@ data class Bezier(val start: RealPoint, val firstControl: RealPoint, val secondC
         else -> split(from).second.split((to - from) / (1.0 - from)).first
     }
 
+    /** The length of the curve from its start to [to]. */
+    fun length(to: Double = 1.0): Double {
+        val half = to / 2.0
+        var sum = 0.0
+        for (i in LENGTH_PLACES.indices) {
+            val offset = half * LENGTH_PLACES[i]
+            sum += LENGTH_WEIGHTS[i] * (speed(half - offset) + speed(half + offset))
+        }
+        return half * sum
+    }
+
+    private fun speed(t: Double): Double {
+        val rest = 1.0 - t
+        val change = (firstControl - start) * (3.0 * rest * rest) + (secondControl - firstControl) * (6.0 * rest * t) +
+            (end - secondControl) * (3.0 * t * t)
+        return change.length
+    }
+
+    /** Where the curve has gone [distance] of its [total] length. */
+    fun parameterAt(distance: Double, total: Double = length()): Double {
+        if (distance <= 0.0) return 0.0
+        if (distance >= total) return 1.0
+        var low = 0.0
+        var high = 1.0
+        repeat(LENGTH_STEPS) {
+            val middle = (low + high) / 2.0
+            if (length(middle) < distance) low = middle else high = middle
+        }
+        return (low + high) / 2.0
+    }
+
+    /** The box of the curve itself, not of its controls. */
+    val box: Box get() {
+        val turns = turnsOf(start.x, firstControl.x, secondControl.x, end.x) + turnsOf(start.y, firstControl.y, secondControl.y, end.y)
+        var box = Box.ofCorners(start.rounded(), end.rounded())
+        for (t in turns) if (t > 0.0 && t < 1.0) box = box.merged(at(t).rounded())
+        return box
+    }
+
     /** Corners of straight lines that stay within [error] of the curve. */
     fun toPoints(error: Double): List<RealPoint> {
         val tolerance = if (error > 0.0) error else COARSE_ERROR
@@ -231,3 +270,39 @@ fun ellipseBeziers(
         Bezier(placed(RealPoint(1.0, 0.0)), placed(RealPoint(1.0, reach)), placed(control), placed(endPoint))
     }
 }
+
+/** Where a curve in one dimension turns back. */
+private fun turnsOf(a: Double, b: Double, c: Double, d: Double): List<Double> {
+    val square = d - a + 3.0 * (b - c)
+    val line = 2.0 * (a - 2.0 * b + c)
+    val rest = b - a
+    if (square == 0.0) return if (line == 0.0) emptyList() else listOf(-rest / line)
+    val inside = line * line - 4.0 * square * rest
+    if (inside < 0.0) return emptyList()
+    val sum = -(line + if (line >= 0.0) sqrt(inside) else -sqrt(inside)) / 2.0
+    return if (sum == 0.0) listOf(0.0) else listOf(sum / square, rest / sum)
+}
+
+private const val LENGTH_STEPS = 24
+
+/** The places and weights of a Gauss-Legendre sum of 16 parts, one half of it. */
+private val LENGTH_PLACES = doubleArrayOf(
+    0.0950125098376374,
+    0.2816035507792590,
+    0.4580167776572274,
+    0.6178762444026438,
+    0.7554044083550030,
+    0.8656312023878318,
+    0.9445750230732326,
+    0.9894009349916499,
+)
+private val LENGTH_WEIGHTS = doubleArrayOf(
+    0.1894506104550685,
+    0.1826034150449236,
+    0.1691565193950025,
+    0.1495959888165767,
+    0.1246289712555339,
+    0.0951585116824928,
+    0.0622535239386479,
+    0.0271524594117541,
+)

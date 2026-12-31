@@ -1,0 +1,11 @@
+// KiCad's schematic and symbol library files, read and written.
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":dittotrace-schematic"))
+            api(project(":dittotrace-files"))
+            implementation(project(":dittotrace-maths"))
+        }
+        commonTest.dependencies { implementation(project(":dittotrace-testkit")) }
+    }
+}

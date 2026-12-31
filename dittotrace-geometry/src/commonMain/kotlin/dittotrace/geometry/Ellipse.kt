@@ -78,6 +78,9 @@ class Ellipse private constructor(
     /** The parameter angle of the direction to [p]. */
     fun angleAt(p: Point): Angle = toLocal(p).let { Angle.ofRadians(atan2(it.y / b, it.x / a)) }
 
+    /** The direction the curve goes in at [angle] as the angle grows. */
+    fun directionAt(angle: Angle): Angle = turned(RealPoint(-a * angle.sin(), b * angle.cos())).let { Angle.ofRadians(atan2(it.y, it.x)) }
+
     override val box: Box by lazy(LazyThreadSafetyMode.PUBLICATION) {
         if (isArc) {
             arcBox()

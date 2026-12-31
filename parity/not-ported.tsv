@@ -26,3 +26,270 @@ MATRIX3X3TESTS/*	Matrices belong to drawing on screen
 KiMath/TestCalcArcCenter3Pts	It has no cases; ArcTest covers the function
 KiMath/TestIntercepts*	Nothing in KiCad uses these functions
 KiNNG/*	Talks to other programs
+Sexpr/*	The kernel reads tokens and keeps no tree of them
+SexprParser/*	The kernel reads tokens and keeps no tree of them; SyntaxReaderTest reads the same text
+RichIO/IndentWritesTwoSpacesPerLevel	Indenting belongs to the Specctra writer
+RichIO/NestedPrintIndentsItsOutput	Indenting belongs to the Specctra writer
+qa/tests/api/*	KiCad's interface for other programs
+qa/tests/eeschema/test_sch_api_*	KiCad's interface for other programs
+qa/tests/diff_merge/*	Comparing and merging versions of a design is application code
+qa/tests/pcbnew/test_*diff*	Comparing and merging versions of a design is application code
+qa/tests/pcbnew/test_*merge*	Comparing and merging versions of a design is application code
+qa/tests/pcbnew/test_fp_digest.cpp	Comparing and merging versions of a design is application code
+qa/tests/eeschema/test_*diff*	Comparing and merging versions of a design is application code
+qa/tests/eeschema/test_*merge*	Comparing and merging versions of a design is application code
+qa/tests/eeschema/test_sym_digest.cpp	Comparing and merging versions of a design is application code
+qa/tests/common/test_dialog_kicad_merge_3way.cpp	Comparing and merging versions of a design is application code
+qa/tests/mdw/*	Workspaces, Git, networks and accounts are application code
+qa/tests/common/git/*	Workspaces, Git, networks and accounts are application code
+qa/tests/common/test_mdw_*	Workspaces, Git, networks and accounts are application code
+qa/tests/common/test_kigit_*	Workspaces, Git, networks and accounts are application code
+qa/tests/common/test_workspace_*	Workspaces, Git, networks and accounts are application code
+qa/tests/common/test_remote_provider_*	Workspaces, Git, networks and accounts are application code
+qa/tests/common/test_oauth_*	Workspaces, Git, networks and accounts are application code
+qa/tests/common/test_secure_token_store.cpp	Workspaces, Git, networks and accounts are application code
+qa/tests/eeschema/test_mdw_*	Workspaces, Git, networks and accounts are application code
+qa/tests/eeschema/test_remote_symbol_*	Workspaces, Git, networks and accounts are application code
+qa/tests/eeschema/test_http_lib_*	Workspaces, Git, networks and accounts are application code
+qa/tests/eeschema/test_issue23023_http_fields.cpp	Workspaces, Git, networks and accounts are application code
+qa/tests/eeschema/test_issue24297_http_migrate.cpp	Workspaces, Git, networks and accounts are application code
+qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Workspaces, Git, networks and accounts are application code
+qa/tests/common/test_database*	Workspaces, Git, networks and accounts are application code
+qa/tests/gerbview/*	The Gerber viewer is a later plan
+qa/tests/common/view/*	Drawing on screen and windows belong to the frontend
+qa/tests/common/widgets/*	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_gal_*	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_grid_helper.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_wx_*	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_tool_*	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_rhi_*	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_editor_tabs_panel.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_paged_dialog.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_dialog_shim.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_action_manager.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_hotkey_store.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_navlib_safe_init.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_notifications_manager.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_frame_close_block.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_kiway.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_rc_tree_model.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_lib_tree_model_adapter.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_desktop_app_id.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_unit_binder.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_snapping_options.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_construction_geom.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_throttle.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_coroutine.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_render_utils.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_3d_model_triangle.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_save_dialog_extension.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_reset_print_to_file.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_translation_format_strings.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/pcbnew/test_active_layer_update.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/pcbnew/test_3d_viewer_layer_presets.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/pcbnew/test_footprint_editor_tabs.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/pcbnew/test_pcb_render_settings.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/pcbnew/test_cross_probe_selection.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/pcbnew/test_pcb_handle_key.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/eeschema/test_symbol_editor_tabs.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/eeschema/test_mathplot_layers.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/eeschema/test_smith_chart_math.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/eeschema/test_sch_view_layer_order.cpp	Drawing on screen and windows belong to the frontend
+qa/tests/common/test_settings_manager.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_project_*	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_nested_settings.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_backup_settings.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_job*	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_file_history.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_local_history*	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_lockfile.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_atomic_save.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_scoped_temp_path.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_clipboard.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_env_paths.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_filename_resolver.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_scratch_doc.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_import_proj_properties.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_json_schema_validator.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_reporting.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_io_error.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_priority_thread_pool_task.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_compatibility_report.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/pcbnew/test_history_autosave.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/pcbnew/test_plot_job_*	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/pcbnew/test_project_file_implicit_save.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/pcbnew/test_clipboard_group.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/pcbnew/test_headless_pcb_context.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/eeschema/test_history_autosave_legacy.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/eeschema/test_*job*	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/eeschema/test_*cli_*	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/eeschema/test_schematic_clipboard_export.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/eeschema/test_issue1441_bom_default_filename.cpp	Settings, projects, jobs, history, clipboard and files on disk are application code
+qa/tests/common/test_ki_any.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_collector.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_inplace_function.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_hashtables.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_observable.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_loop_safe_collect.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_string_any_map.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_utf8.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_types.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_base_set.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_union_find.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_property*.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_wildcards_and_files_ext.cpp	KiCad's own containers and helpers; Kotlin's library is used
+qa/tests/common/test_*plot*.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/common/test_bitmap_tracing.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/pcb_io/ipc2581/*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/pcb_io/odbpp/*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_odb_*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_*_odb_*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_plot_*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_gencad_export.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_idf_export.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_d356_export.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_glb_utils.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_step_*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_pdf_output_path.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_fab_*	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_bbox_3d.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_drill_chart.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_complex_padstack_export.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_issue24760_plot_page_numbers.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_symbol_svg_export.cpp	Plotters and fabrication outputs are a later plan
+qa/tests/common/io/altium/*	Importing other programs' files is a later plan
+qa/tests/common/io/pads/*	Importing other programs' files is a later plan
+qa/tests/common/io/cadstar/*	Importing other programs' files is a later plan
+qa/tests/common/test_target3001_*	Importing other programs' files is a later plan
+qa/tests/common/test_svg_import.cpp	Importing other programs' files is a later plan
+qa/tests/common/test_graphics_importer_buffer.cpp	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/allegro/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/altium/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/autotrax/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/cadstar/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/diptrace/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/ea*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/fabmaster/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/geda/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/pads/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/pcad/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/pcb_io/sprint_layout/*	Importing other programs' files is a later plan
+qa/tests/pcbnew/test_graphics_import_mgr.cpp	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/altium/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/cadstar/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/database/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/diptrace/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/easyeda/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/geda/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/orcad/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/pads/*	Importing other programs' files is a later plan
+qa/tests/eeschema/sch_io/pcad/*	Importing other programs' files is a later plan
+qa/tests/eeschema/test_eagle_plugin.cpp	Importing other programs' files is a later plan
+qa/tests/eeschema/test_easyedapro_*	Importing other programs' files is a later plan
+qa/tests/eeschema/test_link_imported_footprints.cpp	Importing other programs' files is a later plan
+qa/tests/eeschema/test_import_net_map.cpp	Importing other programs' files is a later plan
+qa/tests/common/transline_calculations/*	Calculators are a later plan
+qa/tests/common/test_r_divider_solver.cpp	Calculators are a later plan
+qa/tests/common/test_track_width_calculations.cpp	Calculators are a later plan
+qa/tests/spice/test_ngspice_helpers.cpp	KiCad's simulator runs a circuit solver, which kotl's work may replace
+qa/tests/spice/test_kibis.cpp	KiCad's simulator runs a circuit solver, which kotl's work may replace
+qa/tests/spice/test_sim_signal_utils.cpp	KiCad's simulator runs a circuit solver, which kotl's work may replace
+StringUtilsTests/ReplaceIllegalFileNameChars*	File names are the host's matter
+StringUtilsTests/ConvertPathToFileUri*	File names are the host's matter
+KicadString/HTMLEscape	No text is shown as HTML
+KicadString/VariantNameSort	Variants are held without a name for the default one
+KicadString/FormatTrimmedDecimal*	Only fabrication outputs write numbers so
+LayerIds/ToLayerId	A layer is made of its number
+Color4D/Invert	Mixing colours is the frontend's matter
+Color4D/Brighten	Mixing colours is the frontend's matter
+Color4D/Darken	Mixing colours is the frontend's matter
+Color4D/WithAlpha	Mixing colours is the frontend's matter
+Color4D/FromHsv	Mixing colours is the frontend's matter
+Color4D/FromHsl	Mixing colours is the frontend's matter
+Color4D/ToWx	Mixing colours is the frontend's matter
+Color4D/FromWx	Mixing colours is the frontend's matter
+JobResolveOutputPath/*	KiCad's application code
+EnvVarResolution/*	Environment variables and home directories are the host's matter
+ExpandPathVariablesSuite/*	Environment variables and home directories are the host's matter
+TextEvalNumericCompat/UnitSupport	An evaluator is given its unit once, and has no switches to test
+TextEvalNumericCompat/NumericEvaluatorCompatibility	The class that imitates an older one has no users
+TextEvalParserLowLevel/NodeCreation	Expressions are worked out while they are read, without nodes
+TextEvalParserLowLevel/TokenTypes	Expressions are worked out while they are read, without token objects
+TextEvalParserIntegration/VcsNativeProjectContextPaths	The host answers questions about repositories
+TextEvalParserVcs/VcsContextPathSetByLoadProject	The host answers questions about repositories
+TextEvalParserVcs/VcsContextClearedWhenSettingsManagerDies	The host answers questions about repositories
+EdaShape/PolygonBehavior*	The frontend holds the points a user drags
+EdaShape/GetPolyPointsPreservesOrderAcrossOutlines	A drawn polygon has one outline
+EdaShape/ShortenArcForEndingsKeepsNegativeSweep	The angle of a drawn arc always grows
+EdaShape/StrokingShortenedBezierDashes	The renderer draws dashes
+EdaShape/HatchedArcRehatchesWhenGeometryChanges	Hatching is not kept beside a shape that can change
+SchLineEndingIo/Wire*IgnoresLineEndingState	Wires have no line endings
+TitleBlock/Copy	Title blocks never change
+*/test_sch_downgrade*.cpp	Files are written in KiCad's current format only
+EdaShape/ArcEditKeepsSmallSchematicRadius	The frontend holds the points a user drags
+SchDynamicProperties/*	Only a panel that lists an item's properties uses this
+SchSheetPath/Empty	A path always starts at the top
+SchSheetPath/NonEmpty	A path always starts at the top
+SchSheetPath/Compare	A path always starts at the top
+SchSheetPath/SheetPathPageProperties	The test is empty
+SchSheetPath/PathFollowsSheetListChanges	Paths cannot be changed
+SchSheetPath/PathIsSafeOnSharedPaths	Paths cannot be changed
+SchSheet/Default	Sheets are values without a parent
+SchSheet/SchematicParent	Sheets are values without a parent
+SchSymbol/UndoSwapItemDataRestoresUnitPinDisplayState	Undo goes back to an earlier snapshot
+SchSymbol/ExactMembershipAvoidsTextGeometryAndTracksTreeLifetime	Items are found by handle
+SchSymbol/VariantSwitchInvalidatesBoundingBoxCache	A variant is an argument, so nothing is kept from another
+SchSymbol/VariantDialogBatchCommit	A dialog's own steps
+SchSymbol/VariantAttributeInitFromSymbol	A variant holds all attributes from the start
+SchSymbol/DefaultProperties	Symbols are values that are made whole
+NetSettingsTests/ChainClassAssignmentAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ChainClassValueAndClearAffectEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/AssignmentSizeDifferencesAffectEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ClearNetChainClassesRemovesAllEntries	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ChainPatternAssignmentExcludedFromEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/ChainNetclassAssignmentAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/DefaultNetclassInPlaceEditAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/DefaultNetclassReplacementAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/NamedNetclassParameterEditAffectsEquality	Net classes are values, so their equality is not written by hand
+NetSettingsTests/CopyFromProducesEqualInstance	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromDropsPreExistingSinkState	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromClearsStaleDerivedCaches	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromClearsStaleChainDerivedPatterns	Net classes are values, so there is nothing to copy
+NetSettingsTests/CopyFromSelfIsNoop	Net classes are values, so there is nothing to copy
+NetSettingsTests/CompositeOwnsConstituents	Net classes are values, so there is nothing to copy
+EmbeddedFiles/CopySharesEmbeddedFilePayloads	Embedded files are values, so there is nothing to copy or share
+EmbeddedFiles/DeepCopyAllocatesIndependentPayloads	Embedded files are values, so there is nothing to copy or share
+EmbeddedFiles/AssignSharedFromIsIdempotent	Embedded files are values, so there is nothing to copy or share
+EmbeddedFiles/ComputeFileHash_MatchesEmbeddedHash	The host reads files and keeps temporary ones
+EmbeddedFiles/ComputeFileHash_DifferentContent	The host reads files and keeps temporary ones
+EmbeddedFiles/ComputeFileHash_NonExistentFile	The host reads files and keeps temporary ones
+EmbeddedFiles/TemporaryFileKeepsCompressedModelExtension	The host reads files and keeps temporary ones
+EmbeddedFiles/AddFile_OverwritePreservesOnFailure	The host reads files and keeps temporary ones
+LibraryTables/Grammar	It checks the grammar tool that KiCad's parser is made with
+LibraryTables/Manager	The application keeps the users' tables and loads libraries in the background
+LibraryTables/PcmScanWithoutDesignBlockTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/ManagerTableReturnsNulloptForUnloadedType	The application keeps the users' tables and loads libraries in the background
+LibraryTables/InsertRowPreservesExistingRowPointers	Library tables are values
+LibraryTables/RepeatedTableTypeLoadsOnce	The application keeps the users' tables and loads libraries in the background
+LibraryTables/ColdRowLookupsListRowsOnce	The application keeps the users' tables and loads libraries in the background
+LibraryTables/AbortReachesAdapterQueuedBehindAnother	The application keeps the users' tables and loads libraries in the background
+LibraryTables/IsPcmManagedRow_URITemplateMatching	The application keeps the users' tables and loads libraries in the background
+LibraryTables/ReadOnlyTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/RowsAddedToANewProjectTableAreEnumerated	The application keeps the users' tables and loads libraries in the background
+LibraryTables/TableFileCreatedAfterLoadIsNotOverwritten	The application keeps the users' tables and loads libraries in the background
+LibraryTables/GlobalTableFileVanishedAfterLoadLeavesAnEmptyTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/LibOverrideSettings	The application keeps the users' tables and loads libraries in the background
+LibraryTables/CreateGlobalTableEmptyWhenNoStockTable	The application keeps the users' tables and loads libraries in the background
+LibraryTables/StockTableReferenceURIHonorsExternalDefinition	The application keeps the users' tables and loads libraries in the background
+LibraryTables/MigrateBuiltInLibraries_NoStockRefsAddsNothing	The application keeps the users' tables and loads libraries in the background
+LibraryTables/MigrateBuiltInLibraries_DirectStockRowsBecomeChained	The application keeps the users' tables and loads libraries in the background
+LibraryTables/MigrateBuiltInLibraries_ChainedRowMigratedInPlace	The application keeps the users' tables and loads libraries in the background
+DrawingSheetReactive/CollectKeysFindsTitleBlockSources	It is about when the program's window draws the sheet again
+DrawingSheetReactive/AttachRegistersProxyAsDependent	It is about when the program's window draws the sheet again
+DrawingSheetReactive/InvalidationReachesProxyViaListener	It is about when the program's window draws the sheet again
+DrawingSheetReactive/DetachUnregistersProxy	It is about when the program's window draws the sheet again
+DrawingSheetReactive/DestructorAutoUnregisters	It is about when the program's window draws the sheet again
+TemplateFieldNames/TemplateRejectsMandatoryCaseVariant	The application keeps the templates of field names
+TemplateFieldNames/TemplateKeepsUserCaseVariantsDistinct	The application keeps the templates of field names

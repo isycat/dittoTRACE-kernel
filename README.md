@@ -11,6 +11,16 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | --- | --- |
 | `dittotrace-maths` | Rounding, 128-bit integers, and the trigonometry KiCad rounds, with the same bits on every target |
 | `dittotrace-geometry` | Points to polygon sets: shapes, collisions, clipping, offsets, triangles, hulls and box indexes |
+| `dittotrace-syntax` | The bracketed syntax of KiCad's files: bytes to tokens and back, and exact numbers |
+| `dittotrace-model` | What boards and schematics share: tables of items, snapshots, undo, ids, layers, names and values |
+| `dittotrace-strokefont` | The outlines of KiCad's stroke font, one glyph for each character |
+| `dittotrace-drawing` | Text and shapes as they are drawn: fonts, markup, line breaks, line endings, hatching, hit tests |
+| `dittotrace-expressions` | The `${variables}` and `@{expressions}` in texts |
+| `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
+| `dittotrace-nets` | Net classes, and the nets that bus names spell out |
+| `dittotrace-packing` | Zstandard packing, and the checksums of embedded files |
+| `dittotrace-files` | What KiCad's board and schematic files have in common |
+| `dittotrace-schematic-files` | KiCad's schematic and symbol library files, read and written |
 | `dittotrace-testkit` | For tests only: KiCad's own test files, fetched at the pinned commit |
 
 ## Working on it
