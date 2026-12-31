@@ -1,6 +1,5 @@
 package dittotrace.autorouting
 
-import dittotrace.board.BoardLayers
 import dittotrace.board.connectivity.Gap
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.isPositive
@@ -74,7 +73,7 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
     }
 
     private fun isOpen(layer: Layer, book: RuleBook): Boolean =
-        scope.options.layers?.contains(layer) ?: (layer !in scope.planes && book.facts.board.layers.use(layer) != BoardLayers.Use.POWER)
+        scope.options.layers?.contains(layer) ?: (layer !in scope.planes && !book.facts.board.layers.use(layer).isPlane)
 
     /** What is missing in the net [positive] where the same is missing in its partner. */
     private fun errandsFor(positive: Int, book: RuleBook): List<Errand> {

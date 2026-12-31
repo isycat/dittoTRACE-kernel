@@ -13,6 +13,8 @@ internal class Errand(
     val ends: Pair<List<Runs>, List<Runs>>,
     val own: OwnWork,
     val pressure: Pressure,
+    /** Where it is best to start, for each layer. All other places to start at cost as much as a via. */
+    val best: List<Runs>? = null,
 ) {
     /** The same from the other end. */
     fun turned(): Errand = Errand(net, sizes, window, ends.second to ends.first, own, pressure)
@@ -117,7 +119,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         net = errand.net.toShort()
         present = errand.pressure.present
         share = errand.pressure.share
-        ahead = maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AHEAD_SHARE / PERCENT, MOST_AHEAD))
+        ahead = if (errand.pressure.isThorough) {
+            Costs.STEP
+        } else {
+            maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AHEAD_SHARE / PERCENT, MOST_AHEAD))
+        }
         isHard = errand.pressure.isHard
         trackMaps = ground.tracks[errand.sizes.number]
         trackUse = ground.trackUse[errand.sizes.number]
@@ -217,12 +223,19 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     }
 
     private fun start(errand: Errand): Boolean {
+        val isAnyBest = errand.best != null && start(errand.best, 0)
+        val isAny = start(errand.ends.first, if (isAnyBest) costs.via else 0)
+        return isAny || isAnyBest
+    }
+
+    /** Has ways start at all [places] that are free, which costs so much [more], and says whether there are any. */
+    private fun start(places: List<Runs>, more: Int): Boolean {
         var isAny = false
-        forEachPlace(errand.ends.first) { layer, x, y ->
+        forEachPlace(places) { layer, x, y ->
             val global = global(x, y)
             if (isBlocked(layer, global, y * columns + x)) return@forEachPlace
             isAny = true
-            offer(layer * plane + y * columns + x, x, y, useCost(layer, global, y * columns + x), START)
+            offer(layer * plane + y * columns + x, x, y, more + useCost(layer, global, y * columns + x), START)
         }
         return isAny
     }

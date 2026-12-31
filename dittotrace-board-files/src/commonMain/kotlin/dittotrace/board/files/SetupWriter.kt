@@ -26,7 +26,14 @@ internal fun SyntaxWriter.layers(layers: BoardLayers) = list("layers") {
         word(use)
         layers.name(layer).let { if (it != layer.fileName) string(it) }
     }
-    for (layer in layers.enabled.copperStack()) entry(layer, layers.use(layer).name.lowercase())
+    for (layer in layers.enabled.copperStack()) {
+        entry(
+            layer,
+            layers.use(layer).let {
+                if (it.isPlane) BoardLayers.Use.POWER else it
+            }.name.lowercase(),
+        )
+    }
     for (layer in layers.enabled.nonCopper.displayOrder()) {
         val use = layers.use(layer)
         val isSided = use == BoardLayers.Use.FRONT || use == BoardLayers.Use.BACK

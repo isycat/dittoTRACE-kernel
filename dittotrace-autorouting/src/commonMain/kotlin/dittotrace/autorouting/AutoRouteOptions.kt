@@ -21,21 +21,32 @@ data class AutoRouteOptions(
     val mostVias: Int? = null,
     /** Whether tracks and vias of these nets that are there already may be laid anew, but for locked ones. */
     val movesOld: Boolean = false,
+    /**
+     * How far tracks and vias are kept from the edge of the board where rules ask for less, in nanometres, as the cut is never quite where
+     * it is drawn. What finds no way like that is laid as near to the edge as the rules let it.
+     */
+    val edge: Int = USUAL_EDGE,
 ) {
     /** What is put up with to save the other. */
     enum class Aim { FEWER_VIAS, BALANCED, SHORTER_TRACKS }
+
+    companion object {
+        const val USUAL_EDGE = 300_000
+    }
 }
 
 /** How far the work is. */
 class AutoRouteStatus(
     val stage: Stage,
-    /** How many joints were missing before, and are still missing. */
+    /** How many joints were missing before, and are still missing or have no way beside the others yet. */
     val wanted: Int,
     val open: Int,
     /** How many vias were put in so far. */
     val vias: Int,
     /** How many faults the routes so far have made that are still to be repaired. */
     val faults: Int,
+    /** The board with the routes as they are now, of which some may still be moved or taken out again. */
+    val board: Board,
 ) {
     enum class Stage { ROUTING, REPAIRING, FINISHING }
 }

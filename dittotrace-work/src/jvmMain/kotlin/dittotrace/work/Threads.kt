@@ -5,15 +5,11 @@ import java.util.concurrent.locks.LockSupport
 
 actual val threadCount: Int = Runtime.getRuntime().availableProcessors()
 
-internal actual fun runOnThreads(count: Int, work: () -> Unit) {
-    val others = List(count - 1) { ForkJoinPool.commonPool().submit(work) }
-    work()
-    others.forEach { it.join() }
-}
+internal actual fun startOnThreads(count: Int, work: () -> Unit) = repeat(count) { ForkJoinPool.commonPool().execute(work) }
 
-private val atWork = ThreadLocal.withInitial { false }
+private val atWork = ThreadLocal<Any?>()
 
-internal actual var isAtWork: Boolean
+internal actual var atWorkOn: Any?
     get() = atWork.get()
     set(value) = atWork.set(value)
 

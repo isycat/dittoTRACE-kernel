@@ -1,6 +1,5 @@
 package dittotrace.autorouting
 
-import dittotrace.board.BoardLayers
 import dittotrace.board.ItemKey
 import dittotrace.board.Pad
 import dittotrace.board.Via
@@ -32,6 +31,8 @@ internal class Task(
     val layers: LayerSet? = scope.options.layers,
     /** For nets that need short ways, how much of what places cost others they pay, in percent. */
     val shares: Map<Int, Int> = emptyMap(),
+    /** Whether vias are worth much time to save, or room is short and it matters more that all fits. */
+    val isThrifty: Boolean = area.isEmpty,
 ) {
     val options: AutoRouteOptions get() = scope.options
 
@@ -43,7 +44,8 @@ internal class Task(
 
     fun feeding(starved: Map<ItemKey, Layer>): Task = Task(scope, nets, area, effort, starved)
 
-    fun sharing(shares: Map<Int, Int>): Task = Task(scope, nets, area, effort, shares = shares)
+    fun sharing(shares: Map<Int, Int>, isThrifty: Boolean = this.isThrifty): Task =
+        Task(scope, nets, area, effort, shares = shares, isThrifty = isThrifty)
 
     fun forcing(force: Force, layers: LayerSet? = this.layers): Task = Task(scope, nets, area, effort, force = force, layers = layers)
 }
@@ -64,7 +66,14 @@ internal class Effort(
 }
 
 /** Routes some nets on the board of [book] once, and leaves all else there as it is. */
-internal class Pass(private val book: RuleBook, private val task: Task, private val stop: StopSign, private val random: Random) {
+internal class Pass(
+    private val book: RuleBook,
+    private val task: Task,
+    private val stop: StopSign,
+    private val random: Random,
+    /** Told now and then how many joints have no way of their own yet. */
+    private val hear: (Int) -> Unit = {},
+) {
     private val board = book.facts.board
 
     /** The rules with the board as it is then. */
@@ -85,7 +94,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         for (plan in plans) plan.share = task.shares[plan.net] ?: Pressure.WHOLE
         val distances = Distances(bench, sizes.all, lattice.layers, local)
-        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop)
+        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.isThrifty, hear)
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
         val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
         plans.forEach(weaver::lay)
@@ -102,7 +111,10 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
                 box = box.merged(item.shape(item.layers.start)?.box ?: continue)
             }
         }
-        box = box.inflated(MARGIN).let { all -> if (task.area.isEmpty) all else all.intersection(task.area) }
+        box = box.inflated(MARGIN)
+        // The way round a cut-out can be farther off than anything that is to be joined.
+        book.facts.view.forEach { if (Layer.EDGE_CUTS in it.layers) box = box.merged(it.box) }
+        box = box.let { all -> if (task.area.isEmpty) all else all.intersection(task.area) }
         val main = sizes.all.maxBy { it.nets.size }
         val step = main.widths[0] + bench.sizes(main.nets.first(), 0).clearance.let { minOf(it, local?.clearance ?: it) }
         val pitch = (task.effort.fineness downTo 2).map { step / it }.firstOrNull {
@@ -142,7 +154,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
             via = minOf(length / VIA_SHARES * share / lattice.pitch * Costs.STEP, DEAREST_VIA),
             steps = steps(layers),
             isOpen = BooleanArray(layers.size) {
-                task.layers?.contains(layers[it]) ?: (board.layers.use(layers[it]) != BoardLayers.Use.POWER)
+                task.layers?.contains(layers[it]) ?: !board.layers.use(layers[it]).isPlane
             },
             stepAhead = if (task.effort.isHasty) Costs.HASTY_STEP else Costs.STEP,
         )
@@ -170,7 +182,7 @@ internal class Pass(private val book: RuleBook, private val task: Task, private 
         val VIA_SHARES_OF = intArrayOf(5, 10, 15, 10)
 
         /** How much longer a track may be to save a via, in nanometres. */
-        const val USUAL_VIA = 2_000_000
+        const val USUAL_VIA = 6_000_000
         const val DEAREST_VIA = Costs.MOST / 4
         const val SPARED_VIA = 8_000_000
         const val CHEAP_VIA = 700_000

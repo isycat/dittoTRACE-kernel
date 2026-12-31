@@ -35,17 +35,26 @@ fun BoardFacts.withTableChanged(handle: Int, random: Random = Random.Default, ch
     return if (new.isPossible(old)) TableMaker(this, random).changed(handle, old, new) else null
 }
 
+/** The board of these facts with the letters of the table [handle] as high as [height], and its rows and columns as they need. */
+fun BoardFacts.withTableText(handle: Int, height: Int, random: Random = Random.Default): Board? {
+    val table = board.items.find(handle) as? GeneratedTable ?: return null
+    val body = table.body.run { copy(rowHeights = rowHeights.map { 0 }, cells = cells.map { it.withTextHeight(height) }) }
+    return TableMaker(this, random).changed(handle, table.copy(body = body), table)
+}
+
 /** The board of these facts with a table made from [source] on [layer], with its upper left corner [at] and the usual [columns]. */
 fun BoardFacts.withNewTable(
     source: GeneratedTable.Source,
     layer: Layer,
     at: Point,
     columns: List<TableColumn> = usualColumns(source),
+    isPlain: Boolean = false,
     random: Random = Random.Default,
 ): Board? {
     val line = Stroke(TABLE_LINE)
     val body = TableBody(emptyList(), emptyList(), emptyList(), border = line, separators = line)
-    val table = GeneratedTable(Uuid.random(random), source, columns, body, layer)
+    val notes = if (isPlain) mapOf(GeneratedTable.PLAIN to "yes") else emptyMap()
+    val table = GeneratedTable(Uuid.random(random), source, columns, body, layer, properties = notes)
     return if (table.isPossible(table)) TableMaker(this, random).added(table, at) else null
 }
 

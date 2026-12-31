@@ -152,4 +152,27 @@ class PickingTest {
         assertEquals(1, view.pick(Point.ZERO, 0, Layer.FRONT_COPPER).size)
         assertEquals(0, view.pick(Point.ZERO, 0, Layer.FRONT_COPPER, PickFilter(picksLocked = false)).size)
     }
+
+    @Test
+    fun manyThatMoveAreFoundWhereTheyAre() {
+        val rows = 40
+        val before = view(
+            (0 until rows).joinToString("") { "(segment (start 0 $it) (end 10 $it) (width 0.2) (layer \"F.Cu\"))" },
+        )
+        assertEquals(listOf(ItemKey(3)), before.at(point(5.0, 3.0), 0).map { it.key })
+        for (moved in listOf(1, rows)) {
+            val after = before.of(
+                before.board.edited {
+                    for (i in 0 until moved) {
+                        val track = find(i) as TrackSegment
+                        put(i, track.copy(start = point(20.0, i.toDouble()), end = point(30.0, i.toDouble())))
+                    }
+                },
+            )
+            for (i in 0 until rows) {
+                val there = listOf(5.0, 25.0).map { x -> after.at(point(x, i.toDouble()), 0).map { it.key } }
+                assertEquals(if (i < moved) listOf(emptyList(), listOf(ItemKey(i))) else listOf(listOf(ItemKey(i)), emptyList()), there)
+            }
+        }
+    }
 }

@@ -49,6 +49,23 @@ class PdfFileTest {
     }
 
     @Test
+    fun aFileThatAsksToPrintKeepsAllThatItHad() {
+        val before = pdfFile(facts, listOf(page()))
+        val after = before.askingToPrint()
+        assertContentEquals(before, after.copyOf(before.size))
+        val news = after.copyOfRange(before.size, after.size).decodeToString()
+        assertContains(news, "/Type /Catalog /Pages 1 0 R /PageLayout /SinglePage /OpenAction << /S /Named /N /Print >> >>")
+        val list = news.substringAfter("startxref\n").substringBefore('\n').toInt()
+        val lines = after.decodeToString(list, after.size).lines()
+        assertEquals("xref", lines[0])
+        val number = lines[1].substringBefore(' ')
+        assertContains(news, "/Root $number 0 R")
+        assertTrue(after.decodeToString(lines[2].take(10).toInt(), after.size).startsWith("$number 0 obj\n<< /Type /Catalog"))
+        val place = news.substringAfter("/Prev ").substringBefore(' ').toInt()
+        assertEquals("xref", before.decodeToString(place, place + 4))
+    }
+
+    @Test
     fun theFileSaysWhatItIsAndWhenItWasMade() {
         val file = file(listOf(page()))
         assertContains(file, "/Title (Amp \\(rev B\\))")

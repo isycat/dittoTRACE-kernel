@@ -24,11 +24,19 @@ internal class Costs(
         }
     }
 
+    /** What the step costs that leads [by] so many places further on [layer], where each row has [width] of them. */
+    fun along(layer: Int, by: Int, width: Int): Int {
+        val across = if (by == width || by == -width) 0 else 1
+        val isSlanted = across == 1 && by != 1 && by != -1
+        return step[layer][if (isSlanted) 1 else across * (DIRECTIONS / QUARTERS)]
+    }
+
     companion object {
         const val STEP = 10
         const val DIAGONAL = 14
         const val HASTY_STEP = 15
         private const val DIRECTIONS = 8
+        private const val QUARTERS = 4
         const val EIGHTH_TURN = 4
         const val QUARTER_TURN = 14
 
@@ -45,9 +53,11 @@ internal class Pressure(
     val isHard: Boolean,
     /** How much of what places cost others a net pays, in percent. Those that need the shortest way pay little, so that others make way. */
     val share: Int = WHOLE,
+    /** Whether the very cheapest way is wanted, however many places have to be looked at for it. */
+    val isThorough: Boolean = false,
 ) {
     /** The pressure on a net that pays this [share]. */
-    fun shared(share: Int): Pressure = if (share == WHOLE) this else Pressure(present * share / WHOLE, isHard, share)
+    fun shared(share: Int): Pressure = if (share == WHOLE) this else Pressure(present * share / WHOLE, isHard, share, isThorough)
 
     companion object {
         const val WHOLE = 100

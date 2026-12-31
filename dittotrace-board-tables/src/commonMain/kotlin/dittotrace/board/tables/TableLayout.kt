@@ -92,6 +92,7 @@ internal class TableLayout(private val texts: BoardTexts, private val random: Ra
         private val isMirrored = first?.isMirrored ?: table.layer.isBack
 
         fun cell(isHeading: Boolean): BoardTableCell {
+            if (table.isPlain) return plain(TableText.HEIGHT)
             val isStack = table.source is GeneratedTable.Stack
             val size = if (isStack) STACK_TEXT else TEXT
             val pen = if (!isStack) {
@@ -104,6 +105,13 @@ internal class TableLayout(private val texts: BoardTexts, private val random: Ra
             val format = TextFormat(Point(size, size), thickness = pen, angle = angle, isMirrored = isMirrored)
             val outline = Figure.Rectangle(Point.ZERO, Point.ZERO)
             return BoardTableCell(BoardTextBox(Uuid.random(random), StyledText("", format), outline, Margins(MARGIN), table.layer))
+        }
+
+        private fun plain(height: Int): BoardTableCell {
+            val outline = Figure.Rectangle(Point.ZERO, Point.ZERO)
+            val format = TextFormat(Point.ZERO, angle = angle, isMirrored = isMirrored)
+            val box = BoardTextBox(Uuid.random(random), StyledText("", format), outline, Margins(0), table.layer)
+            return BoardTableCell(box).withTextHeight(height)
         }
     }
 
@@ -173,6 +181,22 @@ internal class TableLayout(private val texts: BoardTexts, private val random: Ra
         const val MARGIN_SHARE = 1.5
         const val ERROR = 20_000
     }
+}
+
+/** How the text of a table in plain words is written. */
+internal object TableText {
+    const val HEIGHT = 1_000_000
+    const val PEN = 0.15
+    const val ABOVE = 0.35
+    const val BESIDE = 0.6
+}
+
+/** This cell with letters of that [height], and as much room about them as suits it. */
+internal fun BoardTableCell.withTextHeight(height: Int): BoardTableCell {
+    val format = box.content.format.copy(size = Point(height, height), thickness = (height * TableText.PEN).toInt())
+    val beside = (height * TableText.BESIDE).toInt()
+    val above = (height * TableText.ABOVE).toInt()
+    return copy(box = box.copy(content = box.content.copy(format = format), margins = Margins(beside, above, beside, above), drawn = null))
 }
 
 /** Where the cells of [old] go in a table with the columns [words] and the rows that [told] has. */

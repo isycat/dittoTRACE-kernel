@@ -1,6 +1,5 @@
 package dittotrace.autorouting
 
-import dittotrace.board.BoardLayers
 import dittotrace.board.TrackSegment
 import dittotrace.board.checks.LimitedRoute
 import dittotrace.board.rules.RuleBook
@@ -108,7 +107,7 @@ internal class Detours(private val scope: Scope, private val stop: StopSign) {
     /** The outer layers and one of the others, another one for each [number], or null where there are no others. */
     private fun layersFor(book: RuleBook, number: Int): LayerSet? {
         val layers = book.facts.board.layers
-        val usual = layers.enabled.copperStack().filter { layers.use(it) != BoardLayers.Use.POWER && it !in scope.planes }
+        val usual = layers.enabled.copperStack().filter { !layers.use(it).isPlane && it !in scope.planes }
         val inner = usual.drop(1).dropLast(1)
         return if (inner.isEmpty()) null else LayerSet.of(listOf(usual.first(), usual.last(), inner[number % inner.size]))
     }

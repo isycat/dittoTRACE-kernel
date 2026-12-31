@@ -20,7 +20,10 @@ import dittotrace.board.zones.ZoneFiller
 import dittotrace.expressions.Surroundings
 import dittotrace.geometry.Box
 import dittotrace.geometry.Direction
+import dittotrace.geometry.Point
+import dittotrace.geometry.Segment
 import dittotrace.geometry.distanceTo
+import dittotrace.geometry.nearestPoint
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.nets.NetClasses
@@ -121,6 +124,60 @@ class AutoRouterTest {
         assertEquals(emptyList(), result.open)
         // The four pieces of the wall are not joined.
         lenient.assertSound(result.board, gaps = 3)
+    }
+
+    @Test
+    fun tracksKeepOffTheEdgeWhereRulesDoNotAskForIt() {
+        // The shortest way goes along the cut-out.
+        val items = cutout(15.0, 5.0, 25.0, 20.0) + pad("A", 10, 10) + pad("A", 30, 10) + pad("B", 10, 12) + pad("B", 30, 12)
+        for (edge in listOf(0, -10_000)) {
+            val book = book(items, edge = edge)
+            val result = book.route()
+            assertTrue(result.isComplete)
+            for (track in result.board.all<TrackSegment>()) {
+                val copper = Box.ofCorners(track.start, track.end).inflated(track.width / 2)
+                val line = Segment(track.start, track.end)
+                val corners = listOf(15 to 5, 25 to 5, 15 to 20, 25 to 20).map { (x, y) -> Point(x * MM, y * MM) }
+                assertTrue(corners.all { line.nearestPoint(it).distanceTo(it) >= 300_000 + track.width / 2 }, "$track")
+                assertTrue(copper in Box(0, 0, 40 * MM, 25 * MM).inflated(-300_000), "$track")
+            }
+        }
+    }
+
+    @Test
+    fun tracksGoNearTheEdgeWhereThereIsNoOtherWay() {
+        // Two bridges of half a millimetre are left beside the cut-out.
+        val items = cutout(15.0, 0.5, 25.0, 24.5) + pad("A", 10, 10) + pad("A", 30, 10)
+        val book = book(items, edge = 0)
+        val result = book.route()
+        assertEquals(emptyList(), result.open)
+        book.assertSound(result.board, gaps = 0)
+        assertEquals(1, book(items).route().open.size)
+    }
+
+    @Test
+    fun viasThatAreThereAreUsed() {
+        val wall = track(20 to 1, 20 to 24, "F.Cu", "W", " (locked yes)")
+        val vias = listOf(12, 28).joinToString("") { x ->
+            "(via (at $x 18) (size 0.6) (drill 0.3) (layers \"F.Cu\" \"B.Cu\") (net \"A\"))"
+        }
+        val book = book(wall + vias + pad("A", 10, 10) + pad("A", 30, 10))
+        val result = book.route(AutoRouteOptions(nets = setOf(book.net("A"))))
+        assertEquals(emptyList(), result.open)
+        assertEquals(0, result.vias)
+        book.assertSound(result.board, gaps = 0)
+    }
+
+    @Test
+    fun netsMakeWayToSaveVias() {
+        // Rows and columns of pads on one side: each column can go under all rows with one via for each of its pads.
+        val rows = (0 until 4).joinToString("") { y -> (0 until 6).joinToString("") { x -> pad("R$y", 4 + 6 * x, 4 + 5 * y) } }
+        val columns = (0 until 6).joinToString("") { x -> (0 until 4).joinToString("") { y -> pad("C$x", 6 + 6 * x, 6 + 5 * y) } }
+        val book = book(rows + columns)
+        val result = book.route()
+        assertTrue(result.isComplete)
+        assertTrue(result.vias <= 24, "${result.vias} vias")
+        book.assertSound(result.board, gaps = 0)
     }
 
     @Test
@@ -256,14 +313,19 @@ class AutoRouterTest {
 
     private fun facts(board: Board) = BoardFacts(BoardView(BoardTexts(board, StillWorld)), NetClasses())
 
-    private fun book(items: String, rules: String = ""): RuleBook {
+    private fun book(items: String, rules: String = "", edge: Int = 500_000): RuleBook {
         val layers = "(0 \"F.Cu\" signal) (2 \"B.Cu\" signal) (1 \"F.Mask\" user) (3 \"B.Mask\" user) (25 \"Edge.Cuts\" user)"
-        val edge = "(gr_rect (start 0 0) (end 40 25) (stroke (width 0.1) (type solid)) (fill no) (layer \"Edge.Cuts\"))"
-        val text = "(kicad_pcb (version 20261217) (generator \"test\") (layers $layers) $edge $items)"
+        val outline = "(gr_rect (start 0 0) (end 40 25) (stroke (width 0.1) (type solid)) (fill no) (layer \"Edge.Cuts\"))"
+        val text = "(kicad_pcb (version 20261217) (generator \"test\") (layers $layers) $outline $items)"
         val facts = facts(readBoard(text.encodeToByteArray()).value)
         val user = if (rules.isEmpty()) emptyList() else RuleFile.read("(version 1) $rules", facts::layers).rules
-        return RuleBook(facts, RuleSettings(), user)
+        val settings = RuleSettings()
+        return RuleBook(facts, settings.copy(least = settings.least.copy(edgeClearance = edge)), user)
     }
+
+    /** A hole in the board, by two of its corners. */
+    private fun cutout(left: Double, top: Double, right: Double, bottom: Double): String =
+        "(gr_rect (start $left $top) (end $right $bottom) (stroke (width 0.1) (type solid)) (fill no) (layer \"Edge.Cuts\"))"
 
     private fun pad(net: String, x: Int, y: Int, size: Double = 1.0): String = "(footprint \"P\" (layer \"F.Cu\") (at $x $y) (attr smd) " +
         "(pad \"1\" smd rect (at 0 0) (size $size $size) (layers \"F.Cu\" \"F.Mask\") (net \"$net\")))"

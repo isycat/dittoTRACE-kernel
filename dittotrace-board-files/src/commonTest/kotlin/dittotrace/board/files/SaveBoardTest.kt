@@ -1,5 +1,6 @@
 package dittotrace.board.files
 
+import dittotrace.board.BoardLayers
 import dittotrace.board.BoardPicture
 import dittotrace.board.BoardShape
 import dittotrace.board.Footprint
@@ -174,6 +175,13 @@ class SaveBoardTest {
         val layers = saved(kicadBoard("issue3812")).layers
         val names = listOf(Layer.FRONT_COPPER, Layer.IN_1, Layer.inner(2), Layer.BACK_COPPER).map { layers.name(it) }
         assertEquals(listOf("Top_layer", "GND_layer", "VDD_layer", "Bottom_layer"), names)
+    }
+
+    @Test
+    fun kicadKnowsGroundLayersAsLayersForPower() {
+        val board = kicadBoard("issue3812")
+        val ground = board.copy(layers = board.layers.copy(uses = board.layers.uses + (Layer.IN_1 to BoardLayers.Use.GROUND)))
+        assertEquals(BoardLayers.Use.POWER, saved(ground).layers.use(Layer.IN_1))
     }
 
     @Test

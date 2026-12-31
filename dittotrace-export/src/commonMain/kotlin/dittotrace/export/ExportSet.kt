@@ -123,6 +123,12 @@ class ExportSet(private val source: ExportSource, private val choice: ExportChoi
         return ExportResult(files.zip(made) { file, own -> ExportedFile(file.path, own.content) }, made.flatMap { it.problems })
     }
 
+    /** Makes only [file], for a program with a single thread that has other things to do between two files. */
+    fun make(file: PlannedFile, stop: StopSign = StopSign.NEVER): ExportResult {
+        stop.check()
+        return file.make(stop).run { ExportResult(listOf(ExportedFile(file.path, content)), problems) }
+    }
+
     private fun path(name: String, purpose: ExportPurpose) = if (choice.hasFolders) "${purpose.folder}/$name" else name
 
     private fun MutableList<PlannedFile>.plan(name: String, purpose: ExportPurpose, layer: Layer? = null, make: (StopSign) -> ByteArray) {

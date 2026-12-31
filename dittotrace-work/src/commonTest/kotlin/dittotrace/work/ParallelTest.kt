@@ -40,6 +40,16 @@ class ParallelTest {
     }
 
     @Test
+    fun doesNotWaitForThreadsThatWaitForIt() {
+        repeat(200) {
+            // Worked out by one team, while another one asks for it on all other threads.
+            val sum = lazy { mapInParallel(100) { i -> mapInParallel(10) { it * i }.sum() }.sum() }
+            startOnThreads(1) { sum.value }
+            assertEquals(List(100) { 222_750 }, mapInParallel(100) { sum.value })
+        }
+    }
+
+    @Test
     fun waitsForWhatWorkNeeds() {
         val count = 300
         val needs = List(count) { i -> listOf(i * 2 + 1, i * 2 + 2).filter { it < count }.toIntArray() }

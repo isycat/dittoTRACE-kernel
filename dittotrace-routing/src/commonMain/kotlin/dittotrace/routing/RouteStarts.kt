@@ -11,11 +11,15 @@ fun Router.startTrack(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSi
     val number = numbers.number(layer)
     refusal(at, number)?.let { return it }
     if (!settings.allowsViolations && !hasRoom(at, item, number, sizes)) return RouteRefusal.TOO_CLOSE
-    val placer = if (settings.narrowsAtPads) NeckPlacer(world, settings, sizes) else LinePlacer(world, settings, sizes)
+    val placer = if (narrowsAtPads(item)) NeckPlacer(world, settings, sizes) else LinePlacer(world, settings, sizes)
     placer.switchLayer(number)
     this.sizes = sizes
     return begin(placer, at, item)
 }
+
+/** Whether a track from [item] is narrow at small pads, which the class of its net says, or else the settings. */
+private fun Router.narrowsAtPads(item: RoutedItem?): Boolean =
+    item?.net?.takeIf { it > 0 }?.let { book.facts.netClass(it).values.narrowsAtPads } ?: settings.narrowsAtPads
 
 /** Starts a differential pair at [at] on [item], a pad, a via or a track of one of its nets. Gives why it can not, or null. */
 fun Router.startPair(at: Point, item: RoutedItem?, layer: Layer, sizes: RouteSizes): RouteRefusal? {

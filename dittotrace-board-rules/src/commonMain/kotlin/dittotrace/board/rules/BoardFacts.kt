@@ -195,9 +195,15 @@ fun BoardFacts.layers(pattern: String): LayerSet = LayerSet.of(
 
 internal fun BoardFacts.layer(layer: Layer): RuleValue = RuleValue.OnLayer(layer, layerName(layer))
 
+/** The width of the holes of vias of [kind]. */
+fun NetClass.drill(kind: Via.Kind): Int? = when (kind) {
+    Via.Kind.MICRO -> microviaDrill
+    Via.Kind.BURIED -> buriedViaDrill ?: viaDrill
+    else -> viaDrill
+}
+
 /** The width of the hole of [via], which its net class sets where it has none of its own. */
 fun BoardFacts.drill(via: ViaItem): Int {
     if (via.item.drill > 0) return via.item.drill
-    val part = if (via.item.kind == Via.Kind.MICRO) NetClass::microviaDrill else NetClass::viaDrill
-    return netClass(via.net).source(part)?.let(part) ?: 0
+    return netClass(via.net).values.drill(via.item.kind) ?: 0
 }

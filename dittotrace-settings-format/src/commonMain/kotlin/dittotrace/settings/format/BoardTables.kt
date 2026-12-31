@@ -41,9 +41,12 @@ internal object ClassSizeTable : SettingTable() {
         length("via_drill", "hole")
         length("microvia_diameter", "microvia")
         length("microvia_drill", "microvia-hole")
+        length("buried_via_diameter", "buried-via")
+        length("buried_via_drill", "buried-via-hole")
         length("diff_pair_width", "pair")
         length("diff_pair_gap", "pair-gap")
         length("diff_pair_via_gap", "pair-via-gap")
+        flag("narrow_at_pads", "narrow-at-pads")
         text("tuning_profile", "tuning")
     }
 }
