@@ -30,6 +30,8 @@ data class NetClass(
     val boardColor: Color = Color.UNSPECIFIED,
     val schematicColor: Color = Color.UNSPECIFIED,
     val tuningProfile: String = "",
+    /** How equally long the nets are whose first class this is. Other classes of a net don't change it. */
+    val equalLengths: EqualLengths = EqualLengths.NONE,
 ) {
     val isDefault: Boolean get() = name == DEFAULT_NAME
 

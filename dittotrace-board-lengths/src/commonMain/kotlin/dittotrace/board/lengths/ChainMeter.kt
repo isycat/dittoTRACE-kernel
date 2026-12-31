@@ -44,4 +44,15 @@ class ChainMeter(private val facts: BoardFacts, private val meter: RouteMeter) {
         val last = own.firstNotNullOfOrNull { it.lastEnd }
         return ChainRoute.of(itemsOf(chain), first, last, meter, bridgeDelay(chain))
     }
+
+    /** All there is of [chain]: its way from end to end where there is only one, and otherwise what its nets and the parts between them come to. */
+    fun whole(chain: String): ChainAmount {
+        val way = route(chain)
+        if (way.isWhole) return ChainAmount(way.length, way.delay)
+        val all = chains[chain].orEmpty().fold(bridging(chain)) { sum, net -> sum + meter.netLength(net) }
+        return ChainAmount(all.total, all.delay)
+    }
 }
+
+/** How long a chain of nets is, and how long signals take through it. */
+class ChainAmount(val length: Double, val delay: Double)

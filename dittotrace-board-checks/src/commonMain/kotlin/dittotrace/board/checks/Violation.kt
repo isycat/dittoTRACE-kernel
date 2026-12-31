@@ -1,6 +1,7 @@
 package dittotrace.board.checks
 
 import dittotrace.board.ItemKey
+import dittotrace.board.lengths.EqualNet
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.Exclusion
 import dittotrace.board.rules.Rule
@@ -35,6 +36,9 @@ data class Violation(
 
     /** Why it is not to be counted, where the project says that it is not. */
     val exclusion: Exclusion? = null,
+
+    /** How unequal nets are that are to be equally long, where it is about these. */
+    val unequal: Unequal? = null,
 ) {
     val isExcluded: Boolean get() = exclusion != null || severity == Severity.EXCLUDED
 
@@ -59,4 +63,17 @@ data class Violation(
     }
 
     data class Span(val from: Point, val to: Point)
+
+    /** The [longest] and the [shortest] of the nets of the class called [group], which may only differ by [within]. */
+    data class Unequal(
+        val group: String,
+        val within: Int,
+        val longest: EqualNet,
+        val shortest: EqualNet,
+        val isInTime: Boolean = false,
+        /** Whether they are a pair that may not differ by more, whatever the others of the class come to. */
+        val isInPair: Boolean = false,
+    ) {
+        val apart: Double get() = (longest.amount ?: 0.0) - (shortest.amount ?: 0.0)
+    }
 }

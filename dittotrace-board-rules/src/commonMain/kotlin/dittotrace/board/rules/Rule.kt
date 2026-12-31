@@ -42,6 +42,8 @@ data class Constraint(
     val isTime: Boolean = false,
     /** Whether a skew is that of the two nets of a pair, and not of all the nets the rule fits. */
     val isWithinPairs: Boolean = false,
+    /** Whether a skew is that of whole chains of nets, for nets that are in one. */
+    val followsChains: Boolean = false,
     val banned: Set<Banned> = emptySet(),
     val zoneJoin: ZoneJoin? = null,
     /** What must hold for an item. */
@@ -63,6 +65,8 @@ class Rule(
     val severity: Severity? = null,
     /** Where the rule comes from. */
     val origin: Origin = Origin.USER,
+    /** The net class whose nets are to be equally long, where the rule says that; empty for all others. */
+    val equalClass: String = "",
 ) {
     enum class Origin { USER, SETTINGS, BARCODE, NET_CLASS, TUNING_PROFILE, KEEPOUT }
 
