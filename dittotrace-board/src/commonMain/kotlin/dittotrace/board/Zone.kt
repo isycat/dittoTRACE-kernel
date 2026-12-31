@@ -1,0 +1,132 @@
+package dittotrace.board
+
+import dittotrace.geometry.Angle
+import dittotrace.geometry.Point
+import dittotrace.geometry.Polygon
+import dittotrace.geometry.PolygonSet
+import dittotrace.model.Layer
+import dittotrace.model.LayerSet
+import dittotrace.model.Uuid
+
+/** An area that is filled with copper, or for which rules hold where it has a [rule]. */
+data class Zone(
+    override val id: Uuid,
+    /** The outline with the holes in it; null where a file gives none. */
+    val outline: Polygon?,
+    override val layers: LayerSet,
+    override val net: Int = Nets.NONE,
+    val name: String = "",
+    /** The zone of the higher priority is filled where two meet. */
+    val priority: Int = 0,
+    val style: ZoneStyle = ZoneStyle(),
+    val rule: RuleArea? = null,
+    /** What the zone widens, where it is a teardrop that was made for it. */
+    val teardrop: Teardrop? = null,
+    /** Where the pattern of hatched fills starts, by layer. */
+    val hatchOffsets: Map<Layer, Point> = emptyMap(),
+    val isFilled: Boolean = false,
+    val fills: Map<Layer, ZoneFill> = emptyMap(),
+    override val isLocked: Boolean = false,
+    override val properties: Map<String, String> = emptyMap(),
+) : NetItem {
+    enum class Teardrop { AT_PAD, AT_TRACK_END }
+
+    val isOnCopper: Boolean get() = layers.intersects(LayerSet.ALL_COPPER)
+}
+
+/** The copper of a zone on one layer. The polygons numbered in [islands] join nothing. */
+class ZoneFill(val polygons: PolygonSet, val islands: Set<Int> = emptySet()) {
+    /** Each polygon on its own. */
+    val pieces: List<PolygonSet> by lazy(LazyThreadSafetyMode.PUBLICATION) { polygons.polygons.map { PolygonSet(mutableListOf(it)) } }
+}
+
+/** How a zone is filled. */
+data class ZoneStyle(
+    val clearance: Int = 500_000,
+    /** No part of the fill is narrower. */
+    val minWidth: Int = 250_000,
+    val padJoin: ZoneJoin = ZoneJoin.SPOKES,
+    val thermalGap: Int = 500_000,
+    val spokeWidth: Int = 500_000,
+    val corners: Corners = Corners.SHARP,
+    /** The size of the corners where they are not sharp. */
+    val cornerRadius: Int = 0,
+    val islands: Islands = Islands.REMOVE,
+    /** The area below which [Islands.REMOVE_SMALL] removes one, in square nanometres. */
+    val minIslandArea: Long = 10_000_000_000_000,
+    val mode: Mode = Mode.SOLID,
+    val hatch: Hatch = Hatch(),
+    val thieving: Thieving = Thieving(),
+    val edge: Edge = Edge.HATCHED,
+    val edgePitch: Int = 500_000,
+) {
+    enum class Corners { SHARP, CHAMFERED, ROUND }
+
+    enum class Islands { REMOVE, KEEP, REMOVE_SMALL }
+
+    enum class Mode { SOLID, HATCH, THIEVING }
+
+    /** How the outline is shown. */
+    enum class Edge { PLAIN, FULLY_HATCHED, HATCHED }
+
+    /** A net of lines. */
+    data class Hatch(
+        val width: Int = 1_000_000,
+        val gap: Int = 1_500_000,
+        val angle: Angle = Angle.ZERO,
+        val smoothing: Int = 0,
+        val smoothingValue: Double = 0.1,
+        /** Holes smaller than this part of a full one are filled. */
+        val minHoleRatio: Double = 0.15,
+        /** Whether the border is as wide as the lines, and not [minWidth]. */
+        val hasWideBorder: Boolean = true,
+    )
+
+    /** Copper that is on no net and evens out the plating. */
+    data class Thieving(
+        val pattern: Pattern = Pattern.DOTS,
+        val size: Int = 500_000,
+        val gap: Int = 1_000_000,
+        val lineWidth: Int = 300_000,
+        val isStaggered: Boolean = false,
+        val angle: Angle = Angle.ZERO,
+    ) {
+        enum class Pattern { DOTS, SQUARES, HATCH }
+    }
+}
+
+/** What may not be in an area, and which footprints are to be placed in it. */
+data class RuleArea(
+    val forbidsTracks: Boolean = true,
+    val forbidsVias: Boolean = true,
+    val forbidsPads: Boolean = true,
+    val forbidsFills: Boolean = false,
+    val forbidsFootprints: Boolean = false,
+    val placesFootprints: Boolean = false,
+    val source: PlacementSource = PlacementSource.Sheet(""),
+    val repetition: Repetition? = null,
+) {
+    /** Which footprints belong in the area. */
+    sealed interface PlacementSource {
+        val name: String
+
+        data class Sheet(override val name: String) : PlacementSource
+
+        data class ComponentClass(override val name: String) : PlacementSource
+
+        data class OfGroup(override val name: String) : PlacementSource
+    }
+
+    /** How the layout of one area is repeated in those that share its [link]. */
+    data class Repetition(
+        val link: Uuid,
+        val placement: Boolean = true,
+        val routing: Boolean = true,
+        val onlyConnectedRouting: Boolean = false,
+        val otherItems: Boolean = true,
+        val groupsItems: Boolean = false,
+        val lockedItems: Boolean = true,
+        /** The footprint of this area that the others are placed from. */
+        val anchor: Uuid? = null,
+    )
+}

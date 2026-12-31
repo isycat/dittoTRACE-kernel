@@ -1,0 +1,103 @@
+package dittotrace.board.view
+
+import dittotrace.board.DrawnText
+import dittotrace.drawing.FontSource
+import dittotrace.drawing.TextFormat
+import dittotrace.drawing.textBox
+import dittotrace.drawing.textShape
+import dittotrace.geometry.Box
+import dittotrace.geometry.CompoundShape
+import dittotrace.geometry.CornerStyle
+import dittotrace.geometry.ErrorSide
+import dittotrace.geometry.Point
+import dittotrace.geometry.PolygonSet
+import dittotrace.geometry.Polyline
+import dittotrace.geometry.Shape
+import dittotrace.geometry.SimplePolygon
+import dittotrace.geometry.inflate
+import dittotrace.geometry.rotated
+import dittotrace.geometry.simplifyInParts
+import dittotrace.geometry.subtract
+import dittotrace.maths.rounded
+
+/** What an item without copper covers. */
+interface Form {
+    val box: Box
+
+    val shape: Shape
+
+    /** Adds what is covered to [target], grown by [clearance] and off by [error] at most on the side [side]. */
+    fun addTo(target: PolygonSet, clearance: Int, error: Int, side: ErrorSide)
+}
+
+/** Glyphs of [text] at [at], drawn with a font or as they were [drawn] with one that may not be here. */
+class TextForm(
+    val text: String,
+    val at: Point,
+    val format: TextFormat,
+    private val fonts: FontSource,
+    drawn: DrawnText? = null,
+    val isKnockout: Boolean = false,
+) : Form {
+    private val outlines: List<Polyline>? = drawn?.takeIf {
+        !format.hasStrokeFace && it.text == text && it.angle.normalized() == format.angle.normalized()
+    }?.polygons
+
+    /** The strokes and outlines of the glyphs. */
+    val glyphs: CompoundShape by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        outlines?.let { CompoundShape(it.map(::SimplePolygon)) } ?: textShape(text, at, format, fonts)
+    }
+
+    /** The box of the lines of the text before they are turned. */
+    val lineBox: Box by lazy(LazyThreadSafetyMode.PUBLICATION) { textBox(text, at, format, fonts) }
+
+    /** How far the field that a text is cut out of goes beyond it. */
+    private val margin = if (isKnockout) maxOf((format.penWidth() / 2.0).rounded(), (format.size.y / KNOCKOUT_SHARE).rounded()) else 0
+
+    /** [lineBox] and what the text is cut out of. */
+    val lineArea: Box get() = lineBox.inflated(margin)
+
+    override val box: Box by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        lineArea.let { if (format.angle.isZero) it else it.rotated(at, format.angle) }
+    }
+
+    override val shape: Shape by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (isKnockout) PolygonSet().also { addTo(it, 0, FINE_ERROR, ErrorSide.INSIDE) } else glyphs
+    }
+
+    override fun addTo(target: PolygonSet, clearance: Int, error: Int, side: ErrorSide) {
+        val glyphs = glyphArea(error, side)
+        if (isKnockout) {
+            target.add(hull(glyphs, margin + clearance).also { it.subtract(glyphs) })
+            return
+        }
+        val growth = if (side == ErrorSide.OUTSIDE) clearance + error else clearance
+        if (growth > 0) glyphs.inflate(growth, CornerStyle.ROUNDED, error)
+        target.add(glyphs)
+    }
+
+    /** The rectangle along the text that all of it is in, [clearance] from it on each side. */
+    fun hull(clearance: Int, error: Int, side: ErrorSide): PolygonSet = hull(PolygonSet().also { addTo(it, 0, error, side) }, clearance)
+
+    /** The union of the glyphs. */
+    fun glyphArea(error: Int, side: ErrorSide): PolygonSet = glyphs.toPolygons(error, side).also { it.simplifyInParts() }
+
+    private fun hull(glyphs: PolygonSet, clearance: Int): PolygonSet {
+        if (glyphs.isEmpty()) return PolygonSet()
+        val upright = if (format.angle.isZero) glyphs else glyphs.rotated(-format.angle, at)
+        val hull = PolygonSet(upright.box.inflated(clearance))
+        return if (format.angle.isZero) hull else hull.rotated(format.angle, at)
+    }
+
+    /** The block that the lines of the text are in, turned as they are. */
+    fun block(): Shape = PolygonSet(lineArea).let { if (format.angle.isZero) it else it.rotated(format.angle, at) }
+
+    /** Whether [p] is on the lines of the text or within [accuracy] of them. */
+    fun covers(p: Point, accuracy: Int = 0): Boolean = p.rotated(at, -format.angle) in lineArea.inflated(accuracy)
+
+    private companion object {
+        const val KNOCKOUT_SHARE = 9.0
+    }
+}
+
+internal const val FINE_ERROR = 5_000

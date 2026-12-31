@@ -2,8 +2,8 @@ package dittotrace.schematic
 
 import dittotrace.drawing.FontSource
 import dittotrace.drawing.TitleBlock
+import dittotrace.drawing.TitleVariables
 import dittotrace.expressions.CellVariables
-import dittotrace.expressions.Dates
 import dittotrace.expressions.Evaluator
 import dittotrace.expressions.Surroundings
 import dittotrace.expressions.TextUse
@@ -63,6 +63,7 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
     private val settings = schematic.settings
     private val evaluator = Evaluator(surroundings)
     private val projectTexts = VariableText(evaluator, settings.variables::get)
+    private val titles = TitleVariables(projectTexts, surroundings)
     private val fieldNames = settings.fieldNames.flatMapTo(HashSet()) { listOf(it, it.uppercase()) }
 
     private val byId by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -346,7 +347,7 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
             if (name == (field.kind.fixedName?.uppercase() ?: field.name)) return sheetField(place, field, depth)
         }
         val block = schematic.fileAt(place)?.titleBlock
-        return block?.let { titleVariable(name, it) } ?: aboutPlace(name, place) ?: attribute(name, symbols.attributes(place))
+        return block?.let { titles.textOf(name, it) } ?: aboutPlace(name, place) ?: attribute(name, symbols.attributes(place))
             ?: property(name, place.sheet.properties) { fieldProperty(place.sheet.fields, name) }
             ?: sheetVariable(name, checkNotNull(place.parent), depth)
     }
@@ -359,7 +360,7 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
         "VARIANT", "VARIANTNAME" -> symbols.variant
         "VARIANT_DESC" -> settings.variants[symbols.variant].orEmpty()
         else -> null
-    } ?: schematic.fileAt(place)?.titleBlock?.let { titleVariable(name, it) } ?: attribute(name, Attributes.NONE)
+    } ?: schematic.fileAt(place)?.titleBlock?.let { titles.textOf(name, it) } ?: attribute(name, Attributes.NONE)
         ?: settings.variables[name]
 
     private fun aboutPlace(name: String, place: SheetPlace): String? = when (name) {
@@ -368,21 +369,6 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
         "SHEETPATH" -> pathName(place)
         else -> null
     }
-
-    private fun titleVariable(name: String, block: TitleBlock): String? {
-        val text = when (name) {
-            "ISSUE_DATE" -> block.date
-            "REVISION" -> block.revision
-            "TITLE" -> block.title
-            "COMPANY" -> block.company
-            "CURRENT_DATE" -> return Dates.format(localTime().floorDiv(SECONDS_OF_DAY).toInt(), "YYYY-MM-DD")
-            "CURRENT_TIME_HH_MM_SS", "CURRENT_TIME_LOCALE" -> return Dates.formatTime(localTime().mod(SECONDS_OF_DAY), "HH:MM:SS")
-            else -> if (COMMENT.matches(name)) block.comment(name.last().digitToInt()) else return null
-        }
-        return projectTexts.expanded(text).takeIf { it != "\${$name}" }
-    }
-
-    private fun localTime(): Long = surroundings.now().let { it + surroundings.clockOffset(it) }
 
     /** Answers `R1:VALUE`: what a variable stands for in the text of a symbol or a sheet, given by its reference, name or id. */
     private fun elsewhere(name: String, depth: Int): String {
@@ -425,10 +411,8 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
     private companion object {
         const val DEEPEST = 6
         const val DIGITS_OF_RESULTS = 3
-        const val SECONDS_OF_DAY = 86400L
         const val PROPERTY = "PROPERTY."
         val OPERATING_POINT = Regex("OP(?::([^.]*))?(?:\\.([0-9])?([a-zA-Z]*))?")
-        val COMMENT = Regex("COMMENT[1-9]")
         val SIMULATION_FIELDS = setOf("SIM.DEVICE", "SIM.TYPE", "SIM.PINS", "SIM.PARAMS", "SIM.LIBRARY", "SIM.NAME")
         val PIN_QUESTIONS = setOf(
             "SHORT_NET_NAME",

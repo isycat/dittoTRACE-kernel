@@ -1,5 +1,6 @@
 package dittotrace.schematic.files
 
+import dittotrace.drawing.Margins
 import dittotrace.drawing.TitleBlock
 import dittotrace.expressions.TextUse
 import dittotrace.geometry.Point
@@ -8,7 +9,6 @@ import dittotrace.model.Uuid
 import dittotrace.schematic.Attributes
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
-import dittotrace.schematic.Margins
 import dittotrace.schematic.NetFacts
 import dittotrace.schematic.NetName
 import dittotrace.schematic.PlacedSymbol

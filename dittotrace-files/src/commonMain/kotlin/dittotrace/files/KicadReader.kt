@@ -10,9 +10,9 @@ import dittotrace.syntax.Token
 
 /**
  * Reads a file of KiCad's from its lists. [places] is how many decimal places of a millimetre its lengths have. Where a
- * file breaks its rules, reading stops with a [dittotrace.syntax.SyntaxError].
+ * file breaks its rules, reading stops with a [dittotrace.syntax.SyntaxError]. A length past [longest] is read as that.
  */
-class KicadReader(bytes: ByteArray, private val places: Int) {
+class KicadReader(bytes: ByteArray, private val places: Int, private val longest: Int = LONGEST) {
     private val syntax = SyntaxReader(bytes, Word.KEYWORDS, hasBars = false)
     private val used = HashSet<Uuid>()
 
@@ -68,6 +68,23 @@ class KicadReader(bytes: ByteArray, private val places: Int) {
             read(word ?: fail("an unknown list"))
             next()
         }
+    }
+
+    /** Whether the word last read by [parts] is the first of a list, and does not stand alone. */
+    var isList: Boolean = false
+        private set
+
+    /** Reads the first word of the next list, or a word that stands alone; false at the end of the list the reader is in. */
+    fun nextPart(): Boolean {
+        if (next() == Token.CLOSE) return false
+        isList = token == Token.OPEN
+        if (isList) next()
+        return true
+    }
+
+    /** As [lists], where words can stand between the lists. */
+    inline fun parts(read: (Word) -> Unit) {
+        while (nextPart()) read(word ?: unexpected())
     }
 
     fun unexpected(): Nothing = fail("${currentText()} has no place here")
@@ -128,15 +145,49 @@ class KicadReader(bytes: ByteArray, private val places: Int) {
         return value
     }
 
-    fun double(): Double {
-        next()
-        return syntax.double()
+    /** Reads what follows a word of [parts]: a flag, or nothing, which means [usual]. */
+    fun flagOr(usual: Boolean): Boolean {
+        if (!isList || next() == Token.CLOSE) return usual
+        val value = when (word) {
+            Word.YES, Word.TRUE -> true
+            Word.NO, Word.FALSE -> false
+            else -> fail("yes or no is needed here")
+        }
+        close()
+        return value
     }
 
+    /** Reads a flag, null where the file says that something else decides. */
+    fun optionalFlag(): Boolean? {
+        next()
+        return when (word) {
+            Word.YES -> true
+            Word.NO -> false
+            Word.NONE -> null
+            else -> fail("yes, no or none is needed here")
+        }
+    }
+
+    fun double(): Double {
+        next()
+        return currentDouble()
+    }
+
+    fun currentDouble(): Double = syntax.double()
+
+    fun onlyDouble(): Double = double().also { close() }
+
     fun int(): Int {
-        if (next() != Token.NUMBER) fail("a whole number is needed here")
+        next()
+        return currentInt()
+    }
+
+    fun currentInt(): Int {
+        if (token != Token.NUMBER) fail("a whole number is needed here")
         return syntax.int()
     }
+
+    fun onlyInt(): Int = int().also { close() }
 
     /** Reads a length. */
     fun length(): Int {
@@ -144,7 +195,7 @@ class KicadReader(bytes: ByteArray, private val places: Int) {
         return currentLength()
     }
 
-    fun currentLength(): Int = syntax.units(places, LONGEST)
+    fun currentLength(): Int = syntax.units(places, longest)
 
     fun onlyLength(): Int = length().also { close() }
 
@@ -165,6 +216,9 @@ class KicadReader(bytes: ByteArray, private val places: Int) {
         close()
         return id
     }
+
+    /** Reads an id that others can have too. */
+    fun anyId(): Uuid = anyText().let { Uuid.parse(it) ?: Uuid.random() }
 
     /** Reads the content of a file, written in base 64, to the end of the list. */
     fun onlyBase64(): ByteArray = readBase64(Token.CLOSE)

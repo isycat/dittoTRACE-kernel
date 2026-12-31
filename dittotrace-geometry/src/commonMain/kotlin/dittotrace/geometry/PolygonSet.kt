@@ -304,6 +304,9 @@ class PolygonSet(val polygons: MutableList<Polygon> = mutableListOf()) : Shape()
         return mesh.index.any(box) { action(mesh.triangle(it)) }
     }
 
+    /** Whether [p] is on the area. The more often this is asked of the same polygons, the faster it is than [contains]. */
+    fun covers(p: Point): Boolean = anyTriangle(Box(p.x, p.y, p.x, p.y)) { it.collides(p) }
+
     private fun validMesh() = mesh?.takeIf { it.isOf(this) }
 
     @PublishedApi

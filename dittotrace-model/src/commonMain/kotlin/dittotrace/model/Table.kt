@@ -83,15 +83,19 @@ class Table<T : Any> private constructor(private val root: Node<T>, private val 
         operator fun get(handle: Int): T = find(handle) ?: throw NoSuchElementException("no item has handle $handle")
 
         /** Adds [item] and gives its handle, one no item of the table had before. */
-        fun add(item: T): Int {
-            val handle = end++
+        fun add(item: T): Int = end.also { put(it, item) }
+
+        /** Puts [item] under [handle] whether or not anything was there, for tables that go by the handles of another. */
+        fun put(handle: Int, item: T) {
+            val before = find(handle)
+            if (before === item) return
+            if (before == null) size++
+            end = maxOf(end, handle + 1)
             while (handle ushr (height + 1) * BITS != 0) {
                 root = Branch<T>(owner, emptySlots()).also { it.nodes[0] = root }
                 height++
             }
-            size++
             leaf(handle).items[handle and MASK] = item
-            return handle
         }
 
         operator fun set(handle: Int, item: T) {

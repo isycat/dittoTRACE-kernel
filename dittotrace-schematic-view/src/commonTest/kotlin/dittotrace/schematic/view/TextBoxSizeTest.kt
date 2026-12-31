@@ -1,10 +1,10 @@
 package dittotrace.schematic.view
 
+import dittotrace.drawing.Margins
 import dittotrace.drawing.StyledText
 import dittotrace.drawing.TextFormat
 import dittotrace.geometry.Angle
 import dittotrace.geometry.Point
-import dittotrace.schematic.Margins
 import dittotrace.schematic.TextBoxContent
 import kotlin.test.Test
 import kotlin.test.assertEquals

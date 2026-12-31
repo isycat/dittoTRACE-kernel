@@ -225,6 +225,25 @@ fun PolygonSet.simplify() {
     unite(PolygonSet())
 }
 
+/**
+ * [simplify] for many small polygons, most of them far from most others: only those whose boxes touch, by way of others too,
+ * are worked on together. Outlines come in the order of the first polygon that they are made from.
+ */
+fun PolygonSet.simplifyInParts() {
+    if (polygons.size < 2) return simplify()
+    val boxes = polygons.map { it.outline.box }
+    val index = BoxTree.of(boxes)
+    val joined = JoinedSets(polygons.size)
+    for (i in boxes.indices) index.forEach(boxes[i]) { if (it > i) joined.join(i, it) }
+    val groups = LinkedHashMap<Int, PolygonSet>()
+    for ((i, polygon) in polygons.withIndex()) groups.getOrPut(joined.find(i)) { PolygonSet() }.polygons.add(polygon)
+    polygons.clear()
+    for (group in groups.values) {
+        group.simplify()
+        polygons.addAll(group.polygons)
+    }
+}
+
 /** Removes corners that are at most [tolerance] off the line past them. */
 fun PolygonSet.simplifyOutlines(tolerance: Int = 0) = forEachContour { it.simplify(tolerance) }
 

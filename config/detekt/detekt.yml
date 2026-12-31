@@ -2,6 +2,9 @@
 #
 # Ported code keeps the shape of the KiCad function it came from, so that a fix made there can be found here
 # (upstream/port-map.tsv). The rules that measure shape are therefore off; the rules that find mistakes stay on.
+#
+# TODO: turn the rules that measure shape back on soon, and bring the ported code in line with them: all of `complexity`
+# below, and LoopWithTooManyJumpStatements, MagicNumber and ReturnCount under `style`.
 
 naming:
   MatchingDeclarationName:

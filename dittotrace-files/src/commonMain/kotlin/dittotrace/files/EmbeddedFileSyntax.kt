@@ -50,9 +50,9 @@ private fun KicadReader.embeddedFile(): EmbeddedFile {
     return EmbeddedFile(name ?: fail("a file without a name"), kind, Bytes(content), checksum)
 }
 
-/** Writes [files], those that have content. Without [withContent] only what they are is written. */
+/** Writes [files]. With [withContent] those that have none are left out. */
 fun SyntaxWriter.embeddedFiles(files: Map<String, EmbeddedFile>, withContent: Boolean = true) {
-    val kept = files.values.filter { it.compressed.size > 0 }.sortedBy { it.name }
+    val kept = files.values.filter { !withContent || it.compressed.size > 0 }.sortedBy { it.name }
     if (kept.isEmpty()) return
     list("embedded_files") {
         for (file in kept) {

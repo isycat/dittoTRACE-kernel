@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the licence record (REUSE.toml) and the test ledger (parity/tests.tsv).
 
-    tools/records.py <KiCad checkout at upstream/PIN> <glibc 2.39 sources>
+    tools/records.py <KiCad checkout at upstream/PIN> <glibc 2.39 sources> <zint 2.13.0 sources>
 
 Both follow from upstream/port-map.tsv, from the headers of the files it names, and from the tests of both programs. A test
 is ported where a Kotlin file mapped to its KiCad file has a test of the same name, letters and digits compared only, or
@@ -60,7 +60,7 @@ def notice(path):
     return licences, holders
 
 
-def write_reuse(kicad, glibc):
+def write_reuse(kicad, others):
     out = [
         "# Written by tools/records.py from upstream/port-map.tsv and the headers of the files it names.",
         "version = 1",
@@ -76,7 +76,8 @@ def write_reuse(kicad, glibc):
             continue
         licences, holders = [], []
         for source in sources:
-            path = glibc / source[6:] if source.startswith("glibc:") else kicad / source
+            origin, _, inside = source.rpartition(":")
+            path = others[origin] / inside if origin else kicad / source
             for found, into in zip(notice(path), (licences, holders)):
                 into.extend(item for item in found if item not in into)
         groups.setdefault((tuple(sorted(licences)), tuple(sorted(holders))), []).append(kotlin)
@@ -157,7 +158,7 @@ def write_ledger(kicad):
 
 
 def main():
-    kicad, glibc = map(pathlib.Path, sys.argv[1:3])
+    kicad, glibc, zint = map(pathlib.Path, sys.argv[1:4])
     known = port_map()
     for file in tracked("*Main/*.kt"):
         if file not in known and "testkit" not in file:
@@ -165,7 +166,7 @@ def main():
     for file in known:
         if not (ROOT / file).exists():
             print("in the port map, but gone:", file)
-    write_reuse(kicad, glibc)
+    write_reuse(kicad, {"glibc": glibc, "zint": zint})
     write_ledger(kicad)
 
 
