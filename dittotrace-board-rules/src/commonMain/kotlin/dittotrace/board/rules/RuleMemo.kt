@@ -20,8 +20,12 @@ class RuleMemo(val facts: BoardFacts, internal val isFilled: (ZoneItem) -> Boole
     private val routes = HashMap<Pair<String, String>, Set<ItemKey>>()
     private val padRoutes by lazy(LazyThreadSafetyMode.NONE) { PadRoutes(facts.connectivity.value) }
 
-    /** What [answer] says of an item, asked once for each layer and kind of constraint. */
+    /**
+     * What [answer] says of an item, asked once for each layer and kind of constraint. Items that are not on the board have a
+     * negative handle and are asked each time.
+     */
     internal fun remembered(function: Selector, question: RuleQuestion, item: ItemKey, selector: String, answer: () -> Boolean): Boolean {
+        if (item.handle < 0) return answer()
         // The hole of an item is asked about under a kind of its own.
         val kind = (question.kind?.ordinal ?: -1) * 2 + if (question.isAboutHole) 1 else 0
         return answers.getOrPut(function, ::HashMap).getOrPut(Asked(item, selector, question.layer.id, kind)) { answer() }

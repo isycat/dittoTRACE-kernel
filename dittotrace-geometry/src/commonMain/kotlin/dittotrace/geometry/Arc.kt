@@ -53,7 +53,7 @@ class Arc private constructor(val start: Point, val mid: Point, val end: Point, 
     val isStraight: Boolean get() = Segment(start, mid).isNearlyInLineWith(Segment(mid, end)) && (mid - start).dot(end - mid) > 0
 
     /** Whether the centre is too far off for the arc to be worked with as part of a circle. */
-    private val isFlat: Boolean get() = radius >= FLAT_RADIUS
+    val isFlat: Boolean get() = radius >= FLAT_RADIUS
 
     val length: Double get() {
         val angle = sweep

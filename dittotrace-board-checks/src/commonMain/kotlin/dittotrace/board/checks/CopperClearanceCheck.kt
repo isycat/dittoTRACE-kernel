@@ -13,6 +13,7 @@ import dittotrace.board.rules.BoardFacts
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Verdict
 import dittotrace.board.rules.isConnected
+import dittotrace.board.rules.isTiedTo
 import dittotrace.board.rules.tieGroups
 import dittotrace.board.view.DrawnItem
 import dittotrace.board.view.FootprintItem
@@ -59,14 +60,8 @@ internal fun PadItem.isFree(facts: BoardFacts): Boolean = item.pinType == "free"
 /** Whether the net says that the pad is to be left open. */
 private fun PadItem.isOpen(facts: BoardFacts): Boolean = facts.netName(net).substringAfterLast('/').startsWith("unconnected-(")
 
-/** Whether the copper of a net tie at [place] joins [net] to [item], which is a part of the tie. */
-private fun Desk.isTied(net: Int, layer: Layer, item: PlacedItem, place: dittotrace.geometry.Point): Boolean {
-    val footprint = item.parent?.takeIf { it.item.isNetTie } ?: return false
-    val groups = footprint.item.tieGroups()
-    return footprint.pads.any {
-        it.item.number in groups && it.net == net && it.shape(layer).collides(place, Desk.EPSILON)
-    }
-}
+private fun isTied(net: Int, layer: Layer, item: PlacedItem, place: dittotrace.geometry.Point): Boolean =
+    item.isTiedTo(net, layer, place, Desk.EPSILON)
 
 /** Two items on a [layer], one after the other by their ids. */
 private class Pair(private val desk: Desk, one: PlacedItem, two: PlacedItem, private val layer: Layer) {
@@ -153,7 +148,7 @@ private class Pair(private val desk: Desk, one: PlacedItem, two: PlacedItem, pri
         val contact = desk.contact
         if (!shapeA.collides(shapeB, max(0, verdict.floor - Desk.EPSILON), contact)) return true
         val at = contact.at
-        val isTied = (a.isConnected && desk.isTied(a.net, layer, b, at)) || (b.isConnected && desk.isTied(b.net, layer, a, at))
+        val isTied = (a.isConnected && isTied(a.net, layer, b, at)) || (b.isConnected && isTied(b.net, layer, a, at))
         when {
             isTied -> Unit
             contact.distance == 0 && b.isConnected -> reportShort(Place(at))
@@ -183,7 +178,7 @@ private class Pair(private val desk: Desk, one: PlacedItem, two: PlacedItem, pri
     private fun checkHole(item: PlacedItem, shape: Shape, drilled: PlacedItem) {
         val hole = drilledHole(drilled) ?: return
         val net = if (drilled.isConnected) drilled.net else Nets.NONE
-        if (desk.isTied(net, layer, item, hole.segment.center)) return
+        if (isTied(net, layer, item, hole.segment.center)) return
         val verdict = desk.verdict(ConstraintKind.HOLE_CLEARANCE, drilled, item, layer)
         checkHole(verdict, item, shape, drilled, hole)
     }
@@ -246,7 +241,7 @@ private class Pair(private val desk: Desk, one: PlacedItem, two: PlacedItem, pri
         val contact = desk.contact
         if (verdict.isIgnored || verdict.floor <= 0) return false
         if (!shapeA.collides(shapeB, max(0, verdict.floor - Desk.EPSILON), contact)) return false
-        if (desk.isTied(a.net, layer, b, contact.at)) return false
+        if (isTied(a.net, layer, b, contact.at)) return false
         if (contact.distance == 0 && a.net != 0 && b.net != 0) {
             reportShort(Place(contact.at))
         } else {
@@ -262,7 +257,7 @@ private class Pair(private val desk: Desk, one: PlacedItem, two: PlacedItem, pri
         val verdict = desk.verdict(ConstraintKind.CLEARANCE, pad, text, layer)
         val contact = desk.contact
         if (verdict.isIgnored || verdict.floor <= 0) return
-        if (!shape.collides(letters, max(0, verdict.floor - Desk.EPSILON), contact) || desk.isTied(pad.net, layer, text, contact.at)) return
+        if (!shape.collides(letters, max(0, verdict.floor - Desk.EPSILON), contact) || isTied(pad.net, layer, text, contact.at)) return
         reportNear(verdict, contact.distance, desk.between(shape, letters, contact.distance, contact.at), pad, text)
     }
 

@@ -32,13 +32,11 @@ internal object BanCheck : ItemCheck() {
         if (Layer.EDGE_CUTS in item.layers && item.isTextual) {
             desk.report(BoardCheck.ON_BOARD_EDGE, listOf(item), Place(item.place), Layer.EDGE_CUTS)
         }
-        if (!desk.wants(BoardCheck.NOT_ALLOWED) || (item as? ZoneItem)?.item?.rule?.isBan == true) return
+        if (!desk.wants(BoardCheck.NOT_ALLOWED) || (item as? ZoneItem)?.item?.rule?.forbidsAnything == true) return
         if (item is TrackItem) checkTrack(item, desk)
         report(item, desk.verdict(ConstraintKind.DISALLOW, item), desk)
         if (item.hole != null) report(item, desk.judge.verdict(ConstraintKind.DISALLOW, item, isAboutHole = true), desk)
     }
-
-    private val RuleArea.isBan: Boolean get() = forbidsTracks || forbidsVias || forbidsPads || forbidsFills || forbidsFootprints
 
     private val PlacedItem.isTextual: Boolean get() = when (item) {
         is BoardText, is BoardTextBox, is BoardTable, is GeneratedTable, is Barcode, is Dimension -> true

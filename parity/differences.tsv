@@ -98,3 +98,15 @@ Nets that only tracks are on	An update from the schematic keeps them	-
 Updating a schematic from its board renames a net wherever the schematic names it: labels, sheet pins and the sheets below	KiCad renames one label, which splits the net when others name it too	SchematicUpdateTest.aNetIsRenamedInAllSheets
 Net names that the board made up are not written into the schematic, and nets the board splits, names from power symbols and members of buses are reported and stay	A label for them would change what the schematic connects	SchematicUpdateTest.aNetIsRenamedAllOverTheSheet
 Units of a symbol whose units are locked are not exchanged when a schematic is updated from its board	They are not interchangeable	SchematicUpdateTest.unitsTakeEachOthersPlace
+Arcs are obstacles for the shover, and a push of an arc that fails is a failure	KiCad leaves such tracks where they break rules	ShoveTest.anArcMakesRoomToo
+The router has no limits by the clock, only by steps	The same edit gives the same result on every machine	ReplayTest.aRouteThatShovesOthers
+The router meets obstacles in the order they were found	KiCad orders some of them by their address in memory	ReplayTest.aRouteThatShovesOthers
+A route can not start on a hole without copper	KiCad lets it start, and nothing can join there	RouterTest.holesWithoutCopperCanNotBeRoutedFrom
+A dragged footprint takes the tracks along that end off the middle of its pads, and locked tracks stay	KiCad has two ways to drag that differ in this, the kernel has the better one for both	BlockDragTest.aTrackThatEndsOffTheMiddleOfAPadFollows
+Several dragged tracks that break rules where they may are kept only when that is asked for, and a drag that fails keeps its last good place	KiCad keeps the broken ones	MultiDragTest.tracksThatWouldBreakRulesAreNotKept
+A pair that finds no way around is a failure	KiCad shows it as if it had one	PairPlacerTest.aPairGetsPastWhatIsInItsWay
+The last fix of a pair can be taken back	KiCad can take back only those of single tracks	PairPlacerTest.aFixIsTakenBack
+Corners between the turns of a tuned track stay exactly on the track, and the straight side after an arc is tuned too	KiCad cuts the numbers off, which leaves nearly straight corners, and passes that side over	TunerTest.tracksGetTheLengthTheyAreToHave
+The lengths of the tracks of a tuned pair are worked out for each track, and a track without corners left stays while the other gets longer	KiCad takes the largest from the largest, and jumps back or loses an arc	TunerTest.pairsStayTogether
+Tuning by delay without a stackup that gives one is refused	KiCad tunes to a wrong length	TunerTest.delaysAreTuned
+Tracks that are spread and find no place keep their last good one	KiCad loses those it had not come to	TrackSpreaderTest.whatCanNotMoveStays

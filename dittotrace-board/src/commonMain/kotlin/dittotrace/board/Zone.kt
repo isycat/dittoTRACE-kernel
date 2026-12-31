@@ -113,6 +113,9 @@ data class RuleArea(
     val source: PlacementSource = PlacementSource.Sheet(""),
     val repetition: Repetition? = null,
 ) {
+    /** Whether the area keeps anything out. */
+    val forbidsAnything: Boolean get() = forbidsTracks || forbidsVias || forbidsPads || forbidsFills || forbidsFootprints
+
     /** Which footprints belong in the area. */
     sealed interface PlacementSource {
         val name: String
