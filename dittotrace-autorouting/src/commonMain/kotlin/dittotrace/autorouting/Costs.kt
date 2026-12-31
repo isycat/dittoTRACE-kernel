@@ -1,0 +1,34 @@
+package dittotrace.autorouting
+
+/** What makes one way better than another. A step to the next place along a row costs [Costs.STEP]. */
+internal class Costs(
+    /** What a via costs. */
+    val via: Int,
+    /** What a step across the direction costs that tracks on a layer have for the most part, on top. */
+    val across: Int,
+    /** For each layer whether its tracks are to go up and down for the most part. */
+    val isUpright: BooleanArray,
+    /** For each layer whether tracks can go along it. On others they can only end, at planes. */
+    val isOpen: BooleanArray,
+    /** What a search takes each step to cost that is still ahead: with more than [STEP] it is faster, but misses some short ways. */
+    val stepAhead: Int,
+) {
+    companion object {
+        const val STEP = 10
+        const val DIAGONAL = 14
+        const val HASTY_STEP = 13
+        const val EIGHTH_TURN = 4
+        const val QUARTER_TURN = 14
+
+        /** No single step costs more than this. */
+        const val MOST = 16_000
+    }
+}
+
+/** How much routes that are in each other's way put up with it. */
+internal class Pressure(
+    /** What a place costs on top that another net uses. */
+    val present: Int,
+    /** Whether no such place may be used at all. */
+    val isHard: Boolean,
+)

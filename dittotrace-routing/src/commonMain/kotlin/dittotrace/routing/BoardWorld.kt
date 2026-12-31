@@ -35,6 +35,7 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.Shape
 import dittotrace.geometry.SimplePolygon
 import dittotrace.geometry.ThickSegment
+import dittotrace.geometry.collides
 import dittotrace.geometry.simplify
 import dittotrace.model.Layer
 import dittotrace.model.LayerSet
@@ -79,7 +80,7 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
         is ViaItem -> listOf(via(item))
         is PadItem -> pad(item)
         is ZoneItem -> area(item)
-        is DrawnItem -> drawing(item)
+        is DrawnItem -> if (rules.mindsMask) drawing(item) + openings(item) else drawing(item)
     }
 
     fun partsIn(item: PlacedItem): List<PlacedItem> = if (item is FootprintItem) item.parts else listOf(item)
@@ -215,6 +216,21 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
         }
         is Barcode -> copperOf(item).flatMap { layer -> solidsOf((item.form as BarcodeForm).hull(0), item, layer) }
         else -> emptyList()
+    }
+
+    /** Where [item] leaves the solder mask open: what one net has bare there no other net may join. */
+    private fun openings(item: DrawnItem): List<Solid> = BoardRoutingRules.SIDES.flatMap { (copper, mask) ->
+        if (item.item !is BoardShape || !with(rules) { item.isOpenIn(mask) }) return@flatMap emptyList()
+        val shape = item.form.shape
+        val bared = HashSet<Int>()
+        rules.book.facts.view.forEach(copper, item.box) { other ->
+            val isBare = other !== item && other.net > 0 && other.net !in bared && other !is DrawnItem
+            if (isBare && other.shape(copper)?.collides(shape, 0) == true) bared += other.net
+        }
+        partsOf(shape).map {
+            val net = bared.singleOrNull() ?: NoNet.NEVER
+            Solid(it.box.center, it, LayerRange.of(numbers.number(copper)), net, item, isRoutable = false, isPart = true)
+        }
     }
 
     private fun areasOf(item: DrawnItem, layer: Layer): List<Solid> {

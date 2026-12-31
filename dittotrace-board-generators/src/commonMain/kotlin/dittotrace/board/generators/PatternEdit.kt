@@ -6,15 +6,12 @@ import dittotrace.board.Track
 import dittotrace.board.TrackArc
 import dittotrace.board.TrackSegment
 import dittotrace.board.find
+import dittotrace.board.lengths.ChainMeter
 import dittotrace.board.lengths.RouteMeter
-import dittotrace.board.lengths.chainBridges
-import dittotrace.board.lengths.totalLength
 import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.partner
-import dittotrace.board.view.FootprintItem
-import dittotrace.board.view.PadItem
 import dittotrace.board.view.PlacedItem
 import dittotrace.board.view.TrackItem
 import dittotrace.drawing.addTo
@@ -187,7 +184,7 @@ class PatternEdit(book: RuleBook, private val generator: Generator, private val 
         val chain = ask(ConstraintKind.CHAIN_LENGTH)?.takeIf { router.board.nets[track.net].chain.isNotEmpty() }
         val isTime = (whole ?: chain)?.second ?: isUsuallyInTime
         val length = whole?.first ?: TuneTarget.OPEN
-        val rest = chain?.first?.without(bridging(router.board.nets[track.net].chain, meter, isTime)) ?: TuneTarget.OPEN
+        val rest = chain?.first?.without(bridging(router.board.nets[track.net].chain, isTime)) ?: TuneTarget.OPEN
         return copy(
             settings = if (isTime) {
                 settings.copy(delay = length, chainDelay = rest, isInTime = true)
@@ -198,14 +195,10 @@ class PatternEdit(book: RuleBook, private val generator: Generator, private val 
     }
 
     /** What the parts between the nets of [chain] add to it: a length or a delay. */
-    private fun bridging(chain: String, meter: RouteMeter, isTime: Boolean): Long {
+    private fun bridging(chain: String, isTime: Boolean): Long {
         val facts = router.book.facts
-        val pads = ArrayList<PadItem>()
-        facts.view.forEach { if (it is FootprintItem) pads += it.pads.filter { pad -> facts.board.nets[pad.net].chain == chain } }
-        val length = chainBridges(pads).totalLength()
-        if (!isTime) return length.toLong()
-        val delay = pads.firstNotNullOfOrNull { meter.profileOf(it.net) }?.bridgeDelay ?: 0
-        return (delay * length / NANOMETRES).toLong()
+        val added = ChainMeter(facts, RouteMeter(facts, router.book.settings)).bridging(chain)
+        return (if (isTime) added.delay else added.total).toLong()
     }
 
     /** Ends the edit. The board has the pattern as it was laid out last, or none where that never worked. */

@@ -11,6 +11,7 @@ import dittotrace.schematic.PinType
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.SheetPlace
 import dittotrace.schematic.connectivity.Connectable.Kind
+import dittotrace.schematic.connectivity.Net
 import dittotrace.schematic.partSuffix
 
 /**
@@ -95,7 +96,12 @@ internal object SimilarNames : GroupCheck<NamedItem>(Check.SIMILAR_LABELS, Check
 
 /** Pins that several units of a part have, which must be on one net. */
 internal object SharedPins : GroupCheck<SharedPins.PinOnNet>(Check.UNIT_NETS_DIFFER) {
-    class PinOnNet(val path: UuidPath, val id: Uuid, val at: Point, val number: String, val net: String)
+    class PinOnNet(val path: UuidPath, val id: Uuid, val at: Point, val number: String, private val on: Net) {
+        val net: String get() = on.name
+
+        /** The name without the number that tells the net from others, which depends on the edits before. */
+        val baseName: String get() = on.baseName
+    }
 
     override fun collect(sheet: SheetScope, add: (String, PinOnNet) -> Unit) {
         for (symbol in sheet.symbols) {
@@ -103,7 +109,7 @@ internal object SharedPins : GroupCheck<SharedPins.PinOnNet>(Check.UNIT_NETS_DIF
             val reference = sheet.design.reference(symbol)
             for (i in sheet.wiring.pinsOf(symbol.symbol.id)) {
                 val item = sheet.wiring.items[i]
-                val net = sheet.netOf(i).name.ifEmpty { null } ?: continue
+                val net = sheet.netOf(i).takeIf { it.name.isNotEmpty() } ?: continue
                 val number = checkNotNull(item.pin).number
                 add("$reference:$number", PinOnNet(sheet.place.path, item.id, item.at, number, net))
             }
@@ -112,7 +118,7 @@ internal object SharedPins : GroupCheck<SharedPins.PinOnNet>(Check.UNIT_NETS_DIF
 
     override fun judge(design: Design, facts: List<PinOnNet>, findings: Findings) {
         if (facts.all { it.net == facts[0].net }) return
-        val sorted = facts.sortedWith(compareBy({ it.net }, { it.id }, { it.path }))
+        val sorted = facts.sortedWith(compareBy({ it.baseName }, { it.id }, { it.path }))
         val first = sorted[0]
         val other = sorted.first { it.net != first.net }
         val text = "Pin ${first.number} is connected to both ${other.net} and ${first.net}"

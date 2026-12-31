@@ -55,6 +55,9 @@ class World private constructor(val rules: RoutingRules, val cornerMode: CornerM
     internal var stopSign: StopSign = StopSign.NEVER
     internal val isStopped: Boolean get() = root.stopSign.isUp()
 
+    /** Of the root alone: hears how far the move of a route is that is under way. */
+    internal var watch: MoveWatch? = null
+
     fun branch(): World = World(rules, cornerMode, this)
 
     // Finding.

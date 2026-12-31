@@ -10,6 +10,7 @@ import kotlin.time.measureTime
  * number says for how many seconds each of them is.
  */
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "auto") return routeAgain(args.drop(1))
     fun isWanted(names: Collection<String>, name: String) = args.none { it in names } || name in args
     val enough = args.firstNotNullOfOrNull { it.toIntOrNull() }?.seconds ?: USUAL_TIME
     val designs = BOARDS.map { it.name }.toSet()

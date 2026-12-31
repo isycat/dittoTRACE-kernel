@@ -158,3 +158,31 @@ private val SHA_ROUNDS = intArrayOf(
     430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779,
     1955562222, 2024104815, -2067236844, -1933114872, -1866530822, -1538233109, -1090935817, -965641998,
 )
+
+/** The check sum that ZIP files have of [data]. */
+fun crc32(data: ByteArray): Int {
+    var sum = -1
+    for (byte in data) sum = CRC[(sum xor byte.toInt()).toUByte().toInt()] xor (sum ushr Byte.SIZE_BITS)
+    return sum.inv()
+}
+
+private const val CRC_BITS = 0xEDB88320.toInt()
+
+private val CRC = IntArray(1 shl Byte.SIZE_BITS) { start ->
+    var sum = start
+    repeat(Byte.SIZE_BITS) { sum = if (sum and 1 != 0) CRC_BITS xor (sum ushr 1) else sum ushr 1 }
+    sum
+}
+
+/** The check sum that zlib has of [data]. */
+fun adler32(data: ByteArray): Int {
+    var low = 1
+    var high = 0
+    for (byte in data) {
+        low = (low + byte.toUByte().toInt()) % ADLER
+        high = (high + low) % ADLER
+    }
+    return (high shl Short.SIZE_BITS) or low
+}
+
+private const val ADLER = 65_521

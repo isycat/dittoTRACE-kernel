@@ -510,16 +510,16 @@ qa/tests/common/test_bitmap_base.cpp	BitmapBase/MirrorImage	not ported	Pictures 
 qa/tests/common/test_bitmap_base.cpp	BitmapBase/InvertImage	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
 qa/tests/common/test_bitmap_base.cpp	BitmapBase/SetImageOutputsData	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
 qa/tests/common/test_bitmap_base.cpp	BitmapBase/CopyChangesKeepSourceImageData	not ported	Pictures keep the file they were read from and a turn beside it; the renderer has the pixels
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/ThresholdSplitsLightFromDark	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/InvertSwapsBlackAndWhite	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/TransparentPixelsDoNotBecomeBlack	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/RingTracesToOneOutlineWithItsHoleRemoved	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/PluginReportsSizeInMillimetres	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/PluginReportsFilledPolygons	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/PluginKeepsDetailFinerThanAMillimetre	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/APreviewPutsTheRealImageBack	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/APreviewedTurnIsNotAppliedTwice	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/AFailedRegionDoesNotSwallowTheRest	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/ThresholdSplitsLightFromDark	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/InvertSwapsBlackAndWhite	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/TransparentPixelsDoNotBecomeBlack	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/RingTracesToOneOutlineWithItsHoleRemoved	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/PluginReportsSizeInMillimetres	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/PluginReportsFilledPolygons	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/PluginKeepsDetailFinerThanAMillimetre	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/APreviewPutsTheRealImageBack	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/APreviewedTurnIsNotAppliedTwice	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
+qa/tests/common/test_bitmap_tracing.cpp	BitmapTracing/AFailedRegionDoesNotSwallowTheRest	not ported	Outlines of pictures are taken by the converter of pictures, which is application code
 qa/tests/common/test_clipboard.cpp	ClipboardTests/SaveClipboard_BasicText	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_clipboard.cpp	ClipboardTests/SaveClipboard_EmptyString	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_clipboard.cpp	ClipboardTests/SaveClipboard_UTF8Characters	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -659,7 +659,7 @@ qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedTex
 qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLabelStepsLettersAndNumbersCleanly	ported	DrawingSheetTest.repeatedLabelStepsLettersAndNumbersCleanly
 qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/RepeatedLabelStepsPastNonAsciiCharacters	ported	DrawingSheetTest.repeatedLabelStepsPastNonAsciiCharacters
 qa/tests/common/test_drawing_sheet_reactive.cpp	DrawingSheetReactive/EscapedTextVariableReachesTheSheetAsALiteral	ported	SchematicTextsTest.escapedTextVariableReachesTheSheetAsALiteral
-qa/tests/common/test_dxf_plotter.cpp	DxfPlotter/R2000HandlesAndTableSkeleton	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/common/test_dxf_plotter.cpp	DxfPlotter/R2000HandlesAndTableSkeleton	not ported	DXF drawings are not written
 qa/tests/common/test_eda_item.cpp	EdaItem/RemovedCustomPropertyKeepsItsDescriptor	not ported	It is about the panel that shows properties
 qa/tests/common/test_eda_shape.cpp	EdaShape/SetAngleAndEnd	ported	GraphicTest.setAngleAndEnd
 qa/tests/common/test_eda_shape.cpp	EdaShape/SetArcGeometry	ported	GraphicTest.setArcGeometry
@@ -823,7 +823,7 @@ qa/tests/common/test_gal_xor_mode.cpp	GalXorMode/CairoDifferenceIdenticalColors	
 qa/tests/common/test_gal_xor_mode.cpp	GalXorMode/CairoDifferenceDifferentColors	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_gal_xor_mode.cpp	GalXorMode/CairoDifferenceNonOverlapping	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_gal_xor_mode.cpp	GalXorMode/CairoDifferencePartialOverlap	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_gerber_plotter.cpp	GerberPlotter/ZeroLengthSegmentEmitsSingleFlash	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/common/test_gerber_plotter.cpp	GerberPlotter/ZeroLengthSegmentEmitsSingleFlash	ported	GerberWriterTest.aSegmentOfNoLengthIsOneDot
 qa/tests/common/test_graphics_importer_buffer.cpp	GraphicsImporterBuffer/LargeCoordinatesAutoOffset	not ported	Importing other programs' files is a later plan
 qa/tests/common/test_graphics_importer_buffer.cpp	GraphicsImporterBuffer/NormalCoordinatesNoOffset	not ported	Importing other programs' files is a later plan
 qa/tests/common/test_graphics_importer_buffer.cpp	GraphicsImporterBuffer/SourceLayersAreReportedAndCanBeSkipped	not ported	Importing other programs' files is a later plan
@@ -1349,31 +1349,31 @@ qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/PageChosenWhileIndexingI
 qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/VisitingAReusedPageKeepsItsLabelsForTheNextOpening	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/ReleasedPagesStillMatchTheirLabelsAndValues	not ported	Drawing on screen and windows belong to the frontend
 qa/tests/common/test_paged_dialog.cpp	PagedDialogSearch/OpenPageMatchesOnItsLabelsFromTheFirstKey	not ported	Drawing on screen and windows belong to the frontend
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeNarrowerThanDiameterIsStroked	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithOutlineIsFilledAndStroked	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterIsFilledOnly	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterUsesDeviceUnits	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/DefaultPenWidthIsResolvedBeforeSizingTheDisk	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithoutOutlineIsFilledOnly	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualAllStylesMappings	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualText	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBold	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextItalic	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBoldItalic	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/GlyphBBoxIncludesOffsetAndStrokeWidth	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextWithYOffset	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotOutlineFontEmbedding	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotStrokeTextTabStopMatchesFont	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontVerticalAlignmentMatchesScreen	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontWordSpacingMatchesGlyphAdvance	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSuperSubMatchesFontMetrics	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSubscriptRightAlignEndsOnMargin	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashZeroWidthNoIllegalDashArray	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashNonZeroWidthKeepsDashArray	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_png_plotter.cpp	PngPlotter/BasicOutput	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_png_plotter.cpp	PngPlotter/DrawRect	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_png_plotter.cpp	PngPlotter/DrawShapePolySet	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_png_plotter.cpp	PngPlotter/AntialiasControl	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeNarrowerThanDiameterIsStroked	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithOutlineIsFilledAndStroked	ported	PdfFileTest.aCircleCanHaveAnInsideAnOutlineOrBoth
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterIsFilledOnly	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/StrokeWiderThanDiameterUsesDeviceUnits	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/DefaultPenWidthIsResolvedBeforeSizingTheDisk	ported	PdfFileTest.circlesOfAPenWiderThanTheyAreHaveNoHole
+qa/tests/common/test_pdf_circle_plot.cpp	PDFCirclePlot/FilledCircleWithoutOutlineIsFilledOnly	ported	PdfFileTest.aCircleCanHaveAnInsideAnOutlineOrBoth
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualAllStylesMappings	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualText	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBold	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextItalic	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextBoldItalic	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/GlyphBBoxIncludesOffsetAndStrokeWidth	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotMultilingualTextWithYOffset	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotOutlineFontEmbedding	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/PlotStrokeTextTabStopMatchesFont	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontVerticalAlignmentMatchesScreen	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontWordSpacingMatchesGlyphAdvance	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSuperSubMatchesFontMetrics	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/StrokeFontSubscriptRightAlignEndsOnMargin	not ported	The PDF files have no fonts of their own: letters are drawn as they are on the screen, with words to search under them
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashZeroWidthNoIllegalDashArray	ported	PdfFileTest.brokenLinesOfNoWidthAreWhole
+qa/tests/common/test_pdf_unicode_plot.cpp	PDFUnicodePlot/SetDashNonZeroWidthKeepsDashArray	ported	PdfFileTest.brokenLinesOfNoWidthAreWhole
+qa/tests/common/test_png_plotter.cpp	PngPlotter/BasicOutput	not ported	Pictures are drawn by the renderer
+qa/tests/common/test_png_plotter.cpp	PngPlotter/DrawRect	not ported	Pictures are drawn by the renderer
+qa/tests/common/test_png_plotter.cpp	PngPlotter/DrawShapePolySet	not ported	Pictures are drawn by the renderer
+qa/tests/common/test_png_plotter.cpp	PngPlotter/AntialiasControl	not ported	Pictures are drawn by the renderer
 qa/tests/common/test_priority_thread_pool_task.cpp	PriorityThreadPoolTask/AllItemsProcessed	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_priority_thread_pool_task.cpp	PriorityThreadPoolTask/ExceptionPropagates	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/common/test_project_archiver.cpp	ProjectArchiver/Archive_UnreadableFileRaisesNoSystemError	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
@@ -1612,14 +1612,14 @@ qa/tests/common/test_svg_import.cpp	SvgImport/UpdatedParserPreservesLocalDefault
 qa/tests/common/test_svg_import.cpp	SvgImport/TextWhitespaceAndFontVariants	not ported	Importing other programs' files is a later plan
 qa/tests/common/test_svg_import.cpp	SvgImport/DefinitionsDoNotConsumeTextState	not ported	Importing other programs' files is a later plan
 qa/tests/common/test_svg_import.cpp	SvgImport/InvalidNumericEntitiesStayLiteral	not ported	Importing other programs' files is a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FillOpacityMatchesColorAlpha	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FillOpacityFullyOpaque	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FillOpacityPreservedThroughSetColor	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/StrokeOpacityMatchesColorAlpha	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/DefaultPlotViewBoxIsOrigin	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/MirroredSvgPreservesPlotOrigin	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FitToBoardUsesViewBox	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/common/test_svg_plotter.cpp	SvgPlotter/MirroredFitToBoardUsesMirroredViewBox	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FillOpacityMatchesColorAlpha	not ported	SVG drawings are not written
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FillOpacityFullyOpaque	not ported	SVG drawings are not written
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FillOpacityPreservedThroughSetColor	not ported	SVG drawings are not written
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/StrokeOpacityMatchesColorAlpha	not ported	SVG drawings are not written
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/DefaultPlotViewBoxIsOrigin	not ported	SVG drawings are not written
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/MirroredSvgPreservesPlotOrigin	not ported	SVG drawings are not written
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/FitToBoardUsesViewBox	not ported	SVG drawings are not written
+qa/tests/common/test_svg_plotter.cpp	SvgPlotter/MirroredFitToBoardUsesMirroredViewBox	not ported	SVG drawings are not written
 qa/tests/common/test_target3001_arc.cpp	Target3001Arc/SweepStaysWithinOneTurn	not ported	Importing other programs' files is a later plan
 qa/tests/common/test_target3001_fonts.cpp	Target3001Fonts/DinGlyphsFollowVendorAdvance	not ported	Importing other programs' files is a later plan
 qa/tests/common/test_template_fieldnames.cpp	TemplateFieldNames/MandatoryFieldsAreCaseInsensitive	ported	FieldNamesTest.fixedNamesAreTheSameInCapitals
@@ -3118,16 +3118,16 @@ qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3CanReadSchematicFil
 qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3GuessPluginType	not ported	Importing other programs' files is a later plan
 qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3CanReadSymbolLibrary	not ported	Importing other programs' files is a later plan
 qa/tests/eeschema/test_easyedapro_v3_plugin.cpp	/EasyEdaProV3EnumeratesAndLoadsSymbolLibrary	not ported	Importing other programs' files is a later plan
-qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/ItemGridClassification	not ported	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutBoundsIgnoreFields	not ported	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutPinsReportEveryPin	not ported	Snapping the pointer is up to the program around the kernel
+qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/ItemGridClassification	ported	SheetSnappingTest.eachKindOfItemHasItsGrid
+qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutBoundsIgnoreFields	ported	SheetSnappingTest.fieldsOfASymbolDoNotCountWhereItLinesUp
+qa/tests/eeschema/test_ee_grid_helper.cpp	EEGridHelperTest/SymbolLayoutPinsReportEveryPin	ported	SheetSnappingTest.symbolsLineUpByEachPin
 qa/tests/eeschema/test_ee_item.cpp	EeItem/Move	ported	TurningTest.moveThereAndBack
 qa/tests/eeschema/test_ee_item.cpp	EeItem/Rotate	ported	TurningTest.rotate
 qa/tests/eeschema/test_ee_item.cpp	EeItem/RotateTextRoundTrip	ported	TurningTest.rotate
 qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorHorizontally	ported	TurningTest.mirrorHorizontally
 qa/tests/eeschema/test_ee_item.cpp	EeItem/MirrorVertically	ported	TurningTest.mirrorVertically
-qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/ConstructionSnapKeepsTargetOfReplacedWire	not ported	Snapping the pointer is up to the program around the kernel
-qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/RetainedSnapKeepsTargetOfReplacedWire	not ported	Snapping the pointer is up to the program around the kernel
+qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/ConstructionSnapKeepsTargetOfReplacedWire	not ported	KiCad keeps pointers to wires that may be gone; here a sheet does not change and what was snapped to is known by its id
+qa/tests/eeschema/test_ee_snap_pipeline.cpp	EeSnapPipeline/RetainedSnapKeepsTargetOfReplacedWire	not ported	KiCad keeps pointers to wires that may be gone; here a sheet does not change and what was snapped to is known by its id
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/EmptyListYieldsNoConflicts	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/SingleSymbolWithoutUserFieldsYieldsNoConflicts	not ported	KiCad's fields table keeps edits aside; here each edit is a command
 qa/tests/eeschema/test_field_case_conflicts.cpp	FieldCaseConflicts/DifferentSymbolsWithCaseVariantsYieldNoConflicts	not ported	KiCad's fields table keeps edits aside; here each edit is a command
@@ -3194,7 +3194,7 @@ qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173PruningAfterPast
 qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173ClearAnnotationFieldCorruption	ported	KicadNumberingTest.issue20173ClearAnnotationFieldCorruption
 qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173FieldTextCorruption	ported	PastingTest.pastedItemsAreNewAndBelongToTheirSheetAlone
 qa/tests/eeschema/test_issue20173_paste_subsheet.cpp	/Issue20173SharedScreenInstances	ported	PastingTest.pastedSheetShowsTheSameFileWithOtherNumbers
-qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_WrongLibSymbolRevertsPinNumbers	ported	PastingTest.copiedLibrarySymbolStaysAsItWas
+qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_WrongLibSymbolRevertsPinNumbers	ported	PastingTest.pastedSymbolsKeepTheNumbersOfTheirPins
 qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_PastePrefersClipboardLibSymbol	ported	PastingTest.copiedLibrarySymbolStaysAsItWas
 qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue22162_PastePrefersClipboardPowerType	ported	PastingTest.copiedLibrarySymbolStaysAsItWas
 qa/tests/eeschema/test_issue21401_paste_pin_numbers.cpp	/Issue21401_FallsBackToDestinationWhenClipboardEmpty	ported	PastingTest.copiedLibrarySymbolStaysAsItWas
@@ -3295,8 +3295,8 @@ qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLos
 qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLoss/SourceDefaultsMatchSettingsDefaults	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/eeschema/test_issue24477_http_network_loss.cpp	Issue24477HttpNetworkLoss/ConnectionReportsInvalidEndpointOnNetworkLoss	not ported	Workspaces, Git, networks and accounts are application code
 qa/tests/eeschema/test_issue24606_derived_symbol_fields.cpp	DerivedSymbolUserFields/UnmodifiedInheritedFieldDetection	not ported	It is about rows of a dialog
-qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp	/SheetDNPEffectiveInSymbolFields	not ported	KiCad's fields table keeps edits aside; here each edit is a command
-qa/tests/eeschema/test_issue24760_plot_page_numbers.cpp	/Issue24760PlotPageNumbers	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp	/SheetDNPEffectiveInSymbolFields	ported	PartsListTest.aSheetThatIsNotFittedTakesItsPartsWithIt
+qa/tests/eeschema/test_issue24760_plot_page_numbers.cpp	/Issue24760PlotPageNumbers	ported	SchematicPdfTest.pagesThatHadOneNumberHaveDifferentOnes
 qa/tests/eeschema/test_issue24858_variant_persistence.cpp	Issue24858VariantPersistence/BaseValueSetCreatesNoEntry	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
 qa/tests/eeschema/test_issue24858_variant_persistence.cpp	Issue24858VariantPersistence/DiffLessEntryNotSerialized	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
 qa/tests/eeschema/test_issue24858_variant_persistence.cpp	Issue24858VariantPersistence/RealEntryStillSerialized	ported	VariantEditingTest.variantLikeTheDesignIsNotKept
@@ -3344,10 +3344,10 @@ qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BomNetlist
 qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BomNetlistDefaultVariantUnchanged	ported	KicadNetlistFilesTest.aListOfPartsFollowsTheVariantAndABoardDoesNot
 qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BoardExclusionFollowsCurrentVariant	ported	KicadNetlistFilesTest.whatAVariantLeavesOffTheBoardIsLeftOffThere
 qa/tests/eeschema/test_issue25119_bom_netlist_variant.cpp	/Issue25119_BoardNetlistKeepsBaseDesign	ported	KicadNetlistFilesTest.aListOfPartsFollowsTheVariantAndABoardDoesNot
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/LoadsEveryTopLevelSheet	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToPdf	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToItsOwnSvg	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsNewTopLevelSheetsToDistinctFiles	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/LoadsEveryTopLevelSheet	ported	SchematicPdfTest.everySheetAtTheTopHasItsPage
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToPdf	ported	SchematicPdfTest.everySheetAtTheTopHasItsPage
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsEveryTopLevelSheetToItsOwnSvg	not ported	SVG drawings are not written
+qa/tests/eeschema/test_issue25198_multi_top_level_plot.cpp	Issue25198MultiTopLevelPlot/PlotsNewTopLevelSheetsToDistinctFiles	not ported	SVG drawings are not written
 qa/tests/eeschema/test_issue25209_derived_body_styles.cpp	DerivedSymbolBodyStyles/BodyStylesResolveThroughParent	ported	SymbolContentTest.bodyStylesSurviveRoundTrip
 qa/tests/eeschema/test_issue25209_derived_body_styles.cpp	DerivedSymbolBodyStyles/UnitMetadataResolvesThroughParent	ported	SymbolContentTest.bodyStylesSurviveRoundTrip
 qa/tests/eeschema/test_issue25209_derived_body_styles.cpp	DerivedSymbolBodyStyles/BodyStylesSurviveRoundTrip	ported	SymbolContentTest.bodyStylesSurviveRoundTrip
@@ -4086,13 +4086,13 @@ qa/tests/eeschema/test_symbol_library_parse_error.cpp	SymbolLibraryParseError/Pa
 qa/tests/eeschema/test_symbol_library_parse_error.cpp	SymbolLibraryParseError/SaveAfterParseErrorIsPrevented	ported	SymbolLibraryFileTest.parseErrorSkipsCorruptSymbol
 qa/tests/eeschema/test_symbol_library_parse_error.cpp	SymbolLibraryParseError/CacheTracksParseErrorState	ported	SymbolLibraryFileTest.parseErrorSkipsCorruptSymbol
 qa/tests/eeschema/test_symbol_library_parse_error.cpp	SymbolLibraryParseError/RestoredLibraryReloadsAfterParseError	ported	SymbolLibraryFileTest.restoredLibraryReloadsAfterParseError
-qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsPins	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsRectangle	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsCircle	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsPolyline	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsText	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ComplexSymbol	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ViewBoxOrigin	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsPins	not ported	SVG drawings are not written
+qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsRectangle	not ported	SVG drawings are not written
+qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsCircle	not ported	SVG drawings are not written
+qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsPolyline	not ported	SVG drawings are not written
+qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ContainsText	not ported	SVG drawings are not written
+qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ComplexSymbol	not ported	SVG drawings are not written
+qa/tests/eeschema/test_symbol_svg_export.cpp	SymbolSvgExport/SvgExport_ViewBoxOrigin	not ported	SVG drawings are not written
 qa/tests/eeschema/test_unique_group_name.cpp	UniqueGroupNames/NullScreenReturnsBase	ported	PastingTest.namesAreFree
 qa/tests/eeschema/test_unique_group_name.cpp	UniqueGroupNames/FreeNameIsKept	ported	PastingTest.namesAreFree
 qa/tests/eeschema/test_unique_group_name.cpp	UniqueGroupNames/CollisionGetsSuffix	ported	PastingTest.namesAreFree
@@ -6012,53 +6012,53 @@ qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/MultilayerBoa
 qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/MultilayerBoardVias	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/GoodfetBoardLoad	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/pcb_io/geda/test_geda_pcb_import.cpp	GedaPcbImport/Scsi2sdBoardLoad	not ported	Importing other programs' files is a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581.cpp	Ipc2581Io/Issue18013_FlippedFootprintRotation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581PadHoleMatchesNcDrill	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581User10FeaturesHaveDeclaredLayer	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581LogicalNetUsesPackagePinName	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ViaProtectionUsesBoardDefaults	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/CompressedExportKeepsXmlAtArchiveRoot	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyIpcSectionSelectionFailsExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsPopulation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsAvlMpn	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcBackBlindDrillSpanUsesStackOrder	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcExportLeavesBoardStackupUntouched	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SurfaceFinishExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoSurfaceFinishExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RequiredSchemaCheckRejectsMissingXmllint	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationRejectsInvalidDocument	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/XmllintFailureWithoutStderrIsReported	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionB	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionC	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSchemaValidation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSuppressedReferences	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ComplexBoardExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/DegenerateTrackArcExportsAsLine	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TextBoxUsesDrawPosition	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SmdPadSolderMaskExport_Issue16658	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TentedThermalViaPadsDoNotOpenMask	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyRefDesProducesValidXml	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FlippedComponentRotation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ContentBomRef	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/KnockoutTextMultiContour_Issue23968	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SecondaryDrillPostMachiningSpecs	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityUsesDrillPosition	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityFullBoardSchema	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackdrillSpecEncoding	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ExposedPadPasteRespected_Issue24318	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/GrRectCornerRadius_Issue24754	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackOnlyMaskNoFrontOpening_Issue24753	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundRectMaskRadius_Issue24751	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/MultiLayerFootprintGraphic_Issue24752	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SolderMaskMarginExpandsMaskPrimitive_Issue24749	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidation_Issue25149	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoClosedOutline_Issue25149	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ProcessLayerViaPads_Issue25149	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundUnequalDrillHasPadstackHole	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotPostMachiningSpecRefs	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NpthMaskOnlyOpeningUsesAuthoredSize	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ComponentAndPartNamesStayInTheirOwnNamespaces	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ControlCharacterInFieldKeepsXmlWellFormed_Issue26218	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581.cpp	Ipc2581Io/Issue18013_FlippedFootprintRotation	ported	IpcFileTest.partsOnTheBackAreMirroredBeforeTheyAreTurned
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581PadHoleMatchesNcDrill	ported	IpcFileTest.holesOfPadsAreAsLargeAsTheDrillFilesHaveThem
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581User10FeaturesHaveDeclaredLayer	ported	IpcFileTest.allLayersThatHaveSomethingAreDeclared
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581LogicalNetUsesPackagePinName	ported	IpcFileTest.pinsWithoutANumberAreCalledAlikeEverywhere
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ViaProtectionUsesBoardDefaults	ported	IpcFileTest.viasAreProtectedAsTheBoardSaysWhereTheyDoNot
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/CompressedExportKeepsXmlAtArchiveRoot	not ported	An archive is packed by the module that packs all files
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyIpcSectionSelectionFailsExport	ported	IpcFileTest.aFileNeedsSomethingInIt
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsPopulation	ported	IpcFileTest.variantsDecideWhatIsFittedAndWhatItIs
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581VariantPropertySelectsAvlMpn	ported	IpcFileTest.variantsDecideWhatIsFittedAndWhatItIs
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcBackBlindDrillSpanUsesStackOrder	ported	IpcFileTest.blindHolesNameTheLayersThatTheyJoinInTheOrderOfTheBoard
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/IpcExportLeavesBoardStackupUntouched	not ported	A board is a plain value, which no export can change
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SurfaceFinishExport	ported	IpcFileTest.theFinishOfTheCopperIsALayerOfItsOwn
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoSurfaceFinishExport	ported	IpcFileTest.theFinishOfTheCopperIsALayerOfItsOwn
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RequiredSchemaCheckRejectsMissingXmllint	not ported	It is about KiCad's own test tools
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationRejectsInvalidDocument	ported	IpcSchemaTest.aFileWithSomethingElseInItIsNotValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/XmllintFailureWithoutStderrIsReported	not ported	It is about KiCad's own test tools
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionB	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidationVersionC	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSchemaValidation	ported	IpcSchemaTest.filesForEachPurposeAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FunctionModeSuppressedReferences	ported	IpcSchemaTest.filesWithFewSectionsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ComplexBoardExport	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/DegenerateTrackArcExportsAsLine	ported	IpcFileTest.anArcAsShortAsADotIsALine
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TextBoxUsesDrawPosition	ported	IpcFileTest.textBoxesAreDrawnWhereTheyAre
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SmdPadSolderMaskExport_Issue16658	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/TentedThermalViaPadsDoNotOpenMask	ported	IpcFileTest.onlyPadsWithAnOpeningAreOnTheMask
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/EmptyRefDesProducesValidXml	ported	IpcFileTest.partsWithoutAReferenceGetOne
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/FlippedComponentRotation	ported	IpcFileTest.partsOnTheBackAreMirroredBeforeTheyAreTurned
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ContentBomRef	ported	IpcFileTest.theContentNamesThePartsListAndTheVendors
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/KnockoutTextMultiContour_Issue23968	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SecondaryDrillPostMachiningSpecs	ported	IpcFileTest.countersinksAndCounterboresAreSpecifications
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityUsesDrillPosition	ported	IpcFileTest.aSlotIsWhereItsHoleIsAndNotItsPad
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotCavityFullBoardSchema	ported	IpcFileTest.aSlotIsWhereItsHoleIsAndNotItsPad
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackdrillSpecEncoding	ported	IpcFileTest.aBackdrillNamesTheLayerThatItMustNotCut
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ExposedPadPasteRespected_Issue24318	ported	IpcFileTest.onlyPadsWithAnOpeningAreOnTheMask
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/GrRectCornerRadius_Issue24754	ported	IpcFileTest.aRoundedRectangleKeepsItsCorners
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/BackOnlyMaskNoFrontOpening_Issue24753	ported	IpcFileTest.aPadOpenOnTheBackIsNotOnTheFrontMask
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundRectMaskRadius_Issue24751	ported	IpcFileTest.theMaskOfARoundedPadShrinksItsCorners
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/MultiLayerFootprintGraphic_Issue24752	ported	IpcFileTest.drawingsOfFootprintsAreOnAllTheirLayers
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SolderMaskMarginExpandsMaskPrimitive_Issue24749	ported	IpcFileTest.theMaskOfARoundPadGrowsWithItsMargin
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SchemaValidation_Issue25149	ported	IpcSchemaTest.filesOfManyBoardsAreValid
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NoClosedOutline_Issue25149	ported	IpcFileTest.aBoardWithoutAClosedOutlineHasNoProfile
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ProcessLayerViaPads_Issue25149	ported	IpcFileTest.protectedViasAreDrawnWhereTheyAre
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/RoundUnequalDrillHasPadstackHole	ported	IpcFileTest.aHoleTallerThanWideIsAsLargeAsTheDrill
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/SlotPostMachiningSpecRefs	ported	IpcFileTest.slotsAreMachinedToo
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/NpthMaskOnlyOpeningUsesAuthoredSize	ported	IpcFileTest.anOpeningAroundABareHoleIsAsLargeAsItWasDrawn
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/Ipc2581ComponentAndPartNamesStayInTheirOwnNamespaces	ported	IpcFileTest.componentsAreNamedApartFromWhatTheyAre
+qa/tests/pcbnew/pcb_io/ipc2581/test_ipc2581_export.cpp	Ipc2581Export/ControlCharacterInFieldKeepsXmlWellFormed_Issue26218	ported	IpcFileTest.charactersThatNoFileCanHoldAreLeftOut
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/Issue19775_ZoneLayerWildcards	ported	SaveBoardTest.filledZonesKeepWhatIsOnEachLayer
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/Issue23125_EmptyZoneDiscarded	ported	SaveBoardTest.zonesWithoutAnOutlineAreLeftOut
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/CoincidentDrawingsSurviveSave	ported	SaveBoardTest.itemsAtOnePlaceAreAllKept
@@ -6087,34 +6087,34 @@ qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/StackupNotS
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/LegacyModuleFileImports	ported	SaveBoardTest.legacyFilesOfOneModuleAreRead
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/Issue25820_PadRepeatedNetAssignment	ported	SaveBoardTest.theLastNetOfAPadCounts
 qa/tests/pcbnew/pcb_io/kicad_sexpr/test_kicad_sexpr.cpp	KiCadSexprIO/HeadlessSaveToMissingLibraryThrows	not ported	About folders and their cache. The kernel reads and writes single files that the host gives it
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/FabComponentRowUsesSavedVariantFields	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/FabTestPointsKeepSavedBoardViaOrder	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/FabAnonymousNetNamesFollowSavedNetCodes	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbPadUsageOptionOrderMatchesSpec	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbFiducialPadUsage	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbTestPointFeatureAndCadnetFlag	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbConnectedViaIsCadnetMidpoint	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbPressFitUsesDrillToolComponentAndPinRoles	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbUnnumberedNpthUsesToolingHoleRole	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbMicroviasUseLaserAttributesAndTools	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbNpthPressFitNeverUsesPressFitTool	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbStepBoardThicknessMatchesDefaultStackup	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbCopperWeightFollowsOutputUnits	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbLayerMaterialHasUserAttributeDeclaration	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbBackdrillStopLayerFollowsMustCutCopper	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbViaGeometryNameIsUniquePerDrillSpan	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbViaGeometryNameIsOneNamePerPadstack	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_netlist.cpp	/ODBNetlistCoordinatesMatchFeatures	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbCopperLayerTypesFollowBoardSetup	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbRoutLayerCarriesEveryIsland	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbPlatedEdgesAreRoutPlated	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbMaskPasteSilkReferenceCopper	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbLayerTypeOverrides	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbMatrixIdsAreUnique	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbSlotsStayOnDrillAndGainRoutChains	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbApiKitchenSinkMatrixReferencesResolve	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbRoutDoesNotInferMissingBoardOutline	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbCollidingLayerNamesKeepMatrixReferences	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/FabComponentRowUsesSavedVariantFields	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/FabTestPointsKeepSavedBoardViaOrder	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/FabAnonymousNetNamesFollowSavedNetCodes	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbPadUsageOptionOrderMatchesSpec	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbFiducialPadUsage	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbTestPointFeatureAndCadnetFlag	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbConnectedViaIsCadnetMidpoint	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbPressFitUsesDrillToolComponentAndPinRoles	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbUnnumberedNpthUsesToolingHoleRole	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbMicroviasUseLaserAttributesAndTools	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbNpthPressFitNeverUsesPressFitTool	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbStepBoardThicknessMatchesDefaultStackup	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbCopperWeightFollowsOutputUnits	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbLayerMaterialHasUserAttributeDeclaration	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbBackdrillStopLayerFollowsMustCutCopper	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbViaGeometryNameIsUniquePerDrillSpan	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_attributes.cpp	OdbAttributesTests/OdbViaGeometryNameIsOneNamePerPadstack	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_netlist.cpp	/ODBNetlistCoordinatesMatchFeatures	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbCopperLayerTypesFollowBoardSetup	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbRoutLayerCarriesEveryIsland	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbPlatedEdgesAreRoutPlated	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbMaskPasteSilkReferenceCopper	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbLayerTypeOverrides	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbMatrixIdsAreUnique	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbSlotsStayOnDrillAndGainRoutChains	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbApiKitchenSinkMatrixReferencesResolve	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbRoutDoesNotInferMissingBoardOutline	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/pcb_io/odbpp/test_odbpp_rout.cpp	/OdbCollidingLayerNamesKeepMatrixReferences	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
 qa/tests/pcbnew/pcb_io/pads/test_pads_arc_structures.cpp	PadsArcStructures/ArcPoint_DefaultConstruction	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/pcb_io/pads/test_pads_arc_structures.cpp	PadsArcStructures/ArcPoint_LineConstruction	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/pcb_io/pads/test_pads_arc_structures.cpp	PadsArcStructures/ArcPoint_ArcConstruction	not ported	Importing other programs' files is a later plan
@@ -6356,7 +6356,7 @@ qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodePositioningAlignment	ported	B
 qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeTextVariableExpansion	ported	BarcodesTest.variablesAreInTheCode
 qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeUndefinedVariable	ported	BarcodesTest.namesOfUnknownVariablesAreInCodesThatCanHoldThem
 qa/tests/pcbnew/test_barcode_load_save.cpp	/BarcodeCode39UndefinedVariable	ported	BarcodesTest.namesOfUnknownVariablesAreInCodesThatCanHoldThem
-qa/tests/pcbnew/test_bbox_3d.cpp	BBox3D/MaxDimensionUsesLongestAxis	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_bbox_3d.cpp	BBox3D/MaxDimensionUsesLongestAxis	not ported	About the renderer, which is not ported
 qa/tests/pcbnew/test_block_drag_capability.cpp	BlockDragCapabilityTests/RouterItemsInBoardEditor	ported	DragKindsTest.theRouterDragsTracksAndFootprintsOfABoard
 qa/tests/pcbnew/test_block_drag_capability.cpp	BlockDragCapabilityTests/FootprintHolderHasNoRouter	ported	DragKindsTest.nothingIsRoutedInAFootprintThatIsEdited
 qa/tests/pcbnew/test_block_drag_capability.cpp	BlockDragCapabilityTests/ShapeKindsSplitDeformableFromRigid	ported	DragKindsTest.shapesWithStraightSidesChangeTheirForm
@@ -6664,26 +6664,26 @@ qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/DrillCompareStrictWeak
 qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/DrillCompareStrictWeakOrderingViaPad	not ported	A report of what a board has is for the frontend to write
 qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/FormatReportWithDensity	not ported	A report of what a board has is for the frontend to write
 qa/tests/pcbnew/test_board_statistics.cpp	BoardStatistics/FormatJsonWithDensity	not ported	A report of what a board has is for the frontend to write
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillBoardDefaultsCreateProtectionFiles	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/ExcellonToolAttributesUseGerberDrillFunctions	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberPadBackdrillUsesBackDrillFunction	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberNpthHolesUseMechanicalDrillFunction	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberBackdrillDoesNotInheritViaProtection	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/BackdrillCamOutputs	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/FrontAndBackBackdrillCamOutputs	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DualBackdrillSameViaCamOutputs	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/PadBackdrillCamOutputs	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OffStackPadBackdrillIsSkipped	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillPrecision	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillFileLayerOrderInFilename	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportNullReporter	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportWithTools	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledRectangleOnSilk	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpDegenerateTrackArc	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleAnnulus	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleWithoutHole	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpPlatedSlotDrill	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportBackdrillHoleCount	not ported	Fabrication files are not written yet
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillBoardDefaultsCreateProtectionFiles	ported	DrillFilesTest.boardDefaultsMakeProtectionFiles
+qa/tests/pcbnew/test_cam_backdrill.cpp	/ExcellonToolAttributesUseGerberDrillFunctions	ported	DrillFilesTest.excellonToolsHaveTheFunctionsOfGerberDrills
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberPadBackdrillUsesBackDrillFunction	ported	DrillFilesTest.widenedPadsAreBackDrills
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberNpthHolesUseMechanicalDrillFunction	ported	DrillFilesTest.bareHolesAreMechanical
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberBackdrillDoesNotInheritViaProtection	ported	DrillFilesTest.widerHolesAreNotProtectedAsTheirViasAre
+qa/tests/pcbnew/test_cam_backdrill.cpp	/BackdrillCamOutputs	ported	DrillFilesTest.backDrillsHaveFilesOfTheirOwn
+qa/tests/pcbnew/test_cam_backdrill.cpp	/FrontAndBackBackdrillCamOutputs	ported	DrillFilesTest.backDrillsComeFromBothSides
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DualBackdrillSameViaCamOutputs	ported	DrillFilesTest.backDrillsComeFromBothSides
+qa/tests/pcbnew/test_cam_backdrill.cpp	/PadBackdrillCamOutputs	ported	DrillFilesTest.padsAndViasShareABackDrillFile
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OffStackPadBackdrillIsSkipped	ported	DrillFilesTest.backDrillsToLayersThatAreNotThereAreLeftOut
+qa/tests/pcbnew/test_cam_backdrill.cpp	/GerberDrillPrecision	ported	DrillFilesTest.gerberDrillsHaveTheDigitsAskedFor
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillFileLayerOrderInFilename	ported	DrillFilesTest.layersInFileNamesGoFromTheTop
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportNullReporter	ported	DrillFilesTest.aReportCountsTheHoles
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportWithTools	ported	DrillFilesTest.aReportCountsTheHoles
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledRectangleOnSilk	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpDegenerateTrackArc	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleAnnulus	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpUnfilledCircleWithoutHole	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_cam_backdrill.cpp	/OdbPpPlatedSlotDrill	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_cam_backdrill.cpp	/DrillReportBackdrillHoleCount	ported	DrillFilesTest.aReportCountsBackDrillsOnTheirOwn
 qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_ArcStartsAtPadCenter	ported	RouteMeterTest.curvesAreMadeStraightInTheirPad
 qa/tests/pcbnew/test_clip_line_to_pad.cpp	ClipLineToPad/Issue22612_TwoArcsFromPadCenter	ported	RouteMeterTest.curvesAreMadeStraightInTheirPad
 qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/StraightTrace_ForwardBackwardAgree	ported	RouteMeterTest.linesAreMadeStraightInTheirViaAsInAPad
@@ -6692,10 +6692,10 @@ qa/tests/pcbnew/test_clip_line_to_via.cpp	ClipLineToVia/Merge_DoesNotDropArcLeng
 qa/tests/pcbnew/test_clipboard_group.cpp	ClipboardGroup/CopyPasteGroupPreservesMembership	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_clipboard_group.cpp	ClipboardGroup/CopyPasteNestedGroupPreservesMembership	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_clipboard_group.cpp	ClipboardFootprint/CopyPasteLoneFootprintKeepsBody	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/GencadEmitsShapePerLayer	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/SpecctraEmitsShapePerLayer	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/HyperlynxEmitsShapePerLayer	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/HyperlynxOmitsDrillOnSmdPadstacks	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/GencadEmitsShapePerLayer	not ported	GenCAD, Specctra and Hyperlynx files are not written
+qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/SpecctraEmitsShapePerLayer	not ported	GenCAD, Specctra and Hyperlynx files are not written
+qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/HyperlynxEmitsShapePerLayer	not ported	GenCAD, Specctra and Hyperlynx files are not written
+qa/tests/pcbnew/test_complex_padstack_export.cpp	ComplexPadstackExport/HyperlynxOmitsDrillOnSmdPadstacks	not ported	GenCAD, Specctra and Hyperlynx files are not written
 qa/tests/pcbnew/test_component_classes.cpp	/ComponentClasses	ported	BoardOpeningTest.footprintsGetTheClassesTheProjectAssigns
 qa/tests/pcbnew/test_component_classes.cpp	/FinishNetlistUpdateClearsDeletedClassPointers	not ported	About pointers to classes. A footprint of the kernel holds the names of its classes
 qa/tests/pcbnew/test_component_classes.cpp	/FinishNetlistUpdatePreservesActiveClassPointers	not ported	About pointers to classes. A footprint of the kernel holds the names of its classes
@@ -6730,8 +6730,8 @@ qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundT
 qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/RotatedPadSizeRoundTripStable	ported	SaveItemsTest.partsOfTurnedFootprints
 qa/tests/pcbnew/test_custom_pad_primitive_roundtrip.cpp	CustomPadPrimitiveRoundTrip/PadSizeScalesAlongFootprintAxisRegardlessOfPadOrientation	ported	FormsTest.padsGrowAlongTheAxesOfTheirFootprint
 qa/tests/pcbnew/test_custom_property_roundtrip.cpp	CustomPropertyRoundTrip/EveryBoardItemKeepsItsCustomProperty	ported	SaveItemsTest.ownPropertiesOfAllItems
-qa/tests/pcbnew/test_d356_export.cpp	/ExportD356MidpointFlag	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_d356_export.cpp	/ExportD356BlindVias	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_d356_export.cpp	/ExportD356MidpointFlag	ported	TestNetlistTest.onlyWhatHasAPinIsAnEndOfItsNet
+qa/tests/pcbnew/test_d356_export.cpp	/ExportD356BlindVias	ported	TestNetlistTest.aBlindViaSaysWhichLayersItJoins
 qa/tests/pcbnew/test_diff_canvas_context.cpp	PcbDiffCanvasContext/ForcedPainterColorIgnoresPcbLayerColors	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_diff_canvas_context.cpp	PcbDiffCanvasContext/CollectorIncludesFootprintChildren	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_dimension_zero_suppression.cpp	/DimensionZeroSuppressionPreservesIntegerMagnitude	ported	FormsTest.zeroesOfWholeMeasuresAreNotDropped
@@ -6768,40 +6768,40 @@ qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFile
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesDecodeEncodedOnlyAttachmentsWithoutMutatingSource	not ported	Files are written in KiCad's current format only
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRejectMalformedEncodedOnlyAttachments	not ported	Files are written in KiCad's current format only
 qa/tests/pcbnew/test_downgrade_oracle.cpp	DowngradeOracle/HistoricalEmbeddedFilesRestoreCommittedWorksheetChecksums	not ported	Files are written in KiCad's current format only
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupsHolesBySizeAndPlating	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DoubleClickSelectsOriginalRowAfterDisambiguation	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsCellIdentity	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/AChartFollowsTheBoardWithoutBeingAsked	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HolesReportTheDrillSymbolLayerOfAMap	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitAtItsMarksAndNowhereElse	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIgnoresRotateAndFlipsOnlyItsLayer	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapWithoutABoardIsUsableAndFlippable	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitOnItsOutlineWhenTheBoardHasNoHoles	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapOwnsItsSymbolSizeAndOnlyExposesOffsets	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesCloneSwapAndProtobuf	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesBoardFileRoundTrip	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HoleViewBoundsIncludeDisplacedMapSymbols	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapBoardOutlineFollowsItsOffset	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/SpanChoiceRoundTripsThroughTheBoardSpans	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartCellTextIsNotUserEditableButItsFormattingIs	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/OnlyHolesCarryTheDrillSymbolMargin	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MovingAMapUpdatesTheHoleViewBounds	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingSurvivesARebuild	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsAdded	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsRemoved	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowsKeepSeparateCellsWhenARebuildReordersThem	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowKeysSurviveABoardFileRoundTrip	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartIsVisitedOnceWhenBothTypesAreScanned	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/FreshChartIsBuiltAtTheOrigin	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsChartPosition	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CloneAndSwapPreserveChartSettings	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/EverySymbolResolvesWithoutAChart	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HandFormattedCellsSurviveABoardFileRoundTrip	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DefaultColumnHeadingsSurviveBeingLeftOutOfTheFile	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RouterSyncSkipsDrillMaps	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DrillMapShapeMatchesHitTest	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupDuplicateSkipsDrillMaps	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapLayerPropertyKeepsTheMapOnADocumentationLayer	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupsHolesBySizeAndPlating	ported	BoardTablesTest.holesAreGroupedBySizeAndPlating
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DoubleClickSelectsOriginalRowAfterDisambiguation	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsCellIdentity	ported	BoardTablesTest.cellsStayTheSameCells
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/AChartFollowsTheBoardWithoutBeingAsked	ported	BoardTablesTest.aTableFollowsTheBoard
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HolesReportTheDrillSymbolLayerOfAMap	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitAtItsMarksAndNowhereElse	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIgnoresRotateAndFlipsOnlyItsLayer	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapWithoutABoardIsUsableAndFlippable	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapIsHitOnItsOutlineWhenTheBoardHasNoHoles	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapOwnsItsSymbolSizeAndOnlyExposesOffsets	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesCloneSwapAndProtobuf	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapSymbolSizeSurvivesBoardFileRoundTrip	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HoleViewBoundsIncludeDisplacedMapSymbols	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapBoardOutlineFollowsItsOffset	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/SpanChoiceRoundTripsThroughTheBoardSpans	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartCellTextIsNotUserEditableButItsFormattingIs	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/OnlyHolesCarryTheDrillSymbolMargin	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MovingAMapUpdatesTheHoleViewBounds	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingSurvivesARebuild	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsAdded	ported	BoardTablesTest.looksFollowTheGroupAndNotTheRow
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CellFormattingFollowsItsGroupWhenAGroupIsRemoved	ported	BoardTablesTest.looksFollowTheGroupAndNotTheRow
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowsKeepSeparateCellsWhenARebuildReordersThem	ported	BoardTablesTest.cellsStayTheSameCells
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RowKeysSurviveABoardFileRoundTrip	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/ChartIsVisitedOnceWhenBothTypesAreScanned	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/FreshChartIsBuiltAtTheOrigin	ported	BoardTablesTest.aTableIsWhereItIsPut
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RebuildKeepsChartPosition	ported	BoardTablesTest.aTableIsWhereItIsPut
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/CloneAndSwapPreserveChartSettings	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/EverySymbolResolvesWithoutAChart	ported	BoardTablesTest.aMapMarksEveryHoleWithoutAChart
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/HandFormattedCellsSurviveABoardFileRoundTrip	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DefaultColumnHeadingsSurviveBeingLeftOutOfTheFile	ported	BoardTablesTest.looksAndKeysOutliveAFile
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/RouterSyncSkipsDrillMaps	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/DrillMapShapeMatchesHitTest	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/GroupDuplicateSkipsDrillMaps	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
+qa/tests/pcbnew/test_drill_chart.cpp	DrillChart/MapLayerPropertyKeepsTheMapOnADocumentationLayer	not ported	About how the program selects, shows, copies and sends drill charts and drill maps
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/ClosedEllipseRoundTrip	ported	SaveItemsTest.ellipses
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseArcRoundTrip	ported	SaveItemsTest.ellipses
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseStrokeAndFillRoundTrip	ported	SaveItemsTest.ellipses
@@ -6816,20 +6816,20 @@ qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseArcWrapAround
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseArcNegativeStartAngleRoundTrip	ported	SaveItemsTest.ellipses
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseOnEdgeCutsRoundTrip	ported	SaveItemsTest.ellipses
 qa/tests/pcbnew/test_ellipse_roundtrip.cpp	EllipseRoundTrip/EllipseOnBackCopperRoundTrip	ported	SaveItemsTest.ellipses
-qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/SavedBoardDropsExtractedPayloads	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/UndoRestoresBoardOnlyPayloads	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/KeepsPayloadsStillInUse	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/VrmlAvoidsUnrelatedStep	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/VrmlKeepsSubstituteOrder	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/ExtractionAvoidsOtherLinks	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/SavedBoardDropsExtractedPayloads	not ported	Models that a design holds are given to the export as they are, without files on disk
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/UndoRestoresBoardOnlyPayloads	not ported	Models that a design holds are given to the export as they are, without files on disk
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/KeepsPayloadsStillInUse	not ported	Models that a design holds are given to the export as they are, without files on disk
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/VrmlAvoidsUnrelatedStep	not ported	Models that a design holds are given to the export as they are, without files on disk
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/VrmlKeepsSubstituteOrder	not ported	Models that a design holds are given to the export as they are, without files on disk
+qa/tests/pcbnew/test_embedded_model_extractor.cpp	EmbeddedModelExtractor/ExtractionAvoidsOtherLinks	not ported	Models that a design holds are given to the export as they are, without files on disk
 qa/tests/pcbnew/test_exchange_pad_changes.cpp	ExchangePadChanges/PadMoveIsCounted	ported	AlignmentTest.padsThatMoveAreCounted
 qa/tests/pcbnew/test_exchange_pad_changes.cpp	ExchangePadChanges/SharedPadNumbersPairByPosition	ported	AlignmentTest.padsOfOneNumberArePairedByTheirPlaces
 qa/tests/pcbnew/test_extruded_body_load_save.cpp	ExtrudedBodyLoadSave/FullRoundTrip	ported	SaveItemsTest.extrudedModels
 qa/tests/pcbnew/test_extruded_body_load_save.cpp	ExtrudedBodyLoadSave/DefaultsRoundTrip	ported	SaveItemsTest.extrudedModels
 qa/tests/pcbnew/test_extruded_body_load_save.cpp	ExtrudedBodyLoadSave/NoExtrudedBodyRoundTrip	ported	SaveItemsTest.extrudedModels
-qa/tests/pcbnew/test_fab_pad_geometry.cpp	/FabPadLayerMatchesPlotterOnRealBoards	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_fab_pin.cpp	/FabPinRoles	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_fab_stackup.cpp	/FabStackupSnapshotsRealBoard	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_fab_pad_geometry.cpp	/FabPadLayerMatchesPlotterOnRealBoards	not ported	All exports take the outline of a pad from one place
+qa/tests/pcbnew/test_fab_pin.cpp	/FabPinRoles	ported	IpcFileTest.everyPinOfAPackageHasItsOwnName
+qa/tests/pcbnew/test_fab_stackup.cpp	/FabStackupSnapshotsRealBoard	not ported	A stackup is a plain value, which no export can change
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/UntouchedMissingPresetFieldRemainsAbsent	not ported	It tests the window with the table of fields
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExplicitEmptyValueCreatesField	not ported	It tests the window with the table of fields
 qa/tests/pcbnew/test_fields_table_presence.cpp	FootprintFieldsTablePresence/ExistingEmptyFieldCanBeCleared	not ported	It tests the window with the table of fields
@@ -7090,16 +7090,16 @@ qa/tests/pcbnew/test_fp_lib_differ.cpp	FpLibDiffer/EnumerationStopsOnceCancelled
 qa/tests/pcbnew/test_fp_lib_differ.cpp	FpLibDiffer/DiffReportsWhilePairingOneFootprintsPads	not ported	Comparing and merging versions of a design is application code
 qa/tests/pcbnew/test_fp_lib_load_save.cpp	/FpLibLoadSave	not ported	About KiCad's projects and folders. The host gives the kernel the files
 qa/tests/pcbnew/test_fp_lib_load_save.cpp	/FpLibIsWritableWithUnreadableFootprint	not ported	About KiCad's projects and folders. The host gives the kernel the files
-qa/tests/pcbnew/test_gencad_export.cpp	/ExportGencadWithFilename	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_gencad_export.cpp	/ExportGencadWithFilename	not ported	GenCAD files are not written
 qa/tests/pcbnew/test_generator_load_save.cpp	/GeneratorLoading	ported	SaveBoardTest.savingAgainChangesNothing
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/BadGlbHasOddLinesCount	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/GoodGlbHasNoOddLinesCount	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbCorrectsBadFile	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbDoesNotModifyGoodFile	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbClonesSharedAccessor	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbDropsSingleIndexLine	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbBailsOnLoneSingleIndexLine	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbRejectsTruncatedFile	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/BadGlbHasOddLinesCount	not ported	GLB files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/GoodGlbHasNoOddLinesCount	not ported	GLB files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbCorrectsBadFile	not ported	GLB files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbDoesNotModifyGoodFile	not ported	GLB files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbClonesSharedAccessor	not ported	GLB files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbDropsSingleIndexLine	not ported	GLB files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbBailsOnLoneSingleIndexLine	not ported	GLB files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_glb_utils.cpp	GlbUtils/FixGlbRejectsTruncatedFile	not ported	GLB files are not written; STEP has the board as a body
 qa/tests/pcbnew/test_graphic_extend.cpp	GraphicExtend/ExtendsSelectedLineEndToFiniteLineBoundary	ported	ShapeTrimmingTest.linesAreDrawnOutToWhatIsNearestAhead
 qa/tests/pcbnew/test_graphic_extend.cpp	GraphicExtend/ExtendsSelectedLineStartInOppositeDirection	ported	ShapeTrimmingTest.linesAreDrawnOutToWhatIsNearestAhead
 qa/tests/pcbnew/test_graphic_extend.cpp	GraphicExtend/ChoosesNearestPositiveIntersection	ported	ShapeTrimmingTest.linesAreDrawnOutToWhatIsNearestAhead
@@ -7178,8 +7178,8 @@ qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/ProjectSnapshotCarr
 qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/ProjectSaveStillWritesAfterSnapshot	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/ProjectSnapshotDoesNotDirtyACleanProject	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_history_autosave.cpp	PcbHistoryAutosave/ProjectSnapshotTracksRulesAndLibTables	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/pcbnew/test_idf_export.cpp	IdfExport/FootprintCutoutIsExported	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_idf_export.cpp	IdfExport/RotatedPolygonCutoutIsExported	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_idf_export.cpp	IdfExport/FootprintCutoutIsExported	not ported	IDF files are not written; STEP has the board as a body
+qa/tests/pcbnew/test_idf_export.cpp	IdfExport/RotatedPolygonCutoutIsExported	not ported	IDF files are not written; STEP has the board as a body
 qa/tests/pcbnew/test_import_design_rules.cpp	ImportDesignRules/NamelessBoardWritesNothing	not ported	Folders of libraries and their caches belong to the host
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/RenamePreservesConnectedItemsAndBothNetIndexes	not ported	Importing other programs' files is a later plan
 qa/tests/pcbnew/test_import_net_names.cpp	ImportedNetNames/FootprintFieldsAreFilledNotOverwritten	not ported	Importing other programs' files is a later plan
@@ -7204,12 +7204,12 @@ qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFootprintPinsGroup	ported	P
 qa/tests/pcbnew/test_issue24901.cpp	Issue24901/LockedFieldDoesNotPinGroupHoldingFootprint	ported	PinCountTest.lockedMembersHoldAGroupButNotAFootprint
 qa/tests/pcbnew/test_issue24967.cpp	Issue24967/ExpansionStaysInsideEnteredGroup	not ported	what a click on the screen selects is the frontend's
 qa/tests/pcbnew/test_issue24967.cpp	Issue24967/ExpansionFromOutsideLeavesGroupIntact	not ported	what a click on the screen selects is the frontend's
-qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberFormatSupportsPopulationFilters	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberPlaceFileHonorsExclusions	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_issue25010.cpp	Issue25010/NegateBottomXMirrorsRotation	not ported	Fabrication files are not written yet
-qa/tests/pcbnew/test_issue25074_odb_knockout_textbox.cpp	/OdbKnockoutTextboxExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDashedLineHasGaps	not ported	The renderer breaks lines into dashes
-qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDottedLineIsEvenlySpaced	not ported	The renderer breaks lines into dashes
+qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberFormatSupportsPopulationFilters	not ported	It is about the boxes of a dialog
+qa/tests/pcbnew/test_issue25010.cpp	Issue25010/GerberPlaceFileHonorsExclusions	ported	PlacementFileTest.gerberPlacementLeavesOutTheSameParts
+qa/tests/pcbnew/test_issue25010.cpp	Issue25010/NegateBottomXMirrorsRotation	ported	PlacementFileTest.partsSeenFromBehindTurnTheOtherWay
+qa/tests/pcbnew/test_issue25074_odb_knockout_textbox.cpp	/OdbKnockoutTextboxExport	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDashedLineHasGaps	ported	DashesTest.aDashedCurveHasGaps
+qa/tests/pcbnew/test_issue25110_bezier_line_style.cpp	Issue25110/BezierDottedLineIsEvenlySpaced	ported	DashesTest.theDotsOfACurveAreEvenlySpaced
 qa/tests/pcbnew/test_issue25474.cpp	Issue25474/PadsCopperShapeConnectsPad	not ported	Files of PADS are not read
 qa/tests/pcbnew/test_issue25521.cpp	Issue25521/ZoneManagerKeepsZoneNames	not ported	It tests a dialog
 qa/tests/pcbnew/test_issue25621_via_flashing_contact_layer.cpp	ViaFlashingContactLayer/ViaTouchingPadOnFrontOnlyHasNoInnerRings	ported	RingTest.viaOnTheWideFrontOfAPadHasNoInnerRings
@@ -7345,9 +7345,9 @@ qa/tests/pcbnew/test_net_classes_diff_merge.cpp	NetClassesDiffMerge/ApplierTakeT
 qa/tests/pcbnew/test_netlist_group_instances.cpp	NetlistGroupInstances/InstancePathMembersResolvePerInstance	ported	BoardUpdateTest.eachUseOfASheetHasItsOwnGroup
 qa/tests/pcbnew/test_netlist_group_instances.cpp	NetlistGroupInstances/GroupUuidsAreDeterministic	ported	BoardUpdateTest.eachUseOfASheetHasItsOwnGroup
 qa/tests/pcbnew/test_netlist_group_instances.cpp	NetlistGroupInstances/BareUuidMembersStillResolve	ported	BoardUpdateTest.groupsAreTakenOverWithinEachOther
-qa/tests/pcbnew/test_odb_dimension_export.cpp	/OdbDimensionExport	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_odb_drill_tools.cpp	/OdbNonPlatedDrillTools	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_odb_soldermask_shape_export.cpp	/OdbSolderMaskShapeExport	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_odb_dimension_export.cpp	/OdbDimensionExport	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_odb_drill_tools.cpp	/OdbNonPlatedDrillTools	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
+qa/tests/pcbnew/test_odb_soldermask_shape_export.cpp	/OdbSolderMaskShapeExport	not ported	ODB++ files are not written; IPC-2581 is the one file with all data
 qa/tests/pcbnew/test_pad_check.cpp	PadCheck/PadCheckCases	ported	PadCheckTest.layersHaveToSuitTheKindOfAPad
 qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyPadWithHole	ported	PadCheckTest.copperAloneHasNoHole
 qa/tests/pcbnew/test_pad_check.cpp	PadCheck/CopperOnlyInnerPadNeedsCustomStackup	ported	PadCheckTest.copperOnAnInnerLayerNeedsLayersOfItsOwn
@@ -7465,27 +7465,27 @@ qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationDoesNotCrash	
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/CardinalRotationsRoundTrip	ported	FormsTest.aTextBoxTurnedBackIsAsBefore
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/NonCardinalRotationKeepsLibShapeRectangle	ported	FormsTest.aTextBoxTurnedBackIsAsBefore
 qa/tests/pcbnew/test_pcb_textbox.cpp	PcbTextbox/EmptyKnockoutPlotsTheBox	ported	FormsTest.aTextBoxCutOutWithoutTextIsTheBox
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentOutputPath	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentTrailingDisabledLayers	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFrontPageBookmarksOnlyFrontFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBackPageBookmarksOnlyBackFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBoardOutlinePageBookmarksNoFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFabPageSkipsHiddenDoNotPopulateFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfInnerLayerPageSkipsSurfaceMountFootprints	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/NoDrillFlashesOnEdgeCuts	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/DrillMarksPlottedOnEdgeCutsSvg	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/NoDrillMarksOnGerberFromStoredOptions	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_footprint_scaled_text.cpp	PlotFootprintScaledText/ScaledFootprintReferencePlotsScaled	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_footprint_scaled_text.cpp	PlotFootprintScaledText/ScaledFootprintGraphicTextPlotsScaled	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentOutputPath	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfSingleDocumentTrailingDisabledLayers	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFrontPageBookmarksOnlyFrontFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBackPageBookmarksOnlyBackFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfBoardOutlinePageBookmarksNoFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfFabPageSkipsHiddenDoNotPopulateFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_pdf_output_path.cpp	PdfOutputPath/ExportPdfInnerLayerPageSkipsSurfaceMountFootprints	not ported	Where files go on disk is up to the program that writes them
+qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/NoDrillFlashesOnEdgeCuts	ported	GerberFilesTest.theOutlineHasNoHolesFlashedIntoIt
+qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/DrillMarksPlottedOnEdgeCutsSvg	not ported	SVG drawings are not written
+qa/tests/pcbnew/test_plot_edge_cuts_drill_marks.cpp	PlotEdgeCutsDrillMarks/NoDrillMarksOnGerberFromStoredOptions	ported	GerberFilesTest.theOutlineHasNoHolesFlashedIntoIt
+qa/tests/pcbnew/test_plot_footprint_scaled_text.cpp	PlotFootprintScaledText/ScaledFootprintReferencePlotsScaled	ported	GerberFilesTest.textsOfAScaledFootprintAreScaled
+qa/tests/pcbnew/test_plot_footprint_scaled_text.cpp	PlotFootprintScaledText/ScaledFootprintGraphicTextPlotsScaled	ported	GerberFilesTest.textsOfAScaledFootprintAreScaled
 qa/tests/pcbnew/test_plot_job_color_theme.cpp	PlotJobColorTheme/ThemeNamedByDisplayNameIsNotReportedMissing	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_plot_job_color_theme.cpp	PlotJobColorTheme/UnknownThemeIsReportedMissing	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_plot_job_color_theme.cpp	PlotJobColorTheme/UnknownThemeIsNotReportedInBlackAndWhite	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_plot_job_layers.cpp	PlotJobLayers/JobDialogKeepsOnlyShownLayers	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
 qa/tests/pcbnew/test_plot_job_layers.cpp	PlotJobLayers/AllCopperLayersSurviveSmallerBoard	not ported	Settings, projects, jobs, history, clipboard and files on disk are application code
-qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/RoundRectMaskMatchesInflatedOutline	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/RoundRectGerberMaskApertureHasCorrectRadius	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/PthPadKeepsMaskOpeningWhenCopperRemoved	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/CustomPadstackCustomPadMaskCoversAggregate	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/RoundRectMaskMatchesInflatedOutline	ported	GerberFilesTest.theMaskOfARoundedPadGrowsItsCorners
+qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/RoundRectGerberMaskApertureHasCorrectRadius	ported	GerberFilesTest.theMaskOfARoundedPadGrowsItsCorners
+qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/PthPadKeepsMaskOpeningWhenCopperRemoved	ported	GerberFilesTest.aPadWithoutCopperOnALayerKeepsItsMaskOpening
+qa/tests/pcbnew/test_plot_pad_mask.cpp	PlotPadMask/CustomPadstackCustomPadMaskCoversAggregate	ported	GerberFilesTest.theMaskOfACustomPadCoversAllOfIt
 qa/tests/pcbnew/test_pns_basics.cpp	/PNSShoveOwnsRootLineHistory	not ported	Who frees memory is not a question in Kotlin
 qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaStackHopIsRoutableButLocked	ported	BoardWorldTest.viasOfAStackTakeRoutesButStay
 qa/tests/pcbnew/test_pns_basics.cpp	/PNSViaStackHopIsAnObstacle	ported	BoardWorldTest.viasOfAStackAreInTheWayOfOtherNets
@@ -7584,15 +7584,15 @@ qa/tests/pcbnew/test_stacked_pin_netlist.cpp	StackedPinNetlist/TestStackedPinMix
 qa/tests/pcbnew/test_stacked_pin_netlist.cpp	StackedPinNetlist/TestRegularPinMatch	ported	BoardUpdateTest.anEmptyBoardGetsAllParts
 qa/tests/pcbnew/test_stacked_pin_netlist.cpp	StackedPinNetlist/TestStackedProjectNetlistUpdate	ported	BoardUpdateTest.padsTakeTheirPinOutOfAStack
 qa/tests/pcbnew/test_stacked_pin_netlist.cpp	StackedPinNetlist/SharedPadPrefersExplicitNet	ported	BoardUpdateTest.aPadPrefersANetWithANameOfItsOwn
-qa/tests/pcbnew/test_step_export_degenerate_bspline.cpp	StepExportDegenerateBSpline/DegeneratePeriodicBSplineExports	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/CompressedStepReplacesVrml	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/UpperCaseCompressedStepReplacesVrml	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/UpperCaseCompressedStepOnDiskReplacesVrml	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/FailedAlternateFallsThroughToNextOne	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/ModifiedBoardStagesCurrentState	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/UnmodifiedBoardStagesOnDiskFile	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/UnsavedBoardIsRejected	not ported	Plotters and fabrication outputs are a later plan
-qa/tests/pcbnew/test_step_model_color_transfer.cpp	StepModelColorTransfer/TO252_2_ColorsPreserved	not ported	Plotters and fabrication outputs are a later plan
+qa/tests/pcbnew/test_step_export_degenerate_bspline.cpp	StepExportDegenerateBSpline/DegeneratePeriodicBSplineExports	not ported	Models of parts are taken over as they are written, without a library that could not write them again
+qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/CompressedStepReplacesVrml	ported	BoardStepFileTest.aPackedModelStandsForADrawnOneInTheBoard
+qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/UpperCaseCompressedStepReplacesVrml	ported	BoardStepFileTest.theEndingMayBeInCapitals
+qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/UpperCaseCompressedStepOnDiskReplacesVrml	ported	BoardStepFileTest.theEndingMayBeInCapitals
+qa/tests/pcbnew/test_step_export_embedded_alternates.cpp	StepExportEmbeddedAlternates/FailedAlternateFallsThroughToNextOne	ported	BoardStepFileTest.aBrokenModelGivesWayToTheNext
+qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/ModifiedBoardStagesCurrentState	not ported	How the application hands a changed board to a program of its own
+qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/UnmodifiedBoardStagesOnDiskFile	not ported	How the application hands a changed board to a program of its own
+qa/tests/pcbnew/test_step_export_modified_board.cpp	StepExportModifiedBoard/UnsavedBoardIsRejected	not ported	How the application hands a changed board to a program of its own
+qa/tests/pcbnew/test_step_model_color_transfer.cpp	StepModelColorTransfer/TO252_2_ColorsPreserved	ported	BoardStepFileTest.theColoursOfAModelStay
 qa/tests/pcbnew/test_teardrop_marker_commit.cpp	/DrcMarkerLeavesTeardropsAlone	not ported	What a check finds is not an item of the board, so it cannot touch teardrops
 qa/tests/pcbnew/test_teardrop_shorts.cpp	/NoTeardropOnZoneConnectedThermalPad	ported	TeardropsTest.aPadThatAZoneJoinsHasNoTeardrops
 qa/tests/pcbnew/test_teardrop_shorts.cpp	/TeardropsIgnorePreviousFill	ported	TeardropsTest.teardropsDoNotDependOnAnEarlierFill
@@ -7650,7 +7650,7 @@ qa/tests/pcbnew/test_variant.cpp	Variant/ComponentVariantPartialOverride	ported	
 qa/tests/pcbnew/test_variant.cpp	Variant/VariantAttributeTransferWithReset	ported	BoardUpdateTest.variantsAreTakenOver
 qa/tests/pcbnew/test_variant.cpp	Variant/VariantTestR2FootprintAttributeVerification	ported	VariantsTest.aProjectHasItsVariants
 qa/tests/pcbnew/test_variant.cpp	Variant/VariantTestProjectLoad	ported	VariantsTest.aProjectHasItsVariants
-qa/tests/pcbnew/test_variant.cpp	Variant/PosExportVariantValue	not ported	Position files are a fabrication output
+qa/tests/pcbnew/test_variant.cpp	Variant/PosExportVariantValue	ported	PlacementFileTest.aVariantFitsOtherParts
 qa/tests/pcbnew/test_variant.cpp	Variant/ExcessVariantsCleanedWhenNetlistEmpty	ported	BoardUpdateTest.variantsAreTakenOver
 qa/tests/pcbnew/test_variant.cpp	Variant/ExcessVariantsSelectiveCleanup	ported	BoardUpdateTest.variantsAreTakenOver
 qa/tests/pcbnew/test_variant.cpp	Variant/Issue23298_BaseFootprintHiddenInNonDefaultVariant	ported	BoardUpdateTest.aVariantWithItsOwnFootprintGetsASecondOne

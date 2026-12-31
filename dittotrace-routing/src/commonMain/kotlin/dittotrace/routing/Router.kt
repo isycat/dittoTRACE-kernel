@@ -13,6 +13,7 @@ import dittotrace.geometry.Polyline
 import dittotrace.geometry.add
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
+import dittotrace.work.Progress
 import dittotrace.work.StopSign
 import kotlin.random.Random
 
@@ -53,13 +54,29 @@ class RouteChanges(val removed: Set<Uuid>, val added: List<RoutedItem>, val head
  * Routes tracks on the board of a [RuleBook]. A route is started, moved with the pointer, and fixed; [commit] then gives the board
  * with it. One route is under way at a time, and one thread uses a router.
  */
-class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), internal val random: Random = Random.Default) {
+class Router(book: RuleBook, settings: RoutingSettings = RoutingSettings(), internal val random: Random = Random.Default) {
+    /** How routes are made. Another mode holds at once: the route under way goes on with it from what was fixed of it. */
+    var settings: RoutingSettings = settings
+        set(new) {
+            val old = field
+            field = new
+            if (new != old) follow(new)
+        }
+
     internal val rules = BoardRoutingRules(book)
     internal var world = BoardWorld(rules).world(settings.cornerMode)
         private set
     internal var placement: Placement? = null
     internal var drag: Drag? = null
     private var dragResult: World? = null
+
+    /** What the drag under way began with. */
+    internal var grip: Grip? = null
+
+    /** What the drag under way holds, and how one is made that holds the same. */
+    internal class Grip(val at: Point, val pieces: List<RoutedItem>, val make: (RoutingSettings) -> Drag) {
+        var to: Point? = null
+    }
 
     internal var sizes = RouteSizes()
 
@@ -82,6 +99,30 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
             world.stopSign = sign
         }
 
+    /** Hears how far a [move] is that takes long. It is told 1 when the move is over, unless that was stopped. */
+    var progress: Progress = Progress.NONE
+
+    private fun follow(settings: RoutingSettings) = watched {
+        placement?.change(settings)
+        val grip = grip ?: return@watched
+        world.clearRanks()
+        val new = grip.make(settings)
+        if (!new.start(grip.at, grip.pieces)) return@watched
+        drag = new
+        dragResult = null
+        grip.to?.let(new::move)
+    }
+
+    private fun <T> watched(work: () -> T): T {
+        if (progress === Progress.NONE) return work()
+        world.watch = MoveWatch(progress)
+        try {
+            return work().also { if (!world.isStopped) progress.report(1.0) }
+        } finally {
+            world.watch = null
+        }
+    }
+
     /** The nets of the route under way. */
     val nets: List<Int> get() = placement?.nets ?: drag?.nets.orEmpty()
 
@@ -94,8 +135,14 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
     /** The tuning under way. Its settings can be changed, and hold from the next [move] on. */
     val tuning: Tuner? get() = placement as? Tuner
 
+    /** The tracks under way that are routed at once. */
+    val bundle: BundlePlacer? get() = placement as? BundlePlacer
+
     /** Takes the route under way to [to], where [end] is. */
-    fun move(to: Point, end: RoutedItem? = null): Boolean = placement?.move(to, end) ?: (drag?.move(to) == true)
+    fun move(to: Point, end: RoutedItem? = null): Boolean = watched {
+        grip?.to = to
+        placement?.move(to, end) ?: (drag?.move(to) == true)
+    }
 
     /**
      * Keeps what is routed so far. Whether the route is complete with that. What is dragged stays where it is if it can, and with
@@ -127,6 +174,7 @@ class Router(book: RuleBook, var settings: RoutingSettings = RoutingSettings(), 
         if (!isRouting) return
         placement = null
         drag = null
+        grip = null
         dragResult = null
         dragged = emptySet()
         world.clearRanks()

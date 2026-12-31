@@ -7,7 +7,18 @@ import kotlin.math.PI
 import kotlin.math.abs
 
 /** On which side of a curve the straight lines that stand in for it may be off. */
-enum class ErrorSide { OUTSIDE, INSIDE }
+enum class ErrorSide {
+    OUTSIDE,
+    INSIDE,
+
+    /** Like [OUTSIDE], but circles and round corners keep their size: the ends of the straight lines are on the curve. */
+    OUTSIDE_IN_SIZE,
+    ;
+
+    val isOutside: Boolean get() = this != INSIDE
+
+    val opposite: ErrorSide get() = if (isOutside) INSIDE else OUTSIDE
+}
 
 /** How many straight lines stand in for an arc so that none is more than [error] off: at least two. */
 fun arcSegmentCount(radius: Int, error: Int, angle: Angle): Int {

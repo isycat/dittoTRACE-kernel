@@ -149,4 +149,29 @@ class WiringTest {
         val shared = schematicOf(*listOf("a", "b").map { it to listOf(label("X", Point.ZERO, Label.Kind.GLOBAL)) }.toTypedArray())
         assertEquals(setOf("X"), netsOf(shared).names.toSet())
     }
+
+    @Test
+    fun netsThatAnEditWouldJoinAreTold() {
+        val first = TestPart("U1", Point.ZERO, pin("1"), pin("2", at = Point(0, 50000)))
+        val second = TestPart("U2", Point(100000, 0), pin("1"), pin("2", at = Point(0, 50000)))
+        val lone = TestPart("U3", Point(0, 200000), pin("1"))
+        val upper = wire(Point.ZERO, Point(100000, 0))
+        val lower = wire(Point(0, 50000), Point(100000, 50000))
+        val now = schematicOf(first, second, lone, upper, lower, label("CLK", Point.ZERO))
+        val forecast = NetForecast(StoppedClock)
+
+        fun then(old: SchematicItem, new: SchematicItem): List<NetJoin> {
+            val file = now.files.getValue("a")
+            val items = file.items.edited { file.items.forEach { handle, item -> if (item === old) set(handle, new) } }
+            return forecast.joins(now, now.withFile("a", file.copy(items = items)))
+        }
+        assertEquals(emptyList(), forecast.joins(now, now))
+        assertEquals(emptyList(), then(lower, lower.copy(end = Point(90000, 50000))))
+        val slanted = then(lower, lower.copy(end = Point(100000, 0)))
+        assertEquals("/CLK", slanted.single().into)
+        assertEquals(2, slanted.single().nets.size)
+        // A pin that nothing is joined to yet is no net that could be joined by mistake.
+        assertEquals(emptyList(), then(lower, lower.copy(start = Point(0, 200000))))
+        assertEquals(slanted, then(lower, lower.copy(end = Point(100000, 0))))
+    }
 }

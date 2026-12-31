@@ -100,6 +100,40 @@ class SheetSnappingTest {
     }
 
     @Test
+    fun symbolsLineUpByEachPin() {
+        val label = handles<Label>()
+        val targets = SheetTargets(curves = false, layout = true, area = Box(0, 0, 2_900_000, 2_000_000))
+        val grip = DragOrigin(at(1200, 800), SnapSource.Held.Anchor)
+        for (pin in listOf(at(1200, 470), at(1200, 546))) {
+            assertEquals(pin, SheetSnapping(view, label, targets).snap(free.copy(at = pin + Point(0, 300), grip = grip)).at)
+        }
+    }
+
+    @Test
+    fun fieldsOfASymbolDoNotCountWhereItLinesUp() {
+        val targets = SheetTargets(curves = false, layout = true)
+        val grip = DragOrigin(at(1200, 800), SnapSource.Held.Anchor)
+        fun places(view: SheetView): List<Point> = (400..620 step 7).map { y ->
+            SheetSnapping(view, handles<Label>(), targets).snap(free.copy(at = at(1200, y), grip = grip)).at
+        }
+        val near = places(view)
+        assertTrue(near.indices.any { near[it] != at(1200, 400 + 7 * it) })
+        assertEquals(near, places(viewOf(SHEET.replace("(at 53 50 0)", "(at 53 56 0)"))))
+    }
+
+    @Test
+    fun eachKindOfItemHasItsGrid() {
+        assertEquals(setOf(GridUse.TEXTS), view.file.gridUses(handles<Note>()))
+        assertEquals(setOf(GridUse.WIRES), view.file.gridUses(handles<Line>()))
+        assertEquals(setOf(GridUse.WIRES), view.file.gridUses(handles<Junction>()))
+        assertEquals(setOf(GridUse.GRAPHICS), view.file.gridUses(handles<Drawing>()))
+        assertEquals(setOf(GridUse.CONNECTED), view.file.gridUses(handles<Symbol>() + handles<Label>()))
+        val lines = viewOf(SHEET.replace("(wire (pts", "(polyline (pts")).file
+        val line = lines.items.handles.single { (lines.items[it] as? Line)?.kind == Line.Kind.NOTE }
+        assertEquals(setOf(GridUse.GRAPHICS), lines.gridUses(listOf(line)))
+    }
+
+    @Test
     fun textsHoldADragOnlyWithNothingToWire() {
         val note = handles<Note>()
         val junction = handles<Junction>()

@@ -11,7 +11,6 @@ import dittotrace.board.PadStack
 import dittotrace.board.ReferencePoint
 import dittotrace.board.Track
 import dittotrace.board.UnusedRings
-import dittotrace.board.Via
 import dittotrace.board.ZoneFill
 import dittotrace.board.clearedWidth
 import dittotrace.board.connectivity.Connectivity
@@ -21,6 +20,7 @@ import dittotrace.board.rules.ConstraintKind
 import dittotrace.board.rules.Judge
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.rules.RuleSettings
+import dittotrace.board.rules.drill
 import dittotrace.board.rules.strictest
 import dittotrace.board.rules.widest
 import dittotrace.board.view.BoardOutline
@@ -42,7 +42,6 @@ import dittotrace.model.Layer
 import dittotrace.model.LayerSet
 import dittotrace.model.LibraryId
 import dittotrace.model.Lookup
-import dittotrace.nets.NetClass
 import kotlin.math.max
 
 /** What all checks of one state of a board share. It does not change, and serves all threads. */
@@ -230,12 +229,8 @@ internal class CheckScope(val book: RuleBook, val surroundings: BoardSurrounding
     /** The hole of [item] as wide as it is on [layer]. */
     fun hole(item: PlacedItem, layer: Layer): ThickSegment? = if (isMachined(item, layer)) item.widestHole else item.hole
 
-    /** The width of the hole of [via], which its net class sets where it has none of its own. */
-    fun drill(via: ViaItem): Int {
-        if (via.item.drill > 0) return via.item.drill
-        val part = if (via.item.kind == Via.Kind.MICRO) NetClass::microviaDrill else NetClass::viaDrill
-        return facts.netClass(via.net).source(part)?.let(part) ?: 0
-    }
+    /** The width of the hole of [via]. */
+    fun drill(via: ViaItem): Int = facts.drill(via)
 
     private companion object {
         /** What items can ask for by themselves. */

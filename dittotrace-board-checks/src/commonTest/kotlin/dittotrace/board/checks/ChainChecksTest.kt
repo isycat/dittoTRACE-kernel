@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.Nets
 import dittotrace.board.find
+import dittotrace.board.lengths.ChainMeter
 import dittotrace.board.lengths.ChainRoute
 import dittotrace.board.lengths.RouteMeter
 import dittotrace.board.lengths.chainBridges
@@ -235,7 +236,7 @@ class ChainChecksTest {
 
     /** What the parts between the nets of the chain add, and the delay of that for each of its millimetres. */
     private fun RuleBook.bridging(chain: String): Pair<Double, Double> =
-        Routes.of(CheckScope(this, BoardSurroundings()), null).bridging(chain)
+        ChainMeter(facts, RouteMeter(facts, settings)).bridging(chain).let { it.total to it.delay }
 
     private fun joining(from: Double, to: Double, first: String, second: String): String =
         "(footprint \"f\" (layer \"F.Cu\") (at 0 0) " + listOf(from to first, to to second).withIndex().joinToString(" ") { (i, pad) ->
@@ -265,5 +266,20 @@ class ChainChecksTest {
         val route = wholeRoute("net_chain_trunk_delay", bridgeDelay = 5_900_000.0)
         assertEquals(50.0 * MM, route.length, 2.5 * MM)
         assertEquals(5 * 5_900_000.0, route.delay, 1.0)
+    }
+
+    @Test
+    fun theLayersOfAPadThatNoTrackIsOnAreNoStubs() {
+        fun pad(x: Int) = "(footprint \"f\" (layer \"F.Cu\") (at $x 0) (pad \"1\" thru_hole circle (at 0 0) (size 1 1) (drill 0.5) " +
+            "(layers \"*.Cu\") (net \"/A\")))"
+        val track = "(segment (start 0 0) (end 10 0) (width 0.2) (layer \"F.Cu\") (net \"/A\"))"
+        val book = book(pad(0) + pad(10) + track) { board -> chained(board, "SIG") { it == "/A" } }
+        val items = ArrayList<PlacedItem>()
+        book.facts.view.forEach { items += it }
+        val (start, end) = items.filterIsInstance<PadItem>().sortedBy { it.placed.at.x }.map { it.item.id }
+        val route = ChainRoute.of(items.filter { it.net != Nets.NONE }, start, end, RouteMeter(book.facts, book.settings), 0.0)
+        assertEquals(ChainRoute.State.WHOLE, route.state)
+        assertEquals(10.0 * MM, route.length, 1.0)
+        assertEquals(0, route.stubs.size)
     }
 }

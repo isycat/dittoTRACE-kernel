@@ -4,14 +4,19 @@ import dittotrace.board.Board
 import dittotrace.board.BoardItem
 import dittotrace.board.BoardShape
 import dittotrace.board.BoardText
+import dittotrace.board.Group
 import dittotrace.board.Net
 import dittotrace.board.Nets
 import dittotrace.board.Track
+import dittotrace.board.editing.grouped
+import dittotrace.board.editing.withPasted
 import dittotrace.board.editing.withoutUnusedNets
 import dittotrace.board.find
 import dittotrace.drawing.Figure
 import dittotrace.expressions.Value
 import dittotrace.model.Layer
+import dittotrace.model.LibraryId
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,8 +27,9 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class BlockLayoutTest {
-    private fun layout(board: Board, group: String, block: Board): BlockLayout =
-        channelsOf(board).withBlockLayout(board.handle(group), factsOf(block))
+    private fun layout(board: Board, group: String, block: Board): BlockLayout = layoutOf(board, board.handle(group), block)
+
+    private fun layoutOf(board: Board, group: Int, block: Board) = channelsOf(board).withBlockLayout(group, factsOf(block))
 
     private fun applied(board: Board, group: String, block: Board): Board = when (val layout = layout(board, group, block)) {
         is BlockLayout.Done -> layout.board
@@ -49,7 +55,10 @@ class BlockLayoutTest {
             track("4 2", "6 2", "BLOCK_ONLY"),
             track("4 -2", "6 -2", "BOARD_NET"),
         )
-        val done = applied(applied(twoParts, "target", block), "target", block)
+        val once = applied(twoParts, "target", block)
+        assertFalse(assertIs<BlockLayout.Done>(layout(twoParts, "target", block)).isLike(twoParts))
+        assertTrue(assertIs<BlockLayout.Done>(layout(once, "target", block)).isLike(once))
+        val done = applied(once, "target", block)
         assertEquals(listOf("", "BOARD_NET"), done.all<Track>().map { done.nets.name(it.net) }.sorted())
         val shapes = done.all<BoardShape>()
         assertEquals(2, shapes.size)
@@ -57,6 +66,17 @@ class BlockLayoutTest {
         val copy = shapes.single { done.isIn("target", it) }
         assertEquals(mm(48.0, 48.0), (copy.figure as Figure.Rectangle).start)
         assertNull(done.nets.find("BLOCK_ONLY"))
+    }
+
+    @Test
+    fun aWholeBlockIsPlacedInAGroupThatKnowsItsSource() {
+        val source = LibraryId("Blocks", "Pair")
+        val block = boardOf(part("R1", "NET1"), part("R2", "NET1", at = "10 0"), track("4 2", "6 2", "NET1"), group("inner", "R1", "R2"))
+        val pasted = twoParts.withPasted(block.grouped(source, idOf("block")), Random(3)).board
+        val group = pasted.all<Group>().single { it.source == source }
+        assertEquals("Pair", group.name)
+        assertEquals(2, group.members.size)
+        assertTrue(assertIs<BlockLayout.Done>(layoutOf(pasted, pasted.handles.getValue(group.id), block)).isLike(pasted))
     }
 
     @Test

@@ -82,6 +82,11 @@ data class PasteItems(
         val file = design.files[path] ?: return Outcome.Refused("There is no sheet $path")
         return Paster(design, path, file, this).pasted()
     }
+
+    internal val random: Random get() = Random(seed.high xor seed.low)
+
+    /** The ids that the items of [fragment] get, by those they have. They are the first to be taken from [random]. */
+    internal fun newIds(random: Random = this.random): Map<Uuid, Uuid> = fragment.items.associate { it.id to Uuid.random(random) }
 }
 
 /** This with a copy of [symbol], and the name that it goes by: that of the library, or one with a number where another has that. */
@@ -101,7 +106,7 @@ fun freeName(name: String, taken: Set<String>): String {
 
 private class Paster(private val before: Schematic, private val path: String, file: SheetFile, private val command: PasteItems) {
     private val fragment = command.fragment
-    private val random = Random(command.seed.high xor command.seed.low)
+    private val random = command.random
     private val places = before.hierarchy.showing(path)
     private val project = before.settings.project
     private val settings = before.settings
@@ -121,7 +126,7 @@ private class Paster(private val before: Schematic, private val path: String, fi
         val sheets = fragment.items.filterIsInstance<Sheet>()
         sheets.find { showsItself(it, path, fragment.path, HashSet()) }
             ?.let { return Outcome.Refused("The sheet ${it.name} would show the sheet it is on") }
-        val ids = fragment.items.associate { it.id to newId() }
+        val ids = command.newIds(random)
         val groups = target.items.items.filterIsInstance<Group>().mapTo(HashSet()) { it.name }
         val items = fragment.items.filter { it !is Sheet }.map { item ->
             when (val moved = item.moved(command.by).renamed(ids.getValue(item.id), isLocked = false)) {

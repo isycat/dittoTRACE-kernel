@@ -78,7 +78,7 @@ private fun PolygonSet.addRectangle(rectangle: Figure.Rectangle, width: Int, err
 
 private fun PolygonSet.addGrown(area: Polyline, distance: Int, error: Int, side: ErrorSide) {
     val grown = PolygonSet(area.copy().apply { forgetArcs() })
-    if (distance > 0) grown.inflate(if (side == ErrorSide.OUTSIDE) distance + error else distance, CornerStyle.ROUNDED, error)
+    if (distance > 0) grown.inflate(if (side.isOutside) distance + error else distance, CornerStyle.ROUNDED, error)
     add(grown)
 }
 

@@ -15,6 +15,7 @@ import dittotrace.board.FootprintField
 import dittotrace.board.GeneratedTable
 import dittotrace.board.Pad
 import dittotrace.board.Track
+import dittotrace.board.UnusedRings
 import dittotrace.board.Via
 import dittotrace.board.Zone
 import dittotrace.board.ZoneStyle
@@ -182,6 +183,19 @@ enum class ItemProperty(internal val accesses: Accesses<*>) {
     BACK_PLUGGING(viaFinish({ back.isPlugged }, { copy(back = back.copy(isPlugged = it)) })),
     CAPPING(viaFinish({ isCapped }, { copy(isCapped = it) })),
     FILLING(viaFinish({ isFilled }, { copy(isFilled = it) })),
+
+    /** Which rings a hole keeps on layers where nothing joins it. */
+    UNUSED_RINGS(
+        on(
+            VIA to access<Via, _>({ stack.unusedRings }, { copy(stack = stack.copy(unusedRings = it), zoneLayers = null) }),
+            PAD to access<Pad, _>(
+                { stack.unusedRings },
+                { copy(stack = stack.copy(unusedRings = it), zoneLayers = null) },
+                { kind == Pad.Kind.PLATED_HOLE },
+                { stack.unusedRings != UnusedRings.ONLY_ENDS },
+            ),
+        ),
+    ),
 
     PAD_CLEARANCE(on(PAD to access<Pad, _>({ clearance }, { copy(clearance = it) }))),
     PAD_PASTE_MARGIN(on(PAD to access<Pad, _>({ pasteMargin }, { copy(pasteMargin = it) }))),

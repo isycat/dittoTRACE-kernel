@@ -58,7 +58,7 @@ class ItemMovesTest {
               (layers (0 "F.Cu" signal) (4 "In1.Cu" signal) (6 "In2.Cu" signal) (2 "B.Cu" signal) (5 "F.SilkS" user) (7 "B.SilkS" user))
               (segment (start 0 0) (end 1 0) (width 0.2) (layer "F.Cu") (net "") (uuid "00000000-0000-0000-0000-000000000001"))
               (gr_line (start 0 0) (end 1 0) (layer "F.SilkS") (uuid "00000000-0000-0000-0000-000000000002"))
-              (via blind (at 0 0) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (net "")
+              (via blind (at 0 0) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (tenting (front yes) (back no)) (net "")
                 (uuid "00000000-0000-0000-0000-000000000003")))
             """,
         )
@@ -66,6 +66,7 @@ class ItemMovesTest {
         assertEquals(listOf(Layer.BACK_COPPER, Layer.BACK_SILK), turned.take(2).map { it.layers.single() })
         val via = turned[2] as Via
         assertEquals(Layer.inner(2) to Layer.BACK_COPPER, via.first to via.last)
+        assertEquals(listOf(false, true), listOf(via.stack.front.hasMask, via.stack.back.hasMask))
     }
 
     private fun table(columns: List<Int>, rows: List<Int>): BoardTable {

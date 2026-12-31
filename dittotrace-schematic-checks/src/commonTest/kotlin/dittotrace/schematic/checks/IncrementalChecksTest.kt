@@ -1,10 +1,15 @@
 package dittotrace.schematic.checks
 
 import dittotrace.geometry.Point
+import dittotrace.model.LibraryId
 import dittotrace.model.Severity
+import dittotrace.model.Uuid
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.Label
+import dittotrace.schematic.LibraryPin
+import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.Line
+import dittotrace.schematic.PinType
 import dittotrace.schematic.SchematicItem
 import dittotrace.schematic.Symbol
 import dittotrace.work.Stopped
@@ -103,5 +108,27 @@ class IncrementalChecksTest {
         assertEquals(heard.sorted(), heard)
         assertTrue(heard.size > 20)
         assertEquals(1.0, heard.last())
+    }
+
+    /** Both nets are named after the pin that the units share, and which of them has a number too depends on the edits before. */
+    @Test
+    fun theOrderOfTheItemsOfAFaultDoesNotDependOnTheEditsBefore() {
+        val dual = LibrarySymbol(LibraryId("", "Dual"), items = listOf(LibraryPin("1", "", PinType.PASSIVE)), unitCount = 2)
+        val single = dual.copy(id = LibraryId("", "Single"), unitCount = 1)
+        val start = oneSheet(emptyList(), dual, single)
+        val place = start.schematic.hierarchy.places.single()
+        fun symbol(kind: LibrarySymbol, reference: String, unit: Int, at: Point) =
+            Symbol(Uuid.random(), kind.id, at = at, unit = unit).numbered(place.path, reference)
+        val units = listOf(1, 2).map { symbol(dual, "U1", it, Point(it * 254000, 0)) }
+        val others = units.mapIndexed { i, unit -> symbol(single, "Z$i", 1, unit.at + Point(0, 127000)) }
+        start.add(place, *(units + others).toTypedArray())
+        for (unit in units) start.add(place, wire(unit.at, unit.at + Point(0, 127000)))
+        for (unit in units) {
+            start.edit(place, unit.id) { null }
+            start.find()
+            start.add(place, unit)
+            val found = start.find(Check.UNIT_NETS_DIFFER).single()
+            assertEquals(start.findAnew().single().items, found.items)
+        }
     }
 }

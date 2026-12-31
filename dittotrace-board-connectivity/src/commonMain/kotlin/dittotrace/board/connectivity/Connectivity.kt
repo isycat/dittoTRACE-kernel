@@ -12,6 +12,7 @@ import dittotrace.board.TrackSegment
 import dittotrace.board.UnusedRings
 import dittotrace.board.Via
 import dittotrace.board.Zone
+import dittotrace.geometry.Box
 import dittotrace.geometry.BoxTree
 import dittotrace.geometry.IntList
 import dittotrace.geometry.outline
@@ -154,27 +155,44 @@ class Connectivity private constructor(
             handles.forEach { handle -> byItem.find(handle)?.forEach(gone::add) }
             for (id in gone) links[id].forEach { if (it !in gone) touched += it }
             for (id in touched) links[id] = links[id].filter { it !in gone }.toIntArray()
-            gone.forEach(::remove)
+            val isNewTree = gone.size * FEW_OF > this@Connectivity.tree.size
+            for (id in gone) {
+                if (!isNewTree) tree = tree.without(id, nodes[id].box)
+                remove(id)
+            }
             val added = IntList()
             val footprints = ArrayList<Pair<Footprint, IntArray>>()
-            handles.forEach { handle ->
+            val news = mapInParallel(handles.toIntArray().asList().chunked(CHUNK)) { chunk -> chunk.map { nodesOf(board, it) } }.flatten()
+            handles.toIntArray().forEachIndexed { i, handle ->
                 byItem.remove(handle)
-                val news = nodesOf(board, handle)
-                if (news.isEmpty()) return@forEach
-                val ids = IntArray(news.size) { nodes.add(news[it]) }
+                if (news[i].isEmpty()) return@forEachIndexed
+                val ids = IntArray(news[i].size) { nodes.add(news[i][it]) }
                 byItem.put(handle, ids)
-                for (id in ids) add(id)
+                for (id in ids) {
+                    if (!isNewTree) tree = tree.with(id, nodes[id].box)
+                    add(id)
+                }
                 ids.forEach(added::add)
                 (board.items.find(handle) as? Footprint)?.let { footprints += it to ids }
             }
+            if (isNewTree) tree = treeOfAll()
             linkAll(added.toIntArray())
             for ((footprint, ids) in footprints) linkJumpers(footprint, ids)
+        }
+
+        private fun treeOfAll(): BoxTree {
+            val ids = IntList()
+            val boxes = ArrayList<Box>()
+            nodes.table().forEach { id, node ->
+                ids.add(id)
+                boxes += node.box
+            }
+            return BoxTree.of(boxes, ids.toIntArray())
         }
 
         private fun remove(id: Int) {
             val node = nodes[id]
             links.remove(id)
-            tree = tree.without(id, node.box)
             idsOf(node.net) -= id
             nodes.remove(id)
         }
@@ -182,7 +200,6 @@ class Connectivity private constructor(
         private fun add(id: Int) {
             val node = nodes[id]
             links.put(id, NO_LINKS)
-            tree = tree.with(id, node.box)
             idsOf(node.net) += id
             touched += id
         }
@@ -331,7 +348,7 @@ class Connectivity private constructor(
         private fun metBy(ids: List<Int>, node: (Int) -> Node, tree: BoxTree): List<IntList> {
             // The indexes of the largest islands take longest, and all threads would wait for each of them.
             val islands = ids.map(node).filterIsInstance<Node.Island>().sortedByDescending { it.area.cornerCount }
-            forEachInParallel(islands.size, {}) { _, i -> islands[i].index }
+            forEachInParallel(islands.size) { i -> islands[i].index }
             val own = ids.toHashSet()
             fun metBy(id: Int): IntList {
                 val met = IntList(2)
@@ -349,7 +366,10 @@ class Connectivity private constructor(
             mapInParallel(all.size) { change(all[it]) }
 
         /** So much goes to a thread at once. */
-        private const val CHUNK = 64
+        private const val CHUNK = 16
+
+        /** Where more than one node in so many goes, the tree is faster made anew than changed. */
+        private const val FEW_OF = 12
 
         /** Calls [link] with each two pads that a jumper joins, or that are joined inside the part. */
         private inline fun forEachJumper(footprint: Footprint, ids: IntArray, node: (Int) -> Node, link: (Int, Int) -> Unit) {

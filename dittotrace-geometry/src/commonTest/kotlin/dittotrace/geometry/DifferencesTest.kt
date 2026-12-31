@@ -113,4 +113,14 @@ class DifferencesTest {
         val arc = Arc.ofSweep(start, end, Angle(180.0))
         assertEquals(start.rotated(Point(501, 0), Angle(-90.0)), arc.mid)
     }
+
+    @Test
+    fun theDistanceOfTwoArcsIsThatOfTheirCircles() {
+        val center = Point(0, 0)
+        val inner = Arc.about(center, Point(5_000_000, 0), Angle(90.0), 200_000)
+        val outer = Arc.about(center, Point(6_000_000, 0), Angle(80.0), 100_000)
+        val contact = Contact()
+        assertTrue(inner.collides(outer, 1_000_000, contact))
+        assertTrue(abs(contact.distance - 850_000) <= 1, "${contact.distance}")
+    }
 }

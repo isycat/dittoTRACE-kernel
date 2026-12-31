@@ -14,7 +14,7 @@ abstract class FetchKicadData : DefaultTask() {
         val directory = target.get().asFile
         fun git(vararg arguments: String) = exec.exec { commandLine(listOf("git", "-C", directory.path) + arguments) }
         git("init", "--quiet")
-        git("sparse-checkout", "set", "qa/data", "demos")
+        git("sparse-checkout", "set", "qa/data", "qa/resources", "demos", "thirdparty/libwmf/fonts")
         git("fetch", "--quiet", "--depth=1", "--filter=blob:none", "https://gitlab.com/kicad/code/kicad.git", commit.get())
         git("checkout", "--quiet", "--force", "FETCH_HEAD")
     }

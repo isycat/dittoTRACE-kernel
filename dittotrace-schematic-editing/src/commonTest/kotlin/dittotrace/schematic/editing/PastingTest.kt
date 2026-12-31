@@ -4,6 +4,8 @@ import dittotrace.geometry.Point
 import dittotrace.model.Outcome
 import dittotrace.model.Uuid
 import dittotrace.schematic.Group
+import dittotrace.schematic.LibraryPin
+import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.PlacedSymbols
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.Sheet
@@ -67,6 +69,22 @@ class PastingTest {
     }
 
     /** A copy of a library symbol that differs from the one of that name on the sheet goes by another. */
+    @Test
+    fun pastedSymbolsKeepTheNumbersOfTheirPins() {
+        val name = "74xx:74LS04"
+        fun LibrarySymbol.renumbered() = copy(items = items.map { if (it is LibraryPin) it.copy(number = "A${it.number}") else it })
+        val fragment = gates.copied(gates.hierarchy.places.first(), all(gates, gatesPath))
+        val other = fragment.copy(symbols = fragment.symbols.mapValues { (_, symbol) -> symbol.renumbered() })
+        fun Schematic.pins(library: String): Set<String> = files.getValue(gatesPath).let { file ->
+            symbols(gatesPath).filter { it.libraryName == library }
+                .flatMap { file.librarySymbol(it)?.pins.orEmpty() }.map { it.number }.toSet()
+        }
+        val before = gates.pins(name)
+        val pasted = gates.paste(gatesPath, other)
+        assertEquals(before, pasted.pins(name))
+        assertEquals(before.map { "A$it" }.toSet(), pasted.pins("74LS04_1"))
+    }
+
     @Test
     fun copiedLibrarySymbolStaysAsItWas() {
         val fragment = gates.copied(gates.hierarchy.places.first(), all(gates, gatesPath))

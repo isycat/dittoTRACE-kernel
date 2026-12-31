@@ -51,6 +51,7 @@ fun Router.replaceWay(way: Polyline, layer: Layer, net: Int?): Boolean {
 /** Commits the route under way, and starts another from its next anchor back to where it is now. Gives why it can not, or null. */
 fun Router.continueFromEnd(): RouteRefusal? {
     val route = placement ?: return RouteRefusal.NOTHING_THERE
+    if (route is BundlePlacer) return RouteRefusal.NOT_POSSIBLE
     val next = nextAnchor() ?: return RouteRefusal.NOTHING_THERE
     val end = route.end
     val number = if (route.layer in next.layers) route.layer else next.layers.start

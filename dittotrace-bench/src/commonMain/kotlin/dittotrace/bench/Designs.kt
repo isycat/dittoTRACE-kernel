@@ -59,7 +59,7 @@ internal val OPERATIONS = setOf(
     "netlist",
 )
 
-private object StillWorld : Surroundings {
+internal object StillWorld : Surroundings {
     override fun now(): Long = 0
 
     override fun clockOffset(time: Long): Int = 0

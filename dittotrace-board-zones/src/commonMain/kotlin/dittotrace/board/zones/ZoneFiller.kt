@@ -95,11 +95,15 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
             val weights = HashMap<Place, Int>()
             val after = HashMap<ZoneItem, MutableList<ZoneItem>>()
             for ((zone, others) in before) for (other in others) after.getOrPut(other) { ArrayList() } += zone
+            val counts = mapInParallel(places.size) { i ->
+                var items = 0
+                frame.facts.view.forEach(places[i].second, places[i].first.box) { items++ }
+                items
+            }
+            val own = places.indices.associate { places[it] to counts[it] }
             fun weight(place: Place): Int = weights.getOrPut(place) {
                 val (zone, layer) = place
-                var items = 0
-                frame.facts.view.forEach(layer, zone.box) { items++ }
-                items + (after[zone]?.maxOf { if (layer in it.layers) weight(it to layer) else 0 } ?: 0)
+                own.getValue(place) + (after[zone]?.maxOf { if (layer in it.layers) weight(it to layer) else 0 } ?: 0)
             }
             return places.sortedByDescending(::weight)
         }
@@ -243,7 +247,7 @@ class ZoneFiller(private val book: RuleBook, private val stop: StopSign = StopSi
         private fun removeOutside() {
             val checked = places.filter { (zone, layer) -> layer.isCopper && frame.canLeaveBoard(zone) }
             val removed = arrayOfNulls<Set<Int>>(checked.size)
-            forEachInParallel(checked.size, {}) { _, i ->
+            forEachInParallel(checked.size) { i ->
                 val leastArea = checked[i].first.item.style.minWidth.toDouble().let { it * it * 3 }
                 val fill = fills.getValue(checked[i])
                 removed[i] = fill.polygons.indices.filterTo(HashSet()) { number ->

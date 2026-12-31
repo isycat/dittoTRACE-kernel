@@ -150,4 +150,14 @@ class MadeTeardropsTest {
 
     private fun via(at: String, size: Int) =
         "(via (at $at) (size $size) (drill 0.3) (layers \"F.Cu\" \"B.Cu\") (net \"A\") $STYLE (uuid \"${nextId()}\"))"
+
+    @Test
+    fun aTeardropOnAnArcIsTheSameFromEitherEnd() {
+        fun outline(from: String, to: String): List<Point> {
+            val arc = "(arc (start $from) (mid 7.071068 2.928932) (end $to) (width 0.2) (layer \"F.Cu\") (net \"A\") " +
+                "(uuid \"${nextId()}\"))"
+            return Teardrops(book(arc + via("0 0", size = 2))).remade().teardrops().single().area().outline(0).points.toList()
+        }
+        assertEquals(outline("0 0", "10 10").toSet(), outline("10 10", "0 0").toSet())
+    }
 }

@@ -168,6 +168,9 @@ class BuildingTest {
         assertFalse(parallel.repeats(bench.must(Constraint.Kind.PARALLEL, a.whole, a.whole)))
         val end = bench.must(Constraint.Kind.POINT_ON_LINE, a.end, b.whole)
         assertFalse(end.repeats(bench.must(Constraint.Kind.POINT_ON_LINE, a.start, b.whole)))
+        // Another length can only contradict the first.
+        val length = bench.must(Constraint.Kind.FIXED_LENGTH, a.whole, value = 5)
+        assertTrue(length.repeats(bench.must(Constraint.Kind.FIXED_LENGTH, a.whole, value = 9, isDriving = false)))
         val nothing = bench.must(Constraint.Kind.PARALLEL)
         assertFalse(nothing.repeats(nothing))
     }
