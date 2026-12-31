@@ -127,6 +127,12 @@ data class BoardDefaults(
             settings["$AT.${value.name}"]?.let { value.read(defaults, it) } ?: defaults
         }
 
+        /** The [settings] as KiCad reads them like this does: what isn't said of upright texts it takes for no. */
+        fun saidForKicad(settings: Json.Object): Json.Object = LayerClass.entries.filter { it.hasTexts }.fold(settings) { json, of ->
+            val name = "$AT.${of.key}_text_upright"
+            if (json[name] == null) json.with(name, Json.Flag(NewText().isUpright)) else json
+        }
+
         private fun length(
             name: String,
             range: ClosedRange<Double>,

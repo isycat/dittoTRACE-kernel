@@ -112,6 +112,19 @@ class BoardSetupKeptTest {
         },
     )
 
+    /** KiCad takes no for an answer where a file doesn't say whether new texts stay upright. */
+    @Test
+    fun kicadIsToldThatTextsStayUpright() {
+        val project = amp()
+        val board = project.head.boards.first()
+        val name = { of: String -> "board.design_settings.defaults.${of}_text_upright" }
+        val changed = project.withBoardSettings(board, project.boardSettings(board).with(name("fab"), Json.Flag(false)))
+        val file = changed.toKicad(KicadFormat.KICAD_10).files.entries.single { it.key.endsWith(".kicad_pro") }.value
+        val said = Json.parse(file.decodeToString()) as Json.Object
+        val expected = mapOf("silk" to true, "copper" to true, "fab" to false, "other" to true)
+        assertEquals(expected.mapValues { Json.Flag(it.value) }, expected.keys.associateWith { said[name(it)] })
+    }
+
     @Test
     fun partsThatAreAddedTakeTheLooksOfTheBoard() {
         val plain = amp()

@@ -4,6 +4,7 @@ import dittotrace.board.Board
 import dittotrace.board.Footprint
 import dittotrace.board.files.limitedTo
 import dittotrace.board.files.writeBoard
+import dittotrace.board.project.BoardDefaults
 import dittotrace.board.rules.ruleFileForKicad10
 import dittotrace.board.sync.BoardScope
 import dittotrace.files.Json
@@ -126,7 +127,7 @@ private class KicadExport(
 
     private fun settings(schematic: Schematic?): Json.Object {
         val meta = Json.Object(mapOf("filename" to Json.Text("$name.kicad_pro"), "version" to Json.of(SETTINGS_VERSION)))
-        var settings = (board?.let(project::boardSettings) ?: project.head.settings).with("meta", meta)
+        var settings = (board?.let { BoardDefaults.saidForKicad(project.boardSettings(it)) } ?: project.head.settings).with("meta", meta)
         val accepted = project.head.accepted
         if (format < KicadFormat.KICAD_11) {
             val older = SettingsOfKicad10(settings)
