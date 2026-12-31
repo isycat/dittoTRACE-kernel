@@ -61,7 +61,8 @@ internal class SheetPdf(
 
     fun drawItems() {
         val parts = ArrayList<Drawn>()
-        view.file.items.forEach { handle, _ -> parts += view.drawn(handle) }
+        // What is left out of simulations is marked on the screen only.
+        view.file.items.forEach { handle, _ -> parts += view.drawn(handle).filter { it.layer != Layer.NOT_SIMULATED } }
         parts.sortBy { it.layer }
         parts.forEach(::draw)
     }

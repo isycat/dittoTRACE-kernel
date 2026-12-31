@@ -98,7 +98,7 @@ class AutoRouterTest {
     fun whatOnlyFindsNoWayIsNotCalledImpossible() {
         // There is room for one of the three on each layer, whichever it is.
         val names = listOf("A", "B", "C")
-        val pads = names.withIndex().joinToString("") { (i, name) -> pad(name, 5, 8 + 4 * i) + pad(name, 35, 8 + 4 * i) }
+        val pads = names.withIndex().joinToString("") { (i, name) -> pad(name, 17, 8 + 4 * i) + pad(name, 23, 8 + 4 * i) }
         val book = book(wall(opening = 0.65) + pads)
         val result = book.route(AutoRouteOptions(nets = names.mapTo(HashSet()) { book.net(it) }))
         assertEquals(listOf(OpenJoint.Reason.NO_ROOM), result.open.map { it.reason })
@@ -190,6 +190,37 @@ class AutoRouterTest {
         assertEquals(emptyList(), result.open)
         assertTrue(result.board.all<Track>().filter { it.net == book.net("N0") }.all { it.width == 600_000 })
         book.assertSound(result.board, gaps = 0)
+    }
+
+    @Test
+    fun tracksGetAsLongAsRulesWantThem() {
+        val rule = "(rule long (condition \"A.NetName == 'A'\") (constraint length (min 45mm) (max 46mm)))"
+        val book = book(pad("A", 5, 10) + pad("A", 35, 10) + pad("B", 5, 12) + pad("B", 35, 12), rule)
+        val result = book.route()
+        assertEquals(emptyList(), result.faults.map { it.text })
+        assertTrue(result.isComplete)
+        book.assertSound(result.board, gaps = 0)
+    }
+
+    @Test
+    fun tracksThatBelongTogetherGetEquallyLong() {
+        val book = book(pad("A", 5, 5) + pad("A", 35, 5) + pad("B", 5, 12) + pad("B", 25, 12), "(rule same (constraint skew (max 0.5mm)))")
+        val result = book.route()
+        assertEquals(emptyList(), result.faults.map { it.text })
+        val lengths = listOf("A", "B").map { name ->
+            result.board.all<TrackSegment>().filter { it.net == book.net(name) }.sumOf { it.start.distanceTo(it.end).toDouble() }
+        }
+        assertTrue(lengths.all { it in 29.0 * MM..32.0 * MM }, "$lengths")
+    }
+
+    @Test
+    fun aBoardThatBreaksARuleIsNotComplete() {
+        // Its ends are farther apart than the track may be long.
+        val book = book(pad("A", 5, 10) + pad("A", 35, 10), "(rule short (constraint length (max 20mm)))")
+        val result = book.route()
+        assertEquals(emptyList(), result.open)
+        assertEquals(listOf(BoardCheck.LENGTH), result.faults.map { it.check })
+        assertTrue(!result.isComplete)
     }
 
     @Test

@@ -10,6 +10,7 @@ import dittotrace.geometry.Point
 import dittotrace.geometry.distanceTo
 import dittotrace.model.LayerSet
 import dittotrace.model.Severity
+import dittotrace.model.Uuid
 import dittotrace.work.StopSign
 import kotlin.random.Random
 
@@ -26,21 +27,24 @@ class AutoRouter(
 ) {
     private val scope = Scope(book, options)
     private val repairs = Repairs(scope, stop, random)
+    private val lengths = Lengths(scope, stop, random)
+    private val reasons = Reasons(scope, options, stop)
     private var wanted = 0
 
     fun run(): AutoRouteResult {
-        var state = scope.first()
+        var state = scope.first().let { it.with(scope.withAllPieces(it.book)) }
         wanted = state.gaps.size
         tell(AutoRouteStatus.Stage.ROUTING, state)
         val paired = Pairs(scope, stop, random).laid(state.book)
-        state = state.after(clean(Pass(paired, scope.task(), stop, random).run()))
-        tell(AutoRouteStatus.Stage.REPAIRING, state)
-        state = repaired(state)
+        val limited = scope.withLengths.filter(scope::has).sorted()
+        val laid = clean(Pass(paired, scope.task().sharing(limited.associateWith { LIMITED_SHARE }), stop, random).run())
+        state =
+            if (limited.isEmpty()) restarted(state, paired, repaired(state.after(laid), LONG_PATIENCE)) else matched(state, laid, limited)
         tell(AutoRouteStatus.Stage.FINISHING, state)
         state = cleaned(state)
-        state = Stitches(scope, repairs, stop, random).laid(cleaned(sound(state)))
+        state = cleaned(sound(state))
+        state = Stitches(scope, stop, random, ::settled).laid(state)
         state = state.after(state.book, isWhole = true)
-        val reasons = Reasons(scope, options, stop)
         val done = AutoRouteResult(state.book.facts.board, wanted, reasons.of(state), state.vias, state.allFaults)
         tell(AutoRouteStatus.Stage.FINISHING, state)
         return done
@@ -49,24 +53,92 @@ class AutoRouter(
     private fun tell(stage: AutoRouteStatus.Stage, state: Standing) =
         listener(AutoRouteStatus(stage, wanted, state.gaps.size, state.vias, state.faults.size))
 
-    private fun repaired(first: Standing): Standing {
+    /**
+     * What becomes of [before] with the routes of [book] when the tracks of the nets [limited] are made as long as rules want them. That
+     * takes room from others, so both are done in turn until all is right or it gets no better.
+     */
+    private fun matched(before: Standing, book: RuleBook, limited: List<Int>): Standing {
+        var best = mended(before, lengths.matched(book, limited, 0), LONG_PATIENCE)
+        var inVain = 0
+        var round = 0
+        while (best.misses + best.gaps.size + best.errors > 0 && inVain < MOST_MATCHINGS_IN_VAIN && !stop.isUp()) {
+            // Where many are wrong still it would take long, and most likely not end with all of them right.
+            if (round++ >= MANY_MATCHINGS && best.misses > DETOURS) break
+            val state = mended(best, lengths.matched(best.book, limited, DETOURS), 0)
+            val gain = compareValuesBy(best, state, { it.gaps.size + it.errors }, { it.misses })
+            // What is as good but not the same may lead on.
+            if (gain >= 0) best = state
+            inVain = if (gain > 0) 0 else inVain + 1
+        }
+        return best
+    }
+
+    /**
+     * [before] with the tracks of [longer], and all that came to be in the way of those laid anew. Where that finds no place, tracks may
+     * lose their length again in more attempts, of which so many as [patience] may be in vain.
+     */
+    private fun mended(before: Standing, longer: RuleBook, patience: Int): Standing {
+        // Repairs go round what is as long as it is to be, unless that is in the way of the rest.
+        val right = scope.kept
+        val laid = clean(Pass(longer, scope.task(), stop, random).run())
+        var state = repaired(before.after(laid), PATIENCE, right, if (patience == 0) FEW_ATTEMPTS else ATTEMPTS)
+        val isNear = state.gaps.size <= FEW_ATTEMPTS && state.misses < before.misses
+        if (patience == 0 && !state.isSound && isNear) state = repaired(state, FEW_ATTEMPTS, right, MORE_ATTEMPTS)
+        scope.favour(emptySet(), isKept = false)
+        // What leads nowhere counts as length too as long as it is there.
+        return cleaned(if (state.isSound || patience == 0) state else repaired(state, patience))
+    }
+
+    /** [state] with what is open there laid somehow, where tracks that are as long as they are to be stay so if they can. */
+    private fun settled(state: Standing): Standing {
+        val right = state.limitedRoutes.filter { !it.isTooShort && !it.isTooLong }.flatMapTo(HashSet()) { it.items.map { it.item.id } }
+        val now = repaired(repairs.added(state, Effort()), SMALL_PATIENCE, right)
+        scope.favour(emptySet(), isKept = false)
+        return cleaned(now)
+    }
+
+    /**
+     * [first], or what comes of [bare] when all is laid anew in favour of what found no way in [first], where that is better. A dense board
+     * can come to a state where no small change leads on.
+     */
+    private fun restarted(before: Standing, bare: RuleBook, first: Standing): Standing {
+        var best = first
+        val stuck = HashSet<Int>()
+        var left = MOST_RESTARTS
+        while (left-- > 0 && mayGetBetter(best) && !stop.isUp()) {
+            best.gaps.mapTo(stuck) { it.from.node.net }
+            val task = scope.task().sharing(stuck.associateWith { FAVOURED_SHARE })
+            val now = repaired(before.after(clean(Pass(bare, task, stop, random).run())), LONG_PATIENCE)
+            if (compareValuesBy(now, best, { it.gaps.size + it.errors }, { it.score }) < 0) best = now
+        }
+        return best
+    }
+
+    /** Whether something is open in [state] only because of others that were laid before, or breaks a rule. */
+    private fun mayGetBetter(state: Standing): Boolean = state.errors > 0 || reasons.of(state).any { it.reason == OpenJoint.Reason.NO_ROOM }
+
+    /** [first] with what is missing or wrong there mended, as far as that goes, where so many attempts as [patience] may be in vain. */
+    private fun repaired(first: Standing, patience: Int, favoured: Set<Uuid> = emptySet(), attempts: Int = ATTEMPTS): Standing {
         var state = first
-        var best = state.score
+        var best = state
         var lastGain = 0
-        for (attempt in 0 until ATTEMPTS) {
-            if (state.score < best) {
-                best = state.score
-                lastGain = attempt
-            }
-            if (attempt - lastGain > (if (state.gaps.isEmpty() && state.errors == 0) PATIENCE else LONG_PATIENCE)) break
-            val isGoodEnough = attempt >= LEAST_ATTEMPTS && state.gaps.isEmpty() && state.errors == 0
-            if (state.score == 0 || isGoodEnough || stop.isUp()) break
+        tell(AutoRouteStatus.Stage.REPAIRING, state)
+        for (attempt in 0 until attempts) {
+            if (state.score < best.score) lastGain = attempt
+            if (state.score <= best.score) best = state
+            val inVain = attempt - lastGain
+            val isGoodEnough = best.score == 0 || (best.isSound && attempt >= LEAST_ATTEMPTS)
+            val isInVain = inVain > patience || (inVain == SMALL_PATIENCE && !mayGetBetter(best))
+            if (isGoodEnough || isInVain || stop.isUp()) break
             // What new tracks have cut off from its zone can often be joined again without moving anything.
-            state = repairs.added(state, scope.task(fineness = Repairs.FINENESS[attempt % Repairs.FINENESS.size]))
-            state = repairs.around(state, LEAST_REACH shl (attempt % KINDS_OF_REACH), attempt)
+            state = repairs.added(state, Effort(fineness = Repairs.FINENESS[attempt % Repairs.FINENESS.size]))
+            scope.favour(favoured, isKept = attempt % Repairs.FORCE_CYCLE != Repairs.FORCE_CYCLE - 1)
+            // Where nothing helps any more, a state that is a little worse may lead on.
+            val most = if (inVain < SMALL_PATIENCE) state.score else best.score + DRIFT
+            state = repairs.around(state, LEAST_REACH shl (attempt / Repairs.FORCE_CYCLE % KINDS_OF_REACH), attempt, most)
             tell(AutoRouteStatus.Stage.REPAIRING, state)
         }
-        return state
+        return if (state.score <= best.score) state else best
     }
 
     /** [state] without what was laid here and leads nowhere, or not any more. */
@@ -83,7 +155,7 @@ class AutoRouter(
             spared += state.lostIn(clean)
         }
         // The little that is lost still can often be joined some other way.
-        return repairs.added(last, scope.task()).takeIf { it.score <= state.score } ?: state
+        return repairs.added(last, Effort()).takeIf { it.score <= state.score } ?: state
     }
 
     /** The places where something is missing or wrong in [other], but not in this. */
@@ -108,7 +180,7 @@ class AutoRouter(
 
     /** [state] without the routes that break rules still. Their nets are open then, where there is no other way for them. */
     private fun sound(state: Standing): Standing {
-        var now = repairs.added(state, scope.task(care = FULL_CARE))
+        var now = repairs.added(state, Effort(care = FULL_CARE))
         var round = 0
         while (round < MOST_DROPS && now.errors > 0) {
             val bad = now.faults.filter { it.severity == Severity.ERROR }.flatMapTo(HashSet()) { culprits(now, it, round) }
@@ -122,7 +194,7 @@ class AutoRouter(
 
     /** [bare] with what is missing laid some other way, if there is one that breaks no more rules. */
     private fun filledUp(bare: Standing): Standing = Repairs.FINENESS.asSequence()
-        .map { repairs.added(bare, scope.task(fineness = it, care = FULL_CARE)) }
+        .map { repairs.added(bare, Effort(it, FULL_CARE)) }
         .firstOrNull { it.errors <= bare.errors && it.gaps.size < bare.gaps.size } ?: bare
 
     /** The handles of our items that [fault] is about, or of those that come too near to what it is about. */
@@ -148,15 +220,43 @@ class AutoRouter(
         const val KINDS_OF_REACH = 3
         const val ATTEMPTS = 40
 
-        /** After so many attempts mere warnings are let be. */
-        const val PATIENCE = 4
+        /** So many are enough where longer tracks are only tried, as another try is sooner made. */
+        const val FEW_ATTEMPTS = 2
+
+        /** So many more are made where that helped, but for one or two lines. */
+        const val MORE_ATTEMPTS = 3
+
+        /** After so many in vain it gives up where the lengths of tracks are worked on still. */
+        const val PATIENCE = 3
+
+        /** After so many in vain it may get a little worse for a while: by so much. */
+        const val SMALL_PATIENCE = 3
+        const val DRIFT = 1
 
         /** After so many in vain it gives up. */
         const val LONG_PATIENCE = 9
+
+        /** How often in a row tracks may be made longer, and what that broke repaired, without any gain. */
+        const val MOST_MATCHINGS_IN_VAIN = 2
+
+        /** After so many times it goes on only where few are left that are not right. */
+        const val MANY_MATCHINGS = 4
+
+        /** How many tracks that find no room to get longer are laid some other way each time. */
+        const val DETOURS = 4
+
+        /** How much of what places cost others is paid by nets whose tracks may not get too long, in percent. */
+        const val LIMITED_SHARE = 25
+
+        /** The same for nets that found no way before. */
+        const val FAVOURED_SHARE = 50
+        const val MOST_RESTARTS = 3
         const val MOST_CLEANINGS = 3
 
         /** How far around a place nothing is cleaned that gets worse by it. */
         const val SPARED = 1_500_000
+
+        /** After so many attempts mere warnings are let be. */
         const val LEAST_ATTEMPTS = 2
         const val MOST_DROPS = 4
         const val FULL_CARE = 20

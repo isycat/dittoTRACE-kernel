@@ -2,20 +2,19 @@ package dittotrace.project
 
 import dittotrace.board.Board
 import dittotrace.board.Footprint
+import dittotrace.board.files.readBoard
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.sync.BoardScope
 import dittotrace.board.sync.BoardUpdateOptions
 import dittotrace.board.sync.SchematicUpdateOptions
 import dittotrace.board.sync.updatedFrom
 import dittotrace.files.Json
-import dittotrace.files.format
 import dittotrace.model.UuidPath
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -25,7 +24,7 @@ class ProjectBoardsTest {
 
     private fun Project.board(name: String): ProjectBoard = head.boards.single { it.name == name }
 
-    private fun Project.content(name: String): Board = checkNotNull(readBoard(board(name)))
+    private fun Project.content(name: String): Board = readBoard(board(name))
 
     private fun Board.parts() = all<Footprint>().associate { it.reference to "${it.source.name} ${it.value}" }
 
@@ -77,7 +76,7 @@ class ProjectBoardsTest {
         val before = locked.source()
         val update = before.updatedFrom(renumbered, SchematicUpdateOptions(scope = small))
         assertEquals(listOf("Changed reference R3 to R7."), update.notes.map { it.text })
-        val saved = locked.withBoard(locked.board("Pocket"), renumbered).withSchematic(update.schematic, before.symbols.schematic)
+        val saved = locked.withBoard(locked.board("Pocket"), renumbered).withSchematic(update.schematic)
         val states = saved.compared(saved.source(), StillWorld)
         assertEquals(mapOf("amp" to true, "Pocket" to false, "Made" to false), states.associate { it.board.name to it.isBehind })
         assertNull(states.last().differences)
@@ -100,7 +99,7 @@ class ProjectBoardsTest {
         }
         val source = project.source()
         val schematic = source.updatedFrom(changed, SchematicUpdateOptions(scope = small)).schematic
-        val saved = project.withSchematic(schematic, source.symbols.schematic).withBoard(project.board("Pocket"), changed)
+        val saved = project.withSchematic(schematic).withBoard(project.board("Pocket"), changed)
         assertEquals(mapOf<String, Int?>("amp" to 0, "Pocket" to 0), saved.updated().states())
         val parts = saved.updated()
         assertEquals("R_0603 1k", parts.content("amp").parts()["R3"])
@@ -110,37 +109,41 @@ class ProjectBoardsTest {
 
     @Test
     fun aBoardHasRulesOfItsOwnAndSharesTheCircuit() {
-        val project = amp().withNewBoard("Pocket").let { it.withFile("pocket.kicad_dru", "(version 1)".encodeToByteArray()) }
+        val project = amp().withNewBoard("Pocket")
         val pocket = project.board("Pocket")
         val own = project.boardSettings(pocket).with("board.design_settings.rules.min_clearance", Json.Number("0.1"))
             .with("net_settings.netclass_patterns", Json.parse("""[{"netclass": "Fast", "pattern": "IN"}]"""))
             .withClass("""{"name": "Fast", "track_width": 0.15}""")
-        val changed = project.withBoardSettings(pocket, own)
-        assertEquals("0.2", (changed.settings()["board.design_settings.rules.min_clearance"] as Json.Number).text)
+        val changed = project.withBoardSettings(pocket, own, rules = "(version 1)\n(rule a (constraint clearance (min 1mm)))")
+        assertEquals("0.2", (changed.boardSettings(changed.board("amp"))["board.design_settings.rules.min_clearance"] as Json.Number).text)
         assertEquals("0.1", (changed.boardSettings(pocket)["board.design_settings.rules.min_clearance"] as Json.Number).text)
-        assertEquals("0.15", changed.width("amp", "Fast"))
-
-        // Another width on the first board leaves this one alone, and what is new there is here as well.
-        val fast = """{"name": "Fast", "track_width": 0.3}"""
-        val classes = """[{"name": "Default"}, {"name": "Power"}, $fast, {"name": "Slow", "track_width": 2.0}]"""
-        val wider = changed.withSettings(
-            changed.settings().with("net_settings.classes", Json.parse(classes)).with("text_variables.REV", Json.Text("B")),
+        assertEquals(
+            "Fast",
+            (changed.boardSettings(changed.board("amp")).list("net_settings.netclass_patterns").single() as Json.Object).text("netclass"),
         )
-        assertEquals(listOf("0.15", "2.0"), listOf(wider.width("Pocket", "Fast"), wider.width("Pocket", "Slow")))
-        val saved = checkNotNull(settingsIn(wider.files.getValue("pocket.kicad_pro")))
-        assertEquals("B", saved.text("text_variables.REV"))
-        assertEquals("pocket.kicad_pro", saved.text("meta.filename"))
-        assertEquals(100_000, assertNotNull(wider.openBoard(pocket, StillWorld)).rules.settings.least.clearance)
-    }
+        assertEquals("0.15", changed.width("Pocket", "Fast"))
+        assertTrue(
+            changed.boardSettings(changed.board("amp")).list("net_settings.classes").any {
+                (it as Json.Object).text("name") == "Fast"
+            },
+        )
 
-    @Test
-    fun settingsThatKicadChangedOnOneBoardAreToldOf() {
-        val project = amp().withNewBoard("Pocket")
-        assertEquals(emptyList(), project.head.boards.flatMap(project::strayingSettings))
-        val changed = project.boardSettings(project.board("Pocket")).with("text_variables.REV", Json.Text("C"))
-        val strayed = project.withFile("pocket.kicad_pro", changed.format().encodeToByteArray())
-        assertEquals(listOf("text_variables"), strayed.strayingSettings(strayed.board("Pocket")))
-        assertEquals("A", strayed.boardSettings(strayed.board("Pocket")).text("text_variables.REV"))
+        // Another width on the first board leaves this one alone, and what is shared is there on both.
+        val amp = changed.board("amp")
+        val wider = changed.withBoardSettings(
+            amp,
+            changed.boardSettings(amp).with("text_variables.REV", Json.Text("B"))
+                .with(
+                    "net_settings.classes",
+                    Json.parse("""[{"name": "Default"}, {"name": "Power"}, {"name": "Fast", "track_width": 0.3}]"""),
+                ),
+        )
+        assertEquals(listOf<String?>("0.15", "0.3"), listOf(wider.width("Pocket", "Fast"), wider.width("amp", "Fast")))
+        assertEquals("B", wider.boardSettings(pocket).text("text_variables.REV"))
+        val rules = wider.openBoard(pocket, StillWorld).rules
+        assertEquals(100_000, rules.settings.least.clearance)
+        assertTrue("(rule a" in wider.boardRules(pocket).orEmpty() || "(rule \"a\"" in wider.boardRules(pocket).orEmpty())
+        assertSameFiles(wider.toDirectory(), Project.read(wider.toFile()).toDirectory())
     }
 
     private val laidOut = EMPTY_BOARD.dropLast(1) + """
@@ -155,12 +158,12 @@ class ProjectBoardsTest {
 
     @Test
     fun aCopyStartsWithWhatIsChosen() {
-        val bare = amp().withFile("amp.kicad_dru", "(version 1)".encodeToByteArray())
-        val project = bare.withFile("amp.kicad_pcb", laidOut.encodeToByteArray())
+        val bare = amp()
+        val project = bare.withBoard(bare.board("amp"), readBoard(laidOut.encodeToByteArray()).value)
         val main = project.board("amp")
         val whole = project.withCopy(main, "Pocket")
-        assertContentEquals(project.files["amp.kicad_pcb"], whole.files["pocket.kicad_pcb"])
-        assertContentEquals(project.files["amp.kicad_dru"], whole.files["pocket.kicad_dru"])
+        assertContentEquals(project.files["boards/amp.dittotrace"], whole.files["boards/pocket.dittotrace"])
+        assertEquals(1, whole.files.keys.count { it.startsWith("parts/footprints/") })
 
         fun ids(copy: BoardCopy): List<String> {
             val board = project.withCopy(main, "Pocket", copy).content("Pocket")
@@ -177,29 +180,80 @@ class ProjectBoardsTest {
     fun boardsAreNamedOrderedAndTakenAway() {
         val project = amp().withNewBoard("Größe 2").withNewBoard("Pocket").withNewBoard("pocket!")
         assertEquals(
-            listOf("amp.kicad_pcb", "gr-e-2.kicad_pcb", "pocket.kicad_pcb", "pocket-2.kicad_pcb"),
+            listOf("amp", "gr-e-2", "pocket", "pocket-2").map { "boards/$it.dittotrace" },
             project.head.boards.map { it.file },
         )
         assertFailsWith<ProjectError> { project.withNewBoard("POCKET") }
         assertFailsWith<ProjectError> { project.withChanged(project.board("Pocket").copy(name = "amp")) }
         val renamed = project.withChanged(project.board("Pocket").copy(name = "Tiny"))
-        assertEquals("pocket.kicad_pcb", renamed.board("Tiny").file)
+        assertEquals("boards/pocket.dittotrace", renamed.board("Tiny").file)
         assertEquals(listOf("Tiny", "amp", "Größe 2", "pocket!"), renamed.withMoved(renamed.board("Tiny"), 0).head.boards.map { it.name })
         val less = renamed.withoutBoard(renamed.board("Tiny")).withoutBoard(renamed.board("amp"))
-        assertFalse(listOf("pocket.kicad_pcb", "pocket.kicad_pro", "amp.kicad_pcb").any(less.files::contains))
-        assertTrue("amp.kicad_pro" in less.files)
+        assertFalse(listOf("boards/pocket.dittotrace", ".cache/pocket.copper", "boards/amp.dittotrace").any(less.files::contains))
         val scoped = project.withChanged(project.board("Pocket").copy(scope = small)).withVariantRenamed("Small", "Tiny")
         assertEquals("Tiny", scoped.board("Pocket").scope.variant)
     }
 
     @Test
-    fun aBoardGetsWhatChangedWhileItWasLocked() {
-        val project = amp().withNewBoard("Pocket")
-        val locked = project.withChanged(project.board("Pocket").copy(isLocked = true))
-        val changed = locked.withSettings(locked.settings().with("text_variables.REV", Json.Text("B")))
-        assertContentEquals(project.files["pocket.kicad_pro"], changed.files["pocket.kicad_pro"])
-        assertEquals("A", changed.boardSettings(changed.board("Pocket")).text("text_variables.REV"))
-        val freed = changed.withChanged(changed.board("Pocket").copy(isLocked = false))
-        assertEquals("B", settingsIn(freed.files.getValue("pocket.kicad_pro"))?.text("text_variables.REV"))
+    fun aLockedBoardStaysAsItWasMade() {
+        val project = amp().withNewBoard("Made").updated()
+        val locked = project.withChanged(project.board("Made").copy(isLocked = true))
+        val made = locked.board("Made")
+        assertTrue(made.fillFile in locked.files && made.cacheFile !in locked.files)
+        assertFailsWith<ProjectError> { locked.withBoard(made, Board()) }
+        assertFailsWith<ProjectError> { locked.withBoardSettings(made, locked.boardSettings(made)) }
+
+        // The pads of all resistors on the other board get wider, which it shared the footprint file of until now.
+        val amp = locked.content("amp")
+        val wider = amp.edited {
+            amp.items.forEach { handle, item ->
+                if (item is Footprint) set(handle, item.copy(description = "wider"))
+            }
+        }
+        val changed = locked.withSettings(locked.head.settings.with("text_variables.REV", Json.Text("B")))
+            .withBoard(locked.board("amp"), wider)
+        for (path in listOf(made.file, made.fillFile)) assertContentEquals(locked.files[path], changed.files[path])
+        val reopened = Project.read(changed.toFile())
+        assertEquals(listOf(""), reopened.content("Made").all<Footprint>().map { it.description }.distinct())
+        assertTrue(reopened.hasCopper(made))
+        assertEquals(4, reopened.files.keys.count { it.startsWith("parts/footprints/") })
+        assertEquals("A", reopened.boardSettings(made).text("text_variables.REV"))
+        assertEquals("B", reopened.boardSettings(reopened.board("amp")).text("text_variables.REV"))
+        assertEquals(listOf("text_variables.REV"), reopened.changedSince(made))
+
+        // Freed, it has what changed meanwhile, and its copper has to be worked out anew.
+        val freed = reopened.withChanged(made.copy(isLocked = false))
+        assertEquals("B", freed.boardSettings(freed.board("Made")).text("text_variables.REV"))
+        assertFalse(freed.hasCopper(freed.board("Made")))
+        assertFalse(made.fillFile in freed.files)
+    }
+
+    @Test
+    fun aPartThatChangesOnAllBoardsKeepsItsFile() {
+        val project = amp().withNewBoard("Pocket").updated()
+        val before = project.files.keys.filter { it.startsWith("parts/footprints/") }
+        fun changed(name: String, text: String) = project.content(name).let { board ->
+            board.edited { board.items.forEach { handle, item -> if (item is Footprint) set(handle, item.copy(description = text)) } }
+        }
+        val both = project.withBoards(listOf("amp", "Pocket").associate { project.board(it) to changed(it, "wider") })
+        assertEquals(before, both.files.keys.filter { it.startsWith("parts/footprints/") })
+        val one = project.withBoard(project.board("Pocket"), changed("Pocket", "wider"))
+        assertEquals(before.size * 2, one.files.keys.count { it.startsWith("parts/footprints/") })
+        assertContentEquals(project.files[before.first()], one.files[before.first()])
+    }
+
+    @Test
+    fun copperThatIsNotUpToDateIsNotKept() {
+        val project = amp()
+        val board = project.board("amp")
+        assertTrue(project.hasCopper(board) && Project.read(project.toFile()).hasCopper(board))
+        val unfilled = project.withBoard(board, project.readBoard(board), filled = false)
+        assertFalse(unfilled.hasCopper(board) || board.cacheFile in unfilled.files)
+        val cloned = openProject(MemoryDirectory(project.toDirectory().filterKeys { !it.startsWith(".cache/") })).project
+        assertFalse(cloned.hasCopper(board))
+        val other = project.withSettings(project.head.settings.with("text_variables.REV", Json.Text("B")))
+        assertFalse(other.hasCopper(board))
+        val severe = project.boardSettings(board).with("board.design_settings.rule_severities.clearance", Json.Text("warning"))
+        assertTrue(project.withBoardSettings(board, severe).let { Project.read(it.toFile()) }.hasCopper(board))
     }
 }

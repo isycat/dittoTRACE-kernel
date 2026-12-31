@@ -10,6 +10,10 @@ data class PartsColumn(
     val isShown: Boolean = true,
     /** Whether parts have to be alike in this column to share a line. */
     val isGrouping: Boolean = false,
+    /** Fields that speak for a part where the one called [name] is missing or empty, the first of them that has a text. */
+    val otherNames: List<String> = emptyList(),
+    /** Whether the name of the library is left out, so that `Package_SO:SOIC-8` is shown as `SOIC-8`. */
+    val isWithoutLibrary: Boolean = false,
 ) {
     companion object {
         val REFERENCE: String = checkNotNull(FieldKind.REFERENCE.fixedName)
@@ -36,6 +40,10 @@ data class PartsListOptions(
     val withoutUnfitted: Boolean = false,
     /** Whether parts are listed that the design leaves out of parts lists. */
     val withExcluded: Boolean = false,
+    /** The column that tells alone which parts are the same, for all parts that have a text there. The number to order a part by does. */
+    val tellingColumn: String? = null,
+    /** How many parts a line has at most. More of the same go on further lines. */
+    val mostOnLine: Int = Int.MAX_VALUE,
 ) {
     /** Where the text of a filter is looked for. */
     enum class FilterScope { REFERENCE, SHOWN_COLUMNS, ALL_COLUMNS }

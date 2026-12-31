@@ -35,7 +35,7 @@ data class ApertureFunction(
         val PRESS_FIT_DRILL: ApertureFunction = ApertureFunction("ComponentDrill,PressFit")
         val PART_PLACE: ApertureFunction = ApertureFunction("ComponentMain")
         val PART_PIN: ApertureFunction = ApertureFunction("ComponentPin")
-        val PART_BODY: ApertureFunction = ApertureFunction("ComponentOutline,Body")
+        val PART_OUTLINE: ApertureFunction = ApertureFunction("ComponentOutline,Footprint")
         val PART_COURTYARD: ApertureFunction = ApertureFunction("ComponentOutline,Courtyard")
 
         /** Any other use, in the maker's own words. */
@@ -52,15 +52,16 @@ data class ItemAttributes(
     val pin: PinName? = null,
     /** The net of the object: empty for one that can have none, [NOT_CONNECTED] for one that has none, null to say nothing. */
     val net: String? = null,
+    /** The part of the object, where no [pin] says it already. */
     val part: String? = null,
     /** More attributes of the object, by name. */
     val others: List<Pair<String, String>> = emptyList(),
 ) {
-    /** The object attributes, in the order they are written. A pin names its part, so that is not said again. */
+    /** The object attributes, in the order they are written. */
     internal val lines: List<Attribute> = buildList {
         pin?.let { add(Attribute("TO.P", it.fields)) }
         net?.let { add(Attribute("TO.N", gerberField(it))) }
-        part?.takeIf { pin == null }?.let { add(Attribute("TO.C", gerberField(it))) }
+        part?.let { add(Attribute("TO.C", gerberField(it))) }
         others.forEach { (name, value) -> add(Attribute("TO.$name", value)) }
     }
 

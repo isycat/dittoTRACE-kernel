@@ -25,6 +25,7 @@ import dittotrace.board.view.ViaItem
 import dittotrace.board.view.ZoneItem
 import dittotrace.drawing.addTo
 import dittotrace.geometry.Arc
+import dittotrace.geometry.Box
 import dittotrace.geometry.CompoundShape
 import dittotrace.geometry.CornerMode
 import dittotrace.geometry.ErrorSide
@@ -49,14 +50,15 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
     /** What generators made, which nothing but its generator may change. */
     private val generated: Set<Uuid> by lazy(LazyThreadSafetyMode.NONE) { board.all<Generator>().flatMapTo(HashSet()) { it.members } }
 
-    fun world(cornerMode: CornerMode): World {
+    /** All that is on the board, or only what is in [area]. */
+    fun world(cornerMode: CornerMode, area: Box? = null): World {
         val drawings = ArrayList<PlacedItem>()
         val zones = ArrayList<PlacedItem>()
         val footprints = ArrayList<FootprintItem>()
         val conductors = ArrayList<PlacedItem>()
         rules.book.facts.view.forEach { item ->
             when {
-                item.parent != null -> Unit
+                item.parent != null || area?.intersects(item.box) == false -> Unit
                 item is FootprintItem -> footprints += item
                 item is TrackItem || item is ViaItem -> conductors += item
                 item is ZoneItem -> zones += item
@@ -65,7 +67,7 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
         }
         val world = World(rules, cornerMode)
         world.largestClearance = rules.book.largestClearance() + BoardRoutingRules.LENIENCY
-        world.addAll((drawings + zones + footprints + conductors).flatMap(::routed))
+        world.addAll((drawings + zones + footprints + conductors).flatMap { routed(it, area) })
         footprints.flatMap { it.pads }.forEach { pad ->
             if (pad.item.role == Pad.Role.CASTELLATED) pad.hole?.let(world::addEdgeOpening)
         }
@@ -73,9 +75,9 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
         return world
     }
 
-    /** All that stands for [item] and its parts. */
-    fun routed(item: PlacedItem): List<RoutedItem> = when (item) {
-        is FootprintItem -> partsOf(item)
+    /** All that stands for [item] and its parts, or for those parts that are in [area]. */
+    fun routed(item: PlacedItem, area: Box? = null): List<RoutedItem> = when (item) {
+        is FootprintItem -> partsOf(item, area)
         is TrackItem -> listOf(track(item))
         is ViaItem -> listOf(via(item))
         is PadItem -> pad(item)
@@ -85,9 +87,10 @@ internal class BoardWorld(private val rules: BoardRoutingRules) {
 
     fun partsIn(item: PlacedItem): List<PlacedItem> = if (item is FootprintItem) item.parts else listOf(item)
 
-    private fun partsOf(footprint: FootprintItem): List<RoutedItem> {
+    private fun partsOf(footprint: FootprintItem, area: Box?): List<RoutedItem> {
+        val parts = if (area == null) footprint.parts else footprint.parts.filter { area.intersects(it.box) }
         val order = listOf<(PlacedItem) -> Boolean>({ it is PadItem }, { it is ZoneItem }, { it is DrawnItem })
-        return order.flatMap { isNext -> footprint.parts.filter(isNext).flatMap(::routed) }
+        return order.flatMap { isNext -> parts.filter(isNext).flatMap { routed(it) } }
     }
 
     private fun track(item: TrackItem): LinkedItem {

@@ -89,4 +89,22 @@ class NumbersTest {
         assertEquals("1000000002", formatTenDigits(1000000001.5))
         assertEquals("0.1220703125", formatTenDigits(0.1220703125))
     }
+
+    @Test
+    fun exactNumbersHaveTheFewestDigits() {
+        fun text(value: Double) = ByteSink().apply { exact(value) }.toString()
+        val cases = mapOf(
+            0.1 to "0.1", 45.0 to "45", -0.0 to "-0", 1.0 / 3 to "0.3333333333333333", 0.1 + 0.2 to "0.30000000000000004",
+            1e-7 to "0.0000001",
+            1e20 to "100000000000000000000", -22.5 to "-22.5", 123456789.123 to "123456789.123",
+        )
+        for ((value, expected) in cases) assertEquals(expected, text(value))
+        val random = Random(9)
+        repeat(20_000) {
+            val value = Double.fromBits(random.nextLong())
+            val near = random.nextDouble(-400.0, 400.0)
+            if (value.isFinite()) assertEquals(value.toRawBits(), parseDouble(text(value))?.toRawBits())
+            assertEquals(near.toRawBits(), parseDouble(text(near))?.toRawBits())
+        }
+    }
 }

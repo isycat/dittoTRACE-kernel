@@ -48,6 +48,8 @@ class TextBoxForm(val source: BoardTextBox, text: String, fonts: FontSource) : F
 
     override val box: Box = corners.fold(Box.EMPTY) { box, p -> box.merged(p) }.inflated(border / 2)
 
+    override val missingFonts: Set<String> get() = text.missingFonts
+
     /** The frame, whose inside is not part of it. */
     val frame: List<Shape> get() = if (!source.hasBorder && border == 0) emptyList() else sides().map { ThickSegment(it, border) }
 

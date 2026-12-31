@@ -89,12 +89,12 @@ internal const val EMPTY_BOARD =
 
 internal val PLAIN = directory("amp.kicad_pro" to SETTINGS, "amp.kicad_sch" to SCHEMATIC, "amp.kicad_pcb" to EMPTY_BOARD)
 
-internal fun amp(): Project = openProject(PLAIN, "amp.kicad_pro").project
+internal fun amp(): Project = importKicadProject(PLAIN, "amp.kicad_pro").project
 
 internal fun source(schematic: Schematic) =
     NetlistSource(schematic, Connectivity(StillWorld).update(schematic, ""), StillWorld, "", { emptySet() })
 
-internal fun Project.source(): NetlistSource = source(checkNotNull(loadSchematic()).schematic)
+internal fun Project.source(): NetlistSource = source(checkNotNull(loadSchematic()))
 
 /** A library of resistors in two sizes. */
 internal val FOOTPRINTS = FootprintLibraries { id ->

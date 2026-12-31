@@ -64,13 +64,20 @@ sealed interface Figure {
                 return if (angle < Angle.ZERO) about(center, other, start) else about(center, start, other)
             }
 
-            /** The arc through three points. Its ends change places where the angle does not grow from the first to the last. */
+            /**
+             * The arc through three points. Its ends change places where the angle does not grow from the first to the last. As in
+             * KiCad, [mid] has to be near the middle for that; where it is near neither middle, the arc gets one of its own, so that
+             * its ends do not change places each time it is read.
+             */
             fun through(start: Point, mid: Point, end: Point): Arc {
                 val center = arcCenter(start, mid, end)
-                val middle = about(center, start, end).mid
-                val isBackward = (middle - mid).squaredLength > (middle - center).squaredLength
-                return if (isBackward) Arc(end, mid, start, center) else Arc(start, mid, end, center)
+                val forward = about(center, start, end)
+                if (forward.isNearMiddle(mid)) return forward.copy(mid = mid)
+                val backward = about(center, end, start)
+                return if (backward.isNearMiddle(mid)) backward.copy(mid = mid) else backward
             }
+
+            private fun Arc.isNearMiddle(point: Point) = (mid - point).squaredLength <= (mid - center).squaredLength
         }
     }
 
@@ -156,7 +163,12 @@ sealed interface Figure {
         is Segment -> Segment(start.mirrored(center, flip), end.mirrored(center, flip))
         is Rectangle -> copy(start = start.mirrored(center, flip), end = end.mirrored(center, flip))
         is Circle -> Circle(this.center.mirrored(center, flip), edge.mirrored(center, flip))
-        is Arc -> Arc.about(this.center.mirrored(center, flip), end.mirrored(center, flip), start.mirrored(center, flip))
+        is Arc -> Arc(
+            end.mirrored(center, flip),
+            mid.mirrored(center, flip),
+            start.mirrored(center, flip),
+            this.center.mirrored(center, flip),
+        )
         is Bezier -> Bezier(
             start.mirrored(center, flip),
             startControl.mirrored(center, flip),

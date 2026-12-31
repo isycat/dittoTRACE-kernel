@@ -56,6 +56,15 @@ data class StackLayer(
             Kind.DIELECTRIC -> StackSheet(0, "FR4", NOT_SPECIFIED, epsilon = 4.5, lossTangent = 0.02, frequency = 1e9)
         }
 
+        /** What a stack has as [layer], where a layer that is not one of the board is a dielectric; null where it is never in a stack. */
+        fun kindOf(layer: Layer): Kind? = when (layer) {
+            Layer.FRONT_SILK, Layer.BACK_SILK -> Kind.SILKSCREEN
+            Layer.FRONT_MASK, Layer.BACK_MASK -> Kind.SOLDER_MASK
+            Layer.FRONT_PASTE, Layer.BACK_PASTE -> Kind.SOLDER_PASTE
+            Layer.UNDEFINED -> Kind.DIELECTRIC
+            else -> if (layer.isCopper) Kind.COPPER else null
+        }
+
         fun of(kind: Kind, typeName: String, layer: Layer = Layer.UNDEFINED): StackLayer =
             StackLayer(kind, typeName, listOf(usualSheet(kind)), layer)
     }

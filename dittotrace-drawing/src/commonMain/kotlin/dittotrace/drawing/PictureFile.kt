@@ -11,6 +11,9 @@ class PictureDensity internal constructor(private val pixels: Double, private va
     /** What versions of KiCad that dropped the fraction of [pixels] took it for. */
     val perInchOfWholePixels: Int get() = pixels.toInt().let { if (it > 1) (it * unitsPerInch).rounded() else perInch }
 
+    /** By how much the scale of a picture is more than those versions wrote it. */
+    val factor: Double get() = perInch.toDouble() / perInchOfWholePixels
+
     companion object {
         const val PLAIN = 300
         private const val CENTIMETRES = 2.54

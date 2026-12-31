@@ -162,7 +162,16 @@ private val SHA_ROUNDS = intArrayOf(
 /** The check sum that ZIP files have of [data]. */
 fun crc32(data: ByteArray): Int {
     var sum = -1
-    for (byte in data) sum = CRC[(sum xor byte.toInt()).toUByte().toInt()] xor (sum ushr Byte.SIZE_BITS)
+    var at = 0
+    while (at <= data.size - Int.SIZE_BYTES) {
+        var next = 0
+        for (i in 0 until Int.SIZE_BYTES) {
+            next = next xor CRC_AHEAD[i][((sum ushr (i * Byte.SIZE_BITS)) xor data[at + i].toInt()).toUByte().toInt()]
+        }
+        sum = next
+        at += Int.SIZE_BYTES
+    }
+    for (i in at until data.size) sum = CRC[(sum xor data[i].toInt()).toUByte().toInt()] xor (sum ushr Byte.SIZE_BITS)
     return sum.inv()
 }
 
@@ -172,6 +181,15 @@ private val CRC = IntArray(1 shl Byte.SIZE_BITS) { start ->
     var sum = start
     repeat(Byte.SIZE_BITS) { sum = if (sum and 1 != 0) CRC_BITS xor (sum ushr 1) else sum ushr 1 }
     sum
+}
+
+/** The same for each of four bytes that are taken at once: for the first with three bytes of zeros after it, for the last with none. */
+private val CRC_AHEAD = Array(Int.SIZE_BYTES) { i ->
+    IntArray(CRC.size) { start ->
+        var sum = CRC[start]
+        repeat(Int.SIZE_BYTES - 1 - i) { sum = CRC[sum.toUByte().toInt()] xor (sum ushr Byte.SIZE_BITS) }
+        sum
+    }
 }
 
 /** The check sum that zlib has of [data]. */

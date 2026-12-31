@@ -15,8 +15,9 @@ import dittotrace.board.fabrication.step.StepProblem
 import dittotrace.board.fabrication.step.boardStepFile
 import dittotrace.board.fabrication.testNetlistFile
 import dittotrace.board.rules.RuleBook
-import dittotrace.drawing.FontSource
+import dittotrace.board.view.DrawnItem
 import dittotrace.model.Layer
+import dittotrace.model.LayerSet
 import dittotrace.packing.Zip
 import dittotrace.packing.ZipEntry
 import dittotrace.parts.PartsList
@@ -58,6 +59,10 @@ internal class Made(val content: ByteArray, val problems: List<StepProblem> = em
 /** All files of a set, and what could not be shown in the model of the board. */
 class ExportResult(val files: List<ExportedFile>, val problems: List<StepProblem>)
 
+/** The board has texts in [fonts] that are not here, so that these would be made in another one. */
+class FontsMissing(val fonts: Set<String>) :
+    Exception("The board has texts in fonts that are not on this computer: ${fonts.sorted().joinToString()}")
+
 /** How far the making of a set is: [file] was begun last, and [done] of [count] files are finished. */
 class ExportStep(val file: PlannedFile, val done: Int, val count: Int)
 
@@ -88,9 +93,23 @@ class ExportSet(private val source: ExportSource, private val choice: ExportChoi
         }
     }
 
-    /** Makes the files, several at once. [hears] is told of each as it is begun and as it is done, by several threads. */
+    /** The fonts that are not here for texts that the board will be made with. */
+    val missingFonts: Set<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val layers = if (choice.ipc != null) LayerSet.ALL else choice.gerbers?.run { this.layers ?: LayerSet.ALL } ?: return@lazy emptySet()
+        val missing = HashSet<String>()
+        book.facts.view.forEach { item ->
+            if (item is DrawnItem && item.isVisible && item.layers.any { it in layers }) missing += item.form.missingFonts
+        }
+        missing
+    }
+
+    /**
+     * Makes the files, several at once. [hears] is told of each as it is begun and as it is done, by several threads. It stops with
+     * [FontsMissing] before the first of them where the board would not look as designed, unless the choice says that it may.
+     */
     @OptIn(ExperimentalAtomicApi::class)
     fun make(stop: StopSign = StopSign.NEVER, hears: (ExportStep) -> Unit = {}): ExportResult {
+        if (!choice.takesOtherFonts && missingFonts.isNotEmpty()) throw FontsMissing(missingFonts)
         val done = AtomicInt(0)
         val made = mapInParallel(files.size) { i ->
             stop.check()
@@ -137,11 +156,11 @@ class ExportSet(private val source: ExportSource, private val choice: ExportChoi
             }
         }
         choice.boardDrawing?.takeIf { it.pages.isNotEmpty() || it.hasDrillMaps || it.hasStack }?.let { options ->
-            plan("$name-board.pdf", ExportPurpose.DRAWING) { checkNotNull(boardPdf(book, options, stamp, fonts())).content }
+            plan("$name-board.pdf", ExportPurpose.DRAWING) {
+                checkNotNull(boardPdf(book, options, stamp, book.facts.view.texts.fonts)).content
+            }
         }
     }
-
-    private fun fonts() = source.schematic?.fonts ?: FontSource.NONE
 }
 
 /** One ZIP file with all of [files]. */

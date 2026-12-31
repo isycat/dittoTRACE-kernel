@@ -224,7 +224,7 @@ class BoardRoutingRules(book: RuleBook, internal val mindsMask: Boolean = false)
     private fun onBoard(item: RoutedItem, layer: Layer): PlacedItem {
         item.parent?.let { return it }
         val via = item as? RoutedVia ?: (item as? Hole)?.owner as? RoutedVia
-        if (via != null || item is Hole) return viaOf(item, via)
+        if (via != null || item is Hole) return via?.standIn ?: viaOf(item, via).also { via?.standIn = it }
         val width = if (item is Line) item.width else (item as? LinkedItem)?.width ?: 0
         return trackOf(item, Segment(item.anchor(0), item.anchor(maxOf(0, item.anchorCount - 1))), width, layer)
     }

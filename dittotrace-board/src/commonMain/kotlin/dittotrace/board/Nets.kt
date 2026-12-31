@@ -4,7 +4,9 @@ import dittotrace.model.Table
 import dittotrace.model.Uuid
 
 /** A net, with the net [chain] it is part of and the pads that chain ends at, where the design says so. */
-data class Net(val name: String, val chain: String = "", val firstEnd: Uuid? = null, val lastEnd: Uuid? = null)
+data class Net(val name: String, val chain: String = "", val firstEnd: Uuid? = null, val lastEnd: Uuid? = null) {
+    val isInChain: Boolean get() = chain.isNotEmpty() || firstEnd != null || lastEnd != null
+}
 
 /** The nets of a board. Items name them by handle, and [NONE] is what is not connected. */
 class Nets private constructor(val table: Table<Net>, private val byName: Map<String, Int>) {

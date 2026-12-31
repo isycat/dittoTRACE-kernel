@@ -50,7 +50,6 @@ class SchematicColors(
             Layer.VALUE to NAMES,
             Layer.REFERENCE to NAMES,
             Layer.NOT_FITTED to Color.ofBytes(red = 220, green = 9, blue = 13, alpha = 0.85),
-            Layer.NOT_SIMULATED to Color.ofBytes(red = 194, green = 194, blue = 194, alpha = 0.95),
         )
     }
 }

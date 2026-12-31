@@ -1,7 +1,39 @@
 package dittotrace.packing
 
 /** A file in a ZIP file. The steps of its [name] have `/` between them. */
-class ZipEntry(val name: String, val bytes: ByteArray)
+class ZipEntry private constructor(val name: String, plain: ByteArray?, given: Packed?, private val packing: Packing) {
+    constructor(name: String, bytes: ByteArray, packing: Packing = Packing.SMALL) : this(name, bytes, null, packing)
+
+    internal constructor(name: String, packed: Packed) : this(name, null, packed, Packing.SMALL)
+
+    /** What is in the file. One that was opened and not read is unpacked now, which is a [PackingError] where it is damaged. */
+    val bytes: ByteArray by lazy(LazyThreadSafetyMode.PUBLICATION) { plain ?: checkNotNull(given).unpacked(name) }
+
+    /** The file as it is in ZIP files. It is packed once. */
+    internal val packed: Packed by lazy(LazyThreadSafetyMode.PUBLICATION) { given ?: Packed.of(bytes, packing) }
+
+    /** Whether a file is to be small in a ZIP file, or to be there soon, or is not packed at all. */
+    enum class Packing { SMALL, QUICK, NONE }
+}
+
+/** A file as it is in a ZIP file: the [length] bytes of [data] from [start] on, which unpack to [size] bytes with the check sum [sum]. */
+internal class Packed(val data: ByteArray, val start: Int, val length: Int, val isDeflated: Boolean, val size: Int, val sum: Int) {
+    fun unpacked(name: String): ByteArray {
+        val packed = data.copyOfRange(start, start + length)
+        val bytes = if (isDeflated) Deflate.unpack(packed, size) else packed
+        ensure(bytes.size == size && crc32(bytes) == sum) { "$name is damaged" }
+        return bytes
+    }
+
+    companion object {
+        fun of(bytes: ByteArray, packing: ZipEntry.Packing): Packed {
+            val packed = if (packing == ZipEntry.Packing.NONE) bytes else Deflater(bytes, packing == ZipEntry.Packing.QUICK).pack()
+            val isSmaller = packed.size < bytes.size
+            val data = if (isSmaller) packed else bytes
+            return Packed(data, 0, data.size, isSmaller, bytes.size, crc32(bytes))
+        }
+    }
+}
 
 /** ZIP files. The same entries always come to the same bytes: all have the first date that the format knows. */
 object Zip {
@@ -35,7 +67,6 @@ object Zip {
     private const val START = 42
     private const val LOCAL_SHIFT = 2
     private const val MOST = 0xFFFF
-    private const val SMALL = 1 shl 16
     private const val USUAL_LIMIT = 1L shl 30
 
     /** Whether [data] starts as a ZIP file with something in it does. */
@@ -43,23 +74,22 @@ object Zip {
 
     fun write(entries: List<ZipEntry>): ByteArray {
         require(entries.size < MOST) { "too many files for a ZIP file" }
-        val out = Output(SMALL)
-        val central = Output(entries.size * CENTRAL_SIZE * 2 + END_SIZE)
-        for (entry in entries) {
-            val name = entry.name.encodeToByteArray()
+        val names = entries.map { it.name.encodeToByteArray() }
+        val centralSize = names.sumOf { CENTRAL_SIZE + it.size }
+        val out = Output(entries.indices.sumOf { LOCAL_SIZE + names[it].size + entries[it].packed.length } + centralSize + END_SIZE)
+        val central = Output(centralSize)
+        for ((entry, name) in entries.zip(names)) {
             require(name.size <= MOST) { "the name of a file is too long for a ZIP file" }
-            val packed = Deflate.pack(entry.bytes)
-            val isSmaller = packed.size < entry.bytes.size
-            val stored = if (isSmaller) packed else entry.bytes
+            val packed = entry.packed
             val head = Output(CENTRAL_SIZE)
             head.putLittle(VERSION, Short.SIZE_BYTES)
             head.putLittle(HAS_UTF8_NAMES, Short.SIZE_BYTES)
-            head.putLittle(if (isSmaller) DEFLATED else STORED, Short.SIZE_BYTES)
+            head.putLittle(if (packed.isDeflated) DEFLATED else STORED, Short.SIZE_BYTES)
             head.putLittle(0, Short.SIZE_BYTES)
             head.putLittle(FIRST_DAY, Short.SIZE_BYTES)
-            head.putLittle(crc32(entry.bytes), Int.SIZE_BYTES)
-            head.putLittle(stored.size, Int.SIZE_BYTES)
-            head.putLittle(entry.bytes.size, Int.SIZE_BYTES)
+            head.putLittle(packed.sum, Int.SIZE_BYTES)
+            head.putLittle(packed.length, Int.SIZE_BYTES)
+            head.putLittle(packed.size, Int.SIZE_BYTES)
             head.putLittle(name.size, Short.SIZE_BYTES)
 
             // No extra data; and in the directory no comment, the first disk, and no attributes.
@@ -68,7 +98,7 @@ object Zip {
             out.putLittle(LOCAL, Int.SIZE_BYTES)
             out.putAll(head.bytes())
             out.putAll(name)
-            out.putAll(stored)
+            out.put(packed.data, packed.start, packed.length)
             central.putLittle(CENTRAL, Int.SIZE_BYTES)
             central.putLittle(VERSION, Short.SIZE_BYTES)
             central.putAll(head.bytes())
@@ -90,7 +120,10 @@ object Zip {
     private fun Output.putAll(bytes: ByteArray) = put(bytes, 0, bytes.size)
 
     /** The files in the ZIP file [data], without folders. Files that unpack to more than [limit] bytes in all are a [PackingError]. */
-    fun read(data: ByteArray, limit: Long = USUAL_LIMIT): List<ZipEntry> {
+    fun read(data: ByteArray, limit: Long = USUAL_LIMIT): List<ZipEntry> = open(data, limit).onEach { it.bytes }
+
+    /** The same as [read], but the files are only unpacked, and seen to be whole, when what is in them is asked for. */
+    fun open(data: ByteArray, limit: Long = USUAL_LIMIT): List<ZipEntry> {
         fun short(at: Int) = Zstd.le(data, at, Short.SIZE_BYTES).toInt()
 
         fun int(at: Int) = Zstd.le(data, at, Int.SIZE_BYTES).toInt()
@@ -115,14 +148,9 @@ object Zip {
                 ensure(int(local) == LOCAL) { "$name is not where the directory of the ZIP file says" }
                 val start = local + LOCAL_SIZE + short(local + NAME_SIZE - LOCAL_SHIFT) + short(local + EXTRA_SIZE - LOCAL_SHIFT)
                 ensure(start + packedSize.toLong() <= data.size) { "$name is cut off" }
-                val packed = data.copyOfRange(start, start + packedSize)
-                val bytes = when (short(at + METHOD)) {
-                    STORED -> packed
-                    DEFLATED -> Deflate.unpack(packed, size)
-                    else -> fail("$name is packed in an unknown way")
-                }
-                ensure(bytes.size == size && crc32(bytes) == int(at + SUM)) { "$name is damaged" }
-                entries += ZipEntry(name, bytes)
+                val method = short(at + METHOD)
+                ensure(method == STORED || method == DEFLATED) { "$name is packed in an unknown way" }
+                entries += ZipEntry(name, Packed(data, start, packedSize, method == DEFLATED, size, int(at + SUM)))
             }
             at = next
         }

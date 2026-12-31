@@ -13,7 +13,6 @@ import dittotrace.geometry.Box
 import dittotrace.geometry.Point
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.Segment
-import dittotrace.geometry.ThickSegment
 import dittotrace.geometry.rotated
 import dittotrace.gerber.ArcPlace
 import dittotrace.gerber.GerberFormat
@@ -126,7 +125,7 @@ internal class DrillMap(private val writer: PlotTarget, private val outline: Lis
             isMultiline = false,
         )
         (writer as? TextTarget)?.words(text, at, format)
-        writer.strokes(TextForm(text, at, format, FontSource.NONE).glyphs.parts.map { (it as ThickSegment).segment }, TEXT_WIDTH)
+        writer.strokes(TextForm(text, at, format, FontSource.NONE).penLines(), TEXT_WIDTH)
     }
 
     internal companion object {

@@ -4,19 +4,31 @@ package dittotrace.autorouting
 internal class Costs(
     /** What a via costs. */
     val via: Int,
-    /** What a step across the direction costs that tracks on a layer have for the most part, on top. */
-    val across: Int,
-    /** For each layer whether its tracks are to go up and down for the most part. */
-    val isUpright: BooleanArray,
+    /** What a step along a row and one along a column cost on each layer. */
+    steps: List<Pair<Int, Int>>,
     /** For each layer whether tracks can go along it. On others they can only end, at planes. */
     val isOpen: BooleanArray,
     /** What a search takes each step to cost that is still ahead: with more than [STEP] it is faster, but misses some short ways. */
     val stepAhead: Int,
 ) {
+    /** What a step costs on each layer in each direction, in eighths of a turn from up. */
+    val step: Array<IntArray> = Array(steps.size) { layer ->
+        val (along, up) = steps[layer]
+        val slanted = minOf(along, up) + DIAGONAL - STEP
+        IntArray(DIRECTIONS) { way ->
+            when {
+                way % 2 == 1 -> slanted
+                way % (DIRECTIONS / 2) == 0 -> up
+                else -> along
+            }
+        }
+    }
+
     companion object {
         const val STEP = 10
         const val DIAGONAL = 14
-        const val HASTY_STEP = 13
+        const val HASTY_STEP = 15
+        private const val DIRECTIONS = 8
         const val EIGHTH_TURN = 4
         const val QUARTER_TURN = 14
 
@@ -31,4 +43,13 @@ internal class Pressure(
     val present: Int,
     /** Whether no such place may be used at all. */
     val isHard: Boolean,
-)
+    /** How much of what places cost others a net pays, in percent. Those that need the shortest way pay little, so that others make way. */
+    val share: Int = WHOLE,
+) {
+    /** The pressure on a net that pays this [share]. */
+    fun shared(share: Int): Pressure = if (share == WHOLE) this else Pressure(present * share / WHOLE, isHard, share)
+
+    companion object {
+        const val WHOLE = 100
+    }
+}

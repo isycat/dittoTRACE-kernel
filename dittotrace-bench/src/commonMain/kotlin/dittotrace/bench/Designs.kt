@@ -54,9 +54,12 @@ internal val BOARDS = listOf(
 )
 
 internal val OPERATIONS = setOf(
-    "board open", "board save", "board nets", "board nets after edit", "zone fill", "board check", "board check after edit",
+    "board open", "board save", "board open of the same", "board save of the same", "board open from one file", "board save to one file",
+    "own board open", "own board open without copper", "own board first save", "own board save", "own board open from one file",
+    "own board save to one file", "board nets", "board nets after edit", "zone fill", "board check", "board check after edit",
     "schematic open", "schematic save", "schematic nets", "schematic nets after edit", "schematic check", "schematic check after edit",
-    "netlist",
+    "netlist", "project open as KiCad's", "project open", "project open from one file", "project save as KiCad's", "project save",
+    "project save to one file",
 )
 
 internal object StillWorld : Surroundings {
@@ -69,13 +72,15 @@ internal object StillWorld : Surroundings {
 
 private val STEP = Point(100_000, 0)
 
+/** This after a small move of its first part. */
+internal fun Board.stepped(): Board {
+    val handle = items.handles.first { items[it] is Footprint }
+    return edited { set(handle, checkNotNull(items[handle]).moved(STEP)) }
+}
+
 internal fun boardCases(design: Design): List<Case> {
     val board by lazy { design.board() }
     val surroundings = BoardSurroundings(usualDrawingSheet())
-    fun Board.stepped(): Board {
-        val handle = items.handles.first { items[it] is Footprint }
-        return edited { set(handle, checkNotNull(items[handle]).moved(STEP)) }
-    }
     return listOf(
         Case("board open") { { design.board() } },
         Case("board save") { { writeBoard(board) } },

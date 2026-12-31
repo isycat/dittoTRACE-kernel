@@ -30,6 +30,9 @@ data class LibraryId(val library: String, val name: String) : Comparable<Library
             return if (firstForbidden(name) < 0) LibraryId(text.substring(0, maxOf(split, 0)), name) else null
         }
 
+        /** As [parse], but with a name whose forbidden characters are repaired where there are some, so that nothing is unreadable. */
+        fun parseRepaired(text: String): LibraryId = parse(text) ?: LibraryId("", repaired(text))
+
         /** Where the first character forbidden in an item's name is; -1 where there is none. */
         fun firstForbidden(name: String): Int = name.indexOfFirst { it in FORBIDDEN }
 

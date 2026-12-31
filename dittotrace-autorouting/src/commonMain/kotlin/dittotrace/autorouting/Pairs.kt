@@ -12,9 +12,16 @@ import dittotrace.geometry.distanceTo
 import dittotrace.geometry.rounded
 import dittotrace.geometry.toReal
 import dittotrace.model.Layer
+import dittotrace.routing.RoutedItem
 import dittotrace.routing.RoutingBench
 import dittotrace.routing.World
+import dittotrace.routing.firstObstacle
 import dittotrace.work.StopSign
+import dittotrace.work.mapInParallel
+import dittotrace.work.threadCount
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlin.random.Random
 
 /**
@@ -30,22 +37,44 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
 
     private class Errand(val from: End, val to: End, val length: Double)
 
+    /** Lays pairs on a branch of its own, which has what was laid elsewhere too once that was [added]. */
+    private inner class Worker(private val book: RuleBook) {
+        val bench = RoutingBench(book)
+        val world: World = bench.world.branch()
+        private val layers = (0 until bench.rules.numbers.count).filter { isOpen(bench.rules.numbers.layer(it), book) }
+
+        /** What the pair of [errand] comes to beside all that is there, or nothing where it finds no way. */
+        fun itemsFor(errand: Errand): List<RoutedItem> {
+            val old = world.added.toHashSet()
+            return laid(errand, bench, layers, world)?.added.orEmpty().filter { it !in old }
+        }
+
+        fun add(items: List<RoutedItem>) = items.forEach(world::add)
+    }
+
     /** The rules of [book] with the board with the pairs. */
+    @OptIn(ExperimentalAtomicApi::class)
     fun laid(book: RuleBook): RuleBook {
         val errands = scope.nets.filter { book.facts.isPositive(it) }.flatMap { errandsFor(it, book) }.sortedBy { it.length }
         if (errands.isEmpty()) return book
-        val bench = RoutingBench(book)
-        val layers = (0 until bench.rules.numbers.count).filter { isOpen(bench.rules.numbers.layer(it), book) }
-        var world = bench.world.branch()
-        for (errand in errands) {
+        val workers = mapInParallel(minOf(threadCount, errands.size)) { Worker(book) }
+        val first = workers.first()
+        for (batch in errands.chunked(BATCH)) {
             if (stop.isUp()) break
-            world = laid(errand, bench, layers, world) ?: world
+            val next = AtomicInt(0)
+            val found = mapInParallel(batch.size, { workers[next.fetchAndIncrement()] }) { worker, i -> worker.itemsFor(batch[i]) }
+            for ((errand, items) in batch.zip(found)) {
+                // Those of a batch do not know of each other, so one that is in the way of an earlier one is laid again.
+                val isFree = items.all { first.world.firstObstacle(it) == null }
+                val news = if (isFree) items else first.itemsFor(errand)
+                workers.forEach { it.add(news) }
+            }
         }
-        return if (world.added.isEmpty()) book else book.after(bench.boardWith(world, random))
+        return if (first.world.added.isEmpty()) book else book.after(first.bench.boardWith(first.world, random))
     }
 
     private fun isOpen(layer: Layer, book: RuleBook): Boolean =
-        scope.options.layers?.contains(layer) ?: (book.facts.board.layers.use(layer) != BoardLayers.Use.POWER)
+        scope.options.layers?.contains(layer) ?: (layer !in scope.planes && book.facts.board.layers.use(layer) != BoardLayers.Use.POWER)
 
     /** What is missing in the net [positive] where the same is missing in its partner. */
     private fun errandsFor(positive: Int, book: RuleBook): List<Errand> {
@@ -113,6 +142,9 @@ internal class Pairs(private val scope: Scope, private val stop: StopSign, priva
     private companion object {
         /** How far apart the two lines of a pair may end, as a share of their length. */
         const val MOST_APART = 0.5
+
+        /** How many pairs are laid at the same time, whatever number of threads there is. */
+        const val BATCH = 16
 
         /** How many ways are tried for each pair. */
         const val MOST_WAYS = 8

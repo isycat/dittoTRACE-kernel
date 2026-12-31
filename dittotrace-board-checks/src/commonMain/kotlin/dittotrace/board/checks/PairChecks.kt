@@ -157,8 +157,8 @@ internal class NetPairs private constructor(val all: List<NetPair>) {
         }
 
         private fun coupleSegments(first: TrackItem, second: TrackItem): Coupled? {
-            val a = Segment(first.item.start, first.item.end)
-            val b = Segment(second.item.start, second.item.end)
+            val a = first.item.line
+            val b = second.item.line
             if (a.isShort || b.isShort || a.lineCrossing(b) != null) return null
             val from = a.position(b.a).let { minOf(it, a.position(b.b)) }.coerceAtLeast(0)
             val to = a.position(b.b).let { maxOf(it, a.position(b.a)) }.coerceAtMost(a.position(a.b))
@@ -170,6 +170,9 @@ internal class NetPairs private constructor(val all: List<NetPair>) {
             val isBlocked = isBlocked(first, second, Segment(near.second, near.first)) { item -> ends.any { item.covers(it) } }
             return if (isBlocked) null else coupled(first, second, other.length, near.squaredDistance)
         }
+
+        /** The line of a segment, the same whichever end it starts at. Where ends are equally near, the first counts. */
+        private val Track.line: Segment get() = if (start < end) Segment(start, end) else Segment(end, start)
 
         private val Segment.isShort: Boolean get() = (b - a).squaredLength <= 2
 

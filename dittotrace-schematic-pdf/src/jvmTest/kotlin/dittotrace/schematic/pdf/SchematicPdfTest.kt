@@ -109,6 +109,12 @@ class SchematicPdfTest {
         assertTrue(count(pale, plain) != count(pale, variant), "both have ${count(pale, plain)}")
     }
 
+    @Test
+    fun marksOfSimulationsAreForTheScreenOnly() {
+        // Six holes and a jumper of this design are left out of simulations.
+        assertFalse("0.7608 0.7608 0.7608 RG" in read(programmer))
+    }
+
     private companion object {
         val STREAM = Regex("(?<=/FlateDecode /Length \\d{1,9} >>\n)stream\n(.*?)\nendstream(?=\nendobj)", RegexOption.DOT_MATCHES_ALL)
     }

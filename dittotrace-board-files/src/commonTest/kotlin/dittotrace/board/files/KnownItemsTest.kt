@@ -46,7 +46,7 @@ class KnownItemsTest {
 
     @Test
     fun groupsAreNotInEachOther() {
-        fun id(number: Int) = "00000000-0000-0000-0000-00000000000$number"
+        fun id(number: Int) = "00000000-0000-0000-0000-00000000001$number"
         fun groups(vararg members: List<Int>) = members.withIndex().joinToString(" ") { (i, inside) ->
             "(group \"\" (uuid \"${id(i)}\") (members ${inside.joinToString(" ") { "\"${id(it)}\"" }}))"
         }

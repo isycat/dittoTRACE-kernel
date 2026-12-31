@@ -59,5 +59,6 @@ kotlin {
             kotlin.srcDir(writeDataLocation.flatMap { it.target })
             dependencies { api(kotlin("test")) }
         }
+        jvmMain.dependencies { implementation(kotlin("reflect")) }
     }
 }

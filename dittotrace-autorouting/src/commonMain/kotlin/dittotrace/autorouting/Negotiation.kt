@@ -59,6 +59,10 @@ internal class Negotiation(
     /** How far apart areas are so that what is laid in one does not matter in the other. */
     private val gap = (distances.largest / ground.lattice.pitch).toInt() + 2
     private val stamps = Stamps(ground, distances)
+
+    /** For each plan whether nothing was to be done for it in the last round, and where something changed since that was found out. */
+    private val isDone = BooleanArray(plans.size)
+    private val changed = ArrayList<Window>()
     private val workers = List(threadCount) { Worker(PathSearch(ground, costs), Stamps(ground, distances)) }
 
     fun run() {
@@ -77,20 +81,37 @@ internal class Negotiation(
                 // Rounds are quick where little is left to do, so there can be many of them.
                 work += round.clashes + round.open
             }
-            if (work > PATIENCE + plans.size / 2 || number - lastGain > LONG_PATIENCE || stop.isUp()) break
+            // A few that are left on a large board are quicker to repair later.
+            val patience = if (best * LEFT_OVER < plans.size) SHORT_PATIENCE else LONG_PATIENCE
+            if (work > PATIENCE + plans.size / 2 || number - lastGain > patience || stop.isUp()) break
             present = minOf(present * GROWTH, MOST_PRESSURE)
+            if (number >= FAVOURED_ROUNDS) shareMore()
         }
         round(Pressure(0, isHard = true))
     }
 
+    /** In the end those that pay little have to settle it with each other. */
+    private fun shareMore() {
+        for (plan in plans) plan.share = minOf(plan.share + SHARE_STEP, Pressure.WHOLE)
+    }
+
     /** Finds the way for each net alone that takes the least of the others with it, where each of those costs [price]. */
     fun force(price: Int) {
-        round(Pressure(price, isHard = false))
+        // Where there is no way near a joint it is looked for farther off, until all of the lattice was looked at.
+        while (!stop.isUp() && round(Pressure(price, isHard = false)).open > 0) Unit
     }
+
+    /** Whether there was nothing to do for the plan under [number] in the last round and there is not now, as only places [near] changed. */
+    private fun isAsBefore(number: Int, near: List<Window>): Boolean =
+        isDone[number] && near.size <= FEW && plans[number].links.none { link -> near.any { it.meets(link.bounds, gap) } }
 
     @OptIn(ExperimentalAtomicApi::class)
     private fun round(pressure: Pressure): Round {
-        val jobs = mapInParallel(plans.size) { i -> jobsFor(plans[i]) }.flatten().sortedWith(compareBy({ it.extent }, { it.plan.number }))
+        val near = changed.toList()
+        val found = mapInParallel(plans.size) { i -> if (isAsBefore(i, near)) emptyList() else jobsFor(plans[i]) }
+        found.forEachIndexed { i, jobs -> isDone[i] = jobs.isEmpty() }
+        changed.clear()
+        val jobs = found.flatten().sortedWith(compareBy({ it.extent }, { it.plan.number }))
         for (job in jobs) job.firstNumber = job.plan.newLinkNumbers(job.missing.size)
         var clashes = 0
         var failed = 0
@@ -221,7 +242,7 @@ internal class Negotiation(
         val window = areaOf(link, piece)
         val work = workIn(window, job.plan.links, viasOf(link))
         val ends = placesOf(before) to placesOf(after)
-        val way = search.find(Errand(job.plan.number, link.sizes, window, ends, work, pressure)) ?: return null
+        val way = search.find(Errand(job.plan.number, link.sizes, window, ends, work, pressure.shared(job.plan.share))) ?: return null
         val rest = places.copyOfRange(piece.last + 1 + after.indexOf(way.last()) + 1, places.size)
         return places.copyOfRange(0, start + before.indexOf(way.first())) + way + rest
     }
@@ -276,7 +297,9 @@ internal class Negotiation(
     /** Puts what was found on the maps. */
     private fun settle(results: List<Result>) {
         val news = results.flatMap { it.plan.replace(it.gone, it.news) }
-        stamps.change(results.flatMap { it.gone }, news)
+        val gone = results.flatMap { it.gone }
+        stamps.change(gone, news)
+        for (link in gone + news) changed += link.bounds
         for (result in results) {
             for ((layer, at) in result.clashes) {
                 val history = ground.history[layer]
@@ -297,7 +320,7 @@ internal class Negotiation(
         while (sizes != null) {
             val isNarrow = sizes !== plan.sizes
             val places = placesOf(state, ends[0], isNarrow) to placesOf(state, ends[1], isNarrow)
-            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure))
+            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure.shared(plan.share)))
             if (way != null) {
                 val from = pieceAt(state, ends[0], way.first(), isNarrow)
                 val to = pieceAt(state, ends[1], way.last(), isNarrow)
@@ -357,6 +380,9 @@ internal class Negotiation(
         .map { link.places[it] % ground.lattice.size }
 
     private companion object {
+        /** Where more changed than so many places all is looked at, as that is as quick. */
+        const val FEW = 200
+
         /** How many nets look for their ways at the same time, whatever the number of threads. */
         const val BATCH = 16
         const val MOST_ROUNDS = 200
@@ -366,8 +392,16 @@ internal class Negotiation(
 
         /** For how many rounds things may get no better, however quick they are. */
         const val LONG_PATIENCE = 40
+        const val SHORT_PATIENCE = 8
+
+        /** It is less patient where only one of so many nets is in the way of others. */
+        const val LEFT_OVER = 100
         const val FIRST_PRESSURE = 6.0
         const val GROWTH = 1.5
+
+        /** After so many rounds nets that pay only a share of what places cost pay more each time, by so many percent. */
+        const val FAVOURED_ROUNDS = 12
+        const val SHARE_STEP = 5
         const val MOST_PRESSURE = 600.0
         const val HISTORY_STEP = 50
         const val MOST_HISTORY = 4000

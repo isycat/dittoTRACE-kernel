@@ -13,6 +13,7 @@ import dittotrace.board.Net
 import dittotrace.board.Pad
 import dittotrace.board.ReferencePoint
 import dittotrace.board.Zone
+import dittotrace.files.KicadFormat
 import dittotrace.files.embeddedFiles
 import dittotrace.files.flag
 import dittotrace.files.paper
@@ -24,12 +25,15 @@ import dittotrace.syntax.SyntaxWriter
 import dittotrace.syntax.flag
 import dittotrace.syntax.list
 
-/** Writes a `.kicad_pcb` file. */
-fun writeBoard(board: Board): ByteArray {
+/** Writes a `.kicad_pcb` file as [format] has it. [limitedTo] tells what that cannot hold. */
+fun writeBoard(board: Board, format: KicadFormat = KicadFormat.KICAD_11): ByteArray =
+    writeBoard(WriteFrame(board.limitedTo(format).board, format = format))
+
+private fun writeBoard(frame: WriteFrame): ByteArray {
     val writer = SyntaxWriter()
-    val frame = WriteFrame(board)
+    val board = checkNotNull(frame.board)
     writer.list("kicad_pcb") {
-        version("pcbnew")
+        version("pcbnew", frame.format.versionOf(board), frame.format)
         list("general") {
             lengths("thickness", board.setup.thickness)
             flag("legacy_teardrops", board.hasOldTeardrops)
@@ -37,16 +41,11 @@ fun writeBoard(board: Board): ByteArray {
         paper(board.paper)
         titleBlock(board.titleBlock)
         layers(board.layers)
-        setup(board)
-        for (name in board.variables.keys.sorted()) {
-            list("property") {
-                string(name)
-                string(board.variables.getValue(name))
-            }
-        }
+        setup(board, frame)
+        variables(board.variables)
         variants(board.variants)
         val footprints = board.all<Footprint>().sortedWith(ItemOrder.byLayers)
-        for (footprint in footprints) footprint(footprint, WriteFrame(board, footprint))
+        for (footprint in footprints) footprint(footprint, WriteFrame(board, footprint, frame.format))
         for (item in board.all<BoardDrawing>().sortedWith(ItemOrder.drawings)) drawing(item, frame)
         for (point in board.all<ReferencePoint>().sortedWith(ItemOrder.points())) referencePoint(point)
         for (item in board.all<Conductor>().sortedWith(ItemOrder.conductors(board.nets))) conductor(item, frame)
@@ -62,27 +61,44 @@ fun writeBoard(board: Board): ByteArray {
         for (group in groups.sortedWith(order)) group(group) { it in known }
         for (generator in generators.sortedWith(order)) generator(generator, frame)
         for (constraint in board.all<Constraint>().sortedWith(ItemOrder.byLayers)) constraint(constraint)
-        netChains(board)
+        if (!frame.isOlder) netChains(board)
         flag("embedded_fonts", board.embedded.hasFonts)
         embeddedFiles(footprints.fold(board.embedded.files) { files, footprint -> files + footprint.embedded.files })
     }
     return writer.finish()
 }
 
-/** Writes a `.kicad_mod` file. */
-fun writeFootprint(footprint: Footprint): ByteArray {
+/**
+ * Writes a `.kicad_mod` file as [format] has it. [limitedTo] tells what that cannot hold. It only names the library that the
+ * footprint is from where it [keepsLibrary], for files that are kept apart from that.
+ */
+fun writeFootprint(footprint: Footprint, format: KicadFormat = KicadFormat.KICAD_11, keepsLibrary: Boolean = false): ByteArray {
+    val limited = footprint.limitedTo(format).footprint.run { if (keepsLibrary) this else copy(source = source.copy(library = "")) }
+    val frame = WriteFrame(null, limited, format)
     val writer = SyntaxWriter()
-    writer.list("kicad_footprint_lib") {
-        version("kicad_footprint_editor")
-        footprint(footprint, WriteFrame(null, footprint))
+    if (format == KicadFormat.KICAD_11) {
+        writer.list("kicad_footprint_lib") {
+            version(FOOTPRINT_EDITOR, format.footprints, format)
+            footprint(limited, frame)
+        }
+    } else {
+        writer.footprint(limited, frame)
     }
-    return writer.finish()
+    val comments = footprint.comments.joinToString("") { "$it\n" }
+    return comments.encodeToByteArray() + writer.finish()
 }
 
-private fun SyntaxWriter.version(generator: String) {
-    int("version", Versions.WRITTEN)
+private const val FOOTPRINT_EDITOR = "kicad_footprint_editor"
+
+/** Says which version a file is of. Before KiCad 11 the footprint in a file of its own said it itself. */
+internal fun SyntaxWriter.versionOfFootprint(frame: WriteFrame) {
+    if (frame.isOlder && frame.board == null) version(FOOTPRINT_EDITOR, frame.format.footprints, frame.format)
+}
+
+private fun SyntaxWriter.version(generator: String, version: Int, format: KicadFormat) {
+    int("version", version)
     text("generator", generator)
-    text("generator_version", Versions.GENERATOR)
+    text("generator_version", format.generator)
 }
 
 /** Writes an item of any kind. */
@@ -93,10 +109,19 @@ internal fun SyntaxWriter.item(item: BoardItem, frame: WriteFrame) {
         is Conductor -> conductor(item, frame)
         is Zone -> zone(item, frame)
         is Pad -> pad(item, frame)
-        is Footprint -> footprint(item, WriteFrame(frame.board, item))
+        is Footprint -> footprint(item, WriteFrame(frame.board, item, frame.format))
         is Group -> group(item)
         is Generator -> generator(item, frame)
         is Constraint -> constraint(item)
+    }
+}
+
+private fun SyntaxWriter.variables(variables: Map<String, String>) {
+    for (name in variables.keys.sorted()) {
+        list("property") {
+            string(name)
+            string(variables.getValue(name))
+        }
     }
 }
 
@@ -115,8 +140,8 @@ private fun SyntaxWriter.variants(variants: Map<String, String>) {
 private fun SyntaxWriter.netChains(board: Board) {
     val chains = HashMap<String, MutableList<Net>>()
     board.nets.table.forEach { _, net ->
-        val chain = net.chain.ifEmpty { if (net.firstEnd != null || net.lastEnd != null) net.name else "" }
-        if (chain.isNotEmpty()) chains.getOrPut(chain) { mutableListOf() } += net
+        val chain = net.chain.ifEmpty { net.name }
+        if (net.isInChain && chain.isNotEmpty()) chains.getOrPut(chain) { mutableListOf() } += net
     }
     if (chains.isEmpty()) return
     list("net_chains") {

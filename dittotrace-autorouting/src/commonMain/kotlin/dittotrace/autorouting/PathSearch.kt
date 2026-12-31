@@ -50,6 +50,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     private var plane = 0
     private var net: Short = 0
     private var present = 0
+    private var share = Pressure.WHOLE
     private var ahead = 0
     private var isHard = false
     private var goalLeft = 0
@@ -115,6 +116,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         isAtEdge = false
         net = errand.net.toShort()
         present = errand.pressure.present
+        share = errand.pressure.share
         ahead = maxOf(costs.stepAhead, minOf(costs.stepAhead + present * AHEAD_SHARE / PERCENT, MOST_AHEAD))
         isHard = errand.pressure.isHard
         trackMaps = ground.tracks[errand.sizes.number]
@@ -247,8 +249,18 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         return ahead * maxOf(dx, dy) + DIAGONAL_AHEAD * minOf(dx, dy)
     }
 
+    private fun history(layer: Int, at: Int): Int = ground.history[layer][at].let {
+        if (share ==
+            Pressure.WHOLE
+        ) {
+            it.toInt()
+        } else {
+            it * share / Pressure.WHOLE
+        }
+    }
+
     private fun useCost(layer: Int, global: Int, local: Int): Int =
-        ground.history[layer][global] + if (isUsed(layer, global, local)) present else 0
+        history(layer, global) + if (isUsed(layer, global, local)) present else 0
 
     private fun offer(at: Int, x: Int, y: Int, cost: Int, by: Int) {
         val now = states[at]
@@ -318,7 +330,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         } else {
             state.toInt()
         }
-        val step = stepCost(way) + turn
+        val step = costs.step[layer][way] + turn
         if (best <= cost + step) return
         val price = placePrice(global(nextX, nextY), local)
         val whole = cost + minOf(step + price, Costs.MOST)
@@ -327,17 +339,11 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         queue.add(whole + rest(nextX, nextY), at, whole)
     }
 
-    private fun stepCost(way: Int): Int = when {
-        way and 1 == 1 -> Costs.DIAGONAL
-        (way and 2 == 0) != costs.isUpright[layer] -> Costs.STEP + costs.across
-        else -> Costs.STEP
-    }
-
     /** What it costs that others are or were at a place on this layer, or [CLOSED]. */
     private fun placePrice(global: Int, local: Int): Int {
         if (!isOpenTo(trackMaps[layer][global])) return CLOSED
         val isUsed = isUsed(layer, global, local)
-        return if (isUsed && isHard) CLOSED else ground.history[layer][global] + if (isUsed) present else 0
+        return if (isUsed && isHard) CLOSED else history(layer, global) + if (isUsed) present else 0
     }
 
     private fun goThrough() {
@@ -361,7 +367,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         val isLeftOut = (x + y + left + top) and 1 == 1
         if (isNear || isLeftOut || !isOpenTo(viaMap[global])) return CLOSED
         val isUsed = viaUse[global].toInt().let { it > 0 && it > ownUse(layers * plane + inPlane) }
-        return if (isUsed && isHard) CLOSED else costs.via + ground.history[layers][global] + if (isUsed) VIA_PRESSURE * present else 0
+        return if (isUsed && isHard) CLOSED else costs.via + history(layers, global) + if (isUsed) VIA_PRESSURE * present else 0
     }
 
     private fun trace(end: Int): IntArray {

@@ -32,8 +32,11 @@ class PartsLine internal constructor(internal val units: List<PartUnit>, private
         PartsColumn.REFERENCE -> listReferences(parts.map { it.reference }, format.referenceMark, format.rangeMark)
         PartsColumn.QUANTITY -> quantity.toString()
         PartsColumn.ITEM_NUMBER -> (list.lines.indexOf(this) + 1).toString()
-        else -> units.map { it.text(name) }.filter { it.isNotEmpty() }.distinct().sorted().joinToString(",")
+        else -> texts(name).joinToString(",")
     }
+
+    /** The different texts that the parts of this line have in the column called [name]. */
+    fun texts(name: String): List<String> = units.map { it.text(name) }.filter { it.isNotEmpty() }.distinct().sorted()
 
     /** What the line is sorted by. Parts that differ have no value of their own. */
     internal fun sortText(name: String): String = when (name) {
@@ -48,7 +51,7 @@ class PartsLine internal constructor(internal val units: List<PartUnit>, private
 }
 
 /** A symbol as a unit of a part, with its texts as they are needed. */
-internal class PartUnit(val symbol: PlacedSymbol, private val source: PartsSource) {
+internal class PartUnit(val symbol: PlacedSymbol, private val source: PartsSource, private val columns: Map<String, PartsColumn>) {
     val reference: SuffixedReference = source.symbols.run {
         SuffixedReference(symbol.baseReference, if (symbol.baseReference.endsWith('?')) "" else partSuffix(symbol))
     }
@@ -61,7 +64,14 @@ internal class PartUnit(val symbol: PlacedSymbol, private val source: PartsSourc
     /** Whether both are units of one part. Those without numbers cannot be told, so each is a part. */
     fun isSamePartAs(other: PartUnit): Boolean = !reference.reference.endsWith('?') && reference == other.reference
 
-    fun text(column: String): String = texts.getOrPut(column) { attributeText(column) ?: fieldText(column) }
+    fun text(column: String): String = texts.getOrPut(column) { attributeText(column) ?: columnText(column) }
+
+    private fun columnText(name: String): String {
+        val column = columns[name] ?: return fieldText(name)
+        val names = listOf(name) + column.otherNames
+        val text = names.firstNotNullOfOrNull { fieldText(it).ifEmpty { null } }.orEmpty()
+        return if (column.isWithoutLibrary) text.substringAfter(':') else text
+    }
 
     private fun fieldText(name: String): String {
         val owner = TextOwner.OfSymbol(symbol)
@@ -102,11 +112,12 @@ class PartsList(source: PartsSource, val options: PartsListOptions) {
 
     init {
         val filter = PartsFilter(options)
+        val columns = options.columns.associateBy { it.name }
         val units = source.symbols.all.filter { source.symbols.drawn(it)?.isPower != true && !it.baseReference.startsWith('#') }
-            .map { PartUnit(it, source) }.filter { isWanted(it) && filter.lets(it) }
+            .map { PartUnit(it, source, columns) }.filter { isWanted(it) && filter.lets(it) }
         val groups = Groups(options)
         units.forEach(groups::add)
-        val sorted = groups.all.map { group -> PartsLine(group.sortedWith(BY_REFERENCE), this) }
+        val sorted = groups.all.flatMap { group -> split(group.sortedWith(BY_REFERENCE)) }.map { PartsLine(it, this) }
         val name = options.columns.find { it.name == options.sortedBy }?.name ?: options.columns.firstOrNull()?.name
         val order = Comparator<PartsLine> { a, b ->
             val first = if (name == null || name == PartsColumn.REFERENCE) "" else a.sortText(name)
@@ -115,6 +126,22 @@ class PartsList(source: PartsSource, val options: PartsListOptions) {
             if (difference != 0) difference else BY_REFERENCE.compare(a.units.first(), b.units.first())
         }
         lines = sorted.sortedWith(if (options.isAscending) order else order.reversed())
+    }
+
+    /** [units] of the same parts in their order, no more parts together than may be on a line. */
+    private fun split(units: List<PartUnit>): List<List<PartUnit>> {
+        if (units.size <= options.mostOnLine) return listOf(units)
+        val parts = ArrayList<MutableList<PartUnit>>()
+        for (unit in units) {
+            if (parts.lastOrNull()?.last()?.isSamePartAs(unit) ==
+                true
+            ) {
+                parts.last() += unit
+            } else {
+                parts += mutableListOf(unit)
+            }
+        }
+        return parts.chunked(options.mostOnLine) { it.flatten() }
     }
 
     private fun isWanted(unit: PartUnit): Boolean {
@@ -163,7 +190,14 @@ private class Groups(private val options: PartsListOptions) {
 
     fun add(unit: PartUnit) {
         val part = unit.reference.takeIf { !it.reference.endsWith('?') }
-        val texts = if (options.isGrouped && grouping.isNotEmpty()) grouping.map { likeness(unit, it.name) } else null
+        val telling = options.tellingColumn?.let(unit::text).orEmpty()
+        val texts = when {
+            !options.isGrouped -> null
+            telling.isNotEmpty() -> listOf(telling)
+            grouping.isEmpty() -> null
+            // One text more than a telling column alone, so that the two are never mistaken for each other.
+            else -> listOf("") + grouping.map { likeness(unit, it.name) }
+        }
         val place = listOfNotNull(part?.let(byPart::get), texts?.let(byTexts::get)).minOrNull()
         if (place != null) {
             all[place] += unit

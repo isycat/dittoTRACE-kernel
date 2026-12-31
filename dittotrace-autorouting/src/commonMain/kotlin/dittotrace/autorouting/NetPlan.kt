@@ -74,6 +74,8 @@ internal class NetPlan(
     val parts: List<Part>,
     val missing: List<Missing>,
 ) {
+    /** How much of what places cost others this pays, in percent. */
+    var share: Int = Pressure.WHOLE
     val links = ArrayList<Link>()
     private var nextLink = 0
 

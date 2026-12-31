@@ -1,100 +1,122 @@
 package dittotrace.project
 
 import dittotrace.board.Board
-import dittotrace.board.files.readBoard
-import dittotrace.board.files.writeBoard
+import dittotrace.board.format.OpenedFile
 import dittotrace.board.project.OpenedBoard
 import dittotrace.board.project.openBoard
+import dittotrace.drawing.FontSource
 import dittotrace.expressions.Surroundings
-import dittotrace.files.format
+import dittotrace.files.LibraryTable
 import dittotrace.packing.PackingError
 import dittotrace.packing.Zip
 import dittotrace.packing.ZipEntry
 import dittotrace.schematic.Schematic
-import dittotrace.schematic.files.LoadedSchematic
-import dittotrace.schematic.files.loadSchematicProject
-import dittotrace.schematic.files.saveSchematic
-import dittotrace.schematic.files.withSchematicSettings
+import dittotrace.schematic.format.savedPinIds
+
+/** What keeps the cache out of Git without a change to what the user tells Git. */
+internal const val IGNORE_FILE = "$CACHE.gitignore"
 
 /**
  * A project with all of its files: one schematic, and the boards that are laid out for it. It is saved as a directory, which suits Git,
- * or as one file that holds the same files, byte by byte. The [files] are those of KiCad and what they name, by their paths from the
- * directory of the project; [head] is what the project's own file, [headFile], says. A project never changes: edits give another one.
+ * or as one file that holds the same files, byte by byte. [head] is what the project's own file says, and [files] are all others, by
+ * their paths from the directory of the project. A project never changes: edits give another one.
  */
-class Project(val head: ProjectHead, val files: Map<String, ByteArray>, val headFile: String = ProjectHead.FILE) {
+class Project internal constructor(val head: ProjectHead, val files: ProjectFiles, internal val read: ReadFiles) {
+    internal constructor(head: ProjectHead, files: ProjectFiles) : this(head, files, ReadFiles.of(head, files))
+
+    internal val headFile by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        head.copy(attached = attached()).toFile(read.shelf.value, read.savedPinIds)
+    }
+
+    /** The files that are in none of the folders of a project, where opening it looks by itself. */
+    private fun attached(): List<String> {
+        val libraries = head.libraries.flatMap { it.rows }.map { it.uri.removePrefix(IN_PROJECT) }
+        val known = sheetFiles(head, files::get).keys + head.boards.flatMap { listOf(it.file, it.fillFile) } + libraries
+        val folders = listOf(SCHEMATIC, BOARDS, PARTS, FILES, LIBRARIES, CACHE) + libraries.map { "$it/" }
+        return files.keys.filter { path -> path !in known && folders.none(path::startsWith) }.sorted()
+    }
+
     /** All that a directory with the project in it holds, by path. */
-    fun toDirectory(): Map<String, ByteArray> = mapOf(headFile to head.toFile()) + files
+    fun toDirectory(): Map<String, ByteArray> = mapOf(ProjectHead.FILE to headFile) + files
 
     /** The one file that holds the project. The same project always comes to the same bytes. */
-    fun toFile(): ByteArray {
-        val all = listOf(ZipEntry(headFile, head.toFile())) + files.keys.sorted().map { ZipEntry(it, files.getValue(it)) }
-        return Zip.write(all)
-    }
+    fun toFile(): ByteArray = Zip.write(listOf(ZipEntry(ProjectHead.FILE, headFile, ZipEntry.Packing.QUICK)) + files.packed())
 
-    /** Of the files that a directory has from the project [before], those that are no longer in this one, to be deleted when it is saved there. */
-    fun noLongerIn(before: Project): Set<String> = before.toDirectory().keys - files.keys - headFile
+    /** This with what nothing in [files] depends on changed in [head]. */
+    internal fun with(head: ProjectHead): Project = Project(head, files, read)
 
-    internal fun with(head: ProjectHead = this.head, files: Map<String, ByteArray> = this.files) = Project(head, files, headFile)
+    /** This with [files], of which any may be other ones than before. */
+    internal fun readAnew(head: ProjectHead, files: ProjectFiles): Project = Project(head, files)
 
     /** This with [content] as the file at [path], or without that where the content is null. */
-    fun withFile(path: String, content: ByteArray?): Project =
-        with(files = if (content == null) files - path else files + (checkedPath(path) to content))
+    fun withFile(path: String, content: ByteArray?): Project {
+        if (path == ProjectHead.FILE) refuse("$path is the project's own file")
+        val changed = if (content == null) files - path else files + (checkedPath(path) to content)
+        checkApart(changed.keys)
+        return readAnew(head, changed)
+    }
 
     /** Reads the schematic; null where the project has none or its first sheet is not there. */
-    fun loadSchematic(): LoadedSchematic? = head.schematic?.let { loadSchematicProject(it, head.settings, files::get) }
+    fun loadSchematic(): Schematic? = read.schematic.value?.schematic
 
-    /** This with [schematic] saved in it, and without the sheets that were shown [before] and are not any more. */
-    fun withSchematic(schematic: Schematic, before: Schematic? = null): Project {
-        val gone = before?.files?.keys.orEmpty() - schematic.files.keys
-        val saved = with(
-            if (head.schematic in schematic.files) head else head.copy(schematic = schematic.tops.firstOrNull()?.file),
-            files - gone + saveSchematic(schematic),
-        )
-        val settings = saved.settings()
-        val changed = settings.withSchematicSettings(head.settings, schematic.settings)
-        return if (changed == settings) saved else saved.withSettings(changed)
+    /** All that the file of [board] says. */
+    internal fun opened(board: ProjectBoard): OpenedFile =
+        (read.boards[board.file] ?: refuse("The project has no board ${board.name}")).value
+
+    fun readBoard(board: ProjectBoard): Board = opened(board).board
+
+    /**
+     * Whether the copper of [board] is there: the fills of its areas, and teardrops. Where it is not, it has to be filled anew, as
+     * after a clone with Git, which does not take it along.
+     */
+    fun hasCopper(board: ProjectBoard): Boolean = opened(board).hasCopper
+
+    /**
+     * Opens a board under its own rules, as what [variant] of the design it is laid out for or else is to be shown. Fonts that the board
+     * does not carry with it come from [fonts].
+     */
+    fun openBoard(
+        board: ProjectBoard,
+        world: Surroundings,
+        variant: String = board.scope.variant,
+        fonts: FontSource = FontSource.NONE,
+    ): OpenedBoard {
+        val contents = opened(board).contents
+        val file = "${nameOf(board.file)}.kicad_pcb"
+        return openBoard(contents.board, file, boardSettings(board), contents.settings.rules, world, variant, fonts)
     }
-
-    fun readBoard(board: ProjectBoard): Board? = files[board.file]?.let { readBoard(it).value }
-
-    /** Opens a board under its own rules, as what [variant] of the design it is laid out for or else is to be shown. */
-    fun openBoard(board: ProjectBoard, world: Surroundings, variant: String = board.scope.variant): OpenedBoard? = readBoard(board)?.let {
-        openBoard(it, board.file, boardSettings(board), files[board.rulesFile]?.decodeToString(), world, variant)
-    }
-
-    /** This with [content] saved as the layout of [board]. */
-    fun withBoard(board: ProjectBoard, content: Board): Project = withFile(board.file, writeBoard(content))
 
     companion object {
         /** Whether [file] is one with a whole project in it. */
         fun isProject(file: ByteArray): Boolean = Zip.isZip(file)
 
         /** A project with no boards and no schematic yet. */
-        fun empty(name: String): Project {
-            val settings = "${fileNameOf(name)}.kicad_pro"
-            return Project(ProjectHead(name, settings, null), mapOf(settings to usualSettings(settings).format().encodeToByteArray()))
-        }
+        fun empty(name: String): Project = Project(ProjectHead(name), ProjectFiles(emptyMap()))
 
         /** Opens the project that is in one [file], or stops with a [ProjectError]. */
         fun read(file: ByteArray): Project {
             val entries = try {
-                Zip.read(file)
+                Zip.open(file)
             } catch (error: PackingError) {
                 throw ProjectError("The file is damaged: ${error.message}", error)
             }
             entries.forEach { checkedPath(it.name) }
-            val seen = HashSet<String>()
-            entries.find { !seen.add(it.name.lowercase()) }?.let { refuse("The file has ${it.name} twice") }
-            val heads = entries.filter {
-                '/' !in it.name && it.name.endsWith(".${ProjectHead.EXTENSION}")
-            }.filter { ProjectHead.isHead(it.bytes) }
-            val own = heads.find { it.name == ProjectHead.FILE } ?: heads.singleOrNull() ?: refuse("There is no project in the file")
-            return Project(ProjectHead.parse(own.bytes), entries.filter { it !== own }.associate { it.name to it.bytes }, own.name)
+            checkApart(entries.map { it.name })
+            val all = ProjectFiles(entries.associateBy { it.name })
+            val own = all[ProjectHead.FILE] ?: refuse("There is no project in the file")
+            val files = all - ProjectHead.FILE
+            return Project(inFile(ProjectHead.FILE) { readHead(own, fileShelf(files)) }, files)
         }
     }
 }
 
-/** Makes [paths] part of the project though no file of it names them. They are to be among its files, or put there with [Project.withFile]. */
-fun Project.withAttached(paths: List<String>): Project = with(head.copy(attached = paths.map(::checkedPath).distinct()))
+fun Project.renamed(name: String): Project {
+    if (name.isBlank()) refuse("The project has no name")
+    return readAnew(head.copy(name = name), files)
+}
 
-fun Project.renamed(name: String): Project = with(head.copy(name = name))
+/** This with other libraries that it adds to those of the user, one table for each kind. */
+fun Project.withLibraries(libraries: List<LibraryTable>): Project = with(head.copy(libraries = libraries))
+
+/** What a person should know of the file of [board], such as what a merge with Git has left odd in it. */
+fun Project.warnings(board: ProjectBoard): List<String> = opened(board).warnings

@@ -7,8 +7,11 @@ import dittotrace.board.connectivity.Node
 import dittotrace.board.connectivity.route
 import dittotrace.model.matchesWildcards
 
-/** The copper between pads that rules name, by a pattern for `U1-3` or for `U1`, which stands for all of its pads. */
-internal class PadRoutes(private val connectivity: Connectivity) {
+/**
+ * The copper between pads that rules name, by a pattern for `U1-3` or for `U1`, which stands for all of its pads. Where that is
+ * [isPlanned] it does not have to be laid yet: then it is all pads of the nets that have pads of both names.
+ */
+internal class PadRoutes(private val connectivity: Connectivity, private val isPlanned: Boolean = false) {
     private class End(val name: String, val pad: ItemKey)
 
     private val ends: List<End> = buildList {
@@ -24,6 +27,7 @@ internal class PadRoutes(private val connectivity: Connectivity) {
 
     /** What is on the ways from pads that [from] fits to the one pad each of them reaches that [to] fits. */
     fun between(from: String, to: String): Set<ItemKey> {
+        if (isPlanned) return planned(from, to)
         val goals = ends.filter { matchesWildcards(to, it.name) }.groupingBy { it.pad }.eachCount()
         val found = HashSet<ItemKey>()
         for (end in ends.filter { matchesWildcards(from, it.name) }) {
@@ -34,6 +38,14 @@ internal class PadRoutes(private val connectivity: Connectivity) {
         }
         return found
     }
+
+    private fun planned(from: String, to: String): Set<ItemKey> {
+        fun nets(pattern: String) = ends.filter { matchesWildcards(pattern, it.name) }.mapNotNullTo(HashSet()) { netOf(it.pad) }
+        val nets = nets(from) intersect nets(to)
+        return ends.mapNotNullTo(HashSet()) { end -> end.pad.takeIf { netOf(it) in nets } }
+    }
+
+    private fun netOf(pad: ItemKey): Int? = connectivity.nodes(pad).firstOrNull()?.net
 
     /** All that copper other than zones joins to [start]. */
     private fun reachable(start: Node): Set<ItemKey> {

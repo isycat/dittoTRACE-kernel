@@ -7,6 +7,7 @@ import dittotrace.drawing.Paper
 import dittotrace.expressions.Surroundings
 import dittotrace.files.usualDrawingSheet
 import dittotrace.geometry.RealPoint
+import dittotrace.outlinefont.fonts
 import dittotrace.pdf.PdfBookmark
 import dittotrace.pdf.PdfFacts
 import dittotrace.pdf.PdfPage
@@ -30,13 +31,13 @@ data class SchematicPdfOptions(
     val isWanted: (page: String) -> Boolean = { true },
 )
 
-/** A [variant] of a schematic, with what its texts can ask for. */
+/** A [variant] of a schematic, with what its texts can ask for. Without other [fonts] it has those that it carries. */
 class SchematicSource(
     val schematic: Schematic,
     val surroundings: Surroundings,
     val variant: String = "",
     val nets: NetFacts? = null,
-    val fonts: FontSource = FontSource.NONE,
+    val fonts: FontSource = schematic.embedded.fonts(),
 )
 
 /**

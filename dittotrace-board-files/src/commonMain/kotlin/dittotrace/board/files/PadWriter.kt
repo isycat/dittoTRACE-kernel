@@ -6,6 +6,7 @@ import dittotrace.board.PadStack
 import dittotrace.board.UnusedRings
 import dittotrace.board.ZoneJoin
 import dittotrace.drawing.Figure
+import dittotrace.files.KicadFormat
 import dittotrace.files.flag
 import dittotrace.files.id
 import dittotrace.files.properties
@@ -70,12 +71,19 @@ internal fun SyntaxWriter.pad(pad: Pad, frame: WriteFrame): Unit = list("pad") {
     if (pad.pinName.isNotEmpty()) text("pinfunction", pad.pinName)
     if (pad.pinType.isNotEmpty()) text("pintype", pad.pinType)
     distances(pad)
-    if (main.kind == PadShape.Kind.CUSTOM) customShape(main, pad.isHullInZones)
+    if (main.kind == PadShape.Kind.CUSTOM) customShape(main, pad.isHullInZones, sayClearance = true)
     teardrops(pad.teardrops)
-    sides("tenting", stack.front.hasMask, stack.back.hasMask)
+    if (frame.format >= KicadFormat.KICAD_10) sides("tenting", stack.front.hasMask, stack.back.hasMask) else oldTenting(stack)
     id(pad.id)
     if (stack.mode != PadStack.Mode.SAME) otherShapes(pad, frame)
     properties(pad.properties)
+}
+
+/** Says it as KiCad 9 does, which knows only pads that differ from the board on both sides. */
+private fun SyntaxWriter.oldTenting(stack: PadStack) {
+    if (stack.front.hasMask == null && stack.back.hasMask == null) return
+    val covered = listOfNotNull("front".takeIf { stack.front.hasMask == true }, "back".takeIf { stack.back.hasMask == true })
+    list("tenting") { covered.ifEmpty { listOf("none") }.forEach { word(it) } }
 }
 
 private fun SyntaxWriter.unusedRings(pad: Pad, frame: WriteFrame) {
@@ -126,9 +134,9 @@ private fun SyntaxWriter.corners(shape: PadShape) {
     list("chamfer") { for (corner in PadShape.Corner.entries) if (corner in shape.chamfered) word(corner.name.lowercase()) }
 }
 
-private fun SyntaxWriter.customShape(shape: PadShape, isHullInZones: Boolean) {
+private fun SyntaxWriter.customShape(shape: PadShape, isHullInZones: Boolean, sayClearance: Boolean) {
     list("options") {
-        word("clearance", if (isHullInZones) "convexhull" else "outline")
+        if (sayClearance) word("clearance", if (isHullInZones) "convexhull" else "outline")
         word("anchor", if (shape.anchor == PadShape.Kind.RECTANGLE) "rect" else "circle")
     }
     list("primitives") {
@@ -156,7 +164,7 @@ private fun SyntaxWriter.otherShapes(pad: Pad, frame: WriteFrame) = list("padsta
     val stack = pad.stack
     fun shape(name: String, layer: Layer) = list("layer") {
         string(name)
-        otherShape(stack.shape(layer), pad.isHullInZones)
+        otherShape(stack.shape(layer), pad.isHullInZones, sayClearance = frame.format == KicadFormat.KICAD_11)
     }
     if (stack.mode == PadStack.Mode.FRONT_INNER_BACK) {
         word("mode", "front_inner_back")
@@ -171,13 +179,13 @@ private fun SyntaxWriter.otherShapes(pad: Pad, frame: WriteFrame) = list("padsta
     }
 }
 
-private fun SyntaxWriter.otherShape(shape: PadShape, isHullInZones: Boolean) {
+private fun SyntaxWriter.otherShape(shape: PadShape, isHullInZones: Boolean, sayClearance: Boolean) {
     word("shape", PAD_SHAPES.getValue(shape.kind))
     place("size", shape.size)
     if (shape.delta != Point.ZERO) place("rect_delta", shape.delta)
     if (shape.offset != Point.ZERO) place("offset", shape.offset)
     corners(shape)
-    if (shape.kind == PadShape.Kind.CUSTOM) customShape(shape, isHullInZones)
+    if (shape.kind == PadShape.Kind.CUSTOM) customShape(shape, isHullInZones, sayClearance)
     if (shape.spokeAngle != shape.usualSpokeAngle) angle("thermal_bridge_angle", shape.spokeAngle)
     shape.thermalGap?.let { lengths("thermal_gap", it) }
     shape.spokeWidth?.let { lengths("thermal_bridge_width", it) }

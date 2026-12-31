@@ -41,8 +41,11 @@ internal class DrillDesk(val facts: BoardFacts, val options: DrillOptions, val s
 
     /** What goes into each file. The files for holes through the whole board are there even where they are empty. */
     val sets: List<Set> = buildList {
-        val plating = if (isMerged) Plating.BOTH else Plating.PLATED
-        for (span in holes.spans) add(Set(span, plating, holes.tools(span, plating)))
+        for (span in holes.spans) {
+            // Only holes through the whole board can be bare.
+            val plating = if (isMerged && span.isThrough) Plating.BOTH else Plating.PLATED
+            add(Set(span, plating, holes.tools(span, plating)))
+        }
         if (!isMerged) add(Set(DrillSpan(), Plating.BARE, holes.tools(DrillSpan(), Plating.BARE)))
     }
 

@@ -16,7 +16,7 @@ fun main(args: Array<String>) {
     val designs = BOARDS.map { it.name }.toSet()
     println("operation\tdesign\tfirst ms\tusual ms\truns")
     for (design in BOARDS.filter { isWanted(designs, it.name) }) {
-        for (case in boardCases(design) + schematicCases(design)) {
+        for (case in boardCases(design) + ownFormatCases(design) + schematicCases(design) + projectCases(design)) {
             if (isWanted(OPERATIONS, case.operation)) println("${case.operation}\t${design.name}\t${case.timed(enough)}")
         }
     }

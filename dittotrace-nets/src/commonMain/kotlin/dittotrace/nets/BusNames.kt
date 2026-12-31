@@ -7,6 +7,9 @@ import dittotrace.model.escaped
 data class BusVector(val name: String, val first: Long, val last: Long, private val digits: Int = 0, private val ending: String = "") {
     val size: Long get() = last - first + 1
 
+    /** Whether the numbers of its members start with zeros, so that they are equally long. */
+    val hasLeadingZeros: Boolean get() = digits > 0
+
     val members: Sequence<String> get() = generateSequence(first) { if (it == last) null else it + 1 }.map(::member)
 
     fun member(number: Long): String = name + number.toString().padStart(digits, '0') + ending
