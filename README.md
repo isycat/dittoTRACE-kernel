@@ -110,4 +110,5 @@ A native program that opens large designs should raise `GC.minHeapBytes` and tur
 ## Licence
 
 New code is AGPL-3.0-or-later. Ported code stays under the licence of its source, GPL-3.0-or-later or GPL-2.0-or-later
-for KiCad's. `REUSE.toml` states the licence and copyright holders of every file, and `LICENSES` holds the texts.
+for KiCad's. `REUSE.toml` states the licence and copyright holders of every file, and `LICENSES` holds the texts. The KiCad developers it
+speaks of are in [their list of authors](https://gitlab.com/kicad/code/kicad/-/blob/a4429efdb062ab35b4b6c2e3b5d64e8c45832588/AUTHORS.txt).

@@ -1416,6 +1416,20 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [
+    "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/MovedParts.kt",
+]
+SPDX-FileCopyrightText = [
+    "2011 Wayne Stambaugh <stambaughw@gmail.com>",
+    "2012 SoftPLC Corporation, Dick Hollenbeck <dick@softplc.com>",
+    "2015 CERN",
+    "2015 Jean-Pierre Charras, jp.charras at wanadoo.fr",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
     "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/NetUpdate.kt",
     "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdate.kt",
     "dittotrace-board-sync/src/commonMain/kotlin/dittotrace/board/sync/SchematicUpdater.kt",
@@ -2381,7 +2395,7 @@ SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
-SPDX-License-Identifier = "GPL-3.0-or-later"
+SPDX-License-Identifier = "GPL-3.0-or-later AND ISC"
 
 [[annotations]]
 path = [
@@ -2434,7 +2448,7 @@ SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
 ]
-SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later AND ISC"
 
 [[annotations]]
 path = [
@@ -2446,7 +2460,7 @@ SPDX-FileCopyrightText = [
     "The KiCad Developers, see AUTHORS.TXT for contributors",
     "2026 The dittoTRACE authors",
 ]
-SPDX-License-Identifier = "GPL-3.0-or-later"
+SPDX-License-Identifier = "GPL-3.0-or-later AND ISC"
 
 [[annotations]]
 path = [
@@ -3910,7 +3924,7 @@ path = [
 ]
 SPDX-FileCopyrightText = [
     "2010 vladimir uryvaev <vovanius@bk.ru>",
-    "2014-2019 Adobe (http://www.adobe.com/), with Reserved Font",
+    "2014-2019 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'",
     "2018 Lingdong Huang",
     "The KiCad Developers, see AUTHORS.txt for contributors",
     "2026 The dittoTRACE authors",
@@ -3938,3 +3952,14 @@ SPDX-FileCopyrightText = [
     "2026 The dittoTRACE authors",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later AND GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "tools/kicad-timings.patch",
+]
+SPDX-FileCopyrightText = [
+    "2022 Mark Roszko <mark.roszko@gmail.com>",
+    "The KiCad Developers, see AUTHORS.txt for contributors",
+    "2026 The dittoTRACE authors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"

@@ -5,5 +5,6 @@ kotlin {
             api(project(":dittotrace-geometry"))
             implementation(project(":dittotrace-syntax"))
         }
+        commonTest.dependencies { implementation(project(":dittotrace-work")) }
     }
 }

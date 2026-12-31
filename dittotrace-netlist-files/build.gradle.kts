@@ -8,6 +8,7 @@ kotlin {
         commonTest.dependencies {
             implementation(project(":dittotrace-schematic-files"))
             implementation(project(":dittotrace-testkit"))
+            implementation(project(":dittotrace-work"))
         }
     }
 }

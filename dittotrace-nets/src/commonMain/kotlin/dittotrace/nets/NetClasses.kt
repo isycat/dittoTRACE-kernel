@@ -1,6 +1,7 @@
 package dittotrace.nets
 
 import dittotrace.drawing.Color
+import dittotrace.model.Memo
 
 /** The net classes of a design, and how nets come to be in them. */
 data class NetClasses(
@@ -48,20 +49,20 @@ data class NetClasses(
 
 /**
  * Finds what holds for nets by [classes]. [ofChains] are further patterns that chains of nets give, which are no part of the
- * design's own. Sums are shared by all nets of the same classes. An instance is for one thread at a time.
+ * design's own. Sums are shared by all nets of the same classes. It can serve many threads.
  */
 class NetClassFinder(val classes: NetClasses, ofChains: List<NetPattern> = emptyList()) {
     private val patterns = classes.patterns + ofChains
     private val literal = patterns.filter { it.isLiteral }.groupBy({ it.pattern }, { it.className })
     private val general = patterns.filter { !it.isLiteral }
-    private val known = HashMap<String, NetClassSum>()
-    private val sums = HashMap<Set<String>, NetClassSum>()
+    private val known = Memo<String, NetClassSum>()
+    private val sums = Memo<Set<String>, NetClassSum>()
 
     val default: NetClassSum = NetClassSum(listOf(classes.default), classes.default)
 
     operator fun get(net: String): NetClassSum {
         if (net.isEmpty()) return default
-        return known[net] ?: find(net).also { known[net] = it }
+        return known.getOrPut(net) { find(net) }
     }
 
     private fun find(net: String): NetClassSum {

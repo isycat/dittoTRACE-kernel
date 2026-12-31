@@ -2373,3 +2373,4 @@ dittotrace-files/src/commonMain/kotlin/dittotrace/files/Presets.kt	-
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/StackPresets.kt	-
 dittotrace-board-editing/src/commonMain/kotlin/dittotrace/board/editing/StackSettings.kt	-
 dittotrace-board-editing/src/commonTest/kotlin/dittotrace/board/editing/StackPresetsTest.kt	-
+tools/kicad-timings.patch	eeschema/eeschema_jobs_handler.cpp

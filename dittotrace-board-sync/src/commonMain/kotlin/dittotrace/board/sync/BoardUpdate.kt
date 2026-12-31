@@ -38,6 +38,9 @@ data class BoardUpdateOptions(
     /** How a field looks that a footprint did not have. */
     val fieldFormat: TextFormat = USUAL_FORMAT,
     val exchange: FootprintExchange = FootprintExchange(alignsPads = true, keepsFields = true),
+
+    /** Whether footprints take the looks that the settings of the project have for them, which a board by itself doesn't know. */
+    val stylesFootprints: Boolean = true,
 )
 
 /**
