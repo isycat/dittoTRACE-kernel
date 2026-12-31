@@ -372,6 +372,6 @@ class BoardRoutingRules(book: RuleBook, internal val mindsMask: Boolean = false)
 }
 
 /** Whether [this] is drawn on the edge of the board or its margin. */
-internal val RoutedItem.isEdge: Boolean get() = (parent?.item as? BoardShape)?.layer.let { it == Layer.EDGE_CUTS || it == Layer.MARGIN }
+val RoutedItem.isEdge: Boolean get() = (parent?.item as? BoardShape)?.layer.let { it == Layer.EDGE_CUTS || it == Layer.MARGIN }
 
 private val RoutedItem.isCopper: Boolean get() = this is Hole || parent?.layers?.intersects(LayerSet.ALL_COPPER) != false

@@ -23,6 +23,8 @@ internal class KnownLibraries(private val source: Libraries) : Libraries {
     private val symbols = HashMap<LibraryId, Lookup<LibrarySymbol>>()
     private val footprints = HashMap<LibraryId, Lookup<Set<String>>>()
 
+    override val isWhole: Boolean get() = source.isWhole
+
     override fun symbol(id: LibraryId): Lookup<LibrarySymbol> = symbols.getOrPut(id) { source.symbol(id) }
 
     override fun footprint(id: LibraryId): Lookup<Set<String>> = footprints.getOrPut(id) { source.footprint(id) }
@@ -59,11 +61,12 @@ private fun SheetScope.copyFault(libraries: Libraries, source: LibraryId, drawn:
             if (!findings.isOn(Check.LIBRARY_SYMBOL_DIFFERS) || isUnclear || design.settings.parity.isSame(found.item, drawn)) return null
             return Check.LIBRARY_SYMBOL_DIFFERS to "Symbol '$name' doesn't match copy in library '$library'"
         }
-        Lookup.NoLibrary, Lookup.Disabled -> "The current configuration does not include the symbol library '$library'"
+        Lookup.NoLibrary, Lookup.Disabled ->
+            "The current configuration does not include the symbol library '$library'".takeIf { libraries.isWhole }
         is Lookup.Unreadable -> "The symbol library '$library' was not found at '${found.address}'"
         Lookup.NoItem -> "Symbol '$name' not found in symbol library '$library'"
     }
-    return Check.LIBRARY_SYMBOL_MISSING to missing
+    return missing?.let { Check.LIBRARY_SYMBOL_MISSING to it }
 }
 
 /** The handles, by the paths of their files, of the symbols whose copy differs in what counts for [parity] from the one in its library. */
@@ -98,7 +101,7 @@ private fun SheetScope.checkFootprints(libraries: Libraries) {
             val fault = when (libraries.footprint(id)) {
                 is Lookup.Found -> null
                 Lookup.NoLibrary, is Lookup.Unreadable ->
-                    "The current configuration does not include the footprint library '${id.library}'"
+                    "The current configuration does not include the footprint library '${id.library}'".takeIf { libraries.isWhole }
                 Lookup.Disabled -> "The footprint library '${id.library}' is not enabled in the current configuration"
                 Lookup.NoItem -> "Footprint '${id.name}' not found in library '${id.library}'"
             }
@@ -184,7 +187,9 @@ private fun SheetScope.checkVariants(libraries: Libraries) {
     for (symbol in symbols) {
         for ((variant, choice) in symbol.instance?.variants.orEmpty()) {
             val id = choice.symbol?.takeIf { it != symbol.symbol.source } ?: continue
-            val other = (libraries.symbol(id) as? Lookup.Found)?.item
+            val known = libraries.symbol(id)
+            if (known == Lookup.NoLibrary && !libraries.isWhole) continue
+            val other = (known as? Lookup.Found)?.item
             if (other == null) {
                 val text = "Variant '$variant': symbol '$id' not found in libraries"
                 report(Check.VARIANT_SYMBOL_MISSING, symbol.symbol.at, listOf(symbol.symbol.id), Placed.FIRST, text)

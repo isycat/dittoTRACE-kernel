@@ -1,5 +1,7 @@
 package dittotrace.autorouting
 
+import kotlin.math.sign
+
 /** What makes one way better than another. A step to the next place along a row costs [Costs.STEP]. */
 internal class Costs(
     /** What a via costs. */
@@ -10,7 +12,15 @@ internal class Costs(
     val isOpen: BooleanArray,
     /** What a search takes each step to cost that is still ahead: with more than [STEP] it is faster, but misses some short ways. */
     val stepAhead: Int,
+    /** Whether ways are to be straight where that is not much longer. Where room is short, bends help to use it. */
+    val isStraight: Boolean = false,
+    /** What a step costs on top where no other track is right beside it that goes the same way. */
+    val alone: Int = 0,
 ) {
+    /** What a bend by an eighth of a turn costs, and one by a quarter. */
+    val eighthTurn = if (isStraight) DEAR_EIGHTH_TURN else EIGHTH_TURN
+    val quarterTurn = if (isStraight) DEAR_QUARTER_TURN else QUARTER_TURN
+
     /** What a step costs on each layer in each direction, in eighths of a turn from up. */
     val step: Array<IntArray> = Array(steps.size) { layer ->
         val (along, up) = steps[layer]
@@ -31,14 +41,29 @@ internal class Costs(
         return step[layer][if (isSlanted) 1 else across * (DIRECTIONS / QUARTERS)]
     }
 
+    /** What it costs to go on by [after] from a step by [before] in the lattice, whose rows have [width] places. */
+    fun turn(before: Int, after: Int, width: Int): Int {
+        if (before == after) return 0
+        val (x, y) = directionOf(before, width)
+        val (nextX, nextY) = directionOf(after, width)
+        return if (x * nextX + y * nextY > 0) eighthTurn else quarterTurn
+    }
+
     companion object {
+        private fun directionOf(by: Int, width: Int): Pair<Int, Int> {
+            val y = if (by == 1 || by == -1) 0 else by.sign
+            return by - y * width to y
+        }
+
         const val STEP = 10
         const val DIAGONAL = 14
         const val HASTY_STEP = 15
         private const val DIRECTIONS = 8
         private const val QUARTERS = 4
-        const val EIGHTH_TURN = 4
-        const val QUARTER_TURN = 14
+        private const val EIGHTH_TURN = 4
+        private const val QUARTER_TURN = 14
+        private const val DEAR_EIGHTH_TURN = 20
+        private const val DEAR_QUARTER_TURN = 60
 
         /** No single step costs more than this. */
         const val MOST = 16_000

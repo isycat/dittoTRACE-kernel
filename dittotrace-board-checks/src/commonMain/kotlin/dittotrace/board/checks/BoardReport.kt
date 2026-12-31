@@ -34,9 +34,17 @@ class BoardReport private constructor(internal val scope: CheckScope, private va
     /** The faults, in an order that depends on nothing but the board. Those that the project accepts are marked. */
     val violations: List<Violation> by lazy { found.map { it.violation }.sortedWith(ORDER).accepting(book.settings.exclusions) }
 
-    /** The report for [book], which holds a later state of the same board. The zones are taken as they are filled. */
-    fun after(book: RuleBook, stop: StopSign = StopSign.NEVER, progress: Progress = Progress.NONE): BoardReport {
-        val later = CheckScope(book, scope.surroundings, scope)
+    /**
+     * The report for [book], which holds a later state of the same board, against the same [surroundings] or others. The zones are
+     * taken as they are filled.
+     */
+    fun after(
+        book: RuleBook,
+        stop: StopSign = StopSign.NEVER,
+        progress: Progress = Progress.NONE,
+        surroundings: BoardSurroundings = scope.surroundings,
+    ): BoardReport {
+        val later = CheckScope(book, surroundings, scope)
         val stages = Stages(progress, WEIGHTS)
         val run = Run(later, stop, stages)
         val all = if (later.hasSameRules(scope)) run.changed(scope, found) else run.all()

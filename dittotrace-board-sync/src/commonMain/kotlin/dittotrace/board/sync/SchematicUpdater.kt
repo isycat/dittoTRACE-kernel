@@ -96,6 +96,7 @@ internal class SchematicUpdater(
             byPath[it.place.path.belowTop + it.symbol.id] = it
             byReference.getOrPut(source.reference(it)) { it }
         }
+        val moved = movedSymbols(byPath)
         val found = LinkedHashMap<List<PlacedSymbol>, MutableList<Footprint>>()
         for (footprint in board.all<Footprint>()) {
             if (Footprint.Attribute.BOARD_ONLY in footprint) continue
@@ -104,7 +105,7 @@ internal class SchematicUpdater(
                 change.warn("Footprint ${footprint.reference} has no symbol.")
                 continue
             }
-            val symbol = if (options.matchesBySymbol) byPath[path] else byReference[footprint.reference]
+            val symbol = if (options.matchesBySymbol) byPath[path] ?: moved[footprint.id] else byReference[footprint.reference]
             if (symbol == null) {
                 change.fail("Cannot find a symbol for footprint ${footprint.reference}.")
             } else {
@@ -117,6 +118,25 @@ internal class SchematicUpdater(
             for (pad in footprint.pads) if (pad.net != 0) nets[pad.number] = shortName(board.nets.name(pad.net))
             units.map { Linked(it, footprint, nets) }
         }
+    }
+
+    /** The symbols that are on another sheet than their footprints know, by the ids of those. */
+    private fun movedSymbols(byPath: Map<UuidPath, PlacedSymbol>): Map<Uuid, PlacedSymbol> {
+        val lost = board.all<Footprint>().filter { it.origin.path.steps.isNotEmpty() && it.origin.path !in byPath }.toList()
+        if (lost.isEmpty()) return emptyMap()
+        val linked = board.all<Footprint>().mapTo(HashSet()) { it.origin.path }
+        val free = byPath.filterKeys { it !in linked }.values.groupBy { it.symbol.id }
+        val byId = lost.groupBy { it.origin.path.steps.last() }
+        val found = HashMap<Uuid, PlacedSymbol>()
+        for ((id, footprints) in byId) {
+            val symbols = free[id].orEmpty()
+            for (footprint in footprints) {
+                val symbol = symbols.find { source.reference(it).equals(footprint.reference, ignoreCase = true) }
+                    ?: symbols.singleOrNull()?.takeIf { footprints.size == 1 } ?: continue
+                found[footprint.id] = symbol
+            }
+        }
+        return found
     }
 
     private fun unitsOf(it: PlacedSymbol): List<PlacedSymbol> =

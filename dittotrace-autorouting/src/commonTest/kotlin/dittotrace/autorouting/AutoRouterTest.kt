@@ -235,16 +235,12 @@ class AutoRouterTest {
     }
 
     @Test
-    fun tracksKeepAwayFromEachOtherWhereThereIsRoom() {
-        val pads = (0 until 4).joinToString("") { pad("N$it", 5, 10 + it, size = 0.4) + pad("N$it", 35, 14 + it, size = 0.4) }
-        val book = book(pads)
+    fun tracksKeepAwayFromPadsWhereThereIsRoom() {
+        val book = book(pad("A", 5, 12) + pad("A", 35, 12) + pad("B", 20, 13))
         val board = book.route(AutoRouteOptions(layers = LayerSet.of(Layer.FRONT_COPPER))).board
         book.assertSound(board, gaps = 0)
-        val tracks = board.all<TrackSegment>()
-        val gap = tracks.minOf { one ->
-            val others = tracks.filter { it.net != one.net }
-            others.minOf { squareRootFloor(it.shape.squaredDistanceTo(one.shape)) - (it.width + one.width) / 2 }
-        }
+        val edge = Segment(Point(19_500_000, 12_500_000), Point(20_500_000, 12_500_000))
+        val gap = board.all<TrackSegment>().minOf { squareRootFloor(it.shape.squaredDistanceTo(edge)) - it.width / 2 }
         assertTrue(gap > 300_000, "$gap")
     }
 
@@ -354,6 +350,33 @@ class AutoRouterTest {
         assertEquals(emptyList(), result.open)
         assertEquals(listOf(BoardCheck.LENGTH), result.faults.map { it.check })
         assertTrue(!result.isComplete)
+    }
+
+    @Test
+    fun tracksThatGoTheSameWayMakeABundle() {
+        val names = listOf("A", "B", "C")
+        val book = book(names.withIndex().joinToString("") { (i, name) -> pad(name, 3, 9 + 2 * i) + pad(name, 37, 9 + 2 * i) })
+        val result = book.route()
+        book.assertSound(result.board, gaps = 0)
+        // Side by side they are as near to each other as rules allow, middle to middle.
+        val nearest = names.zipWithNext { a, b ->
+            fun long(name: String) = result.board.all<TrackSegment>().filter { it.net == book.net(name) }
+                .maxBy { it.start.distanceTo(it.end) }
+            assertEquals(long(a).start.y, long(a).end.y)
+            abs(long(a).start.y - long(b).start.y) - long(a).width
+        }
+        assertEquals(listOf(200_000, 200_000), nearest)
+    }
+
+    @Test
+    fun theListenerSeesTracksAsTheyAreFound() {
+        val heard = ArrayList<AutoRouteStatus>()
+        val result = AutoRouter(crossing, random = Random(1), listener = { heard += it }).run()
+        val laying = heard.filter { it.stage == AutoRouteStatus.Stage.ROUTING && it.board.all<Track>().any() }
+        // One while the ways are looked for, and one once they are found.
+        assertTrue(laying.size > 1)
+        crossing.assertSound(laying.first().board, gaps = laying.first().open)
+        assertEquals(crossing.route().board.all<Track>().size, result.board.all<Track>().size)
     }
 
     @Test

@@ -30,7 +30,7 @@ data class BoardUpdateOptions(
 
     /** How a field looks that a footprint did not have. */
     val fieldFormat: TextFormat = USUAL_FORMAT,
-    val exchange: FootprintExchange = FootprintExchange(alignsPads = true),
+    val exchange: FootprintExchange = FootprintExchange(alignsPads = true, keepsFields = true),
 )
 
 /** A board after an update, what was done, and the ids of the footprints that are new. */
@@ -58,8 +58,8 @@ internal class UpdateLog(board: Board, val design: Design, chosen: (ChangeId) ->
     var nets = board.nets
         private set
 
-    /** What became of a net that pads were on, by name. */
-    val renamed = HashMap<String, String>()
+    /** What became of the nets that pads were on. */
+    val renamed = RenamedNets(design)
 
     /** The handle of the net called [name], which is made where the board does not have it. */
     fun net(name: String): Int = nets.find(name) ?: run {

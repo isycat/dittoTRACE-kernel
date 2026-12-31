@@ -227,9 +227,10 @@ private class NetlistBuilder(private val chosen: NetlistSource, private val sour
         }
         return net.pins.filter { !it.reference.startsWith("#") }.flatMap { on ->
             val pads = source.padsOf(on.symbol, on.pin.number)
+            val symbol = if (use == NetlistUse.BOARD) on.symbol.run { place.path.belowTop + symbol.id } else null
             pads.map { pad ->
                 val function = if (on.pin.name.isNotEmpty() || pads.size > 1) source.pinName(on.pin.name, pad) else ""
-                NetNode(on.reference, pad, function, on.pin.type, isUnconnected = net.hasNoConnect && isOneStack)
+                NetNode(on.reference, pad, function, on.pin.type, isUnconnected = net.hasNoConnect && isOneStack, symbol)
             }
         }
     }

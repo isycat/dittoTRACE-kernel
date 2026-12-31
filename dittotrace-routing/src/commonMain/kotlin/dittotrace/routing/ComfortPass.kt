@@ -22,6 +22,8 @@ class ComfortPass(
     /** Nothing is moved out of this, unless it is null. */
     private val area: Box? = null,
     private val stop: StopSign = StopSign.NEVER,
+    /** Whether tracks that go the same way stay right beside each other, instead of as far apart as there is room for. */
+    keepsBundles: Boolean = false,
 ) {
     /** A place where tracks end: at a via, at a pad, or at each other. */
     private inner class Node(var at: Point, val net: Int, var via: RoutedVia?, val canMove: Boolean) {
@@ -44,7 +46,7 @@ class ComfortPass(
         var isSettled = false
     }
 
-    private val comfort = Comfort(world)
+    private val comfort = Comfort(world, keepsBundles)
     private val nodes = LinkedHashMap<Pair<Point, Joint>, Node>()
     private val traces = ArrayList<Trace>()
 
@@ -164,6 +166,7 @@ class ComfortPass(
             while (i < trace.points.lastIndex) {
                 val offers = ArrayList<Offer>()
                 offersFor(trace, i, offers)
+                cutsFrom(trace, i, offers)
                 val best = offers.sortedByDescending { it.gain }.take(MOST_TRIES).firstOrNull { isFree(trace, it) }
                 if (best != null) {
                     replace(trace, trace.points.subList(0, best.from) + best.points + trace.points.subList(best.to + 1, trace.points.size))
@@ -210,6 +213,18 @@ class ComfortPass(
             }
             // As far as it takes for a piece beside it to vanish.
             vanishing(trace, i, aside * side).mapNotNullTo(offers) { offer(trace, i, Shift(way, aside * side, it, 0, length, length)) }
+        }
+    }
+
+    /** Ways straight from the point [i] to one of those that follow, with one bend at most. */
+    private fun cutsFrom(trace: Trace, i: Int, offers: MutableList<Offer>) {
+        val points = trace.points
+        for (j in i + 2..minOf(i + LONGEST_CUT, points.lastIndex)) {
+            if (Segment(points[j - 1], points[j]) in trace.pinned || Segment(points[j - 2], points[j - 1]) in trace.pinned) return
+            for (startsDiagonal in listOf(true, false)) {
+                val way = cornerTrace(points[i], points[j], startsDiagonal, CornerMode.MITERED_45)
+                offer(trace, i, j, tidied(List(way.size) { way[it] }))?.let(offers::add)
+            }
         }
     }
 
@@ -434,6 +449,7 @@ class ComfortPass(
         const val MOST_SWEEPS = 4
         const val MOST_TRIES = 6
         const val LOOK_AHEAD = 3
+        const val LONGEST_CUT = 8
         const val PAD_TO_VIA = 50_000
 
         /** One step from [a] to [b], where that is a whole number of eighths of a turn from straight up. */

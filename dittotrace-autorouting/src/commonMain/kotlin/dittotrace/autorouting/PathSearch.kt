@@ -26,7 +26,7 @@ internal class Errand(
 internal class OwnWork(val vias: List<Int>, val links: List<Link>)
 
 /** Finds the cheapest way from one part of a net to another. One thread uses it at a time, and it keeps its memory for the next one. */
-internal class PathSearch(private val ground: Ground, private val costs: Costs) {
+internal class PathSearch(private val ground: Ground, private val costs: Costs, private val company: Company) {
     private val lattice = ground.lattice
     private val layers = lattice.layers
 
@@ -45,6 +45,9 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
     private var round = 0
 
     private val queue = BucketQueue()
+
+    /** What it costs to go on in a direction so many eighths of a turn from the last one. Sharper turns are not made. */
+    private val turnCosts = intArrayOf(0, costs.eighthTurn, costs.quarterTurn, -1, -1, -1, costs.quarterTurn, costs.eighthTurn)
 
     // The errand under way.
     private var left = 0
@@ -150,6 +153,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         viaMap = ground.vias[errand.sizes.number]
         viaUse = ground.viaUse[errand.sizes.number]
         markVias(errand)
+        if (costs.alone > 0) company.leaveOut(errand.own.links)
         for (link in errand.own.links) markOwn(link, errand.sizes, window)
         queue.clear()
     }
@@ -363,7 +367,7 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
 
     private fun goAlong(by: Int) {
         for (way in 0 until WAYS) {
-            val turn = if (by < WAYS) TURN_COSTS[(way - by) and (WAYS - 1)] else 0
+            val turn = if (by < WAYS) turnCosts[(way - by) and (WAYS - 1)] else 0
             if (!isInside(x + STEP_X[way], y + STEP_Y[way])) {
                 isAtEdge = true
             } else if (turn >= 0) {
@@ -389,8 +393,10 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         }
         val step = costs.step[layer][way] + turn
         if (best <= cost + step) return
-        val price = placePrice(global(nextX, nextY), local)
-        val whole = cost + minOf(step + price, Costs.MOST)
+        val global = global(nextX, nextY)
+        val price = placePrice(global, local)
+        val isAlone = costs.alone > 0 && price != CLOSED && !company.isAt(layer, global, way % Company.AXES)
+        val whole = cost + minOf(step + price + if (isAlone) costs.alone else 0, Costs.MOST)
         if (price == CLOSED || best <= whole) return
         val all = whole + rest(layer, nextX, nextY)
         if (isTooDear(all)) return
@@ -487,9 +493,6 @@ internal class PathSearch(private val ground: Ground, private val costs: Costs) 
         // The ways to the next places, clockwise from straight up: the odd ones are the diagonals.
         private val STEP_X = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
         private val STEP_Y = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
-
-        /** What it costs to go on in a direction so many eighths of a turn from the last one. Sharper turns are not made. */
-        private val TURN_COSTS = intArrayOf(0, Costs.EIGHTH_TURN, Costs.QUARTER_TURN, -1, -1, -1, Costs.QUARTER_TURN, Costs.EIGHTH_TURN)
     }
 }
 

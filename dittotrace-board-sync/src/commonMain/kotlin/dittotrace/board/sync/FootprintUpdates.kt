@@ -115,7 +115,9 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         val wanted = part.attributes(variant)
         update(wanted.isExcludedFromParts, Footprint.Attribute.NOT_IN_BOM, "exclude from BOM")
         update(wanted.isExcludedFromSimulation, Footprint.Attribute.NOT_IN_SIMULATION, "exclude from simulation")
-        update(wanted.isNotFitted, Footprint.Attribute.NOT_FITTED, "Do not place")
+        // One that only a variant asks for is not fitted in the design itself.
+        val isOnlyForVariant = variant != null && !part.footprint.isEmpty
+        update(wanted.isNotFitted || isOnlyForVariant, Footprint.Attribute.NOT_FITTED, "Do not place")
         update(wanted.isExcludedFromPositions, Footprint.Attribute.NOT_IN_POSITION_FILES, "exclude from position files")
         val hasOtherJumpers = footprint.jumpers.toSet() != part.part.joinedPins.toSet()
         val getsJumpers = hasOtherJumpers && wants("jumpers", "Updated ${footprint.reference} jumper pad groups")
@@ -162,7 +164,7 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         val change = if (isRenamed) ChangeId(Kind.NET, old, new) else footprint.change(Kind.NET, pad.number)
         val name = "${footprint.reference} pin ${pad.number}"
         val isWanted = log.wants(change, if (old.isEmpty()) "Connected $name to $new." else "Reconnected $name from $old to $new.")
-        if (isWanted && old.isNotEmpty()) log.renamed[old] = new
+        if (isWanted && old.isNotEmpty()) log.renamed.moved(old, new)
         return isWanted
     }
 

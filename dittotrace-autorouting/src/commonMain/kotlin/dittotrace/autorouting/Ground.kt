@@ -10,6 +10,7 @@ import dittotrace.routing.LayerRange
 import dittotrace.routing.RoutedItem
 import dittotrace.routing.RoutingBench
 import dittotrace.routing.Solid
+import dittotrace.routing.isEdge
 import dittotrace.work.forEachInParallel
 
 /** What stands on the board before anything is routed, and what the routes of this work take up, for each class of sizes. */
@@ -25,6 +26,9 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val lo
     /** How much more a place costs because routes were in each other's way there before. */
     val history: Array<ShortArray> = Array(lattice.layers + 1) { ShortArray(lattice.size) }
 
+    /** For each layer and place how many tracks are right beside it, as [Company] counts them. */
+    val company: List<IntArray> by lazy { List(lattice.layers) { IntArray(lattice.size) } }
+
     /** The vias that [sizes] has at the place [at]. */
     fun viaAt(at: Int, sizes: SizeClass) = sizes.localVia?.takeIf { local != null && at in local } ?: sizes.via
 
@@ -35,7 +39,14 @@ internal class Ground(val lattice: Lattice, val classes: List<SizeClass>, val lo
 }
 
 /** A shape that keeps the nets other than [owner] at a distance of [reach]. */
-private class Barrier(val shape: Shape, val reach: Double, val owner: Short, val extra: Int = HARD, val where: Where = Where.EVERYWHERE) {
+private class Barrier(
+    val shape: Shape,
+    val reach: Double,
+    val owner: Short,
+    val extra: Int = HARD,
+    val where: Where = Where.EVERYWHERE,
+    val isEdge: Boolean = false,
+) {
     /** Whether it can be pushed out, for [extra] more than others. */
     val isYielding: Boolean get() = extra >= 0
 
@@ -82,8 +93,29 @@ internal class Surveyor(
                 put(i, barrier, runs)
             }
         }
+        if (task.isGenerous) giveRoom()
         spareSpokes()
         sparePads()
+    }
+
+    /** Makes places dearer the nearer they are to what tracks have to keep off, so that they take ways with room where there are any. */
+    private fun giveRoom() {
+        forEachInParallel(layers, { Painter(ground.lattice) to Runs() }) { (painter, runs), layer ->
+            for (barrier in barriers[layer]) {
+                if (!barrier.isYielding && barrier.where != Barrier.Where.ELSEWHERE) giveRoom(barrier, ground.history[layer], painter, runs)
+            }
+        }
+    }
+
+    private fun giveRoom(barrier: Barrier, prices: ShortArray, painter: Painter, runs: Runs) {
+        val width = ground.lattice.width
+        for ((spare, price) in if (barrier.isEdge) EDGE_ROOM else ROOM) {
+            runs.clear()
+            painter.paint(barrier.shape, barrier.reach + spare, true, runs)
+            runs.forEach { y, from, to ->
+                for (at in y * width + from..y * width + to) prices[at] = maxOf(prices[at].toInt(), price).toShort()
+            }
+        }
     }
 
     private fun isNearLocal(box: Box?): Boolean = box == null || ground.local?.isIn(ground.lattice.window(box)) == true
@@ -171,7 +203,7 @@ internal class Surveyor(
         val owner = ownerOf(item)
         val target = barriers[sizes.number * (layers + 1) + kind]
         fun add(shape: Shape, reach: Double, by: Short, extra: Int) {
-            if (reach >= 0) target += Barrier(shape, reach, by, extra, where)
+            if (reach >= 0) target += Barrier(shape, reach, by, extra, where, item.isEdge)
         }
         if (isVia && owner != Ground.BLOCKED) {
             keepOwnVias(item, sizes, probes[0]) { shape, reach -> add(shape, reach, Ground.BLOCKED, Barrier.HARD) }
@@ -229,6 +261,12 @@ internal class Surveyor(
         /** What a via in a large one of these costs more. */
         private const val IN_PAD_COST: Short = 4000
         private const val SPOKE_COST = 30
+
+        /** How much farther off than it has to be a track is better, in nanometres, and what each step costs that is nearer. */
+        private val ROOM = listOf(150_000 to 2)
+
+        /** The same at the edge, where more is wanted, as the cut is never quite where it is drawn. */
+        private val EDGE_ROOM = listOf(240_000 to 7, 480_000 to 3, 720_000 to 1)
         private const val MOST_EXTRA = 4000
     }
 }

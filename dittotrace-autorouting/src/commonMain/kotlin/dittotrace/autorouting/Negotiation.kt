@@ -19,7 +19,7 @@ internal class Negotiation(
     private val plans: List<NetPlan>,
     private val stop: StopSign,
     private val pace: Pace = Pace.HASTY,
-    private val hear: (Int) -> Unit = {},
+    private val glimpses: Glimpses? = null,
 ) {
     /** What came of a round. */
     private class Round(val clashes: Int, val open: Int)
@@ -68,7 +68,7 @@ internal class Negotiation(
     private val isLarge = plans.sumOf { it.missing.size } > LARGE
 
     fun run() {
-        val thrift = Thrift(ground, costs, plans, workers, stop, isLarge)
+        val thrift = Thrift(ground, costs, plans, workers, stop, isLarge, glimpses)
         negotiate(if (isLarge || pace == Pace.HASTY) QUICK_GROWTH else SLOW_GROWTH)
         round(Pressure(0, isHard = true))
         if (pace != Pace.HASTY) thrift.run(isPushing = pace == Pace.THRIFTY && !isLarge)
@@ -91,7 +91,6 @@ internal class Negotiation(
                 best = round.clashes
                 lastGain = number
                 left = mostInVain
-                hear(round.clashes + round.open)
             }
             left -= round.clashes + round.open
             // Rounds are quick where little is left to do, so there can be many of them. But a few that are left on a large board are
@@ -138,6 +137,7 @@ internal class Negotiation(
             settle(results)
             clashes += results.sumOf { it.bad }
             failed += results.sumOf { it.failed }
+            glimpses?.showIfDue()
         }
         return Round(clashes, failed)
     }
@@ -244,6 +244,7 @@ internal class Negotiation(
         if (places === link.places) return Result(job.plan, emptySet(), emptyList(), clashes, 1, 0)
         val new = Link(link.number, link.sizes, places, Ends(link.from, link.to, link.leads), link.missing, ground.lattice)
         new.stamp = stamps.of(places, link.sizes, link.leads)
+        if (costs.alone > 0) new.company = stamps.companyOf(new)
         return Result(job.plan, setOf(link), listOf(new), clashes, 1, 0)
     }
 

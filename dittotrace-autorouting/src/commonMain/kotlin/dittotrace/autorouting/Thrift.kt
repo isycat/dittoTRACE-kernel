@@ -18,6 +18,7 @@ internal class Thrift(
     private val stop: StopSign,
     /** Whether there is so much to look at that good ways have to do where the best ones would take long. */
     private val isLarge: Boolean,
+    private val glimpses: Glimpses? = null,
 ) {
     private val look = if (isLarge) Pressure.Look.BETTER else Pressure.Look.BEST
     private val hard = Pressure(0, isHard = true, look = look)
@@ -95,10 +96,10 @@ internal class Thrift(
 
     private val NetPlan.isOpen: Boolean get() = groups(links).let { groups -> missing.any { groups.of(it.from) != groups.of(it.to) } }
 
-    /** The nets that may have more vias than they need, or narrower tracks. Those that cost little come first, as they give way easily. */
+    /** The nets that may do with less: on large boards only those with vias or narrower tracks, as there are too many. Those that cost little come first, as they give way easily. */
     private fun costly(): List<NetPlan> = plans.filter { plan ->
         plan in movable &&
-            (plan.parts.any { it.isHint } || plan.links.any { it.sizes !== plan.sizes || workers[0].viasOf(it).isNotEmpty() })
+            (!isLarge || plan.parts.any { it.isHint } || plan.links.any { it.sizes !== plan.sizes || workers[0].viasOf(it).isNotEmpty() })
     }.sortedBy { workers[0].costOf(it, it.links) }
 
     private fun saveAlone() {
@@ -133,6 +134,7 @@ internal class Thrift(
                 listOfNotNull(worker.cheaper(batch[i], numbers[i], pressure))
             }
             offers.flatten().forEach(action)
+            glimpses?.showIfDue()
         }
     }
 
@@ -144,24 +146,22 @@ internal class Thrift(
 
     /** What was changed, so that it can be taken back. */
     private inner class Changes {
-        private val before = LinkedHashMap<NetPlan, List<Link>>()
+        private val before = LinkedHashMap<NetPlan, Pair<List<Link>, Long>>()
 
         /** How much more all of it costs than before. */
-        val cost: Long get() = before.entries.sumOf { (plan, links) ->
-            workers[0].costOf(plan, plan.links) - workers[0].costOf(plan, links)
-        }
+        val cost: Long get() = before.entries.sumOf { (plan, old) -> workers[0].costOf(plan, plan.links) - old.second }
 
         operator fun contains(plan: NetPlan): Boolean = plan in before
 
         fun make(plan: NetPlan, gone: Collection<Link>, news: List<Link>) {
-            before.getOrPut(plan) { plan.links.toList() }
+            before.getOrPut(plan) { plan.links.toList() to workers[0].costOf(plan, plan.links) }
             stamps.change(gone.toList(), plan.replace(gone.toSet(), news))
         }
 
         fun takeBack() {
-            for ((plan, links) in before) {
+            for ((plan, old) in before) {
                 val gone = plan.links.toList()
-                stamps.change(gone, plan.replace(gone.toSet(), links))
+                stamps.change(gone, plan.replace(gone.toSet(), old.first))
             }
         }
 

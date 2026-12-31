@@ -4,6 +4,7 @@ import dittotrace.board.rules.RuleBook
 import dittotrace.geometry.Box
 import dittotrace.geometry.Polyline
 import dittotrace.geometry.add
+import dittotrace.geometry.distanceTo
 import dittotrace.geometry.simplify
 import dittotrace.routing.Effort
 import dittotrace.routing.Line
@@ -28,6 +29,8 @@ internal class Tidying(
     private val world: World,
     private val lines: List<Line>,
     private val vias: List<RoutedVia>,
+    /** Whether only the ends of lines are looked at, as detours in the middle have their reason. */
+    private val isEndsOnly: Boolean = false,
 ) {
     /** A world for one thread, with its copies of the lines. */
     private class Desk(val world: World, val lines: List<Line>)
@@ -78,9 +81,11 @@ internal class Tidying(
         val optimizer = Optimizer(desk.world, Effort.MERGE_SEGMENTS or Effort.MERGE_OBTUSE or Effort.SMART_PADS)
         val way = Polyline()
         // The work grows with the square of the length, so long lines are done bit by bit, with other ends in each round.
-        for (piece in pieces(before.size, round)) {
+        val middle = if (isEndsOnly) middleOf(before) else IntRange.EMPTY
+        val pieces = if (middle.isEmpty()) pieces(before.size, round) else listOf(0..middle.first, middle, middle.last..before.lastIndex)
+        for (piece in pieces.filter { !it.isEmpty() && it.first < it.last }) {
             val part = Line(Polyline().also { for (i in piece) it.add(before[i]) }, line.width, line.layers, line.net)
-            optimizer.optimize(part)
+            if (piece != middle) optimizer.optimize(part)
             for (i in 0 until part.path.size) if (i > 0 || way.size == 0) way.add(part.path[i])
         }
         way.simplify(0)
@@ -93,6 +98,23 @@ internal class Tidying(
         if (count <= LONGEST + LONGEST / 2) return listOf(0 until count)
         val ends = listOf(0) + ((LONGEST / (round + 1))..(count - 1 - LONGEST / 2) step LONGEST) + (count - 1)
         return ends.zipWithNext { a, b -> a..b }
+    }
+
+    /** The corners of [line] from the last one that is near its start to the first one near its end, or none where it is short. */
+    private fun middleOf(line: Polyline): IntRange {
+        val corners = (0..line.lastIndex).toList()
+        val first = cornersNear(corners, line)
+        val last = line.lastIndex - cornersNear(corners.asReversed(), line)
+        return if (first < last) first..last else IntRange.EMPTY
+    }
+
+    /** How many of the [corners] of [line] after the first one are near that. */
+    private fun cornersNear(corners: List<Int>, line: Polyline): Int {
+        var length = 0.0
+        return corners.zipWithNext().takeWhile { (a, b) ->
+            length += line[a].distanceTo(line[b])
+            length <= END
+        }.size
     }
 
     /** Whether [line] can go this [way] beside those that were changed just before in the boxes of [taken], in which case it does. */
@@ -109,6 +131,9 @@ internal class Tidying(
 
     private companion object {
         const val ROUNDS = 2
+
+        /** How much of a line is an end of it at least, in nanometres. */
+        const val END = 4_000_000.0
 
         /** About how many corners of a line are looked at at a time. */
         const val LONGEST = 24

@@ -96,10 +96,30 @@ class NetlistSource(
                     compareNatural(reference(a), reference(b), ignoreCase = true).ifSame { a.symbol.id.compareTo(b.symbol.id) }
                 }
             sorted.runsOf { a, b -> compareNatural(reference(a), reference(b), ignoreCase = true) == 0 }
+                .flatMap { if (use == NetlistUse.BOARD) apart(it) else listOf(it) }
                 .filter { isPart(it[0], taken) { other -> isLeftOut(other, use) } }
                 .map { PartSymbols(it[0], it.subList(1, it.size)) }
         }
     }
+
+    /** The [symbols] of one reference, each with those that are other units of its part. A board needs the parts that share a name by mistake. */
+    private fun apart(symbols: List<PlacedSymbol>): List<List<PlacedSymbol>> {
+        if (symbols.size == 1) return listOf(symbols)
+        val parts = ArrayList<MutableList<PlacedSymbol>>()
+        for (it in symbols) {
+            val part = if (isOneUnit(it)) {
+                null
+            } else {
+                parts.find { part ->
+                    !isOneUnit(part[0]) && part.none { other -> other.unit == it.unit }
+                }
+            }
+            if (part == null) parts += arrayListOf(it) else part += it
+        }
+        return parts
+    }
+
+    private fun isOneUnit(it: PlacedSymbol) = (symbols.drawn(it)?.unitCount ?: 1) <= 1
 
     internal fun isPart(it: PlacedSymbol, taken: MutableSet<String>, isLeftOut: (PlacedSymbol) -> Boolean): Boolean {
         val reference = reference(it)
@@ -132,8 +152,8 @@ class NetlistSource(
             net.name,
             net.subnets.any { it.hasNoConnect },
             sorted.runsOf { a, b ->
-                a.reference == b.reference &&
-                    a.pin.number == b.pin.number
+                val isOnePart = use != NetlistUse.BOARD || a.symbol == b.symbol || !isOneUnit(a.symbol)
+                a.reference == b.reference && a.pin.number == b.pin.number && isOnePart
             }.map { it[0] },
         )
     }

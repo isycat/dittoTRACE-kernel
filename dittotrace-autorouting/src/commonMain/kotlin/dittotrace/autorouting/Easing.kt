@@ -35,7 +35,7 @@ internal class Easing(private val scope: Scope, private val stop: StopSign, priv
     private fun moved(state: Standing, isMovable: (PlacedItem) -> Boolean): Standing? {
         val bench = RoutingBench(state.book)
         val branch = bench.world.branch()
-        val pass = ComfortPass(branch, isMovable, scope.options.area, stop)
+        val pass = ComfortPass(branch, isMovable, scope.options.area, stop, keepsBundles = !scope.isMiddling)
         pass.run()
         return if (pass.hasMoved) state.after(state.book.after(bench.boardWith(branch, random)), isWhole = true) else null
     }

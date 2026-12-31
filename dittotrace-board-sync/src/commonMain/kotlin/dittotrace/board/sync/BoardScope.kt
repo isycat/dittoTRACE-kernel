@@ -48,8 +48,6 @@ fun Netlist.within(scope: BoardScope): Netlist {
     )
 }
 
-private val NetlistPart.paths: List<UuidPath> get() = (otherIds + id).map { sheet + it }
-
 private fun NetlistPart.inVariant(name: String): NetlistPart {
     val variant = variants.find { it.name == name } ?: return copy(variants = emptyList())
     val own = fields.mapTo(HashSet()) { it.name }

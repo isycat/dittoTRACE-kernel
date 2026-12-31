@@ -71,7 +71,7 @@ class BoardSettingsReader internal constructor(private val classes: ClassLines) 
         return true
     }
 
-    fun settings(): BoardSettings = BoardSettings(read.settings.withAll(others).withVersions(BOARD_VERSIONS), rules)
+    fun settings(): BoardSettings = BoardSettings(read.settings.withAll(others).withoutOldZoneNames().withVersions(BOARD_VERSIONS), rules)
 }
 
 private fun YamlWriter.trackWidths(left: SettingsLeft) {
