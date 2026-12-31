@@ -8,6 +8,7 @@ import dittotrace.schematic.Field
 import dittotrace.schematic.FieldKind
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.PlacedSymbols
+import dittotrace.schematic.RuleAreas
 import dittotrace.schematic.Schematic
 import dittotrace.schematic.SchematicTexts
 import dittotrace.schematic.SheetFile
@@ -20,6 +21,8 @@ import dittotrace.schematic.connectivity.Net
 import dittotrace.schematic.connectivity.NetChains
 import dittotrace.schematic.connectivity.Nets
 import dittotrace.schematic.connectivity.SheetNets
+import dittotrace.schematic.simulation.SymbolModels
+import dittotrace.simulation.ModelLibraries
 
 /** The schematic as it is checked. */
 internal class Design(
@@ -29,9 +32,12 @@ internal class Design(
     val symbols: PlacedSymbols,
     val texts: SchematicTexts,
     val libraries: Libraries?,
+    models: ModelLibraries?,
     private val totals: MutableMap<Int, NetTotals>,
 ) {
     val schematic: Schematic get() = symbols.schematic
+    val models: SymbolModels? = models?.let { SymbolModels(texts, it) }
+    val areas: RuleAreas by lazy(LazyThreadSafetyMode.NONE) { RuleAreas(texts) }
 
     fun totalsOf(net: Net): NetTotals = totals[net.id]?.takeIf { it.net === net } ?: NetTotals(net).also { totals[net.id] = it }
 

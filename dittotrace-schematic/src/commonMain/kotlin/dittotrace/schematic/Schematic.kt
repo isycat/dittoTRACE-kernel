@@ -31,6 +31,7 @@ data class SchematicSettings(
 
     /** Whether references end in the suffixes that sheets have for them. */
     val usesReferenceSuffixes: Boolean = false,
+    val numbering: Numbering = Numbering(),
 
     /** How global labels say on which pages they are. */
     val pageReferences: PageReferences = PageReferences(),
@@ -87,6 +88,15 @@ class Schematic private constructor(
     fun withTops(tops: List<TopSheet>): Schematic = Schematic(files, tops, settings, embedded, netChains)
 
     fun withSettings(settings: SchematicSettings): Schematic = Schematic(files, tops, settings, embedded, netChains)
+
+    fun withNumbering(numbering: Numbering): Schematic =
+        Schematic(files, tops, settings.copy(numbering = numbering), embedded, netChains, sheets)
+
+    /** This knowing the references its symbols have as used, for when the symbols are gone. */
+    fun rememberingReferences(): Schematic {
+        val references = PlacedSymbols(this).all.map { it.baseReference }.filter { !it.endsWith('?') }
+        return withNumbering(settings.numbering.copy(used = settings.numbering.used + references))
+    }
 
     fun withEmbedded(embedded: EmbeddedFiles): Schematic = Schematic(files, tops, settings, embedded, netChains, sheets)
 

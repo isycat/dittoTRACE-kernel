@@ -1,5 +1,7 @@
 package dittotrace.schematic
 
+import dittotrace.model.LibraryId
+
 /** Why a symbol cannot take the place of another in a variant, where both are wired the same way. */
 sealed interface SymbolMismatch {
     data class TooFewUnits(val count: Int, val needed: Int) : SymbolMismatch
@@ -35,4 +37,18 @@ fun LibrarySymbol.mismatchesWith(other: LibrarySymbol): List<SymbolMismatch> = b
         if (match.type != pin.type) add(SymbolMismatch.OtherType(pin, match))
     }
     leftInOrder.forEach { add(SymbolMismatch.ExtraPin(it)) }
+}
+
+/** This with the symbols in its files that its variants put in the place of others. [symbolOf] finds those that are not there yet. */
+fun Schematic.withVariantSymbols(symbolOf: (LibraryId) -> LibrarySymbol?): Schematic {
+    val found = HashMap<LibraryId, LibrarySymbol?>()
+    val changed = files.mapNotNull { (path, file) ->
+        val asked = file.items.items.filterIsInstance<Symbol>().flatMap { symbol ->
+            symbol.instances.flatMap { it.variants.values }.mapNotNull { it.symbol }.filter { it != symbol.source }
+        }
+        val missing = asked.distinct().filter { it.toString() !in file.symbols }
+        val added = missing.mapNotNull { id -> found.getOrPut(id) { symbolOf(id) }?.let { id.toString() to it.copy(id = id) } }
+        if (added.isEmpty()) null else path to file.copy(symbols = file.symbols + added)
+    }
+    return if (changed.isEmpty()) this else withFiles(files + changed)
 }

@@ -6,11 +6,12 @@ import dittotrace.model.matchesWildcards
 import dittotrace.model.unescaped
 import dittotrace.schematic.LibrarySymbol
 import dittotrace.schematic.PinMap
-import dittotrace.schematic.PinMapChoice
 import dittotrace.schematic.PinType
 import dittotrace.schematic.PlacedSymbol
 import dittotrace.schematic.SymbolMismatch
 import dittotrace.schematic.mismatchesWith
+import dittotrace.schematic.padOf
+import dittotrace.schematic.pinMap
 
 /** [Libraries] that remembers what it was asked. */
 internal class KnownLibraries(private val source: Libraries) : Libraries {
@@ -105,25 +106,18 @@ private fun SheetScope.checkPads(symbol: PlacedSymbol, footprint: LibraryId, nam
     val drawn = design.symbols.drawn(symbol) ?: return
     if (drawn.footprints.isEmpty()) return
     val choice = design.symbols.variantOf(symbol)?.pinMap ?: symbol.symbol.pinMap
-    val map = drawn.mapFor(choice, footprint)
+    val map = drawn.pinMap(choice, footprint)
     val pads = libraries.padsOf(footprint).ifEmpty { return }
     for (i in wiring.pinsOf(symbol.symbol.id)) {
         val item = wiring.items[i]
         val pin = checkNotNull(item.pin)
         val isWired = pin.type == PinType.NO_CONNECT || pin.type == PinType.FREE || !wiring.isLoose(i)
-        val isMapped = map?.pads?.containsKey(pin.number) == true ||
-            (choice.mode != PinMapChoice.Mode.IDENTITY && pin.number in choice.edits) ||
+        val isMapped = choice.padOf(pin.number, map) != null ||
             StackedPins.parse(pin.number).expanded().any { it in pads } || pin.number in pads
         if (isWired && !isMapped) {
             report(Check.PIN_MAP_PIN_WITHOUT_PAD, item, text = "Pin '${pin.number}' is connected but maps to no pad on footprint '$name'")
         }
     }
-}
-
-private fun LibrarySymbol.mapFor(choice: PinMapChoice, footprint: LibraryId): PinMap? {
-    if (choice.mode == PinMapChoice.Mode.IDENTITY) return null
-    val chosen = if (choice.mode == PinMapChoice.Mode.NAMED_MAP) pinMaps.find { it.name == choice.map } else null
-    return chosen ?: footprints.find { it.footprint == footprint }?.let { made -> pinMaps.find { it.name == made.map } }
 }
 
 private fun SheetScope.checkFootprintFilters() {

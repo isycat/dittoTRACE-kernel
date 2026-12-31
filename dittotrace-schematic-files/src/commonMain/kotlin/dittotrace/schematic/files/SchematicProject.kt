@@ -6,8 +6,10 @@ import dittotrace.model.Uuid
 import dittotrace.model.normalizedPath
 import dittotrace.nets.NetClasses
 import dittotrace.schematic.BusAlias
+import dittotrace.schematic.Numbering
 import dittotrace.schematic.PageReferences
 import dittotrace.schematic.SchematicSettings
+import dittotrace.schematic.UsedReferences
 import dittotrace.syntax.SyntaxError
 
 /** What a project file says about its schematic. [tops] are the sheets it names, with the paths of their files. */
@@ -29,6 +31,13 @@ fun schematicProject(path: String, file: Json.Object): SchematicProject {
         variants = schematic.list("variants").filterIsInstance<Json.Object>()
             .mapNotNull { entry -> entry.text("name")?.let { it to entry.text("description").orEmpty() } }.toMap(),
         usesReferenceSuffixes = schematic.flag("annotation.reused_sheet_suffixes") ?: false,
+        numbering = Numbering(
+            Numbering.Order.entries.getOrNull(schematic.whole("annotation.sort_order") ?: 0) ?: Numbering.Order.BY_X,
+            Numbering.Start.entries.getOrNull(schematic.whole("annotation.method") ?: 0) ?: Numbering.Start.AFTER_FIRST,
+            schematic.whole("annotate_start_num") ?: 0,
+            schematic.flag("reuse_designators") ?: true,
+            schematic.text("used_designators")?.let(UsedReferences::parse) ?: UsedReferences.NONE,
+        ),
         pageReferences = PageReferences(
             drawing.text("intersheets_ref_prefix") ?: usual.prefix,
             drawing.text("intersheets_ref_suffix") ?: usual.suffix,
@@ -83,5 +92,6 @@ fun loadSchematicProject(path: String, read: (path: String) -> ByteArray?): Load
         project.tops.size == 1 -> listOf(named.copy(id = null))
         else -> project.tops.filter { it === named || read(it.file) != null }
     }
-    return loadSchematic(tops, project.settings, read)
+    val loaded = loadSchematic(tops, project.settings, read) ?: return null
+    return LoadedSchematic(loaded.schematic.rememberingReferences(), loaded.version, loaded.problems)
 }

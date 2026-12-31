@@ -117,6 +117,9 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
         return read(VariableText(evaluator, source).resolved(text, use), use)
     }
 
+    /** [text] with only the project's own variables filled in, as those of a title block are. */
+    fun ofProject(text: String): String = projectTexts.expanded(text)
+
     /** Rule checks see the backslash that keeps a variable from being filled in, so they do not take it for one without a value. */
     private fun read(filled: String, use: TextUse) = VariableText.withoutMarks(filled, withBackslash = use == TextUse.CHECKED)
 

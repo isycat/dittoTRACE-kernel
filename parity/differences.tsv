@@ -22,3 +22,15 @@ A fault of annotation is shown on the sheet of its first symbol	KiCad shows it o
 The footprint filters in a fault are written as the symbol has them	KiCad writes them in lower case	KicadChecksTest
 Where two wires meet at a pin, either of them can put its part in line with the wire at its other pin	KiCad looks at the first wire it comes upon	KicadNetChainTest
 A chain of nets whose ends are gone stays in the schematic without nets	KiCad loses it with the next save	KicadNetChainTest
+A reference that is only digits stays as it is when symbols are numbered	KiCad adds a question mark to it	KicadNumberingTest
+Of symbols that have one reference by mistake, the first in its file keeps it	KiCad keeps the one that its search tree gives first	SuffixNumberingTest
+The name of an Allegro device has an underscore for each character it cannot have, such as µ	KiCad leaves out the whole name where the system's locale lacks the character	BoardNetlistsTest
+A SPICE library may have lines that are only a comment	KiCad stops reading the library at a line that starts with ; or $ or //	SpiceLibraryTest
+SPICE libraries that include each other are each read once	KiCad reads them over and over until it fails	SpiceLibraryTest
+The level and version of a SPICE model are found in capital letters too	KiCad takes the default level then	SpiceLibraryTest
+A SPICE model may be based on one that the library defines further down	KiCad does not find it	SpiceLibraryTest
+The ports of a SPICE subcircuit have the names that its parts use	KiCad writes the labels as they are on the sheet, so a port with a bracket or a bar in its name is joined to nothing	CircuitTest
+Buses are not ports of a SPICE subcircuit	KiCad lists each one as a port that is joined to nothing	CircuitTest
+Meg in a source or in SPICE code of version 6 stays mega	KiCad shortens it to M, which SPICE reads as milli	OldModelFieldsTest
+A field for a model's parameters goes beside the name of the model, on the side its text is read from	KiCad puts it twice as far, and over the name where that is set to the right	OldModelFieldsTest
+Something wrong in a library of models is shown at each symbol that uses it	KiCad shows it at the first symbol it looks at	ModelChecksTest

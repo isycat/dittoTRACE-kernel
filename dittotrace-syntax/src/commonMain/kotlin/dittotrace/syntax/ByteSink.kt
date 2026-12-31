@@ -35,6 +35,9 @@ class ByteSink(capacity: Int = 1 shl 16) {
 /** What [write] writes, as text. */
 internal inline fun written(write: ByteSink.() -> Unit): String = ByteSink(NUMBER_ROOM).apply(write).toString()
 
+/** [value] with six significant digits, as C writes a number with `%g`. */
+fun formatSixDigits(value: Double): String = written { significant(value, SIX_DIGITS) }
+
 private const val NUMBER_ROOM = 32
 
 /** [value] / 10^[places] as KiCad's files hold a length: every digit it has and no zeros at its end. */
