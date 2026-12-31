@@ -6,14 +6,15 @@ How a design gets parts that a manufacturer can fit, and what each manufacturer 
 
 | Source | Has | Way in | Terms that matter here |
 | --- | --- | --- | --- |
-| JLCPCB | A parts library with stock, prices and whether a part is basic, preferred or extended | A components API at api.jlcpcb.com, free. One applies with an account; earlier orders and the company are looked at, and not all are accepted | No use of its name in web addresses or its logo in advertisements. Pages of the website may not be copied or passed on |
-| LCSC | The same parts, sold singly | An API at lcsc.com/agent, free after a review. 1,000 searches a day and 200 a minute for each customer | Keys stay within one's company. No capture in bulk, no passing on of data, data sheets or pictures, no merging into another API. LCSC has to be named as the source |
+| JLCPCB | A parts library with stock, prices and whether a part is basic, preferred or extended | A components API at api.jlcpcb.com, free. One applies with an account; earlier orders and the company are looked at, and not all are accepted | No use of its name or logo in a program, its web address or advertisements without consent. The key, and data got with it, may not be passed to others without written consent. Pages of the website may not be copied or passed on |
+| LCSC | The same parts, sold singly | An API at lcsc.com/agent, free after a review. It answers only calls from network addresses that the customer has registered. 1,000 searches a day and 200 a minute for each customer | Keys stay within one's company. No capture in bulk, no passing on of data, data sheets or pictures, no merging into another API. LCSC has to be named as the source |
 | EasyEDA | Symbols, footprints and 3D models for these parts | No official way was found. Programs that convert them use addresses that are not documented | What is on the site is for personal, informational and noncommercial use, and may not be copied into other works |
 | PCBWay | No parts library with stock. It buys what the parts list names | An API for partners, by e-mail, for bare boards. The one for assembly is "still under construction" | - |
 
 So dittoTRACE cannot ship a catalogue or a shared key, nor fetch EasyEDA's drawings. What it can do:
 
-- each user puts in a key of their own, or opens a table of parts they have, and the program asks the supplier from their machine;
+- each user puts in a key of their own, or opens a table of parts they have, and the program asks the supplier from their machine. For LCSC they have to
+  register its address too, which is no use where that changes;
 - symbols, footprints and 3D models come from the libraries at hand, and the program says how sure it is that they fit;
 - parts lists and placement files come out as each manufacturer reads them.
 
@@ -24,6 +25,7 @@ The kernel does not go online and keeps no keys. The host asks the supplier and 
 | For | Use |
 | --- | --- |
 | Reading a table of parts | `readCatalogue`, or build a `PartCatalogue` from the answers of an API |
+| Asking LCSC | `Lcsc.search` makes the signed call for the host to send, and `Lcsc.read` reads the answer |
 | Searching | `PartCatalogue.search("4k7 0603 1%", PartWish(count = 500))`: values are compared by what they mean |
 | A symbol and a footprint for a part | `DrawingFinder.find`: `NAMED` in a library, `LIKELY` by its name, or the `USUAL` one as for resistors. Null where no library has one |
 | Giving a part to symbols | `EditSymbols(spots, part.fieldsFor(house))`, which can be undone |

@@ -2355,10 +2355,12 @@ dittotrace-files/src/commonTest/kotlin/dittotrace/files/SeparatedTextTest.kt	-
 dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/CataloguePart.kt	-
 dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/CatalogueTable.kt	-
 dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/DesignParts.kt	-
+dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/Lcsc.kt	-
 dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartCase.kt	-
 dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartCatalogue.kt	-
 dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartDrawings.kt	-
 dittotrace-parts-catalogue/src/commonMain/kotlin/dittotrace/parts/catalogue/PartWord.kt	-
 dittotrace-parts-catalogue/src/commonTest/kotlin/dittotrace/parts/catalogue/DesignPartsTest.kt	-
+dittotrace-parts-catalogue/src/commonTest/kotlin/dittotrace/parts/catalogue/LcscTest.kt	-
 dittotrace-parts-catalogue/src/commonTest/kotlin/dittotrace/parts/catalogue/PartCatalogueTest.kt	-
 dittotrace-parts-list/src/commonMain/kotlin/dittotrace/parts/AssemblyHouse.kt	-
