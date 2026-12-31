@@ -83,6 +83,7 @@ internal class Surveyor(
             }
         }
         spareSpokes()
+        sparePads()
     }
 
     private fun isNearLocal(box: Box?): Boolean = box == null || ground.local?.isIn(ground.lattice.window(box)) == true
@@ -140,6 +141,23 @@ internal class Surveyor(
         }
     }
 
+    /**
+     * Makes vias dear in large pads, as their holes draw the solder off. There are pads that can be joined
+     * in no other way, such as those under chips, so they are not shut.
+     */
+    private fun sparePads() {
+        val painter = Painter(ground.lattice)
+        val width = ground.lattice.width
+        val prices = ground.history[layers]
+        val reach = ground.classes.maxOf { it.drillRadius } + 2 * PAD_TO_VIA
+        for (item in bench.world.all) {
+            if (item !is Solid || !item.isRoutable || numberOf(item.net) == 0) continue
+            val runs = Runs()
+            painter.paint(item.shape(item.layers.start) ?: continue, reach, false, runs)
+            runs.forEach { y, from, to -> prices.fill(IN_PAD_COST, y * width + from, y * width + to + 1) }
+        }
+    }
+
     /** Two of them, so that there is one for another net than that of whatever is asked about. */
     private fun probes(local: LocalRules?): List<List<List<Probe>>> = ground.classes.map { sizes ->
         List(layers + 1) { kind -> sizes.nets.take(2).map { Probe(sizes, it, kind.takeIf { it < layers }, local) } }
@@ -190,22 +208,28 @@ internal class Surveyor(
         val hole = item.hole
         if (hole != null) {
             add(hole.shape(0), sizes.holeToHole + probe.holeRadius)
-        } else if (item is Solid && item.isRoutable) {
+        }
+        if (item is Solid && item.isRoutable) {
             val shape = item.shape(item.layers.start) ?: return
             val isLarge = minOf(shape.box.width, shape.box.height) > LARGE_PAD * 2 * probe.radius
             if (!isLarge) add(shape, probe.radius + PAD_TO_VIA)
         }
     }
 
-    private companion object {
+    companion object {
         /** How many vias wide a pad is that can have vias in it. */
-        const val LARGE_PAD = 2.5
+        private const val LARGE_PAD = 2.5
 
         /** How much more than the largest clearance things may have to be apart, for the solder mask. */
-        const val SPARE = 1_000_000
+        private const val SPARE = 1_000_000
+
+        /** How far vias are kept from pads of their own net, in nanometres. */
         const val PAD_TO_VIA = 50_000
-        const val SPOKE_COST = 30
-        const val MOST_EXTRA = 4000
+
+        /** What a via in a large one of these costs more. */
+        private const val IN_PAD_COST: Short = 4000
+        private const val SPOKE_COST = 30
+        private const val MOST_EXTRA = 4000
     }
 }
 

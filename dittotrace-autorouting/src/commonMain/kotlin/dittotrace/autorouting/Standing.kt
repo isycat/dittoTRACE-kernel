@@ -12,7 +12,10 @@ import dittotrace.board.checks.LimitedRoute
 import dittotrace.board.checks.Violation
 import dittotrace.board.checks.limitedRoutes
 import dittotrace.board.checks.netsWithLengths
+import dittotrace.board.connectivity.Cluster
 import dittotrace.board.connectivity.Gap
+import dittotrace.board.connectivity.NetWiring
+import dittotrace.board.connectivity.Node
 import dittotrace.board.rules.BoardCheck
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PadItem
@@ -44,6 +47,9 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
 
     /** Whether pieces of zones that join nothing count as wrong on this board. */
     val mindsIslands: Boolean = book.settings.severity(BoardCheck.ISOLATED_COPPER) != Severity.IGNORED
+
+    /** Whether these are errors, and worth many vias and more tracks. */
+    val forbidsIslands: Boolean = book.settings.severity(BoardCheck.ISOLATED_COPPER) == Severity.ERROR
     private val board = book.facts.board
     val nets: List<Int> = board.nets.table.handles.toList().filter { it > 0 && options.nets?.contains(it) != false }
     private val chosen = nets.toHashSet()
@@ -65,6 +71,34 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
         favoured = items
         kept = if (isKept) items else emptySet()
     }
+
+    /** What is joined to nothing and can never be, by the items that are part of it, with the reason for each. Nothing is tried for it. */
+    var shut: Map<ItemKey, OpenJoint.Reason> = emptyMap()
+
+    /** Whether there is so much to route that dear vias would take far too long. */
+    val isLarge: Boolean get() = joints > LARGE
+
+    /** Whether there is so much that vias are to be cheaper than on small boards, as ways are looked for longer the dearer they are. */
+    val isMiddling: Boolean get() = joints > MIDDLING
+
+    /** How many joints there are to route. */
+    private val joints: Int by lazy { book.facts.connectivity.value.let { all -> nets.sumOf { all.wiring(it).gaps.size } } }
+
+    /** The gaps of [wiring] that there may be a way for. What can never be joined is left out, and the pieces around it are joined past it. */
+    fun gapsOf(wiring: NetWiring): List<Gap> {
+        val area = options.area
+        val gaps = if (area == null) wiring.gaps else wiring.gaps.filter { it.from.at in area && it.to.at in area }
+        if (shut.isEmpty() || gaps.isEmpty()) return gaps
+        return wiring.clusters.filter { whyShut(it) != null }.fold(gaps) { all, cluster ->
+            val nodes = cluster.nodes.toSet()
+            val (here, others) = all.partition { it.from.node in nodes || it.to.node in nodes }
+            others + here.map { if (it.from.node in nodes) it.to else it.from }.zipWithNext(::Gap)
+        }
+    }
+
+    /** Why [cluster] can never be joined to anything, or null where that is not known. */
+    fun whyShut(cluster: Cluster): OpenJoint.Reason? =
+        if (shut.isEmpty()) null else cluster.nodes.firstNotNullOfOrNull { node -> shut[node.key].takeIf { node !is Node.Island } }
 
     /** All nets whose lengths rules limit, whether they are routed here or not. */
     val withLengths: Set<Int> by lazy { this.book.netsWithLengths() }
@@ -139,6 +173,10 @@ internal class Scope(book: RuleBook, val options: AutoRouteOptions) {
     ): Task = Task(this, nets, area, Effort(fineness, care))
 
     companion object {
+        /** So many joints are very many. */
+        private const val LARGE = 2_500
+        private const val MIDDLING = 500
+
         /** What can only be set right by making whole nets longer or shorter. */
         private val LENGTHS = setOf(
             BoardCheck.LENGTH,
@@ -175,7 +213,11 @@ internal class Standing(
     /** Whether zones have to be filled as a whole next, as they are to be filled in another way than they are. */
     private val isStale: Boolean = false,
 ) {
-    val gaps: List<Gap> = book.facts.connectivity.value.let { all -> scope.nets.flatMap { all.wiring(it).gaps } }
+    /** What is open and may be joined still. */
+    val gaps: List<Gap> = book.facts.connectivity.value.let { all -> scope.nets.flatMap { scope.gapsOf(all.wiring(it)) } }
+
+    /** All that is open, also what can never be joined. */
+    val allGaps: List<Gap> get() = book.facts.connectivity.value.let { all -> scope.nets.flatMap { all.wiring(it).gaps } }
 
     /** All that is wrong because of the work. */
     val allFaults: List<Violation> = scope.newFaults(report)
@@ -215,7 +257,7 @@ internal class Standing(
     }
 
     /** The standing with [other], which has the same copper, but zones that are to be filled in another way. */
-    fun with(other: RuleBook): Standing = Standing(scope, other, report, isStale = other !== book)
+    fun with(other: RuleBook): Standing = Standing(scope, other, report, isStale = isStale || other !== book)
 
     private fun refilled(later: RuleBook, isWhole: Boolean): RuleBook {
         if (later.facts.zones.none { it.item.rule == null }) return later

@@ -51,6 +51,20 @@ class TestNetlistTest {
     }
 
     @Test
+    fun aSurfacePadIsTouchedWhereItsCopperIs() {
+        fun place(kind: String) = book(
+            footprint(
+                "U1",
+                "(pad \"1\" $kind rect (at 0 0) (size 2.54 1.27) (drill ${if (kind == "smd") "" else "0.8 "}(offset 2.54 0)) " +
+                    "(layers \"*.Cu\" \"*.Mask\") (net \"A\"))",
+                at = "0 0",
+            ),
+        ).records().single { it.substring(3, 17).trim() == "A" }.substring(42, 49)
+        assertEquals("+001000", place("smd"))
+        assertEquals("+000000", place("thru_hole"))
+    }
+
+    @Test
     fun onlyWhatHasAPinIsAnEndOfItsNet() {
         val lines = kicadBook("issue3812").records().filter { it.startsWith("3") }
         val (vias, pads) = lines.partition { it.substring(20, 26).trim() == "VIA" }

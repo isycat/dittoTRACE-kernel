@@ -3,7 +3,10 @@ package dittotrace.board.fabrication.step
 import dittotrace.board.fabrication.ExportedFile
 import dittotrace.board.fabrication.StartPoint
 
-/** What a STEP file of a board has in it, beside the body of the board. */
+/**
+ * What a STEP file of a board has in it, beside the body of the board. Where neither copper nor mask is shown, the body is as thick as
+ * the board with both.
+ */
 data class StepOptions(
     val start: StartPoint = StartPoint.SHEET,
     val hasParts: Boolean = true,

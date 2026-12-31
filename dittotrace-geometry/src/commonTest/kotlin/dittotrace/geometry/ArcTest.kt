@@ -21,6 +21,15 @@ class ArcTest {
     }
 
     @Test
+    fun aFullTurnCoversARing() {
+        val arc = Arc(Point(1000, 0), Point(-1000, 0), Point(1000, 0), 200)
+        val ring = arc.toPolygons(5, ErrorSide.OUTSIDE)
+        assertClose(PI * (1100.0 * 1100 - 900.0 * 900), ring.area, 20_000.0)
+        assertTrue(ring.contains(Point(0, 1050)))
+        assertFalse(ring.contains(Point.ZERO))
+    }
+
+    @Test
     fun basicSMEGeom() {
         for (c in arcSmeCases) {
             val thisArc = Arc(c.geom.startPoint, c.geom.midPoint, c.geom.endPoint, c.width)

@@ -35,14 +35,18 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
 
     /**
      * Ways for all that [plan] misses beside those of its links that are [left], where the first new link gets the [number]. Null where
-     * something finds no way.
+     * something finds no way, or none that costs no more than [most] with all others.
      */
-    fun laid(plan: NetPlan, left: List<Link>, number: Int, pressure: Pressure): List<Link>? {
+    fun laid(plan: NetPlan, left: List<Link>, number: Int, pressure: Pressure, most: Long = Long.MAX_VALUE): List<Link>? {
         val state = State(plan, left.toMutableList())
         val news = ArrayList<Link>()
+        var rest = most
         for ((i, missing) in plan.missing.withIndex()) {
             if (missing.isShut || state.groups.of(missing.from) == state.groups.of(missing.to)) continue
-            news += route(state, missing, number + i, pressure)?.also(state::add) ?: return null
+            if (rest < 0) return null
+            val link = route(state, missing, number + i, pressure, minOf(rest, Int.MAX_VALUE.toLong()).toInt()) ?: return null
+            if (most < Long.MAX_VALUE) rest -= costOf(plan, listOf(link))
+            news += link.also(state::add)
         }
         return news
     }
@@ -85,8 +89,8 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
         return all
     }
 
-    /** Finds a way for what is [missing], which gets the [number]. */
-    fun route(state: State, missing: Missing, number: Int, pressure: Pressure): Link? {
+    /** Finds a way for what is [missing], which gets the [number] and may cost no more than [most]. */
+    fun route(state: State, missing: Missing, number: Int, pressure: Pressure, most: Int = Int.MAX_VALUE): Link? {
         val plan = state.plan
         val groups = state.groups
         val window = missing.box.inflated(missing.margin, whole)
@@ -97,12 +101,14 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
         )
         val best = otherSides(plan, half.filterKeys { groups.of(it) == ends[0] })
         val work = workIn(window, plan.links, state.links.filter { it.bounds.meets(window, gap) }.flatMap { viasOf(it) })
-        var sizes: SizeClass? = plan.sizes.narrow?.takeIf { missing.clashes >= WIDE_TRIES && !pressure.isThorough } ?: plan.sizes
+        val isNarrowFirst = missing.clashes >= WIDE_TRIES && pressure.look == Pressure.Look.FIRST
+        var sizes: SizeClass? = plan.sizes.narrow?.takeIf { isNarrowFirst } ?: plan.sizes
         var isAtEdge = false
+        var isCutShort = false
         while (sizes != null) {
             val isNarrow = sizes !== plan.sizes
             val places = placesOf(state, ends[0], isNarrow) to placesOf(state, ends[1], isNarrow)
-            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure.shared(plan.share), best))
+            val way = search.find(Errand(plan.number, sizes, window, places, work, pressure.shared(plan.share), best, most))
             if (way != null) {
                 val from = pieceAt(state, ends[0], way.first(), isNarrow)
                 val to = pieceAt(state, ends[1], way.last(), isNarrow)
@@ -112,8 +118,11 @@ internal class NetRouter(private val ground: Ground, private val costs: Costs, d
                 }
             }
             isAtEdge = isAtEdge || search.isAtEdge
+            isCutShort = isCutShort || search.isCutShort
             sizes = sizes.narrow
         }
+        // That there is none for so little says nothing about others.
+        if (isCutShort) return null
         val isWhole = !isAtEdge || (window.width == whole.width && window.height == whole.height)
         if (isWhole) missing.isShut = !pressure.isHard else missing.margin *= 2
         return null

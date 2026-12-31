@@ -33,7 +33,8 @@ internal fun ConstraintModel.followRadius(id: Uuid): Boolean = solve {
 
 /**
  * Brings [dragged] as near to [to] as the constraints let it, and the item of [together] to its point too. The items in [edited]
- * need not stay. If [isSteady], what turns keeps its length, and with [keepsShape] the dragged item only moves.
+ * need not stay. If [isSteady], what turns keeps its length, and with [keepsShape] the dragged item only moves. If it [leads], the rest
+ * of the dragged item gives way before the place itself does.
  */
 internal fun ConstraintModel.drag(
     dragged: Constraint.Member,
@@ -42,30 +43,35 @@ internal fun ConstraintModel.drag(
     edited: Set<Uuid> = emptySet(),
     together: Pair<Constraint.Member, Point>? = null,
     keepsShape: Boolean = false,
+    leads: Boolean = false,
 ): Boolean {
     val at = anchor(dragged) ?: return false
     val body = bodies.getValue(dragged.id)
     val second = together?.takeIf { anchor(it.first) != null }
     return solve {
-        val target = if (isSteady) RealPoint(numbers.x(to.x), numbers.y(to.y)) else reachable(body, dragged, to)
+        val target = if (isSteady || leads) RealPoint(numbers.x(to.x), numbers.y(to.y)) else reachable(body, dragged, to)
         wish(at.x, target.x)
         wish(at.y, target.y)
         if (second != null) wish(anchor(second.first)!!, second.second)
         if (isSteady) {
             wishSizesToStay(RelationSystem.WISH)
-            if (keepsShape && body.held.item is BoardShape && !body.held.isLocked) {
-                wishToGoTogether(body.points)
-                body.radius?.let { wish(it) }
-            }
+            if (keepsShape) wishToKeepShape(body)
         } else {
             val free = second?.first?.let(::anchor)
-            body.others(dragged).forEach { if (it != free) wish(it) }
-            if (body.keepsRadius(dragged)) wish(body.radius!!)
+            val weight = if (leads) Wishes.STAY else 1.0
+            body.others(dragged).forEach { if (it != free) wish(it, weight) }
+            if (body.keepsRadius(dragged)) wish(body.radius!!, weight = weight)
         }
         val changed = edited + dragged.id + listOfNotNull(second?.first?.id)
         wishOthersToStay(changed)
         wishCornersToStay(if (isSteady) changed else changed - dragged.id)
     }
+}
+
+private fun Wishes.wishToKeepShape(body: Body) {
+    if (body.held.item !is BoardShape || body.held.isLocked) return
+    wishToGoTogether(body.points)
+    body.radius?.let { wish(it) }
 }
 
 /** The point nearest to [to] that the end of an arc or of a line of fixed length can get to by itself. */

@@ -25,14 +25,15 @@ class AutoRouter(
             listener(AutoRouteStatus(AutoRouteStatus.Stage.ROUTING, wanted, minOf(open, wanted), 0, 0, book.facts.board))
         }
         val first = careful.first()
-        wanted = first.gaps.size
+        wanted = first.allGaps.size
         tell(AutoRouteStatus.Stage.ROUTING, first)
         var last = careful
         var state = careful.all(first)
-        if (state.gaps.isNotEmpty() && asked < options.edge && !stop.isUp()) {
+        if (careful.mayFindMore(state) && asked < options.edge && !stop.isUp()) {
             last = work(asked)
             state = last.rest(state.book.facts.board)
         }
+        state = last.eased(state)
         val done = AutoRouteResult(state.book.facts.board, wanted, last.openJoints(state), state.vias, state.allFaults)
         tell(AutoRouteStatus.Stage.FINISHING, state)
         return done
@@ -45,5 +46,5 @@ class AutoRouter(
     }
 
     private fun tell(stage: AutoRouteStatus.Stage, state: Standing) =
-        listener(AutoRouteStatus(stage, wanted, state.gaps.size, state.vias, state.faults.size, state.book.facts.board))
+        listener(AutoRouteStatus(stage, wanted, state.allGaps.size, state.vias, state.faults.size, state.book.facts.board))
 }

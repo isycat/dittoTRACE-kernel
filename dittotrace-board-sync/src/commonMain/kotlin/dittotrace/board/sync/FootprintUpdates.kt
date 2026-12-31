@@ -65,7 +65,8 @@ internal class FootprintUpdates(private val log: UpdateLog, private val options:
         if (options.updatesFields) {
             for ((name, value) in wanted) {
                 val old = own[name]
-                if (old == value) continue
+                // A field with nothing in it says no more than none does.
+                if (old.orEmpty() == value) continue
                 val text = "Changed ${footprint.reference} field '$name' from '${old.orEmpty()}' to '$value'."
                 if (wants(name, text)) updated = updated.withField(name, value)
             }

@@ -18,8 +18,7 @@ internal class Negotiation(
     private val distances: Distances,
     private val plans: List<NetPlan>,
     private val stop: StopSign,
-    /** Whether time is taken to save vias and length where nets have to change places for that. */
-    private val isThrifty: Boolean = false,
+    private val pace: Pace = Pace.HASTY,
     private val hear: (Int) -> Unit = {},
 ) {
     /** What came of a round. */
@@ -65,18 +64,25 @@ internal class Negotiation(
     private val workers = List(threadCount) { NetRouter(ground, costs, distances) }
     private val gap get() = workers[0].gap
 
+    /** Whether there is so much to do that time matters more than the last few vias. */
+    private val isLarge = plans.sumOf { it.missing.size } > LARGE
+
     fun run() {
-        val thrift = Thrift(ground, costs, plans, workers, stop)
-        val isLarge = plans.sumOf { it.missing.size } > LARGE
-        negotiate(if (isLarge) QUICK_GROWTH else SLOW_GROWTH)
+        val thrift = Thrift(ground, costs, plans, workers, stop, isLarge)
+        negotiate(if (isLarge || pace == Pace.HASTY) QUICK_GROWTH else SLOW_GROWTH)
         round(Pressure(0, isHard = true))
-        thrift.run(isThrifty && !isLarge)
+        if (pace != Pace.HASTY) thrift.run(isPushing = pace == Pace.THRIFTY && !isLarge)
     }
+
+    /** How many links are laid anew without any gain before it gives up. */
+    private val mostInVain = if (pace != Pace.HASTY) Int.MAX_VALUE else MOST_IN_VAIN + plans.size / 2
+    private val leftOver = if (isLarge) MANY_LEFT_OVER else LEFT_OVER
 
     /** Goes on until no two are in each other's way or it gets no better, where that costs more by a factor of [growth] each time. */
     private fun negotiate(growth: Double) {
         var best = Int.MAX_VALUE
         var lastGain = 0
+        var left = mostInVain
         var present = FIRST_PRESSURE
         for (number in 0 until MOST_ROUNDS) {
             val round = round(Pressure(present.toInt(), isHard = false))
@@ -84,12 +90,14 @@ internal class Negotiation(
             if (number > 0 && round.clashes < best) {
                 best = round.clashes
                 lastGain = number
+                left = mostInVain
                 hear(round.clashes + round.open)
             }
+            left -= round.clashes + round.open
             // Rounds are quick where little is left to do, so there can be many of them. But a few that are left on a large board are
             // quicker to repair later.
-            val patience = if (best * LEFT_OVER < plans.size) SHORT_PATIENCE else LONG_PATIENCE
-            if (number - lastGain > patience || stop.isUp()) break
+            val patience = if (best * leftOver < plans.size) SHORT_PATIENCE else LONG_PATIENCE
+            if (left < 0 || number - lastGain > patience || stop.isUp()) break
             present = minOf(present * growth, MOST_PRESSURE)
             if (number >= FAVOURED_ROUNDS) shareMore()
         }
@@ -301,8 +309,12 @@ internal class Negotiation(
         const val LONG_PATIENCE = 40
         const val SHORT_PATIENCE = 8
 
+        /** How many links are laid anew in vain where time matters more, and half as many as there are nets on top. */
+        const val MOST_IN_VAIN = 200
+
         /** It is less patient where only one of so many nets is in the way of others. */
         const val LEFT_OVER = 100
+        const val MANY_LEFT_OVER = 25
         const val FIRST_PRESSURE = 6.0
 
         /** How much dearer it gets in each round to be in the way of others. The slower, the better ways nets find, but it takes longer. */

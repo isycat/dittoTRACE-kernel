@@ -3,6 +3,8 @@ package dittotrace.autorouting
 import dittotrace.board.ItemKey
 import dittotrace.board.Pad
 import dittotrace.board.Via
+import dittotrace.board.connectivity.Gap
+import dittotrace.board.connectivity.NetWiring
 import dittotrace.board.rules.RuleBook
 import dittotrace.board.view.PadItem
 import dittotrace.geometry.Box
@@ -31,10 +33,16 @@ internal class Task(
     val layers: LayerSet? = scope.options.layers,
     /** For nets that need short ways, how much of what places cost others they pay, in percent. */
     val shares: Map<Int, Int> = emptyMap(),
-    /** Whether vias are worth much time to save, or room is short and it matters more that all fits. */
-    val isThrifty: Boolean = area.isEmpty,
+    val pace: Pace = Pace.HASTY,
 ) {
     val options: AutoRouteOptions get() = scope.options
+
+    val isMiddling: Boolean get() = scope.isMiddling
+
+    /** Whether it is part of so much work that dear vias would take far too long. */
+    val isLarge: Boolean get() = scope.isLarge
+
+    fun gapsOf(wiring: NetWiring): List<Gap> = scope.gapsOf(wiring)
 
     /** Layers where tracks are better not. */
     val planes: LayerSet get() = scope.planes
@@ -44,10 +52,21 @@ internal class Task(
 
     fun feeding(starved: Map<ItemKey, Layer>): Task = Task(scope, nets, area, effort, starved)
 
-    fun sharing(shares: Map<Int, Int>, isThrifty: Boolean = this.isThrifty): Task =
-        Task(scope, nets, area, effort, shares = shares, isThrifty = isThrifty)
+    fun sharing(shares: Map<Int, Int>, pace: Pace): Task = Task(scope, nets, area, effort, shares = shares, pace = pace)
 
     fun forcing(force: Force, layers: LayerSet? = this.layers): Task = Task(scope, nets, area, effort, force = force, layers = layers)
+}
+
+/** How much time a pass may take. */
+internal enum class Pace {
+    /** As little as can be. What is left open is mended later, or is tried again some other way. */
+    HASTY,
+
+    /** What it takes to have all fit, as room is short. */
+    STEADY,
+
+    /** What it takes to have few vias too. */
+    THRIFTY,
 }
 
 /** How much work is put into a pass. */
@@ -81,7 +100,9 @@ internal class Pass(
         val connectivity = book.facts.connectivity.value
         val starved = task.starved.keys.flatMapTo(HashSet()) { key -> connectivity.nodes(key).map { it.net } }
         val nets = task.nets.toSet() + starved
-        val wirings = nets.map(connectivity::wiring).filter { it.gaps.isNotEmpty() || it.net in starved }.sortedBy { it.net }
+        // Nets have other numbers once a board was saved and opened again. What comes of it is not to depend on that.
+        val wirings = nets.map(connectivity::wiring).filter { task.gapsOf(it).isNotEmpty() || it.net in starved }
+            .sortedBy { board.nets.name(it.net) }
         if (wirings.isEmpty() || stop.isUp()) return book
         val bench = RoutingBench(book, task.area.takeIf { !it.isEmpty })
         val sizes = SizeClasses(bench, book.facts, wirings.map { it.net })
@@ -94,7 +115,7 @@ internal class Pass(
         val plans = wirings.mapNotNull { terminals.plan(it, numbers.getValue(it.net), sizes.of.getValue(it.net)) }
         for (plan in plans) plan.share = task.shares[plan.net] ?: Pressure.WHOLE
         val distances = Distances(bench, sizes.all, lattice.layers, local)
-        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.isThrifty, hear)
+        val negotiation = Negotiation(ground, costs(lattice), distances, plans, stop, task.pace, hear)
         if (task.force == null) negotiation.run() else negotiation.force(Force.PRICE)
         val weaver = Weaver(bench, ground, task.mostVias - board.all<Via>().size, task.force)
         plans.forEach(weaver::lay)
@@ -146,7 +167,12 @@ internal class Pass(
         val layers = BoardLayerNumbers(lattice.layers).let { numbers -> List(lattice.layers, numbers::layer) }
         val length = when (task.options.aim) {
             AutoRouteOptions.Aim.FEWER_VIAS -> SPARED_VIA
-            AutoRouteOptions.Aim.BALANCED -> if (task.options.mostVias == null) USUAL_VIA else SPARED_VIA
+            AutoRouteOptions.Aim.BALANCED -> when {
+                task.options.mostVias != null -> SPARED_VIA
+                task.isLarge -> VIA_ON_LARGE
+                task.pace == Pace.THRIFTY -> if (task.isMiddling) VIA_ON_MIDDLING else FIRST_VIA
+                else -> USUAL_VIA
+            }
             AutoRouteOptions.Aim.SHORTER_TRACKS -> CHEAP_VIA
         }
         val share = VIA_SHARES_OF[task.effort.care % VIA_SHARES_OF.size]
@@ -181,10 +207,22 @@ internal class Pass(
         const val VIA_SHARES = 10
         val VIA_SHARES_OF = intArrayOf(5, 10, 15, 10)
 
-        /** How much longer a track may be to save a via, in nanometres. */
+        /**
+         * How much longer a track may be to save a via, in nanometres, where all is laid at once. That it may be much longer does not make
+         * tracks longer on the whole, as it brings nets to go one way on one side of the board and the other way on the other one.
+         */
+        const val FIRST_VIA = 24_000_000
+
+        const val VIA_ON_MIDDLING = 10_000_000
+
+        /** The same where little is laid beside much else, which takes long if vias are dear. */
         const val USUAL_VIA = 6_000_000
-        const val DEAREST_VIA = Costs.MOST / 4
-        const val SPARED_VIA = 8_000_000
+
+        /** The same on large boards, where dear vias leave many tracks without room, which takes long to set right. */
+        const val VIA_ON_LARGE = 2_000_000
+
+        const val DEAREST_VIA = Costs.MOST / 2
+        const val SPARED_VIA = 32_000_000
         const val CHEAP_VIA = 700_000
 
         /** What a step costs on top that goes across the direction of most tracks on its layer. */

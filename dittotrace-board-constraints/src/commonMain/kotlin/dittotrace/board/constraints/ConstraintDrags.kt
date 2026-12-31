@@ -76,7 +76,7 @@ class AnchorDrag private constructor(private val state: DragState, private val d
             state.takeBack()
             return Solution(board, state = state.model.state())
         }
-        if (!state.model.drag(dragged, to, options.isSteady, options.edited, options.together)) {
+        if (!state.model.drag(dragged, to, options.isSteady, options.edited, options.together, leads = options.leads)) {
             state.takeBack()
             return Solution(board)
         }

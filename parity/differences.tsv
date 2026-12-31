@@ -178,7 +178,9 @@ Letters in PDF files that are drawn as lines	KiCad embeds a font made of the lin
 What lies over what on PDF pages of a board	The kernel paints layer by layer and all holes last. KiCad paints by kind of item	-
 Menus with the properties of parts in PDF files	The kernel does not write them. They need scripts, which many readers do not run	-
 Copper in STEP files of boards	The kernel makes a body for each area of a layer, KiCad for each net. Barrels stand in the hole of their ring and do not overlap it	-
+The body in STEP files that show neither copper nor mask	KiCad leaves out how thick these are, so that cases are made too tight. The kernel makes the body as thick as the board	BoardBodyTest
 Zones of footprints in STEP files	KiCad leaves them out. The kernel writes them	-
+Where the test list has surface pads whose copper lies beside their place	KiCad gives the place of the pad, where a probe may meet a hole. The kernel gives the middle of the copper	TestNetlistTest
 Where Gerber placement files count from	KiCad always counts from the origin of the board. The kernel counts from the point that is asked for, so that the files of a set fit over each other	-
 Dimensions of footprints in Gerber files	KiCad draws their text twice	-
 Texts in fonts that the machine lacks	KiCad draws them in another font. The kernel draws the outlines that the board file keeps	-

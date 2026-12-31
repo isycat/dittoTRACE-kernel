@@ -30,7 +30,7 @@ internal class Terminals(private val bench: RoutingBench, private val ground: Gr
     /** The net [wiring] is of, or null where nothing of it can be routed. */
     fun plan(wiring: NetWiring, number: Int, sizes: SizeClass): NetPlan? {
         val box = lattice.box
-        val gaps = wiring.gaps.filter { it.from.at in box && it.to.at in box }
+        val gaps = task.gapsOf(wiring).filter { it.from.at in box && it.to.at in box }
         val clusters = wiring.clusters
         val numbers = HashMap<Node, Int>()
         clusters.forEachIndexed { i, cluster -> for (node in cluster.nodes) numbers[node] = i }

@@ -26,9 +26,9 @@ class BoardBodyTest {
     private fun pad(at: String, drill: String, kind: String = "thru_hole", more: String = "") =
         "(pad \"1\" $kind circle (at $at) (size 3 3) (drill $drill) (layers \"*.Cu\" \"*.Mask\") $more)"
 
-    private fun bodies(book: RuleBook): Pair<List<Slab>, Drilling> {
+    private fun bodies(book: RuleBook, isWhole: Boolean = false): Pair<List<Slab>, Drilling> {
         val board = book.facts.board
-        val heights = BoardHeights(board)
+        val heights = BoardHeights(board, isWhole)
         val drilling = Drilling(Space(Point.ZERO), heights)
         return drilling.body(BoardOutline.of(board, keepsArcs = true).area, holes(book.facts.view, heights)) to drilling
     }
@@ -48,6 +48,17 @@ class BoardBodyTest {
         assertEquals(listOf(0.5, 0.6), body.bores.map { it.widest })
         assertEquals(-5.0, body.bores.first().center.y)
         assertEquals(listOf(false, true, false, true), body.holes.single().corners.map { it.about != null })
+    }
+
+    @Test
+    fun aBodyThatStandsForAllIsAsThickAsTheBoard() {
+        val parts = footprint("J1", pad("0 0", "1") + pad("5 0", "oval 2 1"), at = "5 5")
+        val book = book(outline + parts + via(15, 5))
+        val body = bodies(book, isWhole = true).first.single()
+        assertEquals(1.6, body.top - body.bottom, 1e-9)
+        assertEquals(book.facts.board.setup.thickness / 1e6, body.top - body.bottom, 1e-9)
+        assertTrue(body.bores.isNotEmpty() && body.holes.isNotEmpty())
+        for (bore in body.bores) assertEquals(listOf(body.top, body.bottom), listOf(bore.rings.first().z, bore.rings.last().z))
     }
 
     @Test

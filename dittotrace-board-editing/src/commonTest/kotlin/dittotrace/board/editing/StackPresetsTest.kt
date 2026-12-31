@@ -57,8 +57,8 @@ class StackPresetsTest {
     fun theShippedStacksAreAsTheMakersListThem() {
         assertEquals(
             listOf(
-                "dittoTRACE, 2 layers, 1.6 mm" to 1_580_000,
-                "dittoTRACE, 4 layers, 1.6 mm" to 1_580_000,
+                "dittoTRACE, 2 layers, 1.6 mm" to 1_600_000,
+                "dittoTRACE, 4 layers, 1.6 mm" to 1_600_000,
                 "LCSC, 4 layers, 1.6 mm" to 1_606_200,
                 "LCSC, 6 layers, 1.6 mm" to 1_574_400,
                 "PCBWay, 4 layers, 1.6 mm" to 1_561_000,

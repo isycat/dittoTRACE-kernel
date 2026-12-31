@@ -29,16 +29,29 @@ internal class Work(
     private val reasons = Reasons(scope, stop)
 
     /** The board with nothing laid yet. */
-    fun first(): Standing = scope.first().let { it.with(scope.withAllPieces(it.book)) }
+    fun first(): Standing {
+        val first = scope.first()
+        scope.shut = Proof(scope, first, stop).outside()
+        return first.with(scope.withAllPieces(first.book))
+    }
+
+    /** Whether more of [state] may be joined by a work with other rules. */
+    fun mayFindMore(state: Standing): Boolean = state.gaps.isNotEmpty() || OpenJoint.Reason.IMPOSSIBLE in scope.shut.values
 
     /** What comes of [first] with all laid. */
     fun all(first: Standing): Standing {
         val paired = Pairs(scope, stop, random).laid(first.book)
         val limited = scope.withLengths.filter(scope::has).sorted()
-        val laid = clean(Pass(paired, scope.task().sharing(limited.associateWith { LIMITED_SHARE }), stop, random, hear).run())
+        val task = scope.task().sharing(limited.associateWith { LIMITED_SHARE }, Pace.THRIFTY)
+        val laid = clean(Pass(paired, task, stop, random, hear).run())
         val state = first.after(laid)
         tell(AutoRouteStatus.Stage.ROUTING, state)
-        return finished(if (limited.isEmpty()) restarted(first, paired, repaired(state, LONG_PATIENCE)) else matched(first, laid, limited))
+        if (limited.isNotEmpty()) return finished(matched(first, laid, limited))
+        val done = finished(restarted(first, paired, repaired(state, LONG_PATIENCE)))
+        if (done.isSound || done.gaps.isNotEmpty() || scope.isLarge) return done
+        // What is wrong in the end is so because of how zones are filled then, which other ways can change.
+        val nets = done.faults.flatMap { it.items }.mapNotNullTo(HashSet()) { done.book.facts.view[it]?.net }
+        return minOf(done, if (stop.isUp()) done else finished(relaid(first, paired, nets)), compareBy { it.gaps.size + it.errors })
     }
 
     /** What comes of [board], on which some things were laid by a work with stricter rules, with the rest laid too. */
@@ -47,12 +60,19 @@ internal class Work(
         return finished(repaired(first.after(first.book.after(board)), LONG_PATIENCE))
     }
 
+    /** [state] with its tracks and vias farther from the edge, from pads and from each other, where there is room for that. */
+    fun eased(state: Standing): Standing = if (stop.isUp()) state else Easing(scope, stop, random).of(state)
+
     fun openJoints(state: Standing): List<OpenJoint> = reasons.of(state)
 
     private fun finished(state: Standing): Standing {
         tell(AutoRouteStatus.Stage.FINISHING, state)
         val stitched = Stitches(scope, stop, random, ::settled).laid(cleaned(sound(cleaned(state))))
-        return stitched.after(stitched.book, isWhole = true)
+        val last = stitched.after(stitched.book, isWhole = true)
+        if (last.isSound || stop.isUp()) return last
+        // A pad can have too few spokes now that pieces are gone which join nothing.
+        val mended = settled(last).let { it.after(it.book, isWhole = true) }
+        return minOf(last, mended, compareBy({ it.gaps.size + it.errors }, { it.misses }))
     }
 
     /**
@@ -109,11 +129,16 @@ internal class Work(
         var left = MOST_RESTARTS
         while (left-- > 0 && mayGetBetter(best) && !stop.isUp()) {
             best.gaps.mapTo(stuck) { it.from.node.net }
-            val task = scope.task().sharing(stuck.associateWith { FAVOURED_SHARE }, isThrifty = false)
-            val now = repaired(before.after(clean(Pass(bare, task, stop, random).run())), LONG_PATIENCE)
+            val now = relaid(before, bare, stuck)
             if (compareValuesBy(now, best, { it.gaps.size + it.errors }, { it.score }) < 0) best = now
         }
         return best
+    }
+
+    /** What comes of [bare], which came from [before], with all laid in favour of [nets]. */
+    private fun relaid(before: Standing, bare: RuleBook, nets: Set<Int>): Standing {
+        val task = scope.task().sharing(nets.associateWith { FAVOURED_SHARE }, Pace.STEADY)
+        return repaired(before.after(clean(Pass(bare, task, stop, random).run())), LONG_PATIENCE)
     }
 
     /** Whether something is open in [state] only because of others that were laid before, or breaks a rule. */
@@ -129,9 +154,13 @@ internal class Work(
             if (state.score < best.score) lastGain = attempt
             if (state.score <= best.score) best = state
             val inVain = attempt - lastGain
-            val isGoodEnough = best.score == 0 || (best.isSound && attempt >= LEAST_ATTEMPTS)
-            val isInVain = inVain > patience || (inVain == SMALL_PATIENCE && !mayGetBetter(best))
-            if (isGoodEnough || isInVain || stop.isUp()) break
+            if (isAtEnd(best, attempt, inVain, patience)) break
+            val without = withoutShut(best)
+            if (without.gaps.size < best.gaps.size) {
+                best = without
+                state = without
+                lastGain = attempt
+            }
             // What new tracks have cut off from its zone can often be joined again without moving anything.
             state = repairs.added(state, Effort(fineness = Repairs.FINENESS[attempt % Repairs.FINENESS.size]))
             scope.favour(favoured, isKept = attempt % Repairs.FORCE_CYCLE != Repairs.FORCE_CYCLE - 1)
@@ -140,8 +169,21 @@ internal class Work(
             state = repairs.around(state, LEAST_REACH shl (attempt / Repairs.FORCE_CYCLE % KINDS_OF_REACH), attempt, most)
             tell(AutoRouteStatus.Stage.REPAIRING, state)
         }
-        return if (state.score <= best.score) state else best
+        return withoutShut(if (state.score <= best.score) state else best)
     }
+
+    /** Whether to stop repairing after so many attempts with [best] as what came of it, of which so many as [inVain] were for nothing. */
+    private fun isAtEnd(best: Standing, attempt: Int, inVain: Int, patience: Int): Boolean = when {
+        best.score == 0 || stop.isUp() || inVain > patience -> true
+
+        best.isSound && attempt >= LEAST_ATTEMPTS -> true
+
+        // Finding out what can never be joined takes a while, but not as long as to go on trying it.
+        else -> inVain == SMALL_PATIENCE && !mayGetBetter(best)
+    }
+
+    /** [state] without the gaps that are known by now never to close. To try them again takes long, and may spoil the rest. */
+    private fun withoutShut(state: Standing): Standing = if (scope.shut.isEmpty()) state else state.with(state.book)
 
     /** [state] without what was laid here and leads nowhere, or not any more. */
     private fun cleaned(state: Standing): Standing {
