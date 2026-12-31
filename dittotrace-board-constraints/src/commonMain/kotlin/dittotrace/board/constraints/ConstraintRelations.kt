@@ -64,10 +64,7 @@ internal class ConstraintRelations(
         val members = constraint.members
         val first = members.firstOrNull() ?: return null
         return when (constraint.kind) {
-            Constraint.Kind.HORIZONTAL, Constraint.Kind.VERTICAL -> {
-                val ends = if (members.size == 1) whole(first)?.line?.let { it.start to it.end } else anchors(members)
-                ends?.let { (a, b) -> listOf(if (constraint.kind == Constraint.Kind.HORIZONTAL) Same(a.y, b.y) else Same(a.x, b.x)) }
-            }
+            Constraint.Kind.HORIZONTAL, Constraint.Kind.VERTICAL -> straight(constraint.kind, members)
             Constraint.Kind.FIXED_POSITION -> if (members.size == 1 && anchor(first) != null) emptyList() else null
             Constraint.Kind.FIXED_LENGTH -> fixedLength(constraint)
             Constraint.Kind.FIXED_RADIUS -> whole(first)?.circle?.radius?.takeIf { members.size == 1 }?.let { radius ->
@@ -80,6 +77,12 @@ internal class ConstraintRelations(
             Constraint.Kind.OFFSET -> if (members.size == 2) offset(members, numbers.length(constraint.value ?: return null)) else null
             else -> if (members.size == 2) between(constraint, first, members[1]) else null
         }
+    }
+
+    /** A line, or two points, level or upright as [kind] says. */
+    private fun straight(kind: Constraint.Kind, members: List<Constraint.Member>): List<Relation>? {
+        val ends = if (members.size == 1) whole(members[0])?.line?.let { it.start to it.end } else anchors(members)
+        return ends?.let { (a, b) -> listOf(if (kind == Constraint.Kind.HORIZONTAL) Same(a.y, b.y) else Same(a.x, b.x)) }
     }
 
     private fun symmetric(members: List<Constraint.Member>): List<Relation>? = anchors(members.dropLast(1))?.let { (a, b) ->
