@@ -346,3 +346,53 @@ SimLibrarySpice/LocaleIoConcurrency	The kernel reads and writes numbers without 
 /NormalizeSimulatorOption	Running a simulator is up to another program
 NetlistExporterSpice/MultiUnitRepeatOpampSimulates	It runs a simulator; that the netlist is the same is tested
 NetlistExporterSpice/ExportedFieldsSurviveSchematicReset	A circuit does not point into the schematic, which cannot change either
+PinNumberDisplay/NetNamesPreserveAuthoringOrder	Net names are taken from the numbers as written; there is no display text to take them from
+PinNumberDisplay/SchematicPinInheritsFromItsLibraryPin	A pin of a symbol has no display setting of its own, it is read from the library's
+PinNumberDisplay/PainterAndPlotterDrawTheSameIcons	There is one drawing for all renderers
+PinNumberDisplay/ApiRoundTripKeepsTheDisplayMode	KiCad's remote interface is not ported
+Issue24335GroupMoveAncestor/SymbolInsideSelectedGroupReportsAncestor	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+Issue24335GroupMoveAncestor/NestedGroupAncestorIsDetected	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+Issue24335GroupMoveAncestor/SymbolFieldInheritsAncestorGroupViaParent	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+Issue24335GroupMoveAncestor/WireInsideSelectedGroupReportsAncestor	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+SymbolLibraryManager/*	Libraries are documents with undo; there is no buffer beside the file
+qa/tests/eeschema/test_symbol_library.cpp	Libraries come from the program around the kernel
+qa/tests/eeschema/test_symbol_library_adapter.cpp	Libraries come from the program around the kernel
+qa/tests/eeschema/test_symbol_import_manager.cpp	Libraries come from the program around the kernel
+qa/tests/eeschema/test_symbol_import_reconciler.cpp	Libraries come from the program around the kernel
+qa/tests/eeschema/test_sch_footprint_field_reconciler.cpp	Libraries come from the program around the kernel
+qa/tests/eeschema/test_ee_grid_helper.cpp	Snapping the pointer is up to the program around the kernel
+qa/tests/eeschema/test_ee_snap_pipeline.cpp	Snapping the pointer is up to the program around the kernel
+qa/tests/eeschema/test_issue24072_symbol_arc_edit_mode.cpp	A setting of KiCad's editor
+qa/tests/eeschema/test_issue25112_shared_sheet_field_scope.cpp	KiCad's fields table keeps edits aside; here each edit is a command
+qa/tests/eeschema/test_field_case_conflicts.cpp	KiCad's fields table keeps edits aside; here each edit is a command
+qa/tests/eeschema/test_issue24663_sheet_dnp_fields.cpp	KiCad's fields table keeps edits aside; here each edit is a command
+qa/tests/eeschema/test_issue24961_group_promotion.cpp	Selection is up to the program around the kernel; a command takes all that is in the groups it is given
+qa/tests/eeschema/test_saveas_copy_subsheets.cpp	The program decides which files are written, and where
+qa/tests/eeschema/test_issue24870_top_level_sheet_delete.cpp	The program decides which files are written, and where
+qa/tests/eeschema/test_bus_migration_gate.cpp	Asks before KiCad changes files from before version 6, which are not read
+qa/tests/eeschema/test_bus_migration_precondition.cpp	Asks before KiCad changes files from before version 6, which are not read
+qa/tests/eeschema/test_legacy_load.cpp	Asks before KiCad changes files from before version 6, which are not read
+qa/tests/eeschema/test_legacy_power_symbols.cpp	Asks before KiCad changes files from before version 6, which are not read
+qa/tests/eeschema/test_connectivity_loader.cpp	Asks before KiCad changes files from before version 6, which are not read
+qa/tests/eeschema/test_sch_rtree.cpp	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
+qa/tests/eeschema/sch_io/kicad_sexpr/test_sch_io_kicad_sexpr_leak_cache.cpp	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
+qa/tests/eeschema/test_schematic_text_var_reactive.cpp	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
+Schematic/DestructionReleasesSharedHierarchySymbols	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
+qa/tests/eeschema/test_bus_entry_concurrency.cpp	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes
+qa/tests/eeschema/test_sch_biu.cpp	Units are constants of the length types
+qa/tests/eeschema/test_sch_item_swap_group.cpp	Items are values, so that a copy cannot differ
+LibPart/CopyConstructor	Items are values, so that a copy cannot differ
+SchPin/Assign	Items are values, so that a copy cannot differ
+SchPin/Copy	Items are values, so that a copy cannot differ
+SymbolEmbeddedFiles/CopySymbolPreservesEmbeddedFiles	Items are values, so that a copy cannot differ
+SymbolEmbeddedFiles/AssignmentPreservesEmbeddedFiles	Items are values, so that a copy cannot differ
+PinMap/EqualityIsValueBased	Items are values, so that a copy cannot differ
+LibPart/NativeBezierComparisonHandlesUnequalCaches	Items are values, so that a copy cannot differ
+LibPart/DefaultProperties	Default values are in the declarations of the types
+LibPart/DefaultDrawings	Default values are in the declarations of the types
+LibPart/DefaultFields	Default values are in the declarations of the types
+SchPin/DefaultProperties	Default values are in the declarations of the types
+SchGroup/Default	Default values are in the declarations of the types
+PinMap/EntrySetGetClear	Default values are in the declarations of the types
+PinMap/SetAddOrReplaceAndFind	Default values are in the declarations of the types
+LabelBoundingBox/BoundingBoxRefreshedAfterFontResolve	About a cache or an index that is not here: tables are values, and what is derived from them follows their changes

@@ -14,6 +14,8 @@ import dittotrace.schematic.PinType
 import dittotrace.schematic.PowerScope
 import dittotrace.schematic.Sheet
 import dittotrace.schematic.Symbol
+import dittotrace.schematic.files.readSchematicFile
+import dittotrace.testkit.kicadFile
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -91,7 +93,7 @@ class KicadChecksTest {
                 "ground_pin_test_earth" to 0,
             ),
             Check.FOUR_WAY_JUNCTION to mapOf("issue17870" to 6),
-            Check.LABEL_ON_MANY_WIRES to mapOf("issue18346" to 1),
+            Check.LABEL_ON_MANY_WIRES to mapOf("issue18346" to 0),
             Check.WIRE_END_LOOSE to mapOf("erc_wire_endpoints" to 4),
             Check.LOCAL_AND_GLOBAL_LABEL to mapOf("same_local_global_label" to 1, "same_local_global_power" to 0),
             Check.LOCAL_AND_GLOBAL_POWER to mapOf("same_local_global_power" to 2),
@@ -354,10 +356,23 @@ class KicadChecksTest {
         assertEquals(1, faults("ERC_SIGNAL", "bus", vector).size)
     }
 
+    /** The project without the dot that reading it adds, as older versions took it for granted. */
+    private fun crossedWires() = kicadProject("issue18346").apply {
+        val path = schematic.files.keys.single()
+        schematic = schematic.withFile(path, readSchematicFile(kicadFile(path)).sheet)
+    }
+
+    @Test
+    fun labelWhereWiresCrossIsOnBoth() {
+        assertEquals(1, crossedWires().find(Check.LABEL_ON_MANY_WIRES).size)
+    }
+
     @Test
     fun exclusionsFitWhateverItemOfAFaultIsNamedFirst() {
-        for ((name, check) in listOf("issue17870" to Check.FOUR_WAY_JUNCTION, "issue18346" to Check.LABEL_ON_MANY_WIRES)) {
-            val project = kicadProject(name)
+        for ((project, check) in listOf(
+            kicadProject("issue17870") to Check.FOUR_WAY_JUNCTION,
+            crossedWires() to Check.LABEL_ON_MANY_WIRES,
+        )) {
             val exclusions = project.find(check).map { it.copy(items = it.items.reversed()).toExclusion("kept") }
             project.settings = project.settings.copy(exclusions = exclusions)
             assertTrue(project.find().all { it.exclusion?.comment == "kept" })

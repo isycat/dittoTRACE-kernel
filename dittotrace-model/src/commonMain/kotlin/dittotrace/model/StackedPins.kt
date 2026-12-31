@@ -91,6 +91,34 @@ class StackedPins private constructor(
             return if (ranges.isEmpty()) invalid else StackedPins(number, ranges, count.toInt(), isValid = true)
         }
 
+        /** The number of a pin that stands for all [numbers]: those of one prefix together, and three or more in a row as a run. */
+        fun joined(numbers: List<String>): String {
+            val (counted, others) = numbers.partition { number ->
+                val digits = number.substring(number.trimEnd(Char::isDecimal).length)
+                digits.isNotEmpty() && (digits == "0" || digits[0] != '0') && digits.toLongOrNull() != null
+            }
+            val byPrefix = counted.groupBy({ it.trimEnd(Char::isDecimal) }, { it.substring(it.trimEnd(Char::isDecimal).length).toLong() })
+            val runs = byPrefix.entries.sortedBy {
+                it.key
+            }.flatMap { (prefix, own) -> runs(own.sorted()).map { shown(escaped(prefix), it) } }
+            return (runs + others.map(::escaped)).joinToString(",", "[", "]")
+        }
+
+        private fun runs(sorted: List<Long>): List<LongRange> {
+            val runs = ArrayList<LongRange>()
+            for (n in sorted) {
+                val last = runs.lastOrNull()
+                if (last != null && last.last + 1 == n) runs[runs.lastIndex] = last.first..n else runs += n..n
+            }
+            return runs
+        }
+
+        private fun shown(prefix: String, run: LongRange) = when (run.last - run.first) {
+            0L -> "$prefix${run.first}"
+            1L -> "$prefix${run.first},$prefix${run.last}"
+            else -> "$prefix${run.first}-$prefix${run.last}"
+        }
+
         /** The entries of the [list] between the brackets, runs of numbers as they are written. */
         fun entriesToShow(list: String): List<String> = entries(list).map(::unescapedPin).toList()
 

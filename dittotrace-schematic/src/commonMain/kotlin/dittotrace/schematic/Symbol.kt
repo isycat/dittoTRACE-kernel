@@ -46,3 +46,20 @@ data class Symbol(
     /** Where a point of the library symbol is on the sheet. */
     fun placed(p: Point): Point = at + orientation.apply(p)
 }
+
+/**
+ * The pins that a symbol drawn from [library] has in its body style, of all units, each with the placed pin of its number. Where
+ * the library symbol has pins that the placed one lacks, these take the ids left over, and after them those of [newId].
+ */
+fun Symbol.pinsOf(library: LibrarySymbol, newId: (Int) -> Uuid): List<Pair<LibraryPin, PlacedPin>> {
+    val byNumber = HashMap<String, ArrayDeque<PlacedPin>>()
+    for (pin in pins) byNumber.getOrPut(pin.number) { ArrayDeque() } += pin
+    val drawn = library.pins.filter { it.bodyStyle == 0 || it.bodyStyle == bodyStyle }
+    val matched = drawn.map { byNumber[it.number]?.removeFirstOrNull() }
+    val taken = matched.mapNotNullTo(HashSet()) { it?.id }
+    val left = pins.filterTo(ArrayDeque()) { it.id !in taken }
+    var made = 0
+    return drawn.mapIndexed { i, pin ->
+        pin to (matched[i] ?: left.removeFirstOrNull()?.copy(number = pin.number) ?: PlacedPin(pin.number, newId(made++)))
+    }
+}

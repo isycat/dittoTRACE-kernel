@@ -14,15 +14,17 @@ KiCad's files in modules beside it. dittoTRACE is not KiCad and is not made or e
 | `dittotrace-syntax` | The bracketed syntax of KiCad's files: bytes to tokens and back, and exact numbers |
 | `dittotrace-model` | What boards and schematics share: tables of items, snapshots, undo, ids, layers, names and values |
 | `dittotrace-strokefont` | The outlines of KiCad's stroke font, one glyph for each character |
+| `dittotrace-outlinefont` | Text drawn with TrueType and OpenType fonts that the program hands over as files: their outlines, and the rules for ligatures, kerning, accents and joined scripts |
 | `dittotrace-drawing` | Text and shapes as they are drawn: fonts, markup, line breaks, line endings, hatching, hit tests |
 | `dittotrace-expressions` | The `${variables}` and `@{expressions}` in texts |
 | `dittotrace-schematic` | The schematic: symbols, pins, wires, labels, sheets, tables, and the symbols of libraries |
 | `dittotrace-schematic-connectivity` | The nets and buses of a schematic, kept up to date through edits |
 | `dittotrace-schematic-checks` | The electrical and other checks of a schematic; after an edit only what it can change is checked again |
-| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart |
+| `dittotrace-schematic-editing` | Edits of a schematic that are more than changing an item: numbering its symbols, with one number for copies of a sheet where suffixes tell them apart, tidying wires and junctions, placing fields, moving things with the wires at them, copying and pasting, aligning, variants, keeping the units of a part alike, updating symbols from their libraries, and edits of the libraries themselves |
 | `dittotrace-netlist` | The parts of a schematic with the nets between their pads, for lists of parts and for boards |
 | `dittotrace-netlist-files` | Netlists as KiCad, PADS, Cadstar, OrCAD PCB II and Allegro read them, and as XML |
 | `dittotrace-simulation` | Simulation models of parts, and the SPICE libraries that hold them. It does not simulate |
+| `dittotrace-schematic-view` | Where everything on a sheet is, what is under a point or in a box, and what each item is drawn from |
 | `dittotrace-schematic-simulation` | The circuit that a schematic describes, written for SPICE, and fields for simulation from older versions of KiCad |
 | `dittotrace-nets` | Net classes, and the nets that bus names spell out |
 | `dittotrace-packing` | Zstandard packing, and the checksums of embedded files |

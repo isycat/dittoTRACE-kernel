@@ -15,6 +15,9 @@ import dittotrace.schematic.SheetFile
 import dittotrace.schematic.Symbol
 import dittotrace.schematic.SymbolInstance
 import dittotrace.schematic.TopSheet
+import dittotrace.schematic.editing.SheetDraft
+import dittotrace.schematic.editing.addJunction
+import dittotrace.schematic.editing.missingJunctions
 import dittotrace.schematic.mapItems
 import dittotrace.syntax.SyntaxError
 
@@ -69,7 +72,13 @@ fun loadSchematic(tops: List<TopSheetFile>, settings: SchematicSettings, read: (
             file.page.orEmpty(),
         )
     }
-    val plain = Schematic(found.files.mapValues { it.value.sheet }, sheets, settings.copy(project = project), first.files, first.netChains)
+    val plain = Schematic(
+        found.files.mapValues { it.value.sheet },
+        sheets,
+        settings.copy(project = project),
+        first.files,
+        first.netChains,
+    )
     val schematic = SchematicUpdate(plain, first).updated()
     val loops = schematic.hierarchy.loops.map { FileProblem.Loop(settings.pathOf(it.sheet?.fileName.orEmpty(), it.parent?.file)) }
     return LoadedSchematic(schematic, first.version, found.problems + loops.distinct())
@@ -117,7 +126,21 @@ private class SchematicUpdate(private var schematic: Schematic, private val firs
         keepOneInstanceForEachPlace()
         numberPages()
         nameVariants()
+        if (first.version < Versions.WRITTEN) {
+            schematic = schematic.withFiles(
+                schematic.files.mapValues { it.value.withMissingJunctions() },
+            )
+        }
         return schematic
+    }
+
+    /** The sheet with the dots that older versions took for granted. Where files of now have none, wires cross on purpose. */
+    private fun SheetFile.withMissingJunctions(): SheetFile {
+        val draft = SheetDraft(this, id)
+        val missing = draft.missingJunctions(items.handles.asList())
+        if (missing.isEmpty()) return this
+        missing.forEach { draft.addJunction(it) }
+        return draft.done()
     }
 
     private inline fun mapSymbols(crossinline change: (file: String, sheet: SheetFile, symbol: Symbol) -> Symbol) {

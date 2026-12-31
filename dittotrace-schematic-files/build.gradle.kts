@@ -6,6 +6,7 @@ kotlin {
             api(project(":dittotrace-schematic-checks"))
             api(project(":dittotrace-files"))
             implementation(project(":dittotrace-maths"))
+            implementation(project(":dittotrace-schematic-editing"))
         }
         commonTest.dependencies { implementation(project(":dittotrace-testkit")) }
     }

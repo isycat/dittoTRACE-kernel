@@ -36,6 +36,7 @@ data class SchematicSettings(
     /** How global labels say on which pages they are. */
     val pageReferences: PageReferences = PageReferences(),
     val netClasses: NetClasses = NetClasses(),
+    val style: DrawingStyle = DrawingStyle(),
 
     /** Buses that the project names; null where the sheets do so. */
     val busAliases: List<BusAlias>? = null,
@@ -45,6 +46,36 @@ data class SchematicSettings(
     /** The path of the file that a sheet calls [name], where the sheet is in the file at [from]. */
     fun pathOf(name: String, from: String?): String =
         pathFrom(from?.substringBeforeLast('/', "") ?: folder, texts.resolved(name, TextUse.ADDRESS))
+}
+
+/** What a project says about how its sheets are drawn. */
+data class DrawingStyle(
+    val lineWidth: Int = 1524,
+
+    /** How far texts stand off what they are written on, as a share of their height. */
+    val textOffset: Double = 0.15,
+
+    /** How far the outline of a global label stands off its text, as a share of the height of that. */
+    val labelMargin: Double = 0.375,
+
+    /** The size of the marks at the root of pins. */
+    val pinMarkSize: Int = 6350,
+
+    /** The size of dots, by the width of wires; 0 where they are not drawn. */
+    val junctionScale: Double = 6.0,
+
+    /** The size of the arcs by which wires pass over others, by the width of wires; 0 where they go straight on. */
+    val hopScale: Double = 0.0,
+    val marksNotFitted: Boolean = true,
+
+    /** The length of dashes and of the gaps between them, by the width of the line. */
+    val dash: Double = 12.0,
+    val gap: Double = 3.0,
+) {
+    companion object {
+        /** The scales that projects choose from for dots and hops. */
+        val SCALES: List<Double> = listOf(0.0, 1.7, 4.0, 6.0, 9.0, 12.0)
+    }
 }
 
 /** How a list of pages is written: between [prefix] and [suffix], without the page it is on where not [hasOwnPage]. */

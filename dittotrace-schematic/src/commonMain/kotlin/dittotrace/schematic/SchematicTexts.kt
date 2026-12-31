@@ -1,6 +1,8 @@
 package dittotrace.schematic
 
+import dittotrace.drawing.FontSource
 import dittotrace.drawing.TitleBlock
+import dittotrace.expressions.CellVariables
 import dittotrace.expressions.Dates
 import dittotrace.expressions.Evaluator
 import dittotrace.expressions.Surroundings
@@ -45,6 +47,8 @@ sealed interface TextOwner {
     /** A pin on the sheet that [place] is the inside of. */
     data class OfSheetPin(override val place: SheetPlace, val pin: SheetPin) : TextOwner
 
+    data class OfCell(override val place: SheetPlace, val table: TextTable, val row: Int, val column: Int) : TextOwner
+
     /** Anything else on a sheet, and the fields of the sheet itself. */
     data class OfSheet(override val place: SheetPlace) : TextOwner
 }
@@ -54,6 +58,7 @@ sealed interface TextOwner {
  * empty, as they must be while nets are still worked out from the texts.
  */
 class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surroundings, private val nets: NetFacts? = null) {
+    val fonts: FontSource get() = symbols.fonts
     private val schematic = symbols.schematic
     private val settings = schematic.settings
     private val evaluator = Evaluator(surroundings)
@@ -157,7 +162,17 @@ class SchematicTexts(val symbols: PlacedSymbols, private val surroundings: Surro
         is TextOwner.OfSymbol -> symbolVariable(name, owner.symbol, depth)
         is TextOwner.OfLabel -> labelVariable(name, owner, depth)
         is TextOwner.OfSheetPin -> pinVariable(name, owner, depth)
+        is TextOwner.OfCell -> cellVariable(name, owner, depth) ?: sheetVariable(name, owner.place, depth)
         is TextOwner.OfSheet -> sheetVariable(name, owner.place, depth)
+    }
+
+    private fun cellVariable(name: String, owner: TextOwner.OfCell, depth: Int): String? {
+        val table = owner.table
+        return CellVariables(owner.row, owner.column, table.rowCount, table.columnCount) { row, column ->
+            val text = unescaped(table.cell(row, column).box.content.text)
+            val other = owner.copy(row = row, column = column)
+            if (depth >= DEEPEST) "<Circular reference>" else resolved(text, other, TextUse.SHOWN, depth)
+        }.textOf(name)
     }
 
     private fun symbolVariable(name: String, it: PlacedSymbol, depth: Int): String? {

@@ -2,6 +2,7 @@ package dittotrace.schematic
 
 import dittotrace.drawing.Paper
 import dittotrace.drawing.TitleBlock
+import dittotrace.geometry.BoxTree
 import dittotrace.model.Table
 import dittotrace.model.Uuid
 
@@ -18,6 +19,14 @@ data class SheetFile(
     val symbols: Map<String, LibrarySymbol> = emptyMap(),
     val items: Table<SchematicItem> = Table(),
     val busAliases: List<BusAlias> = emptyList(),
+    private val lastPlaces: LastPlaces = LastPlaces(),
 ) {
+    /** Where its items are. An edit works out only the places of what it changes. */
+    val places: SheetPlaces get() = lastPlaces.of(this)
+
+    /** This with other [items], which stand at [connections] with [groups] among them. */
+    fun withItems(items: Table<SchematicItem>, connections: BoxTree, groups: Set<Int>): SheetFile =
+        copy(items = items).also { lastPlaces.keep(SheetPlaces(it, connections, groups)) }
+
     fun librarySymbol(symbol: Symbol): LibrarySymbol? = symbols[symbol.libraryName]
 }
