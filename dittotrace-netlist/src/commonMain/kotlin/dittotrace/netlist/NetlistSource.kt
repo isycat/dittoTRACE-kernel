@@ -2,6 +2,7 @@ package dittotrace.netlist
 
 import dittotrace.expressions.Surroundings
 import dittotrace.model.LibraryId
+import dittotrace.model.Memo
 import dittotrace.model.StackedPins
 import dittotrace.model.Uuid
 import dittotrace.model.UuidPath
@@ -44,7 +45,7 @@ data class PartPad(val number: String, val net: String, val pinName: String, int
 
 /**
  * What netlists are made from: the symbols of a [variant] of a schematic and its [nets]. [padsOf] knows the numbers of the pads
- * of a footprint, or nothing where the footprint is not known.
+ * of a footprint, or nothing where the footprint is not known. It can serve many threads.
  */
 class NetlistSource(
     schematic: Schematic,
@@ -65,12 +66,12 @@ class NetlistSource(
         if (name == variant) this else NetlistSource(symbols.schematic, nets, surroundings, name, padsOf)
 
     private val hierarchy = schematic.hierarchy
-    private val references = HashMap<Pair<UuidPath, Uuid>, String>()
+    private val references = Memo<Pair<UuidPath, Uuid>, String>()
     private val byReference: Map<String, List<PlacedSymbol>> by lazy { symbols.all.groupBy { reference(it).lowercase() } }
     private val byPart: Map<Pair<String, LibraryId>, List<PlacedSymbol>> by lazy {
         symbols.all.groupBy { it.baseReference to it.symbol.source }
     }
-    private val pads = HashMap<LibraryId, Set<String>>()
+    private val pads = Memo<LibraryId, Set<String>>()
 
     /** What the symbol is called, without its unit. */
     fun reference(it: PlacedSymbol): String = references.getOrPut(

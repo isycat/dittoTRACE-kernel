@@ -1,6 +1,7 @@
 package dittotrace.nets
 
 import dittotrace.drawing.Color
+import dittotrace.work.mapInParallel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -120,5 +121,23 @@ class NetClassTest {
         val moved = NetClasses(patterns = listOf("/A", "/C\\.1", "/A*").map { NetPattern(it, "Power") }).withRenamedNets(names)
         assertEquals(listOf("/B\\?", "/D", "/A*"), moved.patterns.map { it.pattern })
         assertEquals(listOf(true, false), listOf("/B?", "/BX").map(moved.patterns.first()::matches))
+    }
+
+    /** What a schematic and a board are compared by is asked for by several threads. */
+    @Test
+    fun servesManyThreadsAtOnce() {
+        val classes = classes(power, fast).withPattern("P*", "Power").withPattern("*7", "HighSpeed")
+        val names = List(NETS) { (if (it % 2 == 0) "P" else "N") + it }
+        val alone = NetClassFinder(classes).let { finder -> names.map { finder[it].name } }
+        repeat(ROUNDS) {
+            val shared = NetClassFinder(classes)
+            for (found in mapInParallel(ASKING) { names.map { shared[it].name } }) assertEquals(alone, found)
+        }
+    }
+
+    private companion object {
+        const val NETS = 2000
+        const val ROUNDS = 20
+        const val ASKING = 8
     }
 }
