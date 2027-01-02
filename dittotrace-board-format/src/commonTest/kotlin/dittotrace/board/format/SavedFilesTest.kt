@@ -173,9 +173,9 @@ class SavedFilesTest {
 
         /** The check sums of the board file and of its copper. They change only when the format does. */
         val SUMS = mapOf(
-            "issue25580" to "ec8f6563c306e555 df14939be34e1eca",
+            "issue25580" to "7145a5ec88de271b cc409a82663823bb",
             "zone_filler" to "fb9ce2f51f4b0acb f0496cffa6229b71",
-            "issue1358" to "41d379c1b0a90d50 9e4217af8de6c192",
+            "issue1358" to "37087cd3ba17234b 9990e4ed936b1124",
         )
     }
 }

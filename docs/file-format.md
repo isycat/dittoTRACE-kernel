@@ -28,6 +28,7 @@ amp/
   .cache/
     .gitignore                holds *, so that the cache stays out of Git
     main.copper               the filled copper of a board
+    save                      whether the last save is complete
 ```
 
 Only in `parts/`, `schematic/` and `.cache/` are files taken away that nothing uses any more. Paths have `/` between their steps and never
@@ -105,10 +106,13 @@ Words are never given another meaning. Something new takes the next number, and 
 ### Which item is which
 
 Most items have no id in the files. One is written only where something else names the item: a group, a constraint, an accepted fault, the
-end of a chain. All others get theirs from what they are and where, by a rule that gives the same on every computer and can't change.
+end of a chain. But for those below, all others get theirs from what they are and where, by a rule that gives the same on every computer
+and can't change.
 
 - A **part** is known by the path to its symbol, as `symbol`. It has an `id` of its own if it has no symbol, if another part has the same,
   or if something names it.
+- A **via** has the `id` of its line, so that one that was moved can be told from one that was put in its place. A line without an `id`
+  stands for the id that follows from the net, the place and the layers of the via.
 - **Symbols and sheets** always have an id, as the paths to them are made of these.
 - What is **in a part** is named `<id of the part>/<id of the item>`.
 
@@ -541,6 +545,31 @@ Limits are `clearance`, `creepage`, `hole clearance`, `hole to hole`, `edge clea
 `tracks`, `vias`, `through vias`, `blind vias`, `buried vias`, `microvias`, `pads`, `fills`, `texts`, `drawings`, `holes` and `parts`.
 
 A rule file of KiCad that says something in a way there are no words for is kept as it is, under `kicad rules`.
+
+## Whole saves
+
+A project in one file is whole if it opens: its list of files is at its end, and each file in it has a check sum.
+
+A directory is saved file by file. `.cache/save` tells other programs when that is done. It is one line, a word and an id that is new with
+every save:
+
+| Line | Says |
+| --- | --- |
+| `saving <id>` | A save is under way, or was broken off. It is written before any other file of the project is changed or removed |
+| `saved <id>` | The save with this id is complete. It is written after all others, even if nothing else changed |
+
+To read a project as one save left it:
+
+1. Read `.cache/save`. If it is there and doesn't start with `saved `, the project isn't whole: try again later.
+2. Read all files of the project.
+3. Read `.cache/save` again. If it isn't the same as before, byte by byte, or is there only now, start over.
+
+`openSavedProject` of `dittotrace-project` does this, and also refuses a project that lacks one of its sheets or boards. Without the file,
+as in a fresh clone or after saves by an older dittoTRACE, the project is taken as it is. Git leaves the file out like the rest of the
+cache, so it never shows up as a change or a conflict. That also means that it says nothing of what Git or another program changes: files
+can be half way through a checkout while it says `saved`. To hear of saves, it is enough to watch this one file. To hear of changes by Git
+too, watch `watchedFiles` of the project, and read again after the last change. If a save was broken off, the line stays at `saving` until
+dittoTRACE saves the project again.
 
 ## Filled copper
 

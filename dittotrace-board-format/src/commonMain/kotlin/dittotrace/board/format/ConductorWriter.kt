@@ -41,7 +41,10 @@ private data class TrackLook(val layer: Layer, val width: Int, val hasMaskOpenin
     )
 }
 
-/** Writes the tracks and vias of a board, each under its net. The ids of those that something names, [named], are written with them. */
+/**
+ * Writes the tracks and vias of a board, each under its net. The ids of those that something names, [named], are written with them, and
+ * that of any other via where it is not the one that it would get from its place, so that vias keep their ids.
+ */
 internal class ConductorWriter(private val board: Board, private val named: Set<Uuid>) {
     private val track = LineValues(TrackForm)
     private val via = LineValues(ViaForm)
@@ -52,10 +55,10 @@ internal class ConductorWriter(private val board: Board, private val named: Set<
     fun write(writer: YamlWriter) = writer.section("tracks") {
         val byNet = HashMap<String, MutableList<Conductor>>()
         board.items.forEach { _, item -> if (item is Conductor) byNet.getOrPut(board.nets.name(item.net)) { ArrayList() } += item }
-        for (net in byNet.keys.sortedWith(NATURAL_ORDER)) section(net) { conductors(byNet.getValue(net)) }
+        for (net in byNet.keys.sortedWith(NATURAL_ORDER)) section(net) { conductors(byNet.getValue(net), netIdOf(net)) }
     }
 
-    private fun YamlWriter.conductors(all: List<Conductor>) {
+    private fun YamlWriter.conductors(all: List<Conductor>, netId: Long) {
         val tracks = all.filterIsInstance<Track>().groupBy { TrackLook(it.layer, it.width, it.hasMaskOpening, it.maskMargin, it.isLocked) }
         for (look in tracks.keys.sorted()) {
             val (joined, single) = tracks.getValue(look).partition { it.properties.isEmpty() && it.id !in named }
@@ -69,7 +72,7 @@ internal class ConductorWriter(private val board: Board, private val named: Set<
         }
         for (item in all.filterIsInstance<Via>().sortedWith(BY_HOLE)) {
             vias += item
-            via.set(item, item.id.takeIf { it in named })
+            via.set(item, item.id.takeIf { it in named || it != viaIdOf(netId, item.at, item.first, item.last) })
             lineItem(item.hasMore, { write(via) }) { more(item) }
         }
     }

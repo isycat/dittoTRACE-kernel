@@ -22,6 +22,13 @@ import dittotrace.yaml.LineValues
 import dittotrace.yaml.YamlNode
 import dittotrace.yaml.read
 
+/** What the ids of tracks and vias on the net called [name] are made of. */
+internal fun netIdOf(name: String): Long = IdMixer(IdMixer.Kind.TRACK).add(name).id().low
+
+/** The id of a via whose line has none, on the net of [netId] from [netIdOf]. */
+internal fun viaIdOf(netId: Long, at: Point, first: Layer, last: Layer): Uuid =
+    IdMixer(IdMixer.Kind.VIA).add(netId).add(at).add(first.id).add(last.id).id()
+
 /** Reads the tracks and vias of a board, and gives each to [add]. */
 internal class ConductorReader(private val nets: Nets.Editor, private val ids: GivenIds, private val add: (Conductor) -> Unit) {
     private val track = LineValues(TrackForm)
@@ -41,7 +48,7 @@ internal class ConductorReader(private val nets: Nets.Editor, private val ids: G
         node.entries(mayRepeat = true) { name, items ->
             if (!seen.add(name)) repeated += name
             net = if (name.isEmpty()) Nets.NONE else nets.named(name)
-            netId = IdMixer(IdMixer.Kind.TRACK).add(name).id().low
+            netId = netIdOf(name)
             items.items(::readItem)
         }
     }
@@ -113,7 +120,7 @@ internal class ConductorReader(private val nets: Nets.Editor, private val ids: G
         val (first, last) = kinds.values.firstOrNull()?.let { via[it] } ?: (Layer.FRONT_COPPER to Layer.BACK_COPPER)
         val at = checkNotNull(via[ViaForm.at])
         val (mode, own) = sizes?.let(::readSizes) ?: (PadStack.Mode.SAME to emptyMap())
-        val id = via[ViaForm.id] ?: IdMixer(IdMixer.Kind.VIA).add(netId).add(at).add(first.id).add(last.id).id()
+        val id = via[ViaForm.id] ?: viaIdOf(netId, at, first, last)
         val item = Via(
             ids.unique(id),
             at,

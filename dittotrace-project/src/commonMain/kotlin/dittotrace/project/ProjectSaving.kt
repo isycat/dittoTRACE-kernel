@@ -16,7 +16,8 @@ import dittotrace.schematic.format.savedPinIds
 import dittotrace.schematic.format.writeSheetFile
 import dittotrace.settings.format.sharedByBoards
 
-private val IGNORE_ALL = "*\n".encodeToByteArray()
+/** What [IGNORE_FILE] says. */
+internal val IGNORE_ALL = "*\n".encodeToByteArray()
 private val NONE = ByteArray(0)
 
 /** This with [schematic] saved in it, and without the sheets that are not shown any more. */

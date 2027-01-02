@@ -20,6 +20,9 @@ class OpenedProject(
 
     /** Files of the project that are not there, or have names that not every system can store. */
     val missing: List<String>,
+
+    /** Those of [missing] that are sheets. */
+    internal val missingSheets: Set<String> = emptySet(),
 )
 
 /** Whether [file] is the own file of a project in a directory, and not one with a whole project in it or something else. */
@@ -50,7 +53,12 @@ fun openProject(directory: ProjectDirectory): OpenedProject {
     }
     collector.addIfThere(IGNORE_FILE)
     checkApart(collector.files.keys)
-    return OpenedProject(Project(head, ProjectFiles.of(collector.files)), collector.others(), collector.missing.sorted())
+    return OpenedProject(
+        Project(head, ProjectFiles.of(collector.files)),
+        collector.others(),
+        collector.missing.sorted(),
+        collector.missingSheets,
+    )
 }
 
 /**
@@ -66,6 +74,7 @@ private val OF_REPOSITORIES = setOf("README", "LICENSE", "LICENCE", "COPYING")
 private class Collector(private val directory: ProjectDirectory) {
     val files = LinkedHashMap<String, ByteArray>()
     val missing = LinkedHashSet<String>()
+    val missingSheets = HashSet<String>()
     private val lists = HashMap<String, List<String>>()
 
     private fun list(folder: String) = lists.getOrPut(folder) { directory.list(folder.removeSuffix("/")) }
@@ -93,7 +102,8 @@ private class Collector(private val directory: ProjectDirectory) {
     }
 
     fun addSheets(head: ProjectHead) {
-        files += sheetFiles(head) { path -> directory.read(path).also { if (it == null) missing += path } }
+        files += sheetFiles(head) { path -> directory.read(path).also { if (it == null) missingSheets += path } }
+        missing += missingSheets
     }
 
     fun add(board: ProjectBoard) {
@@ -137,11 +147,14 @@ sealed interface SavingStep {
 /**
  * What to do, one step after another, to a directory that has the project [before] in it, or where that is null no project, so that it
  * has this one. Files that are the same are left alone. Wherever this is broken off, no file is missing that another one names.
+ *
+ * The first and the last step are to the file that [openSavedProject] goes by, and have to be done in their places with the rest. Where
+ * earlier savings were broken off since [before], [brokenOff] are the projects that they were of, as any of their files can be there.
  */
-fun Project.savingSteps(before: Project?): List<SavingStep> {
-    val own = this.files + (ProjectHead.FILE to headFile)
-    val old = before?.run { files + (ProjectHead.FILE to headFile) }
-    val changed = own.keys.filter { old == null || !own.isSame(it, old) }
+fun Project.savingSteps(before: Project?, brokenOff: List<Project> = emptyList()): List<SavingStep> {
+    val own = withHead()
+    val there = before?.let { listOf(it) + brokenOff }.orEmpty().map { it.withHead() }
+    val changed = own.keys.filter { path -> there.isEmpty() || !there.all { own.isSame(path, it) } } - IGNORE_FILE
     val designs = head.boards.mapTo(HashSet()) { it.file } + sheetFiles(head, files::get).keys
     val rank = { path: String ->
         when (path) {
@@ -150,6 +163,9 @@ fun Project.savingSteps(before: Project?): List<SavingStep> {
             else -> 0
         }
     }
-    return changed.sortedWith(compareBy({ rank(it) }, { it })).map { SavingStep.Write(it, own.getValue(it)) } +
-        (old?.keys.orEmpty() - own.keys).sorted().map(SavingStep::Remove)
+    val writes = changed.sortedWith(compareBy({ rank(it) }, { it })).map { SavingStep.Write(it, own.getValue(it)) }
+    val gone = (before?.let { listOf(it) + brokenOff } ?: brokenOff).flatMapTo(HashSet()) { it.files.keys } - own.keys - IGNORE_FILE
+    return SaveMark.around(writes + gone.sorted().map(SavingStep::Remove))
 }
+
+private fun Project.withHead(): ProjectFiles = files + (ProjectHead.FILE to headFile)

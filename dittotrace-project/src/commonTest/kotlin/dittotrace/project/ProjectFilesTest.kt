@@ -116,12 +116,13 @@ class ProjectFilesTest {
     @Test
     fun savingWritesOnlyWhatChangedAndRemovesLast() {
         val project = amp().withNewBoard("Pocket").updated()
-        assertEquals(emptyList(), project.savingSteps(Project.read(project.toFile())))
+        fun Project.steps(before: Project?) = savingSteps(before).filter { it.path != SAVE_FILE && it.path != IGNORE_FILE }
+        assertEquals(emptyList(), project.steps(Project.read(project.toFile())))
         val less = project.withoutBoard(project.head.boards.last())
-        val steps = less.savingSteps(project)
+        val steps = less.steps(project)
         assertEquals(listOf("project.dittotrace"), steps.filterIsInstance<SavingStep.Write>().map { it.path })
         assertEquals(SavingStep.Remove("boards/pocket.dittotrace"), steps.last())
-        val first = project.savingSteps(null).map { it.path }
+        val first = project.steps(null).map { it.path }
         assertTrue(first.first().startsWith(".cache/") && first.last() == "project.dittotrace")
         assertTrue(first.indexOfLast { it.startsWith("parts/") } < first.indexOfFirst { it.startsWith("boards/") })
     }
