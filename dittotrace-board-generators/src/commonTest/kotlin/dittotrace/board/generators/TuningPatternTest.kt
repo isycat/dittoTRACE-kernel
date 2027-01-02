@@ -5,6 +5,8 @@ import dittotrace.board.Track
 import dittotrace.board.TrackSegment
 import dittotrace.board.lengths.NetList
 import dittotrace.drawing.addTo
+import dittotrace.geometry.Point
+import dittotrace.geometry.Segment
 import dittotrace.geometry.toList
 import dittotrace.model.Layer
 import dittotrace.model.Uuid
@@ -133,6 +135,10 @@ class TuningPatternTest {
         assertEquals(nets.takeLast(1), made.short)
         val list = NetList(book.after(made.board).facts, book.settings)
         for (net in nets.dropLast(1)) assertEquals(40e6, assertNotNull(list[net]).length.total, 0.1e6)
+        val place = Segment(Point(20_000_000, 10_000_000), Point(30_000_000, 10_000_000))
+        val placed = book.withMatchedLengths(nets, random = random, places = mapOf(nets[1] to place)).board.all<Track>()
+        val turns = placed.filter { it.net == nets[1] && (it.start.y != 10_000_000 || it.end.y != 10_000_000) }.toList()
+        assertTrue(turns.isNotEmpty() && turns.all { it.start.x in 20_000_000..30_000_000 })
     }
 
     @Test

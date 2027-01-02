@@ -69,6 +69,9 @@ fun Router.toggleVia() {
     placement?.let { it.placesVia = !it.placesVia }
 }
 
+/** Whether the route is to end in a via. */
+val Router.endsInVia: Boolean get() = placement?.placesVia == true
+
 fun Router.switchLayer(layer: Layer): Boolean = placement?.switchLayer(numbers.number(layer)) == true
 
 fun Router.flipPosture() {
