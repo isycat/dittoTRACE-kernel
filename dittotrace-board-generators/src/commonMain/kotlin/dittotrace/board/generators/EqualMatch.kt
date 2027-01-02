@@ -75,13 +75,15 @@ private const val SPARE_DELAY = 120_000L
  * Puts waves into those of [nets] that are too short for what their classes ask, so that they are just long enough: into the track of each,
  * or into both of each pair, or into the shorter one of each pair so that it is as long as the other, as [mode] says. Waves that were made
  * for this before are made anew, or go where they aren't needed any more. The waves follow the class from then on: each later edit of them
- * asks it again. Nets whose classes ask for nothing stay as they are.
+ * asks it again. Nets whose classes ask for nothing stay as they are. Where [places] has a part of a straight track for a net, its waves go
+ * there and nowhere else.
  */
 fun RuleBook.withEqualLengths(
     nets: List<Int>,
     waves: MeanderSettings = MeanderSettings(),
     mode: TuneMode = TuneMode.TRACK,
     random: Random = Random.Default,
+    places: Map<Int, Segment> = emptyMap(),
 ): EqualMatch {
     val lanes = nets.distinct().mapNotNull { net ->
         val partner = facts.partner(net)
@@ -96,11 +98,16 @@ fun RuleBook.withEqualLengths(
         TuningPattern.of(made)?.let { !it.overridesRules && it.mode == mode && it.net in names } == true
     }.toList()
     val straight = old.fold(this) { book, made -> book.after(book.withoutPattern(made, random)) }
-    return EqualWaves(waves, mode, random).on(straight, lanes)
+    return EqualWaves(waves, mode, random, places).on(straight, lanes)
 }
 
 /** Puts waves that look like [waves] into tracks for what the classes of their nets ask. */
-private class EqualWaves(private val waves: MeanderSettings, private val mode: TuneMode, private val random: Random) {
+private class EqualWaves(
+    private val waves: MeanderSettings,
+    private val mode: TuneMode,
+    private val random: Random,
+    private val places: Map<Int, Segment>,
+) {
     /** Lengthens each of the [lanes]: a net, or the two nets of a pair. */
     fun on(from: RuleBook, lanes: List<List<Int>>): EqualMatch {
         var book = from
@@ -139,7 +146,13 @@ private class EqualWaves(private val waves: MeanderSettings, private val mode: T
         val target = if (mode == TuneMode.SKEW) null else book.equalTarget(lane, list) ?: return null
         val straight = ArrayList<TrackSegment>()
         book.facts.view.forEach { item -> ((item as? TrackItem)?.item as? TrackSegment)?.takeIf { it.net == net }?.let(straight::add) }
-        return straight.sortedByDescending { it.length }.take(TRIES).flatMap(::stretches).firstNotNullOfOrNull { (track, along) ->
+        val place = lane.firstNotNullOfOrNull(places::get)
+        val tried = if (place == null) {
+            straight.sortedByDescending { it.length }.take(TRIES).flatMap(::stretches)
+        } else {
+            listOfNotNull(straight.partAt(place))
+        }
+        return tried.firstNotNullOfOrNull { (track, along) ->
             val wanted = TuningPattern(
                 mode,
                 track.layer,

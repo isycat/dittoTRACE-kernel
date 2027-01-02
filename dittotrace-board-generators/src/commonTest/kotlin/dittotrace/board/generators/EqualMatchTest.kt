@@ -8,6 +8,8 @@ import dittotrace.board.lengths.EqualNets
 import dittotrace.board.lengths.NetList
 import dittotrace.board.lengths.equalNets
 import dittotrace.board.rules.RuleBook
+import dittotrace.geometry.Point
+import dittotrace.geometry.Segment
 import dittotrace.routing.TuneMode
 import kotlin.random.Random
 import kotlin.test.Test
@@ -54,6 +56,22 @@ class EqualMatchTest {
         val waves = made.board.all<Generator>().map { assertNotNull(TuningPattern.of(it)) }.toList()
         assertEquals(setOf("Q1", "Q2"), waves.map { it.net }.toSet())
         assertTrue(waves.none { it.overridesRules })
+    }
+
+    @Test
+    fun wavesGoWhereTheyAreAskedFor() {
+        val book = bus(40, 36)
+        val net = book.net("Q1")
+        fun made(from: Int, to: Int): EqualMatch {
+            val place = Segment(Point(from, 10_000_000), Point(to, 10_000_000))
+            return book.withEqualLengths(listOf(net), random = random, places = mapOf(net to place))
+        }
+        val waves = made(20_000_000, 30_000_000)
+        assertEquals(emptyList(), waves.short)
+        val turns = waves.board.all<Track>().filter { it.net == net && (it.start.y != 10_000_000 || it.end.y != 10_000_000) }.toList()
+        assertTrue(turns.isNotEmpty() && turns.all { it.start.x in 20_000_000..30_000_000 && it.end.x in 20_000_000..30_000_000 })
+        // There is no room for so much on so little of it, and it is not put elsewhere then.
+        assertEquals(listOf(net), made(20_000_000, 20_500_000).short)
     }
 
     @Test
